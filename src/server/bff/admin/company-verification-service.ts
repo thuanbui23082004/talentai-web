@@ -1,3 +1,4 @@
+import { getBackendTimeoutMs } from '@/lib/env';
 import { z } from 'zod';
 import { hasValidCsrf, isTrustedOrigin } from '@/server/bff/auth/cookies';
 import { readRequestIdentity } from '@/server/bff/auth/session';
@@ -56,7 +57,7 @@ export async function handleAdminCompanyVerification(request: Request, baseUrl: 
     if (identity.user.role !== 'admin') return error(403);
     const call = (path: string, method = 'GET', body?: unknown) => fetch(`${baseUrl.replace(/\/$/, '')}/${path}`, {
       method, headers: { Accept: 'application/json', Authorization: `Bearer ${identity.access}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }), cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(8000),
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }), cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(getBackendTimeoutMs(8000)),
     });
     async function list(pageNumber: number, size: number) {
       const upstream = await call(`admin/companies?page=${pageNumber}&size=${size}`);
@@ -100,7 +101,7 @@ export async function handleAdminCompanyVerification(request: Request, baseUrl: 
       const upstream = await fetch(url, { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(10000) });
       if (!upstream.ok) return error(upstream.status);
       const contentType = upstream.headers.get('content-type')?.split(';')[0];
-      if (!['application/pdf', 'image/png', 'image/jpeg'].includes(contentType ?? '')) return error(503);
+      if (!['application/pdf', 'image/png', 'image/jpeg', 'image/webp'].includes(contentType ?? '')) return error(503);
       const bytes = await upstream.arrayBuffer();
       if (bytes.byteLength > 10 * 1024 * 1024) return error(503);
       return new Response(bytes, { headers: { 'Content-Type': contentType!, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' } });

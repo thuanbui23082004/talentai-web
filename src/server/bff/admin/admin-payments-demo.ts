@@ -18,7 +18,7 @@ export async function readPaymentDemo(): Promise<
 > {
     if (!(await hasAdminSession()))
         return { ok: false, code: "UNAUTHENTICATED" };
-    if (getServerEnv().DATA_MODE !== "mock")
+    if ((getServerEnv().ADMIN_DATA_MODE ?? getServerEnv().DATA_MODE) !== "mock")
         return { ok: false, code: "UNAVAILABLE" };
     return {
         ok: true,
@@ -30,7 +30,7 @@ export async function reconcilePaymentDemo(
 ): Promise<PaymentDemoResult<PaymentDemoRecord>> {
     if (!(await hasAdminSession()))
         return { ok: false, code: "UNAUTHENTICATED" };
-    if (getServerEnv().DATA_MODE !== "mock")
+    if ((getServerEnv().ADMIN_DATA_MODE ?? getServerEnv().DATA_MODE) !== "mock")
         return { ok: false, code: "UNAVAILABLE" };
     return recordDemoReconciliation(input, {
         id: mockAdmin.id,

@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
@@ -7,6 +7,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { LayoutDashboard, UsersRound, Layers3, Wallet, Settings2, LogOut, Menu, X, ShieldCheck, FolderOpen } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useAdminIntegration } from '@/features/admin/hooks/use-admin-integration';
+import { AdminOrders } from '@/features/admin/components/payments/admin-orders';
 import { logoutAdmin } from '@/features/admin/services';
 
 const groups = [
@@ -21,6 +23,14 @@ type GroupKey = typeof groups[number]['key'];
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const t = useTranslations('Admin'); const router = useRouter(); const cache = useQueryClient();
   const pathname = usePathname();
+  const integration = useAdminIntegration();
+  const area = pathname.split('/')[2] ?? 'dashboard';
+  const support = integration.data?.areas.find(item => item.area === area);
+  const unavailable = support?.state === 'unavailable';
+  const content = integration.isPending ? <div className="admin-skeleton" aria-busy="true"><span /><span /></div>
+    : integration.isError ? <div className="admin-state" role="alert">Không thể kiểm tra khả năng tích hợp. Vui lòng tải lại trang.</div>
+    : area === 'payments' && integration.data?.orders === 'real'
+    ? <AdminOrders /> : unavailable ? <div className="admin-state" role="status">{support.message}</div> : children;
   const accountRoute = pathname.startsWith('/admin/users') || pathname.startsWith('/admin/companies');
   const contentTab = ['jobs', 'catalog', 'reports'].find(key => pathname.startsWith(`/admin/${key}`));
   const jobsRoute = Boolean(contentTab);
@@ -65,7 +75,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <div className="admin-sidebar-bottom"><Button variant="ghost" className="admin-nav" onClick={logout} disabled={busy}><span className="admin-nav-icon"><LogOut size={20} /></span><span>{t('logout')}</span></Button>{error && <p role="alert" className="admin-error">{t('errors.generic')}</p>}</div>
       </aside>
       <main className="admin-main">
-        {group === 'dashboard' && children}
+        {support && <p role="status" className="admin-user-notice">{support.message}</p>}
+        {integration.isError && <p role="alert" className="admin-error">Không thể xác định trạng thái tích hợp. Vui lòng tải lại trang.</p>}
+        {group === 'dashboard' && content}
         {group !== 'dashboard' && <section className="admin-group-page">{!realContent && <div className="admin-heading"><h1>{t(group)}</h1></div>}
           <div className="admin-panel"><div className="admin-section-tabs" role="tablist" aria-label={t('sections')}>
             {selected.tabs.map((key, index) => <Button variant="ghost" key={key} id={`admin-tab-${key}`} role="tab" aria-selected={tab === key} aria-controls="admin-group-panel" tabIndex={tab === key ? 0 : -1} className={tab === key ? 'selected' : ''} onClick={() => selectTab(key)} onKeyDown={event => {
@@ -74,7 +86,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
               if (group !== 'accountsGroup' && group !== 'contentGroup' && group !== 'systemGroup') setTab(tabs[next]); event.currentTarget.closest('[role=tablist]')?.querySelector<HTMLButtonElement>(`#admin-tab-${tabs[next]}`)?.focus();
             }}>{t(key)}</Button>)}
-          </div><div id="admin-group-panel" role="tabpanel" aria-labelledby={`admin-tab-${tab}`} tabIndex={0} className={realContent ? 'admin-users-content' : 'admin-group-content'}>{realContent ? children : <><span className="admin-empty-icon"><FolderOpen size={28} /></span><h2>{t(tab)}</h2><p>{t('comingDescription')}</p></>}</div></div>
+          </div><div id="admin-group-panel" role="tabpanel" aria-labelledby={`admin-tab-${tab}`} tabIndex={0} className={realContent ? 'admin-users-content' : 'admin-group-content'}>{realContent ? content : <><span className="admin-empty-icon"><FolderOpen size={28} /></span><h2>{t(tab)}</h2><p>{t('comingDescription')}</p></>}</div></div>
         </section>}
       </main>
     </div><footer className="admin-footer">{t('copyright')}</footer>

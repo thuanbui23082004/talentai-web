@@ -55,4 +55,10 @@ describe('admin job positions BFF', () => {
     expect((await handleAdminJobCategories(noCsrf, baseUrl)).status).toBe(403);
     expect((await handleAdminJobCategories(request('positions/bad', 'DELETE'), baseUrl)).status).toBe(422);
   });
+  it('rejects item GET before making a request because the contract exposes item PUT and DELETE only', async () => {
+    const fetch = network('ADMIN');
+    const response = await handleAdminJobCategories(request('positions/7'), baseUrl);
+    expect(response.status).toBe(405);
+    expect(fetch).not.toHaveBeenCalled();
+  });
 });

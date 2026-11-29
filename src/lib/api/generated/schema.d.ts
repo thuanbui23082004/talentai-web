@@ -2679,6 +2679,206 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/integration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Khả năng tích hợp từng màn hình quản trị
+         * @description Chỉ mô tả khả năng đã triển khai; không cam kết upstream đang khỏe. Mock được ghi nhãn rõ ràng, tính năng thiếu API có trạng thái unavailable.
+         */
+        get: operations["adminIntegrationStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Danh sách đơn hàng thật
+         * @description BFF chuyển phân trang từ 1 sang 0; backend GET /api/v1/admin/orders yêu cầu ADMIN. Không trả link thanh toán hoặc thông tin đối soát giả. Chỉ bật khi ADMIN_DATA_MODE=real; mock trả 503.
+         */
+        get: operations["adminListOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/orders/{orderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chi tiết đơn hàng cho quản trị viên
+         * @description BFF kiểm tra ADMIN trước khi gọi GET /api/v1/orders/{orderId}; backend cho phép ADMIN xem đơn hàng của mọi người dùng.
+         */
+        get: operations["adminGetOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/orders/statistics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Thống kê đơn hàng
+         * @description Qua BFF tới Payment gateway; yêu cầu ADMIN. Không fallback mock. Dữ liệu thật, bỏ thông tin thanh toán nhạy cảm.
+         */
+        get: operations["adminGetOrderStatistics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/orders/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Danh sách yêu cầu hoàn tiền
+         * @description Qua BFF tới Payment gateway; yêu cầu ADMIN. Không fallback mock. Dữ liệu thật, bỏ thông tin thanh toán nhạy cảm.
+         */
+        get: operations["adminListRefunds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/orders/{orderId}/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lịch sử hoàn tiền của đơn hàng
+         * @description Qua BFF tới Payment gateway; yêu cầu ADMIN. Không fallback mock. Dữ liệu thật, bỏ thông tin thanh toán nhạy cảm.
+         */
+        get: operations["adminGetOrderRefunds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/orders/{orderId}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Yêu cầu hoàn toàn bộ giá trị đơn
+         * @description Qua BFF tới Payment gateway; yêu cầu ADMIN. Không fallback mock. Kiểm tra Origin/CSRF; không tự retry thao tác ghi.
+         */
+        post: operations["adminRefundOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/orders/{orderId}/refund/complete-manual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Xác nhận chuyển khoản hoàn tiền đã thực hiện
+         * @description Qua BFF tới Payment gateway; yêu cầu ADMIN. Không fallback mock. Kiểm tra Origin/CSRF; không tự retry thao tác ghi.
+         */
+        post: operations["adminCompleteManualRefund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/orders/{orderId}/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lịch sử giao dịch của đơn hàng
+         * @description Qua BFF tới Payment gateway; yêu cầu ADMIN. Không fallback mock. Dữ liệu thật, bỏ thông tin thanh toán nhạy cảm.
+         */
+        get: operations["adminGetOrderTransactions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/orders/{orderId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hủy đơn CREATED hoặc PENDING
+         * @description Qua BFF tới Payment gateway; yêu cầu ADMIN. Không fallback mock. Kiểm tra Origin/CSRF; không tự retry thao tác ghi.
+         */
+        post: operations["adminCancelOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/users": {
         parameters: {
             query?: never;
@@ -2859,6 +3059,46 @@ export interface paths {
          * @description **Quyền:** Quản trị viên.
          */
         get: operations["adminDownloadCompanyDocument"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/tax-lookup/industries/{taxCode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tra cứu ngành nghề đăng ký theo MST
+         * @description Chỉ tra cứu tham khảo. Backend có fallback mô phỏng và chưa đánh dấu nguồn dữ liệu; không sử dụng riêng phản hồi để xác minh pháp lý.
+         */
+        get: operations["adminLookupTaxIndustries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/tax-lookup/household-business/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tra cứu hộ kinh doanh
+         * @description Chỉ tra cứu tham khảo. Backend có fallback mô phỏng và chưa đánh dấu nguồn dữ liệu; không sử dụng riêng phản hồi để xác minh pháp lý.
+         */
+        get: operations["adminLookupHouseholdBusiness"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3320,6 +3560,26 @@ export interface paths {
          * @description **Quyền:** Quản trị viên.
          */
         get: operations["adminListReportHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/activity-logs/{logId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Xem chi tiết nhật ký quản trị
+         * @description Gọi API chi tiết company-service qua gateway. Chỉ trả trường dùng bởi giao diện hiện có; không trả payload thay đổi hoặc thông tin kỹ thuật nhạy cảm.
+         */
+        get: operations["adminGetActivityLog"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4945,6 +5205,117 @@ export interface components {
         SearchHistoryList: {
             items: components["schemas"]["SearchHistoryItem"][];
         };
+        AdminIntegration: {
+            /** @enum {string} */
+            orders: "mock" | "real";
+            areas: {
+                area: string;
+                /** @enum {string} */
+                state: "mock" | "real" | "unavailable";
+                message: string;
+            }[];
+            catalog: {
+                type: components["schemas"]["CatalogType"];
+                writable: boolean;
+                status: boolean;
+                description: boolean;
+                message: string;
+            }[];
+        };
+        /** @enum {string} */
+        AdminRefundStatus: "PENDING" | "COMPLETED" | "MANUAL_REQUIRED" | "FAILED";
+        AdminRefund: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            orderId: string;
+            orderCode: string;
+            /** Format: uuid */
+            userId: string;
+            /** Format: uuid */
+            initiatedBy?: string;
+            amount: number;
+            currency: string;
+            provider: string;
+            providerRefundId?: string;
+            reason: string;
+            /** @enum {string} */
+            source: "ADMIN_API" | "SAGA_COMPENSATION";
+            status: components["schemas"]["AdminRefundStatus"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
+        AdminRefundPage: {
+            items: components["schemas"]["AdminRefund"][];
+            meta: components["schemas"]["PageMeta"];
+        };
+        AdminRefundInput: {
+            /** @description Chỉ hỗ trợ toàn phần; bỏ trống để dùng toàn bộ giá trị đơn. */
+            amount?: number;
+            reason: string;
+        };
+        AdminManualRefundInput: {
+            providerRefundId: string;
+            note?: string;
+        };
+        AdminOrderTransaction: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            orderId: string;
+            provider: string;
+            providerTxnId?: string;
+            providerOrderId?: string;
+            amount: number;
+            currency: string;
+            /** @enum {string} */
+            status: "SUCCESS" | "FAILED" | "PENDING" | "REFUNDED";
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AdminOrderStatistics: {
+            totalOrders: number;
+            paidOrders: number;
+            pendingOrders: number;
+            cancelledOrders: number;
+            failedOrders: number;
+            refundedOrders: number;
+            refundPendingOrders: number;
+            totalRevenue: number;
+            revenueByProvider: {
+                [key: string]: number;
+            };
+        };
+        /** @enum {string} */
+        AdminOrderStatus: "CREATED" | "PENDING" | "PAID" | "CANCELLED" | "FAILED" | "EXPIRED" | "REFUND_PENDING" | "REFUNDED";
+        AdminOrder: {
+            /** Format: uuid */
+            id: string;
+            /** @description Mã đơn số được chuyển thành chuỗi để hiển thị */
+            orderCode: string;
+            /** Format: uuid */
+            userId: string;
+            /** @enum {string} */
+            itemType: "SUBSCRIPTION" | "JOB_BOOST" | "CV_VIEW_CREDITS";
+            itemId: string;
+            provider?: string;
+            amount: number;
+            currency: string;
+            description?: string;
+            status: components["schemas"]["AdminOrderStatus"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+        };
+        AdminOrderPage: {
+            items: components["schemas"]["AdminOrder"][];
+            meta: components["schemas"]["PageMeta"];
+        };
         CatalogItemInput: {
             name: string;
             description?: string;
@@ -5603,6 +5974,22 @@ export interface components {
             /** @enum {string} */
             status: "verified" | "rejected";
             rejectionReason?: string;
+        };
+        /** @description Ngành nghề do API tra cứu trả về; chưa xác nhận nguồn dữ liệu. */
+        AdminTaxIndustry: {
+            code: string;
+            name: string;
+            isMain: boolean;
+        };
+        /** @description Kết quả tra cứu tham khảo; isActive là giá trị backend trả về, không phải kết luận pháp lý. */
+        AdminHouseholdBusiness: {
+            code: string;
+            name: string;
+            ownerName?: string;
+            address?: string;
+            taxDepartment?: string;
+            status?: string;
+            isActive: boolean;
         };
         CompanyTaxLookup: {
             taxCode: string;
@@ -10267,6 +10654,305 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    adminIntegrationStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Khả năng tích hợp hiện tại */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminIntegration"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    adminListOrders: {
+        parameters: {
+            query?: {
+                /** @description Trang (từ 1). */
+                page?: components["parameters"]["Page"];
+                /** @description Số phần tử mỗi trang. */
+                pageSize?: components["parameters"]["PageSize"];
+                sort?: "newest" | "oldest";
+                status?: components["schemas"]["AdminOrderStatus"];
+                userId?: string;
+                provider?: "MOMO" | "ZALOPAY" | "VIETQR";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh sách đơn hàng */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrderPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    adminGetOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Chi tiết đơn hàng */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrder"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    adminGetOrderStatistics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrderStatistics"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    adminListRefunds: {
+        parameters: {
+            query?: {
+                /** @description Trang (từ 1). */
+                page?: components["parameters"]["Page"];
+                /** @description Số phần tử mỗi trang. */
+                pageSize?: components["parameters"]["PageSize"];
+                status?: components["schemas"]["AdminRefundStatus"];
+                sort?: "newest" | "oldest";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminRefundPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    adminGetOrderRefunds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminRefund"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    adminRefundOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminRefundInput"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminRefund"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    adminCompleteManualRefund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminManualRefundInput"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminRefund"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    adminGetOrderTransactions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrderTransaction"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    adminCancelOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrder"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     adminListUsers: {
         parameters: {
             query?: {
@@ -10301,6 +10987,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminGetUser: {
@@ -10327,6 +11014,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminDeleteUser: {
@@ -10354,6 +11042,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminLockUser: {
@@ -10385,6 +11074,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminUnlockUser: {
@@ -10416,6 +11106,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminUpdateUserRole: {
@@ -10447,6 +11138,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminListUserActivity: {
@@ -10481,6 +11173,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminListCompanies: {
@@ -10512,6 +11205,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminGetCompany: {
@@ -10538,6 +11232,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminDownloadCompanyDocument: {
@@ -10567,6 +11262,63 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    adminLookupTaxIndustries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kết quả backend, chưa xác nhận nguồn đăng ký thật */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminTaxIndustry"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    adminLookupHouseholdBusiness: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kết quả backend, chưa xác nhận nguồn đăng ký thật */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminHouseholdBusiness"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminLookupCompanyTax: {
@@ -10590,6 +11342,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminReviewCompanyDocument: {
@@ -10618,6 +11371,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminVerifyCompany: {
@@ -10649,6 +11403,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminRejectCompany: {
@@ -10680,6 +11435,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminSuspendCompany: {
@@ -10711,6 +11467,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminRestoreCompany: {
@@ -10742,6 +11499,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminListJobs: {
@@ -10775,6 +11533,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminGetJob: {
@@ -10801,6 +11560,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminDeleteJob: {
@@ -10828,6 +11588,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminApproveJob: {
@@ -10860,6 +11621,7 @@ export interface operations {
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminRejectJob: {
@@ -10892,6 +11654,7 @@ export interface operations {
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminHideJob: {
@@ -10923,6 +11686,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminLockJob: {
@@ -10954,6 +11718,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminRestoreJob: {
@@ -10985,6 +11750,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminListCatalog: {
@@ -11021,6 +11787,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminCreateCatalogItem: {
@@ -11053,6 +11820,7 @@ export interface operations {
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminUpdateCatalogItem: {
@@ -11061,7 +11829,7 @@ export interface operations {
             header?: never;
             path: {
                 catalogType: components["schemas"]["CatalogType"];
-                itemId: components["schemas"]["Id"];
+                itemId: string;
             };
             cookie?: never;
         };
@@ -11085,6 +11853,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminDeleteCatalogItem: {
@@ -11093,7 +11862,7 @@ export interface operations {
             header?: never;
             path: {
                 catalogType: components["schemas"]["CatalogType"];
-                itemId: components["schemas"]["Id"];
+                itemId: string;
             };
             cookie?: never;
         };
@@ -11111,6 +11880,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     listAdminViolationReports: {
@@ -11140,6 +11910,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     getAdminViolationReport: {
@@ -11163,6 +11934,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     updateAdminViolationReport: {
@@ -11188,6 +11960,7 @@ export interface operations {
                 content?: never;
             };
             403: components["responses"]["Forbidden"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminListReports: {
@@ -11221,6 +11994,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminGetReport: {
@@ -11247,6 +12021,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminStartReportReview: {
@@ -11278,6 +12053,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminResolveReport: {
@@ -11309,6 +12085,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminListReportHistory: {
@@ -11335,6 +12112,34 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    adminGetActivityLog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                logId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Chi tiết nhật ký */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityLog"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminListActivityLogs: {
@@ -11371,6 +12176,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminListSystemLogs: {
@@ -11405,6 +12211,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminListAnomalies: {
@@ -11437,6 +12244,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminUpdateAnomaly: {
@@ -11468,6 +12276,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminGetOverview: {
@@ -11495,6 +12304,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminGetTimeseries: {
@@ -11524,6 +12334,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminGetApplicationStats: {
@@ -11552,6 +12363,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminGetRecruitmentStats: {
@@ -11579,6 +12391,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminGetSystemMetrics: {
@@ -11602,6 +12415,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     getHealth: {

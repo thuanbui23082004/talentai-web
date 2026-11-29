@@ -1,6 +1,15 @@
 import type { Period, Metric } from '@/features/admin/schemas';
 import type { StatisticsMetric, StatisticsInterval } from '@/features/admin/schemas/statistics';
 export const adminKeys = {
+  companyTaxIndustries: (companyId: string, taxCode?: string) => ['admin', 'company-tax-industries', companyId, taxCode] as const,
+  householdBusiness: (code: string) => ['admin', 'household-business', code] as const,
+  integration: ["admin", "integration"] as const,
+  order: (id: string) => ['admin', 'orders', 'detail', id] as const,
+  refunds: (filters: object) => ['admin', 'refunds', filters] as const,
+  orderRefunds: (id: string) => ['admin', 'order-refunds', id] as const,
+  orderTransactions: (id: string) => ['admin', 'order-transactions', id] as const,
+  orderStatistics: ['admin', 'order-statistics'] as const,
+  orders: (filters: object) => ["admin", "orders", filters] as const,
   catalog: (type: string) => ['admin', 'catalog', type] as const,
   applicationStats: (period: Period) => ['admin', 'application-stats', period] as const,
   recruitmentStats: (period: Period) => ['admin', 'recruitment-stats', period] as const,
@@ -9,6 +18,7 @@ export const adminKeys = {
   systemLogs: ['admin', 'system-logs'] as const,
   anomalies: ['admin', 'anomalies'] as const,
   activityLogs: ['admin', 'activity-logs'] as const,
+  activityLog: (id: string) => ['admin', 'activity-log', id] as const,
   payments: ['admin', 'payments'] as const,
   payment: (id: string) => ['admin', 'payment', id] as const,
   jobs: ['admin', 'jobs'] as const,

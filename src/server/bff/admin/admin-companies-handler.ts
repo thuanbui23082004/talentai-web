@@ -1,3 +1,5 @@
+import { demoTaxIndustries, demoHouseholdBusiness } from '@/mocks/fixtures/admin-tax-lookups';
+import { businessTaxCodeSchema, householdBusinessCodeSchema } from '@/features/admin/schemas/companies';
 import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -13,6 +15,15 @@ const problem = (status: number, code: string) => NextResponse.json({ error: { c
 const response = (data: unknown) => NextResponse.json(data, { headers: { 'Cache-Control': 'private, no-store' } });
 const listSchema = z.object({ q: z.string().optional(), verificationStatus: z.enum(companyStatuses).optional(), page: z.coerce.number().int().min(1).default(1), pageSize: z.coerce.number().int().min(1).max(100).default(20) });
 export async function handleAdminCompanies(request: NextRequest, path: string, session: MockSession) {
+  const lookup = /^admin\/tax-lookup\/(industries|household-business)\/([^/]+)$/.exec(path);
+  if (lookup) {
+    if (request.method !== 'GET') return problem(405, 'METHOD_NOT_ALLOWED');
+    const code = (lookup[1] === 'industries' ? businessTaxCodeSchema : householdBusinessCodeSchema).safeParse(lookup[2]);
+    if (!code.success || request.nextUrl.search) return problem(422, 'VALIDATION_FAILED');
+    const empty = request.headers.get('x-mock-scenario') === 'empty';
+    if (lookup[1] === 'industries') return response(empty ? [] : demoTaxIndustries);
+    return empty ? problem(404, 'NOT_FOUND') : response({ ...demoHouseholdBusiness, code: code.data });
+  }
   const verification = /^admin\/companies\/([\w-]+)\/(tax-lookup|documents\/([\w-]+)\/verification)$/.exec(path);
   if (verification) {
     const company = adminCompanies().get(verification[1]);

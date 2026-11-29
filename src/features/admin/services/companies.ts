@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { apiClient, ApiError } from '@/lib/api';
 import { adminWorkspaceHeaders } from '@/lib/api/workspace';
-import { managedCompanySchema, companyPageSchema, companyReasonSchema, companyDocumentDecisionSchema, companyTaxLookupSchema, type CompanyAction } from '@/features/admin/schemas/companies';
+import { managedCompanySchema, companyPageSchema, companyReasonSchema, companyDocumentDecisionSchema, companyTaxLookupSchema, businessTaxCodeSchema, householdBusinessCodeSchema, taxIndustrySchema, householdBusinessSchema, type CompanyAction } from '@/features/admin/schemas/companies';
 export async function getManagedCompanies(signal?: AbortSignal) {
   const companies = []; let page = 1, pages = 1;
   do {
@@ -49,4 +49,17 @@ export async function reviewCompanyDocument(companyId: string, documentId: strin
   });
   if (result.error) throw new ApiError('ADMIN_COMPANY_DOCUMENT_REVIEW_FAILED', result.response.status, result.error);
   return managedCompanySchema.parse(result.data);
+}
+
+export async function lookupCompanyIndustries(rawTaxCode: string, signal?: AbortSignal) {
+  const taxCode = businessTaxCodeSchema.parse(rawTaxCode);
+  const result = await apiClient.GET('/admin/tax-lookup/industries/{taxCode}', { params: { path: { taxCode } }, signal });
+  if (result.error) throw new ApiError('COMPANY_TAX_INDUSTRIES_FAILED', result.response.status, result.error);
+  return taxIndustrySchema.array().parse(result.data);
+}
+export async function lookupHouseholdBusiness(rawCode: string, signal?: AbortSignal) {
+  const code = householdBusinessCodeSchema.parse(rawCode);
+  const result = await apiClient.GET('/admin/tax-lookup/household-business/{code}', { params: { path: { code } }, signal });
+  if (result.error) throw new ApiError('HOUSEHOLD_LOOKUP_FAILED', result.response.status, result.error);
+  return householdBusinessSchema.parse(result.data);
 }

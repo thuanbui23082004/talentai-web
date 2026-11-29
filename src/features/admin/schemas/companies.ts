@@ -18,3 +18,11 @@ export const companyReasonSchema = z.object({ reason: z.string().trim().min(1, '
 export const companyDocumentDecisionSchema = z.object({ status: z.enum(['verified', 'rejected']), rejectionReason: z.string().trim().max(1000).optional() });
 export const companyTaxLookupSchema = z.object({ taxCode: z.string(), name: z.string(), address: z.string().optional(), status: z.string().optional(), isActive: z.boolean().optional(), representative: z.string().optional(), foundedDate: z.string().optional(), taxDepartment: z.string().optional() });
 export type ManagedCompany = z.infer<typeof managedCompanySchema>;
+
+export const businessTaxCodeSchema = z.string().max(40).transform(value => value.replace(/\s+/g, '')).pipe(z.string().regex(/^[0-9]{10}(?:-?[0-9]{3})?$/));
+export const householdBusinessCodeSchema = z.string().max(40).transform(value => value.replace(/\s+/g, '')).pipe(z.string().regex(/^[0-9]{10,13}$/));
+export const taxIndustrySchema = z.object({ code: z.string().min(1), name: z.string().min(1), isMain: z.boolean() });
+export const householdBusinessSchema = z.object({
+  code: z.string().min(1), name: z.string().min(1), ownerName: z.string().optional(),
+  address: z.string().optional(), taxDepartment: z.string().optional(), status: z.string().optional(), isActive: z.boolean(),
+});

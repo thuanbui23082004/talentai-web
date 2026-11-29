@@ -1,3 +1,4 @@
+import { getBackendTimeoutMs } from '@/lib/env';
 import { z } from 'zod';
 import { catalogInputSchema, catalogItemSchema, catalogPageSchema } from '@/features/admin/schemas/content';
 import { hasValidCsrf, isTrustedOrigin } from '@/server/bff/auth/cookies';
@@ -29,14 +30,14 @@ function mapItem(raw: z.infer<typeof upstreamItem>) {
 }
 
 export function isAdminJobCategoriesRequest(request: Request) {
-  return /^\/api\/bff\/admin\/catalog\/(?:positions(?:\/[^/]+)?|industries)$/.test(new URL(request.url).pathname);
+  return /^\/api\/bff\/admin\/catalog\/positions(?:\/[^/]+)?$/.test(new URL(request.url).pathname);
 }
 
 export async function handleAdminJobCategories(request: Request, baseUrl: string): Promise<Response> {
   const source = new URL(request.url);
   const industryList = source.pathname.endsWith('/industries');
   const itemId = source.pathname.match(/\/positions\/([^/]+)$/)?.[1];
-  if (!(['GET', 'POST'].includes(request.method) && !itemId || ['GET', 'PUT', 'DELETE'].includes(request.method) && !!itemId) || (industryList && request.method !== 'GET'))
+  if (!(['GET', 'POST'].includes(request.method) && !itemId || ['PUT', 'DELETE'].includes(request.method) && !!itemId) || (industryList && request.method !== 'GET'))
     return apiError(405, 'BAD_REQUEST', 'Phương thức không được hỗ trợ.');
   if (request.method !== 'GET' && (!isTrustedOrigin(request) || !hasValidCsrf(request)))
     return apiError(403, 'CSRF_TOKEN_INVALID', 'Phiên thao tác không hợp lệ.');
@@ -48,7 +49,7 @@ export async function handleAdminJobCategories(request: Request, baseUrl: string
     const call = (path: string, method = 'GET', body?: unknown) => fetch(`${root}/${path}`, {
       method, headers: { Accept: 'application/json', Authorization: `Bearer ${identity.access}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-      cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(5000),
+      cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(getBackendTimeoutMs(5000)),
     });
     if (industryList) {
       const upstream = await call('industries');

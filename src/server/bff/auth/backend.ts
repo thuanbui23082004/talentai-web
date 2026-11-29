@@ -1,3 +1,4 @@
+import { getBackendTimeoutMs } from '@/lib/env';
 import { z } from "zod";
 import type { components } from "@/lib/api/generated/schema";
 
@@ -72,6 +73,6 @@ export async function callAuth(
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         cache: "no-store",
         redirect: "error",
-        signal: AbortSignal.timeout(5000),
+        signal: AbortSignal.timeout(getBackendTimeoutMs(5000)),
     });
 }

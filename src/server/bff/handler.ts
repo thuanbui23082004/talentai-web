@@ -1,4 +1,8 @@
 import { NextRequest } from "next/server";
+import { handleAdminTaxLookup, isAdminTaxLookupRequest } from "./admin/tax-lookup-service";
+import { handleAdminIntegration, handleUnavailableAdmin } from "./admin/integration-service";
+import { handleAdminCatalogService, isAdminCatalogServiceRequest } from "./admin/catalog-service";
+import { handleAdminOrders, isAdminOrdersRequest } from "./admin/orders-service";
 import { handleAdminMockRequest } from "./admin/admin-adapter";
 import { getGatewayApiUrl, getServerEnv } from "@/lib/env";
 import { handleMockRequest } from "./mock-adapter";
@@ -49,8 +53,12 @@ export async function handleBffRequest(request: Request): Promise<Response> {
     try {
         if (new URL(request.url).pathname === "/api/bff/cv" && request.method === "POST")
             return handleCvTemplateDraft(request);
+        if (isAdminTaxLookupRequest(request) && (getServerEnv().COMPANY_DATA_MODE ?? getServerEnv().DATA_MODE) === "real")
+            return handleAdminTaxLookup(request, getGatewayApiUrl(getServerEnv().BACKEND_API_URL));
         if (isAdminViolationReportRequest(request) && (getServerEnv().COMPANY_DATA_MODE ?? getServerEnv().DATA_MODE) === "real")
             return handleAdminViolationReports(request, getGatewayApiUrl(getServerEnv().BACKEND_API_URL));
+        if (isAdminCatalogServiceRequest(request) && (getServerEnv().ADMIN_CATALOG_DATA_MODE ?? getServerEnv().DATA_MODE) === "real")
+            return handleAdminCatalogService(request, getGatewayApiUrl(getServerEnv().BACKEND_API_URL));
         if (isAdminJobCategoriesRequest(request) && (getServerEnv().ADMIN_CATALOG_DATA_MODE ?? getServerEnv().DATA_MODE) === "real")
             return handleAdminJobCategories(request, getGatewayApiUrl(getServerEnv().BACKEND_API_URL));
         if (isAdminCompanyVerificationRequest(request) && (getServerEnv().COMPANY_DATA_MODE ?? getServerEnv().DATA_MODE) === "real")
@@ -61,6 +69,10 @@ export async function handleBffRequest(request: Request): Promise<Response> {
             "/api/bff/",
             "",
         );
+        if (adminPath === "admin/integration") return handleAdminIntegration(request);
+        if (isAdminOrdersRequest(request)) return handleAdminOrders(request, getGatewayApiUrl(getServerEnv().BACKEND_API_URL));
+        if (adminPath.startsWith("admin/") && (getServerEnv().ADMIN_DATA_MODE ?? getServerEnv().DATA_MODE) === "real")
+            return handleUnavailableAdmin(request);
         if (
             (adminPath.startsWith("admin/") ||
                 request.headers.get("X-TalentAI-Workspace") === "admin") &&

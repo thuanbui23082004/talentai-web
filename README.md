@@ -1,5 +1,7 @@
 # TalentAI Web
 
+Trước khi chia sẻ code, xem [phân loại file và bàn giao cấu hình](docs/repository-handoff.md).
+
 TalentAI Web là ứng dụng web tuyển dụng cho khách tìm việc, ứng viên, nhà tuyển dụng và quản trị viên. Repository này chứa **frontend Next.js và lớp BFF** (Backend for Frontend); các dịch vụ xác thực, việc làm, công ty, hồ sơ và ứng tuyển chạy riêng.
 
 Ứng viên có thể tìm việc, xem chi tiết, quản lý hồ sơ và CV, nộp và theo dõi hồ sơ ứng tuyển. Nhà tuyển dụng quản lý công ty, tin tuyển dụng và ứng viên. Khu vực quản trị phục vụ quản lý hệ thống. Một số màn hình AI và nghiệp vụ đang phát triển; xem [trạng thái triển khai](docs/project-status.md) trước khi giới thiệu một chức năng là đã hoàn thiện.
@@ -84,7 +86,7 @@ Ví dụ chỉ nối việc làm và công ty với backend thật trong `.env.l
 DATA_MODE=mock
 JOB_DATA_MODE=real
 COMPANY_DATA_MODE=real
-BACKEND_API_URL=http://localhost:3000/api/v1
+BACKEND_API_URL=http://localhost:8000/api/v1
 ```
 
 Bật real cho một dịch vụ không có nghĩa mọi màn hình liên quan đã tích hợp thật. Một số luồng còn mock, một số màn hình là bản xem trước. Xem [docs/project-status.md](docs/project-status.md) và tài liệu tích hợp trong `docs/` trước khi demo. Riêng trang chủ, danh sách việc làm/công ty đi qua BFF, nhưng số việc làm, số ứng viên, thẻ ngành và bài cẩm nang vẫn có nội dung minh họa từ `src/mocks/fixtures/home.ts`.
@@ -151,3 +153,26 @@ CI trong `.github/workflows/ci.yml` chạy khi push hoặc mở pull request: c�
 - [Luồng xác thực](docs/auth-flow.md), [tích hợp job service](docs/job-posting-integration.md), [tích hợp company service](docs/company-service-integration.md).
 - [Theo dõi hồ sơ ứng tuyển](docs/candidate-application-tracking.md), [hồ sơ ứng viên](docs/candidate-profile-integration.md), [quản lý CV](docs/cv-integration.md).
 - [Quy chuẩn giao diện](docs/ui-spec.md).
+
+## Tích hợp API admin local
+
+Giữ `DATA_MODE=mock`; bật `ADMIN_DATA_MODE=real`, `COMPANY_DATA_MODE=real` và
+`ADMIN_CATALOG_DATA_MODE=real` trong `.env.local`, gateway ở cổng 8000. Có thể đặt
+`BACKEND_TIMEOUT_MS=20000` khi dùng database remote; biến này server-only và có
+giới hạn 1000–60000 ms. Auth vẫn dùng gateway thật. Xem đầu
+[docs/project-status.md](docs/project-status.md) để biết kết quả nghiệm thu và API còn thiếu.
+
+User/job moderation chưa có backend: admin real trả lỗi chưa sẵn sàng thay vì mock.
+Màn đơn hàng dùng API thật cho danh sách/chi tiết, thống kê, giao dịch, lịch sử hoàn tiền, hủy đơn và thao tác hoàn tiền. Xác nhận hoàn thủ công chỉ dùng sau khi có chứng từ chuyển khoản. Ngành/vị trí/kỹ năng có CRUD thật. Cơ chế
+session, HttpOnly cookie và CSRF được giữ, trình duyệt chỉ gọi `/api/bff/*`.
+
+Chạy test trình duyệt thật với stack local đang chạy:
+
+```powershell
+$env:TALENTAI_ADMIN_ENV_FILE='E:\PBL_Backend\BE_TALENT_AI\.env.admin.local'
+npm.cmd run test:admin-real
+```
+
+Không truyền password/token vào lệnh hoặc commit file môi trường. Test dùng tài
+khoản dev riêng và chỉ xóa vị trí test vừa tạo. Với máy 8 GB RAM, chạy bộ unit/build
+và trình duyệt thật tuần tự; E2E mock mặc định đặt cờ admin về mock trong tiến trình test.

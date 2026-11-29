@@ -1,3 +1,4 @@
+import { getBackendTimeoutMs } from '@/lib/env';
 import { z } from "zod";
 import { readRequestIdentity } from "../auth/session";
 import { hasValidCsrf, isTrustedOrigin } from "../auth/cookies";
@@ -35,7 +36,7 @@ export async function handleAdminViolationReports(request: Request, baseUrl: str
     const parsed = request.method === "PATCH" ? update.safeParse(await request.json().catch(() => null)) : null;
     if (parsed && !parsed.success) return apiError(422, "VALIDATION_FAILED", "Thông tin xử lý báo cáo không hợp lệ.");
     try {
-        const upstream = await fetch(target, { method: request.method, headers: { Authorization: `Bearer ${identity.access}`, Accept: "application/json", ...(parsed ? { "Content-Type": "application/json" } : {}) }, ...(parsed ? { body: JSON.stringify(parsed.data) } : {}), cache: "no-store", redirect: "error", signal: AbortSignal.timeout(8000) });
+        const upstream = await fetch(target, { method: request.method, headers: { Authorization: `Bearer ${identity.access}`, Accept: "application/json", ...(parsed ? { "Content-Type": "application/json" } : {}) }, ...(parsed ? { body: JSON.stringify(parsed.data) } : {}), cache: "no-store", redirect: "error", signal: AbortSignal.timeout(getBackendTimeoutMs(8000)) });
         if (!upstream.ok) return apiError(upstream.status === 401 ? 401 : upstream.status === 403 ? 403 : upstream.status === 404 ? 404 : upstream.status === 400 ? 422 : 503, upstream.status === 404 ? "NOT_FOUND" : "SERVICE_UNAVAILABLE", "Không thể xử lý báo cáo. Vui lòng thử lại.");
         // A successful PATCH is final even if the upstream response body changes.
         // The detail query reloads the persisted report after this acknowledgement.

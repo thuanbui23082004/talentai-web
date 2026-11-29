@@ -12,6 +12,7 @@ function network(role = 'ADMIN') {
     const path = String(url);
     if (path.endsWith('/auth/me')) return Response.json(profile(role));
     expect(new Headers(init?.headers).get('Authorization')).toBe(`Bearer ${token}`);
+    if (path.includes('verificationStatus=VERIFIED')) return Response.json({ data: { content: [], totalElements: 20, totalPages: 20 } });
     if (path.includes('verificationStatus=PENDING')) return Response.json({ data: { content: [], totalElements: 3, totalPages: 3 } });
     if (path.includes('/admin/reports?')) return Response.json({ code: 200, data: { totalElements: 2 } });
     if (path.includes('/jobs?')) return Response.json({ code: 200, data: { totalElements: 54 } });
@@ -20,7 +21,7 @@ function network(role = 'ADMIN') {
       { createdAt: '2026-11-20T09:00:00Z' }, { createdAt: '2026-11-20T10:00:00Z' }, { createdAt: '2026-11-21T10:00:00Z' },
     ], totalElements: 50, totalPages: 1 } });
     if (path.includes('/admin/audit-logs?')) return Response.json({ code: 200, data: { content: [
-      { id: '10000000-0000-4000-8000-000000000002', actorRole: 'ADMIN', action: 'VERIFY', description: 'Đã xác minh công ty', createdAt: '2026-11-21T10:00:00Z' },
+      { id: '10000000-0000-4000-8000-000000000002', actorRole: 'ROLE_ADMIN', action: 'VERIFY', description: 'Đã xác minh công ty', createdAt: '2026-11-21T10:00:00Z' },
       { id: '10000000-0000-4000-8000-000000000003', actorRole: 'RECRUITER', action: 'CREATE', createdAt: '2026-11-21T09:00:00Z' },
     ], totalElements: 2, totalPages: 1 } });
     throw new Error(`Unexpected request: ${path}`);
@@ -33,7 +34,7 @@ describe('real admin dashboard', () => {
     network();
     const response = await handleAdminDashboard(request('stats/overview'), base);
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ availableMetrics: ['new_companies'], companies: { total: 50, pending: 3 },
+    expect(await response.json()).toEqual({ availableMetrics: ['new_companies'], companies: { total: 50, pending: 3, verified: 20 },
       jobs: { byStatus: { open: 54 } }, reports: { open: 2 }, revenue: { total: 150000000 } });
   });
   it('derives the company series from real creation dates and applies the date filter', async () => {
@@ -43,10 +44,10 @@ describe('real admin dashboard', () => {
   });
   it('shows only admin audit entries and enforces the admin role', async () => {
     network();
-    const logs = await handleAdminDashboard(request('activity-logs'), base);
+    const logs = await handleAdminDashboard(request('activity-logs?from=2026-11-21T00:00:00%2B07:00&to=2026-11-21T23:59:59%2B07:00'), base);
     expect((await logs.json()).items).toMatchObject([{ action: 'VERIFY', actorRole: 'admin' }]);
     const page = await handleAdminDashboard(request('activity-logs?role=admin&page=1&pageSize=100'), base);
-    expect((await page.json()).meta).toMatchObject({ page: 1, pageSize: 100, totalPages: 1, totalItems: 2 });
+    expect((await page.json()).meta).toMatchObject({ page: 1, pageSize: 100, totalPages: 1, totalItems: 1 });
     vi.restoreAllMocks();
     const fetch = network('RECRUITER');
     expect((await handleAdminDashboard(request('stats/overview'), base)).status).toBe(403);

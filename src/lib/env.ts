@@ -12,13 +12,17 @@ const backendApiUrl = z.url().refine((value) => {
     }
 }, "BACKEND_API_URL phải là URL HTTP(S) không có thông tin đăng nhập, query hoặc fragment");
 
+const backendTimeoutMs = z.coerce.number().int().min(1000).max(60000);
+
 export const envSchema = z.object({
+    BACKEND_TIMEOUT_MS: backendTimeoutMs.optional(),
     DATA_MODE: z.enum(["mock", "real"]).default("mock"),
     APPLICATION_DATA_MODE: z.enum(["mock", "real"]).optional(),
     PROFILE_DATA_MODE: z.enum(["mock", "real"]).optional(),
     COMPANY_DATA_MODE: z.enum(["mock", "real"]).optional(),
     JOB_DATA_MODE: z.enum(["mock", "real"]).optional(),
     MATCHING_DATA_MODE: z.enum(["mock", "real"]).optional(),
+    ADMIN_DATA_MODE: z.enum(["mock", "real"]).optional(),
     ADMIN_CATALOG_DATA_MODE: z.enum(["mock", "real"]).optional(),
     BACKEND_API_URL: backendApiUrl.optional(),
 }).superRefine((value, context) => {
@@ -39,12 +43,14 @@ export function getGatewayApiUrl(backendUrl?: string) {
 // Read only on the server, at request time.
 export function getServerEnv() {
     return envSchema.parse({
+        BACKEND_TIMEOUT_MS: process.env.BACKEND_TIMEOUT_MS || undefined,
         DATA_MODE: process.env.DATA_MODE,
         APPLICATION_DATA_MODE: process.env.APPLICATION_DATA_MODE || undefined,
         PROFILE_DATA_MODE: process.env.PROFILE_DATA_MODE || undefined,
         COMPANY_DATA_MODE: process.env.COMPANY_DATA_MODE || undefined,
         JOB_DATA_MODE: process.env.JOB_DATA_MODE || undefined,
         MATCHING_DATA_MODE: process.env.MATCHING_DATA_MODE || undefined,
+        ADMIN_DATA_MODE: process.env.ADMIN_DATA_MODE || undefined,
         ADMIN_CATALOG_DATA_MODE: process.env.ADMIN_CATALOG_DATA_MODE || undefined,
         BACKEND_API_URL: process.env.BACKEND_API_URL || undefined,
     });
@@ -53,4 +59,9 @@ export function getServerEnv() {
 // Auth must work independently of DATA_MODE validation.
 export function getAuthApiUrl() {
     return getGatewayApiUrl(backendApiUrl.optional().parse(process.env.BACKEND_API_URL || undefined));
+}
+
+// Optional per-request budget; existing adapter defaults remain when unset.
+export function getBackendTimeoutMs(fallback = 8000) {
+    return backendTimeoutMs.optional().parse(process.env.BACKEND_TIMEOUT_MS || undefined) ?? fallback;
 }

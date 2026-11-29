@@ -1,4 +1,503 @@
-﻿# Trạng thái triển khai
+# Trạng thái triển khai
+
+## Rà soát file và chuẩn bị bàn giao Git (2026-11-29)
+
+- Backend `main/b55266b`, frontend `feat/admin-interface/74f8d82`; giữ source,
+  file runtime và các thay đổi local. Không commit/push/reset hoặc thay index.
+- Frontend cần commit cả BFF/UI/schema/service, contract/examples/generated types,
+  unit/integration test/config và docs. `.env.local`, build/cache/screenshot/log
+  không đưa lên Git. Không xóa mock preview của module đang chờ backend.
+- Backend thêm `.env.admin.example` không chứa secret; `.env` và hai file Admin
+  riêng vẫn giữ nguyên. Ignore `tmp/`, kết quả demo và file khóa Office; không xóa
+  bản sao, báo cáo hoặc test gốc. Hai backup timestamp backend giống byte nhau.
+- Đã bỏ literal SMTP credential khỏi test manual backend; test vẫn disabled,
+  không gửi email. Chủ tài khoản cần thu hồi/đổi credential đã có trong lịch sử
+  trước khi chia sẻ backend. JWT local trùng giá trị công khai trong config/test,
+  cần đổi/đồng bộ ở đợt riêng vì ảnh hưởng phiên đăng nhập; chưa thay runtime.
+- Backend có tài liệu root `REPOSITORY-HANDOFF.md`; frontend có
+  [repository-handoff.md](repository-handoff.md) phân loại file cần commit/giữ local/
+  có thể lưu riêng. Tài liệu còn thiếu API và kiểm thử bên dưới được giữ nguyên
+  cho nhóm tiếp tục ngày mai; đợt này không triển khai thêm nghiệp vụ Admin.
+- Các kết quả 541 unit/29 HTTP/build trong mục UI trước là lịch sử của đợt đó;
+  không coi là chạy lại trong đợt phân loại file này.
+
+## Bổ sung giao diện tra cứu đăng ký kinh doanh — 2026-11-29
+
+Theo yêu cầu mới cho phép bổ sung giao diện trước khi đội backend hoàn thiện các
+module đang thiếu, hai API từng được đánh dấu BACKEND_ONLY bên dưới đã có UI
+trong **Chi tiết doanh nghiệp**. Mục này cập nhật trạng thái mới nhất; giữ nguyên
+lịch sử rà soát trước đó. Không bổ sung module người dùng/tin tuyển dụng/giám sát.
+
+- Backend `main/b55266b`, frontend `feat/admin-interface/74f8d82`; giữ mọi thay đổi
+  local, không pull/commit/push/reset. Không thay đổi cấu hình môi trường hoặc logic backend.
+- Vào `http://localhost:3100/admin/companies` → chọn doanh nghiệp → **Tra cứu đăng
+  ký kinh doanh**. Có MST hợp lệ trong hồ sơ mới bật nút **Tra cứu ngành nghề**.
+- Mở **Tra cứu hộ kinh doanh** → nhập mã 10–13 chữ số → tra cứu. Kết quả gồm mã,
+  tên, chủ hộ, địa chỉ, cơ quan thuế và trạng thái API trả về. Chỉ đọc, không tự
+  thay đổi loại hình, ngành nghề hoặc trạng thái xác minh của hồ sơ.
+- Có loading, empty, validation, lỗi, thử lại; sửa mã hộ kinh doanh xóa kết quả
+  cũ, tải lại trang xóa kết quả tra cứu. Bảng ngành nghề cuộn ngang trên mobile.
+
+| Giao diện mới | BFF GET, prefix `/api/bff` | Gateway GET, prefix `/api/v1` | Kết quả |
+| --- | --- | --- | --- |
+| Ngành nghề theo MST trong hồ sơ | `/admin/tax-lookup/industries/{taxCode}` | `/tax-lookup/{taxCode}/industries` | Đã nối và đối chiếu response HTTP local |
+| Hộ kinh doanh theo mã nhập | `/admin/tax-lookup/household-business/{code}` | `/tax-lookup/household-business/{code}` | Đã nối và đối chiếu response HTTP local |
+
+### Giới hạn nguồn dữ liệu cần backend xử lý
+
+Phát hiện trong `CassoTaxLookupService`: thiếu Casso API key hoặc nhà cung cấp
+lỗi có thể trả dữ liệu minh họa, gồm `isActive=true`, nhưng DTO không đánh dấu
+nguồn/fallback. Có cả giá trị mặc định khi parse dữ liệu nhà cung cấp. Vì vậy
+**HTTP local thành công không chứng minh dữ liệu đăng ký là thật hoặc đã xác
+minh pháp lý**. Dữ liệu hộ kinh doanh dùng mã `0000000000` chỉ để kiểm tra vận
+chuyển/hiển thị, không đại diện hộ kinh doanh thật.
+
+UI mới và phần tra MST cũ hiển thị cảnh báo dữ liệu tham khảo/chưa xác nhận;
+không dùng kết quả mới để duyệt hoặc tự sửa hồ sơ. Chế độ real của BFF không
+fallback sang fixture frontend; fallback nói trên nằm trong backend.
+
+Backend cần trả thông tin nguồn, trạng thái xác minh hoặc lỗi nhà cung cấp rõ
+ràng thay vì trả minh họa như dữ liệu xác thực. Nghiệm thu với nguồn đăng ký
+chính thức còn **BLOCKED**; chưa thay đổi nghiệp vụ xác minh hiện có trong đợt UI này.
+
+### Quyền và contract
+
+- BFF xác minh phiên qua Auth, chỉ cho ADMIN, forward bearer, no-store, timeout,
+  validate mã/request/response, chỉ trả trường DTO cần thiết. GET-only; POST trả 405.
+- Endpoint tax lookup phía company-service hiện là GET public (`permitAll`);
+  không khẳng định backend chặn tài khoản thường ở API công khai này. Kiểm tra
+  candidate/recruiter bị từ chối 403 tại BFF Admin đã PASS.
+- OpenAPI thêm hai đường dẫn/schema/example có ghi rõ giới hạn nguồn. Generated
+  types được tạo bằng `npm.cmd run gen:api`; không sửa generated types bằng tay.
+- Mock preview có dữ liệu ghi nhãn minh họa và trạng thái empty/not-found; không
+  dùng để kết luận Gateway hoặc nguồn đăng ký hoạt động thật. Giữ nguyên các mode local.
+
+### Kiểm thử trong đợt này
+
+- PASS: `contract:lint` (4 warning cũ), `gen:api`, `typecheck`, lint toàn repo
+  (0 lỗi/10 warning cũ) và lint riêng phần mới (0 lỗi/0 warning).
+- PASS: 78 file / **541 unit test**, tăng 20 so với 521 test trước đợt UI này.
+  Có mã hợp lệ/sai, schema, mapping, nullable fields, role, session, method, lỗi
+  upstream, mismatch mã trả về, response sai và không fallback khi real.
+- PASS: **29 kiểm tra HTTP local**, gồm đối chiếu hai response Gateway/BFF, mã sai,
+  query không hỗ trợ, anonymous/candidate/recruiter bị từ chối, GET-only và regression
+  doanh nghiệp, vị trí, đơn hàng, báo cáo, tổng quan. Đã logout các phiên test riêng.
+- PASS: Playwright 1 composite test / 2 nhóm kiểm tra; response local hiển thị đúng, desktop/mobile 375px không tràn trang, mã sai, xóa kết quả cũ, tải lại và không có lỗi React console. Loading/empty/503/404/retry được inject riêng cho UI, không tính là kết quả backend thật. Một lần chạy lại gặp lỗi tải integration khi các kiểm tra nặng chạy cùng lúc; chạy tuần tự sau build đã PASS.
+- PASS: production build (Next.js 16.4.5, TypeScript, 53 trang prerender).
+- Cả 7 container admin healthy: gateway, auth, company, jobs, payment, redis, kafka.
+  Gateway 8000, frontend dev 3100; không khởi động thêm Next dev trùng cổng.
+- Không ghi dữ liệu doanh nghiệp hoặc gọi xác minh/hoàn tiền; chỉ login/logout
+  phiên test và GET nghiệp vụ. Không thay đổi thiết kế điều hướng hoặc tạo backend API.
+
+### File thay đổi của đợt UI này
+
+- `src/features/admin/components/companies/company-business-lookups.tsx`: UI mới
+  trong chi tiết doanh nghiệp; `admin-company-detail.tsx`: gắn component.
+- `src/features/admin/components/admin.css`: khoảng cách, form và cảnh báo theo token hiện có.
+- `src/features/admin/company-tax-messages.ts`: nhãn tiếng Việt; `company-tax-lookup.tsx`:
+  cảnh báo nguồn cho tra MST hiện có.
+- `src/features/admin/services/companies.ts`, `schemas/companies.ts`, `query-keys.ts`:
+  client, validation, query riêng cho hai tra cứu.
+- `src/server/bff/admin/tax-lookup-service.ts`, `handler.ts`: adapter real và định tuyến;
+  `admin/admin-companies-handler.ts`, `src/mocks/fixtures/admin-tax-lookups.ts`: preview mock rõ ràng.
+- `contracts/openapi.yaml`, hai example `admin-tax-industries.json` và
+  `admin-household-business.json`, `src/lib/api/generated/schema.d.ts`: contract/types.
+- `tests/unit/admin-tax-lookups.test.ts`, `tests/integration/admin-tax-lookups.spec.ts`:
+  unit và browser acceptance; tài liệu này và tài liệu trạng thái/audit liên quan.
+
+Tiếp theo: backend làm rõ nguồn dữ liệu thuế và hoàn thiện các API còn thiếu
+đã gửi đội backend. Không cần tạo thêm trang cho hai chức năng tra cứu trên.
+
+
+## Rà soát UI Admin và hoàn thiện API local (2026-11-29)
+
+Backend main/b55266b; frontend feat/admin-interface/74f8d82, giữ mọi thay đổi local.
+Chỉ đối chiếu giao diện đang có với controller/DTO/service/security/gateway local;
+không dùng SRS, không truy cập Swagger online, không tạo trang/tab/API backend mới.
+
+- Vừa nối GET chi tiết audit cho khung chi tiết hiện có; có loading/error/retry.
+  Không dump oldValue/newValue/IP/user-agent vì UI hiện không có trường tương ứng.
+- Tab Địa điểm vừa đọc GET /api/v1/locations thật, có tìm kiếm/phân trang; thêm/sửa/
+  xóa vẫn BLOCKED_BACKEND, nút ghi bị vô hiệu hóa.
+- Mở phần Thống kê hiện có lấy được dữ liệu: tổng quan công ty/tin ACTIVE, số công ty
+  VERIFIED, biểu đồ công ty theo ngày/tuần/tháng. Các phần ứng tuyển/tuyển dụng/system
+  chưa có API hiển thị thiếu dữ liệu, không thay bằng mock hoặc số 0.
+- Hoàn thiện viewer tài liệu nhận WebP do backend đã hỗ trợ; giữ host whitelist/
+  nosniff/giới hạn bytes và không forward bearer ra storage.
+- Sửa URL hiện có /admin/payments/{id} để mở đúng chi tiết đơn, giữ sau reload.
+- Hai API tra ngành theo MST và hộ kinh doanh là BACKEND_ONLY: FE chưa có UI,
+  không thêm giao diện để gọi. API chi tiết audit đã được nối.
+- Users/jobs/monitoring và nghiệp vụ thiếu backend vẫn bị chặn real. Các phần đã
+  nối đầy đủ trước đó giữ nguyên; xem ma trận chi tiết trong [Admin API audit](admin-api-audit.md).
+- PASS: 521/521 unit, 77 file (trước: 499/76); 41 HTTP local, 0 FAIL;
+  Playwright 1 test với 4 nhóm kiểm tra. Nhánh lỗi UI có inject 503 được ghi riêng,
+  không tính là phản hồi backend thật.
+- PASS: contract lint (4 warning cũ), gen:api bằng script, typecheck, lint
+  (0 lỗi/10 warning cũ). PASS: production build (Next.js 16.4.5), gồm TypeScript và 53 trang prerender.
+- Chưa nghiệm thu WebP với file thật; chưa có điều kiện cho xác minh pháp lý và
+  positive refund/manual sandbox. Không gửi tài chính, không sửa dữ liệu ngoài test.
+- Gateway 8000 và frontend 3100 được dùng lại; không sửa .env/.env.local.
+  Không sửa logic backend/gateway, không pull/commit/push/reset hoặc xóa volume.
+
+Giữ nguyên lịch sử tiến độ bên dưới; kết quả ngày 27/11 không phải chạy lại ngày 29/11.
+
+
+## Đơn hàng và hoàn tiền Admin — tích hợp 4 giai đoạn (2026-11-27)
+
+Backend `main/b55266b`, frontend `feat/admin-interface/74f8d82`; giữ mọi thay đổi local.
+Đã đối chiếu Swagger Payment máy chủ với controller/service/DTO/security/gateway local.
+Không đổi môi trường, nhánh, database hoặc nghiệp vụ backend; chỉ dùng localhost cho kiểm thử.
+
+- Đủ 8 trạng thái đơn hàng, gồm CREATED, REFUND_PENDING, REFUNDED.
+- Có 9 ánh xạ BFF → gateway trong module: danh sách/chi tiết, thống kê, danh sách/lịch sử
+  hoàn tiền, yêu cầu hoàn tiền, xác nhận thủ công, giao dịch và hủy đơn. Thêm 7 API so với trước.
+- Giữ UI → service → BFF → gateway, phiên ADMIN, bearer phía server, Origin/CSRF, schema
+  request/response, ánh xạ phân trang/ID và lỗi. Không fallback mock trong real mode.
+- POST không retry; client/BFF chặn gửi đồng thời cùng đơn. Backend chưa có idempotency
+  key cho refund; không coi khóa trong bộ nhớ là chống trùng bền vững.
+- Unit: 76 file / 499 test PASS (trước: 74 / 430). Contract lint PASS với 4 warning cũ;
+  typecheck, lint (10 warning cũ) và production build PASS.
+- HTTP local: 31 PASS, 0 FAIL. Hủy đơn VietQR test mới chưa thanh toán đã đọc lại đúng
+  CANCELLED; tài khoản thường, thiếu CSRF, DTO và trạng thái sai bị từ chối.
+- PASS: Playwright chạy tách lượt: 1 hồi quy Admin thật (CRUD vị trí/reload/375px) và 2 kiểm tra mới. Trong 2 kiểm tra mới, 1 đọc đơn hàng/hoàn tiền/giao dịch thật và reload/1280px/375px; 1 mô phỏng UI xác nhận hoàn tiền, chặn gửi trùng và checkbox chứng từ, chặn toàn bộ request tài chính. Mô phỏng không được tính là hoàn tiền backend thật thành công.
+- PASS: kiểm tra lại 13/13 HTTP hồi quy Admin qua gateway/BFF thật, chạy tuần tự sau Playwright; không còn lỗi rate limit trong lượt cuối.
+- BLOCKED nghiệm thu ghi tài chính thành công: thiếu đơn PAID sandbox và chứng từ chuyển
+  khoản hoàn thủ công. Chưa có dữ liệu thật cho CREATED/REFUND_PENDING/REFUNDED hoặc lịch sử
+  hoàn tiền/giao dịch không rỗng; các bộ lọc đã chạy thật, render/mapping có unit/UI mô phỏng.
+- Đã sửa các giới hạn cũ về trạng thái đơn và màn chỉ đọc ghi trong lịch sử bên dưới.
+  Users/jobs và blocker AI vẫn giữ nguyên, không phát triển trong đợt này.
+
+Chi tiết API, nghiệp vụ, kiểm thử và hướng dẫn thủ công: [Đơn hàng và hoàn tiền](admin-orders-refunds.md).
+Giữ nguyên toàn bộ lịch sử tiến độ bên dưới.
+
+## Khôi phục Docker Compose và admin local — frontend 3100 (2026-11-27)
+
+### Nguyên nhân và chế độ chạy đã xác minh
+
+Backend vẫn ở `main/b55266b`; frontend ở `feat/admin-interface/74f8d82`.
+Không chuyển nhánh, pull, commit hoặc push; giữ các thay đổi local đã có.
+`.env` ở đúng root backend và được Compose đọc. Các biến bắt buộc của stack
+đầy đủ thực sự vắng trong file, không phải lỗi vị trí file. Không có override
+Process/User/Machine cho năm biến được kiểm tra hoặc COMPOSE_FILE.
+Compose interpolate toàn bộ cấu hình trước khi thực hiện config/up/ps/logs;
+vì thế cả lệnh chỉ đọc cũng lỗi khi mặc định chọn stack đầy đủ có AI.
+
+Đã dùng cấu hình `docker-compose.admin.yml` có sẵn trong workspace và được README
+hướng dẫn, chạy riêng với tên project `talentai-admin`; không merge thêm full/infra.
+Root `.env` đặt `COMPOSE_FILE=docker-compose.admin.yml`, nên các lệnh Compose mặc
+định dùng bộ admin này. Các ràng buộc bắt buộc trong full Compose được giữ nguyên.
+Không coi bộ admin là toàn bộ nền tảng TalentAI đã hoạt động.
+
+### Cấu hình và file đã sửa
+
+Đã sao lưu `.env` trước khi sửa, giữ nguyên các khóa không liên quan.
+Các khóa thay đổi/bổ sung, không công bố giá trị bí mật:
+
+- `COMPOSE_FILE`: chọn Compose admin local.
+- `FRONTEND_URL`: chuyển sang `http://localhost:3100` cho gateway/auth.
+- `JOBS_GRPC_SERVICE_TOKEN`: khôi phục từ `.env.backup`, kiểm tra chiều dài hợp lệ.
+- `MATCHING_SERVICE_TOKEN`: tạo ngẫu nhiên cho xác thực gRPC nội bộ do dự án tự quản;
+  các caller/receiver full-stack dùng cùng biến root. Bộ admin không bật các client này.
+- `AI_SERVER_URL`: lấy đúng URL có sẵn trong `.env.example`; thử HEAD từ gateway
+  container trả 405, xác nhận truy cập mạng. Không gửi CV/JD hoặc token tới AI.
+
+Chưa điền `MATCHING_DB_PASSWORD`: chưa có thông tin xác thực database Matching để
+đối chiếu, không đổi mật khẩu hoặc khởi tạo lại database. Chưa có `AI_SERVER_TOKEN`
+do đội AI cấp. Full Compose gọi rõ `-f docker-compose.yml` vẫn BLOCKED bởi hai biến
+này; không dùng giá trị giả để vượt validation.
+
+`docker-compose.admin.yml` và `scripts/prepare-admin-config.py`: health probe Kafka
+dùng heap riêng 16–64 MB, timeout/interval 30 giây, startup grace 60 giây. Probe cũ
+thừa hưởng heap broker 384 MB trong container 512 MB và thường timeout; probe mới
+thực sự gọi Kafka topics API, đã có nhiều lần ExitCode 0 liên tiếp.
+`scripts/start-admin.ps1` chờ healthchecks khi up. README đổi hướng dẫn frontend
+sang 3100 và giải thích Compose mặc định. `.gitignore` thêm `.env.backup-*` để bảo
+vệ cả file sao lưu có timestamp đã tồn tại trước đợt này.
+
+Frontend `.env.local` đã đúng: BACKEND_API_URL là `http://localhost:8000/api/v1`,
+DATA_MODE=mock; ADMIN_DATA_MODE, COMPANY_DATA_MODE, ADMIN_CATALOG_DATA_MODE và
+JOB_DATA_MODE vẫn real. Không ghi đè file này, không cài lại dependencies.
+Node 24.15.0, npm 11.12.1; dùng dependencies đã cài.
+
+### Trạng thái backend/frontend
+
+Đã build lại JAR/image bằng script hiện có và chạy `docker compose up -d --build
+--wait`. Cả bảy container running/healthy; không chỉ dựa vào trạng thái Running.
+
+| Service | Cổng trong container | Công bố trên host | Kết quả |
+| --- | --- | --- | --- |
+| api-gateway | 3000 | 127.0.0.1:8000 | Healthy; /health HTTP 200 |
+| auth-service | 3001 | Không | Healthy; gateway → auth health 200; login/admin role thật đạt |
+| company-service | 3003 | Không | Healthy; gateway → company health 200 |
+| job-posting-service | 3004 | Không | Healthy; gateway → jobs health 200 |
+| payment-service | 3008 | Không | Healthy; gateway → payment health 200 |
+| redis | 6379 | Không | Healthy |
+| kafka | 9092 | Không | Healthy; topics API probe thành công |
+
+Bốn kết nối database Auth/Company/Jobs/Payment hiện có đều CONNECTED, xác minh
+bằng JDBC chỉ đọc và API/health của service. Không tạo lại database hoặc volume.
+Frontend Next.js đang chạy ở `http://localhost:3100/admin/login`; tiến trình được
+giữ chạy sau kiểm tra. Test-NetConnection: 3100=true, 8000=true, 3000=false;
+host 3000 không phải gateway của cấu hình này.
+
+### Kết quả kiểm thử
+
+- PASS: Docker info (Linux Engine), Compose config --quiet, config --services,
+  build/up --wait, ps, đọc logs đã che bí mật và health/kết nối liên container.
+- PASS: script `check-admin-integration.py --gateway http://localhost:8000
+  --frontend http://localhost:3100` với gateway/BFF thật và tài khoản dev admin riêng.
+- PASS: 13 kiểm tra HTTP chỉ đọc, không fallback mock: đăng nhập/ADMIN; capability
+  real; Dashboard/biểu đồ; doanh nghiệp/chi tiết/tài liệu; báo cáo/chi tiết; danh mục
+  vị trí/ngành/kỹ năng; đơn hàng/danh sách/chi tiết; audit; đăng xuất phiên test.
+  Đối chiếu ID, tổng số và dữ liệu chi tiết giữa BFF với gateway thật.
+- PASS: `typecheck`; `lint` 0 lỗi, 10 warning có sẵn; unit 74 file / 430 test.
+  Các biến mock của unit chỉ đặt trong tiến trình test, không sửa `.env.local`.
+- PASS: Playwright backend thật, 1 test; login/screens, CRUD vị trí test, reload
+  sau ghi, cleanup và viewport 1280/375. Không trace/video hoặc ghi mật khẩu ra log.
+- BLOCKED: stack đầy đủ có AI, thiếu MATCHING_DB_PASSWORD và AI_SERVER_TOKEN.
+- NOT RUN: AI scoring thật, database Matching và Profile/Application/Notification/
+  Subscription trong chế độ admin này. URL AI reachable không chứng minh AI scoring.
+
+Giữ nguyên các giới hạn nghiệp vụ đã ghi trước: chưa có API quản trị users/jobs;
+schema đơn hàng chưa nhận đủ trạng thái hoàn tiền và BFF xem file chưa hỗ trợ WebP.
+Không sửa các logic đó trong đợt khôi phục môi trường. Các luồng thanh toán/hoàn tiền
+và thao tác ghi lên dữ liệu người dùng thực không được thử.
+
+### Lệnh khởi động lại đã xác minh
+
+Backend, sau khi Docker Desktop chạy:
+
+```powershell
+cd 'E:\PBL_Backend\BE_TALENT_AI'
+docker info
+docker compose --env-file .env config --quiet
+.\scripts\start-admin.ps1 -SkipBuild
+docker compose ps
+docker compose logs --tail=100
+```
+
+Khi thay đổi source backend, dùng `.\scripts\start-admin.ps1` không có SkipBuild
+để package JAR trước khi build image. Không dùng Docker build riêng với JAR cũ.
+
+Frontend, trong terminal riêng khi cổng 3100 chưa có server:
+
+```powershell
+cd 'C:\Users\HP\OneDrive\Documents\Năm 5\Talenai\talentai-web'
+npm.cmd run dev -- --port 3100
+```
+
+
+## Quản lý người dùng — đối chiếu sau cập nhật backend (2026-11-27)
+
+**Trạng thái: BLOCKED — chưa tích hợp API thật cho `/admin/users`.**
+Kết quả nghiệm thu admin ngày 2026-11-26 bên dưới là lịch sử của các luồng khác;
+không phải bằng chứng quản lý người dùng đã chạy với backend thật.
+
+### Phiên bản và phạm vi kiểm tra
+
+- Backend: nhánh `main`, commit `b55266b05a4f1e03f49931c9a90cf6b2409aeb70`.
+  Đã kiểm tra remote: `origin/main` vẫn cùng commit; `develop` ở `cedc544`,
+  `feature/auth-service` ở `e9c7a5f`, chưa có controller quản lý người dùng.
+- Frontend: nhánh `feat/admin-interface`, commit
+  `74f8d82b4a431acb3015491f09a1bd7193afc0f6`, có các thay đổi local tích hợp admin
+  đang làm dở. Giữ nguyên giao diện, adapter và toàn bộ phần việc có sẵn.
+- Đã đối chiếu controller, DTO, service, repository, security của auth-service,
+  tìm thêm theo nghiệp vụ trong các service khác, route gateway, contract BFF,
+  `features/admin/services/users.ts`, bộ lọc và các màn danh sách/chi tiết.
+
+### API thực tế và các phần chưa được triển khai
+
+`AuthController` hiện chỉ có các API xác thực, tài khoản hiện tại và kiểm tra quyền.
+`GET /api/v1/auth/me` và `PATCH /api/v1/auth/me` lấy ID từ principal; không nhận ID
+người dùng bất kỳ. `UpdateMeRequest` chỉ cho sửa họ tên, điện thoại và địa chỉ,
+không nhận vai trò hoặc trạng thái tài khoản. `/auth/admin-dashboard` kiểm tra
+quyền ADMIN, không cung cấp danh sách hay số liệu quản lý người dùng.
+
+`UserResponse` đã có ID, email, displayName, roles, permissions và trạng thái
+ACTIVE/DISABLED, nhưng chưa có endpoint list/detail quản trị trả dữ liệu này.
+`UserRepository` có findByEmail/existsByEmail bên cạnh JpaRepository; chưa có
+controller/service tìm kiếm, lọc hoặc phân trang người dùng. Quyền `user:manage`,
+enum DISABLED và helper `TokenBlacklistService.blacklistUser()` không thay thế
+API khóa/mở khóa; chưa tìm thấy controller gọi helper này.
+
+| Chức năng | Frontend/BFF contract | Backend qua gateway | Tích hợp thật |
+| --- | --- | --- | --- |
+| Danh sách | GET `/api/bff/admin/users` | Chưa có endpoint phù hợp | BLOCKED |
+| Tìm kiếm | Contract có `q`; UI đang lọc tên/email trên dữ liệu đã tải | Chưa có API tìm kiếm | BLOCKED |
+| Lọc | Contract có role/status/ngày; UI lọc candidate/recruiter và active/locked | Chưa có API lọc | BLOCKED |
+| Phân trang | Contract page/pageSize; service tải các trang rồi UI chia trang | Chưa có API danh sách phân trang | BLOCKED |
+| Chi tiết | GET `/api/bff/admin/users/{userId}` | Chưa có API admin đọc tài khoản bất kỳ | BLOCKED |
+| Khóa | POST `/api/bff/admin/users/{userId}/lock`, body `{reason}` | Chưa có API khóa | BLOCKED |
+| Mở khóa | POST `/api/bff/admin/users/{userId}/unlock`, body `{note}` | Chưa có API mở khóa | BLOCKED |
+| Lịch sử | GET `/api/bff/admin/users/{userId}/activity` | Chưa có API tương ứng | BLOCKED |
+| Đổi quyền/xóa | Contract có PUT role và DELETE user | Chưa có API tương ứng | BLOCKED |
+
+Gateway có prefix `/api/v1/auth` và `/api/v1/me`, chưa có route quản lý người dùng.
+Không bổ sung route tới endpoint chưa tồn tại và không dùng `/auth/me` làm chi tiết
+người dùng khác. Khi có endpoint thật, BFF cần xác nhận ánh xạ displayName/fullName,
+roles/role, DISABLED/locked, page/size và định dạng lỗi theo contract đã triển khai;
+chưa tự suy đoán payload hoặc cơ chế khóa, mở khóa và thu hồi phiên.
+
+### Bảo vệ hiện có và kiểm thử lần này
+
+Giữ `DATA_MODE=mock`, `ADMIN_DATA_MODE=real` cùng các cờ feature hiện tại.
+`admin/integration` đánh dấu users là unavailable; admin shell thông báo thiếu API.
+BFF kiểm tra phiên/ADMIN và CSRF, rồi trả SERVICE_UNAVAILABLE cho chức năng chưa
+hỗ trợ; không rơi xuống mock và không báo ghi thành công giả.
+
+- `npm.cmd run typecheck`: PASS.
+- `npm.cmd run lint`: PASS, 0 lỗi và 10 warning có sẵn ngoài phần người dùng.
+- `npm.cmd run test -- --maxWorkers=1`: PASS, 74 file / 430 test.
+  Unit `admin-users.test.ts` kiểm tra mock CRUD/filter/access; unit
+  `admin-integration-service.test.ts` kiểm tra chế độ real không rơi xuống mock,
+  session, role và CSRF bằng upstream giả lập. Đây là unit/mock, không phải
+  nghiệm thu backend thật.
+- Local preflight: cổng gateway 8000 và frontend 3000 không kết nối được;
+  Docker Desktop Linux daemon pipe không tồn tại. Chưa chạy kiểm thử HTTP/E2E thật
+  và chưa thử khóa/mở khóa, tải lại hoặc đăng nhập lại tài khoản test.
+- Blocker độc lập: kể cả khởi động môi trường, vẫn cần backend có controller
+  danh sách/tìm kiếm/lọc/phân trang/chi tiết/khóa/mở khóa. Chưa sửa API hoặc giao diện;
+  contract không đổi nên không sinh lại generated types.
+
+### Hướng tiếp theo
+
+Đối chiếu nhánh/commit/PR chứa controller quản lý người dùng với đội backend.
+Sau khi có mã thực thi, xác nhận quyền ADMIN, quy tắc bảo vệ tài khoản, thu hồi
+phiên và request/response. Nối qua BFF theo thứ tự danh sách/tìm kiếm/lọc/phân trang
+→ chi tiết → khóa/mở khóa; dùng candidate/recruiter test riêng, đọc lại sau tải
+lại và xác nhận tài khoản thường bị 403. Không tự tạo API mới trong đợt công việc này.
+
+
+## Nghiệm thu tích hợp admin qua gateway thật (2026-11-26)
+
+Môi trường local: frontend `http://localhost:3000`, gateway
+`http://localhost:8000/api/v1`, Swagger `http://localhost:8000/docs/`.
+Giữ `DATA_MODE=mock`; bật `ADMIN_DATA_MODE=real`, `COMPANY_DATA_MODE=real`,
+`ADMIN_CATALOG_DATA_MODE=real` (cấu hình `JOB_DATA_MODE=real` có sẵn được giữ).
+`BACKEND_TIMEOUT_MS=20000` chỉ dành cho cấu hình local đang dùng database remote;
+không đặt biến này thì mỗi adapter giữ timeout mặc định. Không tự retry thao tác ghi.
+
+| Màn/luồng | Kết quả thực tế |
+| --- | --- |
+| Đăng nhập ADMIN | Gateway và BFF thật; kiểm tra phiên/role, CSRF và đăng xuất. |
+| Doanh nghiệp | Danh sách, chi tiết ghép tài liệu; từ chối doanh nghiệp test rồi GET lại đúng REJECTED. |
+| Tài liệu doanh nghiệp | Upload ảnh test, đọc byte thực qua BFF, duyệt/từ chối và GET lại; xóa metadata test bằng API recruiter. |
+| Báo cáo vi phạm | Danh sách/chi tiết; INVESTIGATING → RESOLVED và INVESTIGATING → DISMISSED, ghi chú được xác nhận lại ở gateway. |
+| Vị trí việc làm | CRUD BFF thật; đọc lại sau cập nhật, DELETE 204 rồi gateway GET 404. Trình duyệt cũng kiểm tra reload sau tạo/sửa/xóa. |
+| Ngành nghề | CRUD BFF thật; kiểm tra trùng tên, CSRF, đọc lại và xóa test; ID số chuyển thành chuỗi. |
+| Kỹ năng | CRUD BFF thật; đọc lại tại gateway và xóa test. Chỉ gửi `skillName` theo DTO backend. |
+| Dashboard và nhật ký | Tổng công ty, PENDING, tin ACTIVE công khai, báo cáo PENDING, doanh thu PAID; biểu đồ ngày tạo công ty; audit admin của company-service. |
+| Đơn hàng | Danh sách/phân trang/lọc 5 trạng thái và chi tiết thật. Đơn test VietQR chưa thanh toán đã được hủy qua API recruiter và đọc lại CANCELLED; không mở link trả tiền hoặc gửi webhook. |
+| Quyền | Candidate và recruiter bị 403 ở cả gateway API admin và BFF; thao tác ghi thiếu CSRF bị 403. |
+
+Playwright thật đã pass với một browser context riêng: login, Dashboard, doanh
+nghiệp/chi tiết, báo cáo, đơn hàng, các màn bị chặn và CRUD vị trí. Đã kiểm tra
+1280px/375px, không cuộn ngang toàn trang; bảng rộng cuộn trong container. Ảnh nằm
+trong `test-results/admin-real/` (Git-ignored). Không ghi trace/video/ảnh form login;
+test dọn giá trị form trước ARIA error-context khi lỗi. Không đưa credentials vào báo cáo.
+
+### Phần còn thiếu hoặc chưa có điều kiện nghiệm thu
+
+- Backend không có controller quản trị user tương ứng contract BFF:
+  `GET /admin/users`, `GET/DELETE /admin/users/{userId}`, `POST .../lock`,
+  `POST .../unlock`, `PUT .../role`, `GET .../activity`.
+- Backend không có controller quản trị tin tương ứng `GET /admin/jobs`,
+  `GET/DELETE /admin/jobs/{jobId}`, `POST .../approve|reject|hide|lock|restore`.
+  `GET /api/v1/jobs` chỉ trả ACTIVE; không dùng làm danh sách kiểm duyệt.
+- Thiếu API quản trị địa điểm, system logs/anomalies, thống kê ứng tuyển,
+  tuyển dụng và tài nguyên hệ thống. Khi admin real được bật, BFF trả 503 cho
+  phần chưa hỗ trợ; giao diện giải thích thiếu API và không dựng bảng mock.
+- Chưa nghiệm thu duyệt công ty VERIFIED/tra cứu MST vì fixture dùng mã DEMO
+  và ảnh giả lập, không có hồ sơ pháp lý thật. Document verification đã được
+  nghiệm thu riêng. Chưa có API đình chỉ/khôi phục công ty hoặc lưu lý do cấp công ty.
+- Ngành/kỹ năng chưa có trạng thái bật/tắt, bí danh hoặc liên kết cha theo API
+  hiện tại; BFF từ chối trường không được lưu, UI chỉ mở trường được hỗ trợ.
+  Số sử dụng của ngành là số công ty liên kết, không suy diễn số job/profile.
+- Đơn hàng là màn chỉ đọc; chưa nối đối soát thủ công, quyền lợi gói hoặc lịch
+  sử giao dịch vào UI. Chưa kiểm thử thanh toán tiền thật, callback hoặc hoàn tiền.
+- Swagger Auth/Company đọc được; Swagger Jobs/Payment có lượt 503. REST của
+  hai dịch vụ vẫn được kiểm tra qua gateway và đối chiếu DTO/security mã nguồn.
+- Tài khoản test, công ty, báo cáo và đơn CANCELLED được giữ để chạy lại vì
+  thiếu API xóa tương ứng; credentials/ID ở backend `.env.admin-test.local` được
+  Git-ignore. Catalog test đã xóa. API xóa document chỉ xóa metadata, asset ảnh
+  test Cloudinary có thể còn trong storage.
+
+### Sửa lỗi backend trong đợt tích hợp
+
+- Upload lỗi không còn lưu URL Cloudinary demo và trả thành công giả; trả 503,
+  không ghi document/audit thành công. Có test cho lỗi provider, thiếu URL và upload đúng.
+  Giới hạn multipart đã đồng bộ với service/contract: tệp 10 MB, request 12 MB;
+  chưa nghiệm thu upload tệp sát giới hạn dung lượng trên storage thật.
+- INSERT outbox bổ sung `aggregate_type` đúng schema có sẵn; trước đó từ chối
+  công ty/xóa ngành rollback do NOT NULL. Không thay quy tắc chuyển trạng thái.
+- Đếm công ty theo ngành bằng truy vấn tổng hợp, giảm N+1 khi lấy danh sách ngành.
+- Sequence ngành trong database dev đã được đưa từ 45 lên 62 theo MAX ID có sẵn;
+  không sửa bản ghi hiện hữu. Utility `scripts/RepairIndustrySequence.java` mặc
+  định chỉ đọc, `--apply` chỉ tiến bộ đếm khi bị tụt và khóa bảng lúc kiểm tra.
+
+### Kiểm tra mã nguồn và cách chạy lại
+
+- Frontend: `gen:api`, `contract:lint`, `typecheck`, `lint`, `test`, `build`.
+  Contract có 4 warning cũ; lint có 10 warning cũ, không có lỗi. Unit: 74 file,
+  430 test pass. Generated types chỉ sinh bằng `npm run gen:api`.
+- Backend company-service: 7 test liên quan storage/outbox/ngành pass.
+- Playwright thật: `TALENTAI_ADMIN_ENV_FILE` trỏ tới file credentials backend,
+  rồi `npm.cmd run test:admin-real` trong frontend. Không truyền mật khẩu trên CLI.
+- Chạy backend: `powershell -NoProfile -File scripts/start-admin.ps1 -SkipBuild`.
+  Chạy frontend: `npm.cmd run dev -- --port 3000`.
+- Chạy HTTP thật trong backend: `python scripts/check-admin-flows.py --write-test`.
+  Script tiếp tục các luồng khác khi lỗi, báo PASS/BLOCKED/FAIL, lưu kết quả không
+  chứa token/password vào `tmp/admin-flow-results.json`.
+- Máy hiện có khoảng 8 GB RAM; chạy kiểm tra build/unit và trình duyệt thật tuần
+  tự để tránh paging/timeout do Docker + dev compiler + test workers cùng chạy.
+
+### File chính được thay đổi
+
+Backend: README; `scripts/configure-admin-frontend.ps1`, `check-admin-flows.py`,
+`RepairIndustrySequence.java`; company-service `CompanyDocumentService`,
+`CompanyEventOutbox`, `IndustryService`, `CompanyRepository`;
+`CompanyDocumentController`, `GlobalExceptionHandler`, `application.yaml`; test
+`CompanyDocumentStorageTests`, `IndustryDeletionEventTests`,
+`CompanyVerificationEventTests`, `IndustryUsageTests`.
+
+Frontend: `.env.example`, `.env.local` (ignored), README, file này,
+`contracts/openapi.yaml`, hai ví dụ admin, generated schema; `src/lib/env.ts`;
+BFF `handler.ts`, `auth/backend.ts`, `admin/{integration,catalog,orders,dashboard,
+job-categories,company-verification,violation-reports}-service.ts`,
+`admin/admin-payments-demo.ts`; admin shell/catalog/order component,
+hook `use-admin-integration`, schema/service integration + orders, query keys,
+content messages; ba unit test admin integration/catalog/orders và cập nhật test
+Dashboard; `playwright.admin-real.config.ts`, `tests/integration/admin-real.spec.ts`,
+`playwright.config.ts`, script test trong package.json.
+
+Các thay đổi đang có từ trước ở test candidate-detail, architecture, job categories,
+docs và backend đã được giữ. Không commit/push, thêm thư viện hoặc gộp hai repo.
+
+
+## Kiểm tra môi trường admin local (2026-11-26)
+
+Frontend chạy tại `http://localhost:3000`, BFF gọi gateway backend tại
+`http://localhost:8000/api/v1`. File frontend `.env.local` bật
+`COMPANY_DATA_MODE=real`, `JOB_DATA_MODE=real`, `ADMIN_CATALOG_DATA_MODE=real`;
+`DATA_MODE=mock` giữ các phần chưa tích hợp. Backend chạy bằng
+`docker-compose.admin.yml`; hướng dẫn và script khởi động nằm trong README backend.
+
+Backend có profile `local-admin` chỉ bật trong cấu hình admin local. Profile tạo
+một tài khoản dev riêng từ `.env.admin.local` ở repo backend, không đổi tài khoản
+hoặc mật khẩu admin demo của nhóm. Không đưa nội dung file này vào Git.
+
+Đã kiểm tra bằng HTTP thật: đăng nhập backend và BFF, kiểm tra role admin,
+đọc công ty, danh mục vị trí/ngành cha, overview và audit. Đã tạo, đọc lại qua danh
+sách, sửa và xóa một vị trí test qua BFF; xác nhận bản ghi đã bị xóa ở backend.
+Mutation thiếu CSRF trả 403. Đăng xuất BFF và backend thành công.
+Contract danh mục không có GET chi tiết từng mục; BFF trả 405 cho phương thức đó.
+
+TypeScript và lint đã pass (lint còn 10 warning); 416 unit test frontend pass.
+Hai test candidate-detail đã bỏ giả định điểm AI cứng để kiểm tra điểm không bị
+thay đổi, và test ESLint có timeout riêng cho lần tải plugin đầu trên Windows.
+Các phần admin dùng mock và các giới hạn nghiệp vụ trong các mục dưới vẫn còn;
+kiểm tra này không xác nhận upload/duyệt tài liệu hoặc thanh toán qua nhà cung cấp.
+
 
 ## Tổng quan admin qua API thật (2026-11-25)
 
@@ -396,3 +895,40 @@ Số hồ sơ đã ứng tuyển lấy từ `GET /candidate/application-tracking
 
 - Chi tiết báo cáo admin hiển thị nội dung tin bị báo cáo từ GET công khai /jobs/{jobId} và liên kết mở toàn bộ tin; nếu tin đã đóng hoặc không còn công khai thì giữ thông tin snapshot trong báo cáo và báo không tải được tin. API admin khóa/ẩn tin thật chưa có trong backend local, nên đổi trạng thái báo cáo không tự khóa tin.
 
+## 2026-11-30 — Kiểm tra và chuẩn bị push tích hợp Admin
+
+- Theo yêu cầu trực tiếp của người dùng, chuẩn bị commit/push phần đã nối API:
+  frontend `feat/admin-interface` (base `74f8d82`), backend
+  `feat/admin-local-integration/b9eb118` (base `b55266b`). Backend đã push nhánh
+  riêng; không đổi `main`. Đã fetch nhưng không pull/merge main mới của nhóm
+  (`origin/main`: FE `42a53e8`, BE `2f70be1`) vào bản đang kiểm thử.
+- Phạm vi chia sẻ: 72 file frontend gồm UI/BFF/service/schema, contract/example,
+  generated types, test và docs; 30 file backend gồm cấu hình Admin local,
+  sửa lỗi Auth/Company, test, script và docs. Các test/demo Application, Profile,
+  Jobs và `unit-test-demo/` không thuộc Admin vẫn giữ local, chưa đưa vào commit.
+- PASS lần chạy này: contract lint (4 warning cũ), gen:api, typecheck, lint
+  (0 lỗi/10 warning cũ), 541 unit test/78 file; production build 53 trang.
+  Sau sửa CSS chỉ đổi class/grid và đồng bộ chờ response trong E2E, đã lint
+  các file TS liên quan, typecheck và build lại; không sửa logic nghiệp vụ.
+- Playwright local: 5 kịch bản đạt qua các lần chạy. Lần đầu bị chặn do frontend
+  3100 đang tắt; đã khởi động lại. Lần kế tiếp 3 PASS/2 FAIL; sửa chờ response
+  sau reload và grid trang đơn hàng, sau đó chạy lại cả 2 ca lỗi đều PASS.
+  Các ca bao gồm login/Admin screen, CRUD vị trí test với reload và cleanup,
+  audit detail/location/statistics, bộ lọc đơn/hoàn tiền, lịch sử giao dịch,
+  tra cứu doanh nghiệp và giao diện desktop/mobile.
+- Phân biệt kiểm thử: ca dialog hoàn tiền/xác nhận thủ công dùng interception
+  mô phỏng để kiểm tra UI, chống gửi trùng và nhập chứng từ; không phải kiểm thử
+  ghi tài chính thật. Các luồng đọc và CRUD vị trí dùng Gateway/BFF local thật.
+  Không hoàn tiền, hủy giao dịch tài chính hoặc gọi API production.
+- Sửa thêm lỗi phát hiện khi kiểm thử: cột grid tự giãn theo bảng làm trang đơn
+  hàng rộng 917px tại viewport 375px. Giới hạn riêng `.admin-orders-page` bằng
+  `minmax(0, 1fr)`; đo lại scrollWidth=375px, không tràn ngang trang.
+- Backend kiểm thử: Auth 7 PASS, Company 5 PASS, Gateway 18 PASS/6 suite;
+  Notification gửi email 1 SKIPPED (test Disabled, không gửi email).
+- Đã kiểm tra phạm vi staged và dòng thêm mới đối chiếu secret local. Không
+  commit `.env`, `.env.local`, `.env.admin.local`, `.env.admin-test.local`, tmp,
+  log, build hay evidence. Hash file cấu hình riêng không đổi trong đợt này.
+  Secret SMTP từng có trong lịch sử cần chủ tài khoản thu hồi; commit mới loại
+  bỏ literal, không rewrite lịch sử và không khẳng định mật khẩu cũ đã thu hồi.
+- Các BLOCKED_BACKEND và điều kiện sandbox/pháp lý trước đó giữ nguyên; push
+  code không có nghĩa các module người dùng/tin/giám sát đã có API đầy đủ.

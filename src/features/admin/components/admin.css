@@ -1,4 +1,4 @@
-﻿.admin-app {
+.admin-app {
   font-family: var(--font-admin-inter), system-ui, sans-serif;
   font-size: var(--admin-font-body); line-height: 1.6;
   color: var(--admin-text); background: var(--admin-bg); min-height: 100vh;
@@ -355,3 +355,23 @@
 .admin-payments-page h3{font-size:var(--admin-font-subheading);font-weight:600}
 @media(max-width:640px){.admin-report-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-content-form .admin-access-buttons{flex-wrap:wrap}.admin-users-heading>.admin-access-buttons{flex-wrap:wrap}}
 .admin-dashboard-note { margin: 0 0 16px; color: var(--admin-muted); font-size: 13px; }
+
+
+/* Read-only business registration lookup inside the existing company detail. */
+.admin-company-lookups { display: grid; gap: 20px; }
+.admin-company-lookups > h2 { margin-bottom: 0; }
+.admin-company-lookups > [role="note"] { display: flex; align-items: flex-start; gap: 10px; padding: 14px 16px; border: 1px solid var(--admin-border); border-radius: 12px; background: var(--admin-soft); line-height: 1.65; }
+.admin-company-lookups > [role="note"] svg { flex-shrink: 0; margin-top: 4px; }
+.admin-company-lookups > section { display: grid; gap: 12px; min-width: 0; }
+.admin-company-lookups h3, .admin-household-lookup summary { font-size: var(--admin-font-subheading); font-weight: 600; }
+.admin-company-lookups > section > button { justify-self: start; }
+.admin-household-lookup { border-top: 1px solid var(--admin-border); padding-top: 18px; }
+.admin-household-lookup summary { cursor: pointer; padding: 6px 0; }
+.admin-household-lookup[open] summary { margin-bottom: 12px; }
+.admin-household-lookup > div { display: grid; gap: 16px; }
+.admin-household-lookup form { max-width: 520px; gap: 10px; }
+.admin-household-lookup form button { justify-self: start; }
+.admin-household-result { display: grid; gap: 18px; }
+
+/* Keep order tables scrollable without expanding the page grid on mobile. */
+.admin-orders-page { grid-template-columns: minmax(0, 1fr); }
