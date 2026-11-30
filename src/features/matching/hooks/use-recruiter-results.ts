@@ -15,8 +15,8 @@ export function useApplicationMatch(applicationId: string) {
   return useQuery({ queryKey: recruiterMatchKeys.application(applicationId), queryFn: ({ signal }) => getApplicationMatch(applicationId, signal), retry: false });
 }
 
-export function useApplicationMatches(jobId: string, applicationIds: string[]) {
-  return useQuery({ queryKey: recruiterMatchKeys.batch(jobId, applicationIds), queryFn: ({ signal }) => getApplicationMatches(jobId, applicationIds, signal), enabled: !!jobId && applicationIds.length > 0, retry: false });
+export function useApplicationMatches(jobId: string, applicationIds: string[], enabled = true) {
+  return useQuery({ queryKey: recruiterMatchKeys.batch(jobId, applicationIds), queryFn: ({ signal }) => getApplicationMatches(jobId, applicationIds, signal), enabled: enabled && !!jobId && applicationIds.length > 0, retry: false });
 }
 
 export function useMatchRankings(jobId: string, page: number) {

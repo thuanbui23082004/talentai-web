@@ -7,3 +7,6 @@ export { PaymentHistoryPage } from './components/payment-history-page';
 export { offerQuerySchema } from './schemas';
 export { PromotionsPage } from './components/promotions-page';
 export { ServicesPage } from './components/services-page';
+export { useCurrentSubscription } from './hooks/use-current-subscription';
+export { useAiMatchingAccess } from './hooks/use-ai-matching-access';
+export { AiMatchingUpgradeDialog } from './components/ai-matching-upgrade-dialog';

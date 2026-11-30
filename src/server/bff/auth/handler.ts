@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { components } from "@/lib/api/generated/schema";
 import { getAuthApiUrl } from "@/lib/env";
 import { apiError } from "../responses";
+import { authRetryAfter } from './service-error';
 import {
     authSchema,
     callAuth,
@@ -160,8 +161,11 @@ async function upstreamError(upstream: Response, path: string) {
             "Bạn không có quyền thực hiện thao tác này.",
         );
 
-    if (status === 429)
-        return apiError(429, "RATE_LIMITED", "Bạn thao tác quá nhanh.");
+    if (status === 429) {
+        const response = apiError(429, "RATE_LIMITED", "Bạn thao tác quá nhanh.");
+        response.headers.set('Retry-After', String(authRetryAfter(upstream.headers.get('Retry-After'), 60)));
+        return response;
+    }
 
     if (code === "INVALID_PASSWORD" && path === "/auth/change-password")
         return apiError(

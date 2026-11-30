@@ -2,6 +2,14 @@
 
 Ngày thực hiện: 27/11/2026. Phạm vi: gói dịch vụ của **nhà tuyển dụng**.
 
+## Sửa lần đăng ký bị giữ sau khi tạo đơn thất bại
+
+- BFF chỉ chuyển lỗi `502` kèm mã `PAYMENT_GATEWAY_ERROR` từ POST tạo đơn thành lỗi xác nhận tạo đơn thất bại. Backend rollback đơn trong trường hợp này. Timeout, mất mạng, proxy 502 và phản hồi không hợp lệ vẫn là kết quả chưa xác định.
+- FE xóa lần thử chưa có mã đơn khi nhận lỗi xác nhận, mở lại chọn phương thức và cập nhật banner ngay. Không xóa đơn đã có ID. Thông báo hướng dẫn chọn phương thức khác hoặc thử lại.
+- Với lần thử cũ chỉ lưu gói/phương thức: bấm **Tiếp tục đăng ký trước** để dùng lại khóa chống trùng. Nếu backend xác nhận thất bại, FE giải phóng lần thử đó; không suy luận chỉ từ lịch sử trống.
+- Test nhanh: chọn ZaloPay → giả lập header mock `x-mock-scenario: payment-rejected` cho POST `/api/bff/orders` → thông báo thân thiện, không còn banner, chọn MoMo và mua lại được. Với `error` hoặc mất mạng, lần thử vẫn được giữ để kiểm tra lại.
+- File liên quan: `subscription-checkout.ts`, `subscription-checkout-mock.ts`, `use-checkout.ts`, `checkout-storage.ts`, `checkout-resume.tsx`, `payment-presentation.ts`, contract/generated types và unit test checkout.
+
 ## Luồng thống nhất
 
 Đã đọc Swagger qua `/docs/initializer.js`, `/docs/openapi/sub` và `/docs/openapi/pay` trước khi code.
@@ -77,6 +85,10 @@ Tiền VNĐ và ngày dd/MM/yyyy dùng helper chung. Modal có label, focus trap
 
 ## Session và khôi phục
 
+Với lần mua đã có mã đơn, FE kiểm tra trạng thái backend khi mở hộp thoại và khi quay lại tab. Đơn đã CANCELLED/FAILED/EXPIRED/REFUNDED được đánh dấu kết thúc và cho chọn phương thức mới. Lệnh hủy thành công đồng bộ bản ghi local ngay, không đợi polling. Lần mua thiếu mã đơn giữ trạng thái chưa xác định; FE không ghép đơn từ lịch sử theo gói hoặc phương thức. Khi người dùng bấm **Tiếp tục đăng ký trước**, FE gửi lại POST với đúng thông tin và idempotency key đã lưu, lưu ngay mã đơn nhận được rồi gọi GET trạng thái mới nhất. Phản hồi POST có thể là bản lưu cũ của BE nên không được dùng để kết luận đơn còn chờ hoặc đã kết thúc. Nếu đọc trạng thái lỗi, FE giữ key và mã đơn để lần sau chỉ cần kiểm tra trạng thái. Đơn PAID tiếp tục tới màn hình xác nhận kích hoạt gói.
+
+Khi còn đăng ký đang chờ, hộp thoại hiển thị đúng gói và phương thức đã lưu, thay lời nhắc người dùng tự nhớ thông tin. Có mã đơn thì nút **Xem giao dịch trước** mở trạng thái để tiếp tục/hủy; chưa có mã thì **Tiếp tục đăng ký trước** gửi lại đúng thông tin với cùng idempotency key rồi mở trang chi tiết để kiểm tra số tiền trước khi thanh toán. Có liên kết **Xem lịch sử thanh toán** trong cả hai trường hợp. Muốn đổi gói/phương thức, người dùng xử lý đơn cũ trước; không âm thầm bỏ đơn chưa rõ kết quả hoặc tạo khóa mới. Đăng ký mới chỉ cần chọn lại sau khi đơn cũ đã kết thúc.
+
 - Token giữ trong cookie HttpOnly. BFF xác thực recruiter; thao tác ghi cần origin/CSRF hợp lệ. Backend kiểm tra quyền sở hữu; mock cũng tách đơn theo user.
 - Không lưu token, thông tin thẻ/ngân hàng trong localStorage.
 - sessionStorage chỉ giữ ID gói, phương thức, ID đơn, khóa idempotency và cờ kết thúc. Callback dùng checkout UUID tìm đơn khi provider dùng orderId định dạng riêng. Sau khi xác định đơn, chuẩn hóa URL thành `?orderId=<UUID>` để reload được.
@@ -94,6 +106,8 @@ Tiền VNĐ và ngày dd/MM/yyyy dùng helper chung. Modal có label, focus trap
 | `src/features/recruiter-services/services/payment-api.ts` | API đơn và trạng thái thanh toán |
 | `src/features/recruiter-services/hooks/use-current-subscription.ts` | Query gói hiện tại |
 | `src/features/recruiter-services/hooks/use-checkout.ts` | Chốt gửi, idempotency, callback, redirect, xác nhận lại giá |
+| `src/features/recruiter-services/services/reconcile-checkout.ts` | Đồng bộ đơn đã kết thúc với bản ghi trình duyệt trước khi khóa đăng ký mới |
+| `src/features/recruiter-services/services/checkout-order.ts` | Tạo hoặc khôi phục đơn bằng key đã lưu, rồi đọc trạng thái mới nhất |
 | `src/features/recruiter-services/hooks/use-payment-result.ts` | Polling thanh toán và kích hoạt có giới hạn |
 | `src/features/recruiter-services/checkout-storage.ts` | Khôi phục lần mua, callback với ID đơn |
 | `src/features/recruiter-services/payment-presentation.ts` | Nhãn, lỗi, URL an toàn, giới hạn polling |
@@ -108,6 +122,7 @@ Tiền VNĐ và ngày dd/MM/yyyy dùng helper chung. Modal có label, focus trap
 | `contracts/examples/subscription-order.json` | Ví dụ đơn thanh toán |
 | `tests/unit/subscription-checkout.test.ts` | Giá server, auth/CSRF, idempotency, trạng thái |
 | `tests/unit/payment-presentation.test.ts` | Callback, khôi phục, lỗi, URL an toàn |
+| `tests/unit/reconcile-checkout.test.ts` | Giữ nguyên key khi khôi phục, bỏ ghép lịch sử, xử lý trạng thái POST đã cũ và giữ ID khi đọc trạng thái lỗi |
 | `tests/e2e/subscription-checkout.spec.ts` | Luồng trình duyệt và mobile |
 | `tests/support/subscription-auth-server.ts` | Upstream auth chỉ dành cho kiểm thử, chạy cục bộ khi bật flag E2E |
 | `docs/subscription-payment-flow.md` | Báo cáo này |
@@ -172,12 +187,15 @@ npm.cmd run build
 | `npm.cmd run gen:api` | Đã sinh lại schema từ contract |
 | `npm.cmd run typecheck` | Pass |
 | `npm.cmd run lint` | Pass, 0 lỗi; còn 10 cảnh báo ngoài phần thanh toán |
-| `npm.cmd run test -- --maxWorkers=2 --testTimeout=30000` | 78 file, **445 test pass** |
+| `npm.cmd run test -- --configLoader runner --pool=threads --maxWorkers=1 --testTimeout=30000` | 82 file, **479 test pass** (30/11/2026) |
 | E2E subscription với auth fixture và payment mock | **7 kịch bản pass** trên Chromium |
+| E2E khôi phục bằng key cũ (30/11/2026) | **1 kịch bản pass** trên Chromium, gồm POST trả PENDING cũ và GET xác nhận CANCELLED |
 | `npm.cmd run build` | Pass, có route động `/recruiter/billing/result` |
 | `git diff --check` | Pass |
 
 Giới hạn worker/timeout của unit test nhằm phù hợp filesystem Windows đang chậm, không bỏ qua test nào. Hai assertion cũ của hồ sơ ứng viên được chỉnh để kiểm tra giữ nguyên điểm AI theo fixture hiện tại; không thay đổi logic nghiệp vụ ứng viên.
+
+Regression khôi phục đơn: E2E `recovers missing order IDs with the original key and checks fresh cancellation status` kiểm tra cả lần mua có ID và thiếu ID. Lần mua thiếu ID chỉ gửi lại POST khi người dùng bấm tiếp tục, giữ nguyên key khi bấm hai lần; dù POST trả PENDING cũ, GET trạng thái CANCELLED vẫn mở lại form cho chọn MoMo. Lần mua có ID chỉ cần đọc trạng thái. Không gọi lịch sử để ghép đơn.
 
 E2E đã kiểm tra: xác nhận giá, default không gửi paymentMethod, double submit, thành công và reload, badge/khóa mua, thất bại trên mobile 375px, hủy đơn, query giả không quyết định thành công, dừng đúng 30 lần và thử lại thủ công, lỗi mạng sau tạo đơn dùng lại idempotency key, callback có mã tương quan, response chỉ có QR, và PAID trước khi gói kích hoạt. Đã xem ảnh desktop/mobile, kiểm tra không tràn ngang.
 

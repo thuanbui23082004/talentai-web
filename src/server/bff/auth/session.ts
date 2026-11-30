@@ -1,6 +1,7 @@
 import { getAuthApiUrl } from "@/lib/env";
 import { callAuth, mapUser, profileSchema } from "./backend";
 import { csrfTokenFor, readAuthCookies } from "./cookies";
+import { AuthServiceError, authRetryAfter } from './service-error';
 
 // Java is the authority. Never decode a browser-supplied JWT to trust its role.
 // Server Components can read cookies but must not rotate/write them.
@@ -9,7 +10,7 @@ export async function readServerSession(cookieHeader: string | null) {
     if (!access) return null;
     const upstream = await callAuth(getAuthApiUrl(), "me", undefined, access);
     if ([401, 403].includes(upstream.status)) return null;
-    if (!upstream.ok) throw new Error("Auth service unavailable");
+    if (!upstream.ok) throw new AuthServiceError(upstream.status === 429 ? 429 : 503, authRetryAfter(upstream.headers.get('Retry-After'), upstream.status === 429 ? 60 : 5));
     const result = profileSchema.parse(await upstream.json());
     const user = mapUser(result.data.profile);
     return user?.status === "active" ? user : null;

@@ -1,12 +1,12 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ApiError } from '@/lib/api/errors';
-import { paymentApi } from '../services/payment-api';
-import { checkoutAttempt, discardRejectedCheckout, readCheckoutAttempt, rememberCheckout } from '../checkout-storage';
-import { paymentErrorMessage, safePaymentUrl } from '../payment-presentation';
+import { checkoutAttempt, discardRejectedCheckout, readCheckoutAttempt } from '../checkout-storage';
+import { isRejectedCheckout, paymentErrorMessage, safePaymentUrl } from '../payment-presentation';
 import type { PaymentMethod, SubscriptionOrder, SubscriptionPlan } from '../types';
+import { reconcileCheckout } from '../services/reconcile-checkout';
+import { createCheckoutOrder, recoverCheckout } from '../services/checkout-order';
 
 export function useCheckout() {
     const router = useRouter();
@@ -14,6 +14,53 @@ export function useCheckout() {
     const [pending, setPending] = useState(false);
     const [error, setError] = useState<string>();
     const [order, setOrder] = useState<SubscriptionOrder>();
+    const [previousAttempt, setPreviousAttempt] = useState(() => { const value = readCheckoutAttempt(); return value && !value.finished ? value : undefined; });
+    const [checkingPrevious, setCheckingPrevious] = useState(Boolean(previousAttempt));
+
+    useEffect(() => {
+        const controller = new AbortController();
+        async function sync() {
+            if (lock.current) return;
+            const attempt = readCheckoutAttempt();
+            if (!attempt || attempt.finished) {
+                if (!controller.signal.aborted) { setPreviousAttempt(undefined); setCheckingPrevious(false); }
+                return;
+            }
+            setCheckingPrevious(true);
+            try {
+                const value = await reconcileCheckout(attempt, controller.signal);
+                if (!controller.signal.aborted && !lock.current) setPreviousAttempt(value);
+            } catch { /* Keep unresolved attempts recoverable; a failed read is not cancellation. */ }
+            finally { if (!controller.signal.aborted) setCheckingPrevious(false); }
+        }
+        void sync();
+        window.addEventListener('focus', sync);
+        return () => { controller.abort(); window.removeEventListener('focus', sync); };
+    }, []);
+
+    function handleFailure(error: unknown) {
+        const previous = readCheckoutAttempt();
+        if (isRejectedCheckout(error) && !previous?.orderId) {
+            discardRejectedCheckout();
+            setPreviousAttempt(undefined);
+        } else setPreviousAttempt(previous && !previous.finished ? previous : undefined);
+        setError(error instanceof Error && error.message === 'CHECKOUT_IN_PROGRESS' ? undefined : previous ? paymentErrorMessage(error) : 'Trình duyệt chưa cho phép lưu phiên thanh toán. Vui lòng bật lưu trữ cho trang này rồi thử lại.');
+    }
+
+    async function resumePrevious() {
+        if (!previousAttempt || lock.current) return;
+        lock.current = true;
+        setPending(true);
+        setError(undefined);
+        try {
+            const recovered = await recoverCheckout(previousAttempt, window.location.origin);
+            setPreviousAttempt(recovered);
+            if (!recovered) return;
+            // Show the recovered amount/status before any provider redirect.
+            router.push(`/recruiter/billing/result?orderId=${recovered.orderId}`);
+        } catch (error) { handleFailure(error); }
+        finally { lock.current = false; setPending(false); }
+    }
 
     async function submit(plan: SubscriptionPlan, method: PaymentMethod) {
         if (lock.current) return;
@@ -23,20 +70,12 @@ export function useCheckout() {
         try {
             const attempt = checkoutAttempt(plan.id, method);
             if (attempt.orderId) { router.push(`/recruiter/billing/result?orderId=${attempt.orderId}`); return; }
-            const callback = new URL('/recruiter/billing/result', window.location.origin);
-            callback.searchParams.set('checkout', attempt.key);
-            callback.searchParams.set('result', 'return');
-            const returnUrl = callback.href;
-            callback.searchParams.set('result', 'cancel');
-            const result = await paymentApi.create({ itemType: 'SUBSCRIPTION', itemId: plan.id, ...(method === 'BANK' ? {} : { paymentMethod: method }), returnUrl, cancelUrl: callback.href }, attempt.key);
-            rememberCheckout({ ...attempt, orderId: result.orderId });
+            const result = await createCheckoutOrder(attempt, window.location.origin);
             setOrder(result);
             if (result.amount !== plan.price || result.currency !== plan.currency) return; // Reconfirm a server-side price change.
             proceed(result);
         } catch (error) {
-            const previous = readCheckoutAttempt();
-            if (error instanceof ApiError && [400, 422].includes(error.status)) discardRejectedCheckout();
-            setError(error instanceof Error && error.message === 'CHECKOUT_IN_PROGRESS' ? 'Bạn đang có một lần mua chưa kết thúc. Hãy mở giao dịch đó hoặc chọn lại đúng gói và phương thức để kiểm tra.' : previous ? paymentErrorMessage(error) : 'Trình duyệt chưa cho phép lưu phiên thanh toán. Vui lòng bật lưu trữ cho trang này rồi thử lại.');
+            handleFailure(error);
         } finally { lock.current = false; setPending(false); }
     }
 
@@ -48,5 +87,5 @@ export function useCheckout() {
             window.location.assign(target);
         } else router.push(`/recruiter/billing/result?orderId=${value.orderId}`);
     }
-    return { submit, proceed, pending, error, order };
+    return { submit, proceed, resumePrevious, previousAttempt, checkingPrevious, pending, error, order };
 }

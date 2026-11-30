@@ -2577,7 +2577,17 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
-        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '503':
+          description: PAYMENT_GATEWAY_ERROR xác nhận tạo đơn thất bại và đã rollback; SERVICE_UNAVAILABLE là kết quả chưa xác định, phải giữ khóa lần mua.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+              examples:
+                paymentRejected:
+                  value:
+                    error:
+                      code: PAYMENT_GATEWAY_ERROR
+                      message: Không tạo được đơn thanh toán. Bạn có thể chọn phương thức khác.
   /orders/{id}:
     parameters:
     - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -8496,6 +8506,7 @@ components:
       - CSRF_TOKEN_INVALID
       - SERVICE_UNAVAILABLE
       - INTERNAL_ERROR
+      - PAYMENT_GATEWAY_ERROR
       - EMAIL_ALREADY_EXISTS
       - INVALID_CREDENTIALS
       - AUTH_ROLE_MISMATCH

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { createHash } from 'node:crypto';
 import type { components } from "@/lib/api/generated/schema";
 
 export const userSchema = z.object({
@@ -54,13 +55,17 @@ export function mapUser(
     };
 }
 
+// Share only work that is still running, scoped to the backend and access token.
+// Settled responses are never cached, so revocations and role changes stay fresh.
+const pendingProfiles = new Map<string, Promise<Response>>();
+
 export async function callAuth(
     backend: string,
     path: string,
     body?: unknown,
     access?: string,
 ) {
-    return fetch(`${backend.replace(/\/$/, "")}/auth/${path}`, {
+    const send = () => fetch(`${backend.replace(/\/$/, "")}/auth/${path}`, {
         method: body === undefined ? "GET" : "POST",
         headers: {
             Accept: "application/json",
@@ -74,4 +79,18 @@ export async function callAuth(
         redirect: "error",
         signal: AbortSignal.timeout(5000),
     });
+    if (path !== 'me' || body !== undefined || !access) return send();
+    const key = createHash('sha256').update(`${backend}\0${access}`).digest('hex');
+    let pending = pendingProfiles.get(key);
+    if (!pending) {
+        pending = (async () => {
+            const response = await send();
+            // Keep coalescing until the body has arrived; each caller then gets
+            // its own readable response, including errors such as 401 and 429.
+            await response.clone().arrayBuffer();
+            return response;
+        })().finally(() => pendingProfiles.delete(key));
+        pendingProfiles.set(key, pending);
+    }
+    return (await pending).clone();
 }

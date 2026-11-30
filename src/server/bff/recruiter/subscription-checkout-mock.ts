@@ -15,6 +15,7 @@ export function readMockSubscription(userId: string) {
 
 export function handleMockCheckout(request: Request, userId: string, id?: string, input?: components['schemas']['CreateSubscriptionOrder']) {
     const scenario = request.headers.get('x-mock-scenario');
+    if (input && scenario === 'payment-rejected') return apiError(503, 'PAYMENT_GATEWAY_ERROR', 'Không tạo được đơn thanh toán. Bạn có thể chọn phương thức khác.');
     if (scenario === 'error') return apiError(503, 'SERVICE_UNAVAILABLE', 'Chưa thể xử lý thanh toán.');
     if (scenario === 'unauthorized') return apiError(401, 'SESSION_EXPIRED', 'Phiên đăng nhập đã hết hạn.');
     if (scenario === 'forbidden') return apiError(403, 'FORBIDDEN', 'Bạn không có quyền truy cập đơn này.');

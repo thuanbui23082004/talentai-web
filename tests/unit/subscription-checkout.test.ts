@@ -65,6 +65,29 @@ function paymentNetwork(status = 201, payload: unknown = order) {
 }
 
 describe('payment order integration', () => {
+    it.each([
+        [502, { error: { code: 'PAYMENT_GATEWAY_ERROR', message: 'private gateway error' } }, 'PAYMENT_GATEWAY_ERROR'],
+        [502, { error: { code: 'INTERNAL_ERROR' } }, 'SERVICE_UNAVAILABLE'],
+        [504, { error: { code: 'PAYMENT_GATEWAY_ERROR' } }, 'SERVICE_UNAVAILABLE'],
+    ] as const)('distinguishes a rejected creation from uncertain upstream status %s', async (status, body, code) => {
+        const fetcher = paymentNetwork(status, body);
+        const response = await handleSubscriptionOrder(write(), gateway);
+        expect(response.status).toBe(503);
+        expect((await response.json()).error.code).toBe(code);
+        expect(fetcher.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1);
+    });
+
+    it('does not treat a cancellation gateway error as a rejected creation', async () => {
+        paymentNetwork(502, { error: { code: 'PAYMENT_GATEWAY_ERROR' } });
+        const response = await handleSubscriptionOrder(write(`/orders/${order.orderId}/cancel`, {}), gateway);
+        expect((await response.json()).error.code).toBe('SERVICE_UNAVAILABLE');
+    });
+
+    it('mocks an explicitly rejected creation without creating an order', async () => {
+        network();
+        const response = await handleSubscriptionOrder(write('/orders', input('ZALOPAY'), { 'x-mock-scenario': 'payment-rejected' }));
+        expect((await response.json()).error.code).toBe('PAYMENT_GATEWAY_ERROR');
+    });
     it.each([undefined, 'MOMO', 'ZALOPAY'] as const)('creates once with server pricing and method %s', async method => {
         const fetcher = paymentNetwork();
         const response = await handleSubscriptionOrder(write('/orders', input(method)), gateway);

@@ -78,6 +78,12 @@ export async function handleSubscriptionOrder(request: Request, baseUrl?: string
         if (response.status === 404) return apiError(404, 'NOT_FOUND', 'Không tìm thấy đơn hàng.');
         if (response.status === 400) return apiError(400, 'BAD_REQUEST', 'Gói hoặc trạng thái đơn không hợp lệ.');
         if (response.status === 409) return apiError(409, 'CONFLICT', 'Lần mua này đã có thông tin khác.');
+        if (creates && response.status === 502) {
+            const failure = z.object({ error: z.object({ code: z.literal('PAYMENT_GATEWAY_ERROR') }) }).safeParse(await response.json().catch(() => null));
+            // Payment Service rolls back createOrder on this explicit failure.
+            // A proxy 502 or a lost response does not confirm that rollback.
+            if (failure.success) return apiError(503, 'PAYMENT_GATEWAY_ERROR', 'Không tạo được đơn thanh toán. Bạn có thể chọn phương thức khác.');
+        }
         if (!response.ok) throw new Error('Payment service unavailable');
         const body: unknown = await response.json();
         const data = action === 'status' ? subscriptionOrderStatusSchema.parse(body) : subscriptionOrderSchema.parse(body);

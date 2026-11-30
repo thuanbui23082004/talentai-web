@@ -11,4 +11,5 @@ export { AuthSessionProvider, useSession } from "./hooks/use-session";
 export { CandidateAction } from "./components/candidate-action";
 export { DashboardWelcome } from "./components/dashboard-welcome";
 export { AccountLinks } from "./components/account-links";
+export { SessionRecovery } from './components/session-recovery';
 export type { AuthUser } from "./types";

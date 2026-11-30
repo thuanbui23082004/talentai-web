@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 
 // Test-only upstream, never imported by production code. The subscription suite
 // exercises the actual BFF cookies/session/CSRF without consuming gateway limits.
-export async function startSubscriptionAuthServer() {
+export async function startSubscriptionAuthServer(options: { profileStatus?: () => 200 | 429 | 503; retryAfter?: number } = {}) {
     let email = 'checkout@example.test';
     const access = 'subscription-e2e-access';
     const user = () => ({ id: '00000000-0000-4000-8000-000000097001', email, displayName: 'Nhà tuyển dụng kiểm thử thanh toán', status: 'ACTIVE', roles: ['RECRUITER'], createdAt: '2026-11-27T00:00:00Z' });
@@ -17,7 +17,14 @@ export async function startSubscriptionAuthServer() {
             if (typeof body === 'object' && body && 'email' in body && typeof body.email === 'string') email = body.email;
             return send(201, { success: true, data: { user: user(), tokens } });
         }
-        if (request.url === '/api/v1/auth/me') return request.headers.authorization === `Bearer ${access}` ? send(200, { success: true, data: { profile: user() } }) : send(401, { error: { code: 'UNAUTHENTICATED' } });
+        if (request.url === '/api/v1/auth/me') {
+            const status = options.profileStatus?.() ?? 200;
+            if (status !== 200) {
+                response.setHeader('Retry-After', String(options.retryAfter ?? 2));
+                return send(status, { error: { code: status === 429 ? 'TOO_MANY_REQUESTS' : 'SERVICE_UNAVAILABLE' } });
+            }
+            return request.headers.authorization === `Bearer ${access}` ? send(200, { success: true, data: { profile: user() } }) : send(401, { error: { code: 'UNAUTHENTICATED' } });
+        }
         if (request.url === '/api/v1/auth/refresh') return send(200, { success: true, data: { tokens } });
         send(404, { error: { code: 'NOT_FOUND' } });
     });

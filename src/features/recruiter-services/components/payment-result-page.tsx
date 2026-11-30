@@ -61,7 +61,7 @@ function ResolvedPaymentResultPage({ orderId: queryOrderId, checkout, result }: 
         cancelLock.current = true;
         setCancelling(true);
         setCancelError(undefined);
-        try { await paymentApi.cancel(orderId); setCancelOpen(false); restart(); }
+        try { const cancelled = await paymentApi.cancel(orderId); if (cancelled.status === 'CANCELLED') finishCheckout(orderId); setCancelOpen(false); restart(); }
         catch (error) { setCancelError(paymentErrorMessage(error)); restart(); }
         finally { cancelLock.current = false; setCancelling(false); }
     }

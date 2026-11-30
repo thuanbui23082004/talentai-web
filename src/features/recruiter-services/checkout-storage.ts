@@ -2,8 +2,27 @@ import { z } from 'zod';
 import type { PaymentMethod } from './types';
 
 const attemptSchema = z.object({ key: z.uuid(), planId: z.guid(), method: z.enum(['BANK', 'MOMO', 'ZALOPAY']), orderId: z.guid().optional(), finished: z.boolean().optional() });
-type Attempt = z.infer<typeof attemptSchema>;
+export type CheckoutAttempt = z.infer<typeof attemptSchema>;
+type Attempt = CheckoutAttempt;
 const STORAGE_KEY = 'talentai:subscription-checkout';
+const CHECKOUT_CHANGED = 'talentai:checkout-changed';
+
+export function checkoutSnapshot() {
+    try { return sessionStorage.getItem(STORAGE_KEY); } catch { return null; }
+}
+
+export function subscribeCheckout(listener: () => void) {
+    window.addEventListener(CHECKOUT_CHANGED, listener);
+    window.addEventListener('storage', listener);
+    return () => {
+        window.removeEventListener(CHECKOUT_CHANGED, listener);
+        window.removeEventListener('storage', listener);
+    };
+}
+
+function notifyCheckoutChanged() {
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event(CHECKOUT_CHANGED));
+}
 
 export function readCheckoutAttempt(): Attempt | undefined {
     try { const parsed = attemptSchema.safeParse(JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? 'null')); return parsed.success ? parsed.data : undefined; }
@@ -13,6 +32,7 @@ export function readCheckoutAttempt(): Attempt | undefined {
 export function rememberCheckout(attempt: Attempt) {
     // Only order IDs and an idempotency key, never auth or payment credentials.
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(attempt));
+    notifyCheckoutChanged();
 }
 
 export function checkoutAttempt(planId: string, method: PaymentMethod): Attempt {
@@ -31,7 +51,12 @@ export function finishCheckout(orderId: string) {
 }
 
 export function discardRejectedCheckout() {
-    try { if (!readCheckoutAttempt()?.orderId) sessionStorage.removeItem(STORAGE_KEY); } catch { /* A rejected request created no order. */ }
+    try {
+        if (!readCheckoutAttempt()?.orderId) {
+            sessionStorage.removeItem(STORAGE_KEY);
+            notifyCheckoutChanged();
+        }
+    } catch { /* A rejected request created no order. */ }
 }
 
 export function resolveCheckoutOrder(params: { orderId?: string; checkout?: string }) {

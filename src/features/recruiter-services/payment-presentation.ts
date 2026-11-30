@@ -21,12 +21,17 @@ export const paymentStateMessages = {
 
 export function paymentErrorMessage(error: unknown) {
     if (error instanceof ApiError) {
+        if (error.code === 'PAYMENT_GATEWAY_ERROR') return 'Không tạo được đơn thanh toán với phương thức này. Bạn có thể chọn phương thức khác hoặc thử lại.';
         if (error.status === 401) return 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại để kiểm tra giao dịch.';
         if (error.status === 403) return 'Bạn không có quyền thực hiện thao tác này. Hãy kiểm tra tài khoản hoặc tải lại trang.';
         if (error.status === 404) return 'Không tìm thấy đơn hàng của tài khoản này. Vui lòng kiểm tra lại đường dẫn.';
         if (error.status === 400 || error.status === 409) return 'Gói hoặc trạng thái đơn đã thay đổi. Vui lòng kiểm tra lại giao dịch trước khi mua tiếp.';
     }
-    return 'Chưa thể xác nhận giao dịch. Vui lòng thử lại cùng lần mua để tránh tạo đơn trùng.';
+    return 'Chưa thể xác nhận giao dịch. Vui lòng thử lại hoặc kiểm tra đơn trong Lịch sử thanh toán.';
+}
+
+export function isRejectedCheckout(error: unknown) {
+    return error instanceof ApiError && ([400, 422].includes(error.status) || error.code === 'PAYMENT_GATEWAY_ERROR');
 }
 
 export function safePaymentUrl(value: string | null | undefined, origin: string) {

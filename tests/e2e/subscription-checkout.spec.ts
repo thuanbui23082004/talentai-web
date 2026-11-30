@@ -1,13 +1,16 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import { startSubscriptionAuthServer } from '../support/subscription-auth-server';
+import applicantsExample from '../../contracts/examples/job-applicants.json';
+import { mockJobs } from '@/mocks/fixtures/recruiter-jobs';
 
 test.skip(process.env.SUBSCRIPTION_DATA_MODE === 'real', 'This suite only creates mock orders.');
 test.setTimeout(60000);
 
 let authCookies: Awaited<ReturnType<APIRequestContext['storageState']>>['cookies'] = [];
 let closeAuthServer: (() => Promise<void>) | undefined;
+let authProfileStatus: 200 | 429 | 503 = 200;
 test.beforeAll(async ({ request }) => {
-    if (process.env.SUBSCRIPTION_E2E_AUTH_STUB === '1') closeAuthServer = await startSubscriptionAuthServer();
+    if (process.env.SUBSCRIPTION_E2E_AUTH_STUB === '1') closeAuthServer = await startSubscriptionAuthServer({ profileStatus: () => authProfileStatus, retryAfter: 3 });
     // One isolated account per suite avoids repeatedly registering for every case.
     const registration = await request.post('/api/bff/auth/register', { data: { fullName: 'Nhà tuyển dụng kiểm thử thanh toán', email: `checkout-${crypto.randomUUID()}@example.com`, password: 'TalentAI123!', role: 'recruiter', acceptedPrivacyPolicy: true } });
     expect(registration.status(), 'Requires the project auth gateway to register an isolated test account').toBe(201);
@@ -18,7 +21,149 @@ test.beforeAll(async ({ request }) => {
     authCookies = (await request.storageState()).cookies;
 });
 test.afterAll(async () => { await closeAuthServer?.(); });
-test.beforeEach(async ({ context }) => { await context.addCookies(authCookies); });
+test.beforeEach(async ({ context }) => { authProfileStatus = 200; await context.addCookies(authCookies); });
+test.afterEach(() => { authProfileStatus = 200; });
+
+test('auth 429 renders recovery, keeps the login and retries the exact filtered page', async ({ page, context }, info) => {
+    test.skip(process.env.SUBSCRIPTION_E2E_AUTH_STUB !== '1', 'Requires an isolated auth upstream to simulate 429.');
+    test.setTimeout(180000);
+    const original = '/recruiter/payment-history?status=CREATED';
+    const before = (await context.cookies()).filter(cookie => ['access_token', 'refresh_token'].includes(cookie.name));
+    authProfileStatus = 429;
+    const response = await page.goto(original);
+    // App Router renders the rewritten recovery document with 200. The auth
+    // API remains 429; the document retains its cooldown and no-store headers.
+    expect(response?.status()).toBe(200);
+    expect(response?.headers()['retry-after']).toBe('3');
+    expect(response?.headers()['cache-control']).toContain('no-store');
+    await expect(page.getByRole('heading', { name: 'Vui lòng chờ một chút', exact: true })).toBeVisible();
+    await expect(page).toHaveURL(`http://127.0.0.1:3100${original}`);
+    const retry = page.getByRole('button', { name: 'Thử lại', exact: true });
+    await expect(retry).toBeDisabled();
+    await page.screenshot({ path: info.outputPath('auth-rate-limit-desktop.png') });
+    await expect(retry).toBeEnabled({ timeout: 10000 });
+    const after = (await context.cookies()).filter(cookie => ['access_token', 'refresh_token'].includes(cookie.name));
+    expect(after).toEqual(before);
+    await page.setViewportSize({ width: 375, height: 812 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.screenshot({ path: info.outputPath('auth-rate-limit-mobile.png') });
+    authProfileStatus = 200;
+    await retry.click();
+    await expect(page.getByRole('heading', { name: 'Lịch sử thanh toán', exact: true })).toBeVisible();
+    await expect(page).toHaveURL(`http://127.0.0.1:3100${original}`);
+    await expect(page.getByRole('heading', { name: 'Vui lòng chờ một chút', exact: true })).toHaveCount(0);
+});
+
+test('AI entry offers an upgrade for Free without loading scores or blocking applicants', async ({ page }, info) => {
+    test.setTimeout(180000);
+    const jobId = applicantsExample.items[0].jobId;
+    let allowed = false;
+    let matchingCalls = 0;
+    await page.route('**/api/bff/subscriptions/me', route => route.fulfill({ json: { status: 'ACTIVE', plan: { code: allowed ? 'BASIC' : 'FREE', name: allowed ? 'Gói Tiêu Chuẩn (Basic)' : 'Gói Khởi Động (Free)' }, startedAt: new Date(Date.now() - 86400000).toISOString(), expiresAt: new Date(Date.now() + 86400000).toISOString(), quotas: { AI_MATCHING: { limit: allowed } } } }));
+    await page.route('**/api/bff/recruiter/jobs**', route => route.fulfill({ json: route.request().url().includes('/applications') ? applicantsExample : { items: [{ ...mockJobs[0], id: jobId }], meta: { page: 1, pageSize: 100, totalItems: 1, totalPages: 1 } } }));
+    await page.route('**/api/bff/matching/**', route => {
+        matchingCalls++;
+        return route.fulfill({ json: route.request().method() === 'POST' ? [] : { jobId, page: 0, size: 20, total: 0, items: [] } });
+    });
+    await page.goto(`/recruiter/candidates?jobId=${jobId}`);
+    await expect(page.getByRole('heading', { name: applicantsExample.items[0].fullName, exact: true })).toBeVisible();
+    const entry = page.getByRole('button', { name: 'Bảng xếp hạng AI', exact: true });
+    await expect(entry).toBeEnabled();
+    await expect(page.getByText('Không tải được điểm AI', { exact: true })).toHaveCount(0);
+    await expect(page.locator('.job-applicant-ai-score')).toHaveCount(0);
+    await entry.click();
+    const popup = page.getByRole('dialog');
+    await expect(popup).toContainText('Nâng cấp gói để sử dụng bảng AI');
+    await expect(popup.getByRole('link', { name: 'Xem các gói dịch vụ' })).toHaveAttribute('href', '/recruiter/pricing');
+    expect(matchingCalls).toBe(0);
+    await page.screenshot({ path: info.outputPath('ai-upgrade-desktop.png') });
+    await popup.getByRole('button', { name: 'Để sau', exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/recruiter/candidates\\?jobId=${jobId}$`));
+    await page.setViewportSize({ width: 375, height: 812 });
+    await entry.click();
+    await expect(popup).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.screenshot({ path: info.outputPath('ai-upgrade-mobile.png') });
+    await popup.getByRole('button', { name: 'Để sau', exact: true }).click();
+    await page.goto(`/recruiter/candidates/ai?jobId=${jobId}`);
+    await expect(popup).toBeVisible();
+    expect(matchingCalls).toBe(0);
+    allowed = true;
+    await page.goto(`/recruiter/candidates?jobId=${jobId}`);
+    await expect(entry).toBeEnabled();
+    await expect(page.locator('.job-applicant-ai-score').first()).toBeVisible();
+    await entry.click();
+    await expect(page).toHaveURL(new RegExp(`/recruiter/candidates/ai\\?jobId=${jobId}$`));
+    await expect(page.getByText('Chưa có hồ sơ đã được AI chấm điểm.', { exact: true })).toBeVisible();
+    expect(matchingCalls).toBeGreaterThan(0);
+    await expect(popup).toHaveCount(0);
+});
+
+test('account menu shows the active plan and makes it accessible on mobile', async ({ page }, info) => {
+    test.setTimeout(120000);
+    await page.route('**/api/bff/subscriptions/me', route => route.fulfill({ json: { status: 'ACTIVE', plan: { code: 'BASIC', name: 'Gói Tiêu Chuẩn (Basic)' }, expiresAt: '2026-12-27T00:00:00Z' } }));
+    await page.goto('/recruiter/pricing');
+    const menu = page.locator('.recruiter-account-menu');
+    await expect(menu.locator('summary')).toContainText('Gói Tiêu Chuẩn (Basic)');
+    await menu.locator('summary').click();
+    await expect(menu.getByRole('link', { name: 'Quản lý gói' })).toBeVisible();
+    await expect(menu).toContainText('Hiệu lực đến 27/12/2026');
+    await page.screenshot({ path: info.outputPath('account-plan-desktop.png') });
+    await page.keyboard.press('Escape');
+    await page.setViewportSize({ width: 375, height: 812 });
+    await menu.locator('summary').click();
+    await expect(menu.getByRole('status')).toHaveText('Gói Tiêu Chuẩn (Basic)');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.screenshot({ path: info.outputPath('account-plan-mobile.png') });
+    await page.route('**/api/bff/subscriptions/me', route => route.fulfill({ status: 503, json: { error: { code: 'SERVICE_UNAVAILABLE', message: 'Unavailable' } } }));
+    await page.reload();
+    await menu.locator('summary').click();
+    await expect(menu.getByRole('button', { name: 'Thử tải lại gói' })).toBeVisible();
+    await expect(menu.getByRole('status')).toHaveText('Chưa tải được gói');
+});
+
+test('recovers missing order IDs with the original key and checks fresh cancellation status', async ({ page }) => {
+    const key = crypto.randomUUID();
+    const csrf = (await (await page.request.get('/api/bff/auth/csrf')).json()).csrfToken;
+    const headers = { Origin: 'http://127.0.0.1:3100', 'X-CSRF-Token': csrf };
+    const created = await page.request.post('/api/bff/orders', { headers: { ...headers, 'Idempotency-Key': key }, data: { itemType: 'SUBSCRIPTION', itemId: '4a7f01c8-8924-42b7-a38f-9a489d81d290', paymentMethod: 'ZALOPAY', returnUrl: `http://127.0.0.1:3100/recruiter/billing/result?checkout=${key}&result=return`, cancelUrl: `http://127.0.0.1:3100/recruiter/billing/result?checkout=${key}&result=cancel` } });
+    expect(created.status()).toBe(201);
+    const value = await created.json();
+    const cancelled = await (await page.request.post(`/api/bff/orders/${value.orderId}/cancel`, { headers })).json();
+    expect(cancelled.status).toBe('CANCELLED');
+    let historyReads = 0;
+    await page.route('**/api/bff/orders/my*', route => {
+        historyReads++;
+        return route.fulfill({ json: { items: [cancelled], meta: { page: 1, pageSize: 100, totalItems: 1, totalPages: 1 } } });
+    });
+    await page.route('**/api/bff/orders', async route => {
+        expect(route.request().headers()['idempotency-key']).toBe(key);
+        expect(route.request().postDataJSON()).toMatchObject({ itemId: value.itemId, paymentMethod: 'ZALOPAY' });
+        const response = await route.fetch();
+        // Real BE replays the creation response even after the order was cancelled.
+        await route.fulfill({ response, json: { ...await response.json(), status: 'PENDING' } });
+    });
+    await page.goto('/recruiter/pricing');
+    let writes = 0;
+    page.on('request', request => { if (request.method() === 'POST' && request.url().endsWith('/api/bff/orders')) writes++; });
+    for (const withId of [false, true]) {
+        await page.evaluate(({ key, orderId }) => sessionStorage.setItem('talentai:subscription-checkout', JSON.stringify({ key, planId: '4a7f01c8-8924-42b7-a38f-9a489d81d290', method: 'ZALOPAY', ...(orderId ? { orderId } : {}) })), { key, orderId: withId ? value.orderId : undefined });
+        await page.getByRole('button', { name: 'Đăng ký Gói Nâng Cao (Pro)', exact: true }).click();
+        if (!withId) {
+            const resume = page.getByRole('button', { name: 'Tiếp tục đăng ký trước', exact: true });
+            await expect(resume).toBeEnabled();
+            expect(writes).toBe(0);
+            await resume.evaluate(button => { (button as HTMLButtonElement).click(); (button as HTMLButtonElement).click(); });
+        }
+        await expect(page.getByRole('button', { name: 'Xác nhận và thanh toán', exact: true })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Tiếp tục đăng ký trước', exact: true })).toHaveCount(0);
+        await page.getByRole('radio', { name: 'MoMo', exact: true }).check();
+        expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('talentai:subscription-checkout')!).finished)).toBe(true);
+        await page.getByRole('button', { name: 'Quay lại', exact: true }).click();
+    }
+    expect(writes).toBe(1);
+    expect(historyReads).toBe(0);
+});
 
 test('confirms price, prevents duplicate submit, activates the paid plan and survives reload', async ({ page }, info) => {
     let creates = 0;
@@ -121,7 +266,7 @@ test('recovers an ambiguous creation error with the same key and resolves the pr
     await page.getByRole('button', { name: 'Đăng ký Gói Nâng Cao (Pro)', exact: true }).click();
     await page.getByRole('button', { name: 'Xác nhận và thanh toán', exact: true }).click();
     await expect(page.getByRole('dialog').getByRole('alert')).toContainText('Chưa thể xác nhận');
-    await page.getByRole('button', { name: 'Xác nhận và thanh toán', exact: true }).click();
+    await page.getByRole('button', { name: 'Tiếp tục đăng ký trước', exact: true }).click();
     await expect(page).toHaveURL(/\/billing\/result\?orderId=/, { timeout: 20000 });
     expect(keys).toHaveLength(2);
     expect(new Set(keys).size).toBe(1);
@@ -202,4 +347,43 @@ test('payment history lists real mock orders, paginates, filters, retries and op
     await page.screenshot({ path: info.outputPath('payment-history-mobile.png'), fullPage: true });
     await page.getByRole('link', { name: 'Xem giao dịch', exact: true }).first().click();
     await expect(page).toHaveURL(new RegExp(`orderId=${lastId}`));
+});
+
+test('pending checkout explains the previous plan and resumes it without asking users to remember the method', async ({ page }, info) => {
+    const openCheckout = async () => {
+        await expect(page.getByRole('region', { name: 'Gói dịch vụ hiện tại' })).toContainText('Đang sử dụng');
+        const pro = page.getByRole('button', { name: 'Đăng ký Gói Nâng Cao (Pro)', exact: true });
+        await (await pro.isEnabled() ? pro : page.getByRole('button', { name: 'Đăng ký Gói Tiêu Chuẩn (Basic)', exact: true })).click();
+    };
+    const key = crypto.randomUUID();
+    await page.goto('/recruiter/pricing');
+    await page.evaluate(key => sessionStorage.setItem('talentai:subscription-checkout', JSON.stringify({ key, planId: '4a7f01c8-8924-42b7-a38f-9a489d81d290', method: 'BANK' })), key);
+    let creates = 0;
+    await page.route('**/api/bff/orders', async route => {
+        creates++;
+        expect(route.request().postDataJSON().itemId).toBe('4a7f01c8-8924-42b7-a38f-9a489d81d290');
+        expect(route.request().postDataJSON()).not.toHaveProperty('paymentMethod');
+        expect(route.request().headers()['idempotency-key']).toBe(key);
+        await route.continue();
+    });
+    await openCheckout();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText('Gói Tiêu Chuẩn (Basic)');
+    await expect(dialog).toContainText('VietQR / Chuyển khoản');
+    await expect(dialog.getByRole('link', { name: 'Xem lịch sử thanh toán' })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Xác nhận và thanh toán', exact: true })).toHaveCount(0);
+    expect(creates).toBe(0);
+    await dialog.getByRole('button', { name: 'Tiếp tục đăng ký trước', exact: true }).click();
+    await expect(page).toHaveURL(/billing\/result\?orderId=/, { timeout: 20000 });
+    expect(creates).toBe(1);
+    const orderId = new URL(page.url()).searchParams.get('orderId');
+    await page.goto('/recruiter/pricing');
+    await page.evaluate(({ key, orderId }) => sessionStorage.setItem('talentai:subscription-checkout', JSON.stringify({ key, planId: '4a7f01c8-8924-42b7-a38f-9a489d81d290', method: 'BANK', orderId })), { key, orderId });
+    await page.setViewportSize({ width: 375, height: 812 });
+    await openCheckout();
+    await expect(page.getByRole('button', { name: 'Xem giao dịch trước', exact: true })).toBeVisible();
+    await page.screenshot({ path: info.outputPath('checkout-recovery-mobile.png') });
+    await page.getByRole('button', { name: 'Xem giao dịch trước', exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`orderId=${orderId}`));
+    expect(creates).toBe(1);
 });

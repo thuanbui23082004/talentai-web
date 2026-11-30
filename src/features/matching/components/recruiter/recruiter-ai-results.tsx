@@ -24,6 +24,7 @@ import {
 import { Alert, Avatar, Button } from "@/components/ui";
 import { ApplicantStatusActions } from "@/features/applications";
 import { useRecruiterJobs } from "@/features/jobs";
+import { AiMatchingUpgradeDialog, useAiMatchingAccess } from "@/features/recruiter-services";
 import { formatDate } from "@/lib/utils";
 import type { components } from "@/lib/api/generated/schema";
 import {
@@ -331,6 +332,26 @@ function CandidateDetail({
     );
 }
 export function RecruiterAiResults() {
+    const access = useAiMatchingAccess();
+    const [upgradeOpen, setUpgradeOpen] = useState(true);
+    const params = useSearchParams();
+    const jobId = params.get('jobId');
+    if (access.allowed) return <AccessibleRecruiterAiResults />;
+    return <div className="mx-auto max-w-xl py-8">
+        <Link href={jobId ? `/recruiter/candidates?jobId=${encodeURIComponent(jobId)}` : '/recruiter/candidates'} className="mb-5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft size={16} aria-hidden="true" />Danh sách ứng viên</Link>
+        {access.isPending ? <p role="status" className="rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground">Đang kiểm tra gói dịch vụ…</p> : access.isError ? <Alert variant="error" title="Chưa kiểm tra được gói dịch vụ"><Button variant="outline" loading={access.isFetching} onClick={() => void access.refetch()}>Thử lại</Button></Alert> : <>
+            <section className="rounded-2xl border border-border bg-card p-6 sm:p-8">
+                <Sparkles size={28} className="mb-4 text-primary" aria-hidden="true" />
+                <h1 className="text-xl font-bold">Bảng xếp hạng AI</h1>
+                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">Tính năng này cần gói hỗ trợ AI Matching. Bạn vẫn có thể quay lại xem hồ sơ và quản lý ứng viên.</p>
+                <Button className="mt-5" onClick={() => setUpgradeOpen(true)}>Xem lựa chọn nâng cấp</Button>
+            </section>
+            <AiMatchingUpgradeDialog open={upgradeOpen} onOpenChange={setUpgradeOpen} />
+        </>}
+    </div>;
+}
+
+function AccessibleRecruiterAiResults() {
     const rankingRef = useRef<HTMLElement>(null);
     useEffect(() => {
         const ranking = rankingRef.current;
