@@ -355,6 +355,29 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
+  /auth/verify-otp:
+    post:
+      tags: [Auth]
+      operationId: verifyPasswordResetOtp
+      summary: Xác thực mã OTP trước khi nhập mật khẩu mới
+      description: Kiểm tra mã tại Java POST /api/v1/auth/verify-otp; không tiêu thụ mã và không cấp phiên đăng nhập. Backend kiểm tra lại mã khi đặt mật khẩu.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VerifyOtpRequest' }
+      responses:
+        '200':
+          description: Mã hợp lệ
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MessageResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '423': { $ref: '#/components/responses/Locked' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /auth/reset-password:
     post:
       tags:
@@ -362,7 +385,7 @@ paths:
       operationId: resetPassword
       summary: Đặt lại mật khẩu bằng mã OTP
       description: |-
-        Đặt mật khẩu mới bằng mã OTP nhận qua email, gửi trong trường `token` theo API Java. Mã dùng một lần, hạn 15 phút.
+        Đặt mật khẩu mới bằng mã OTP nhận qua email, gửi trong trường `token` theo API Java. Mã dùng một lần, hạn 5 phút theo PasswordService.
 
         **Quyền:** công khai (không cần đăng nhập).
 
@@ -8930,6 +8953,14 @@ components:
       properties:
         message:
           type: string
+    VerifyOtpRequest:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+          pattern: '^[0-9]{6}$'
+          description: Mã OTP 6 chữ số; BE kiểm tra thời hạn, trạng thái sử dụng và trạng thái tài khoản.
     ResetPasswordRequest:
       type: object
       required:
@@ -8939,7 +8970,7 @@ components:
       properties:
         token:
           type: string
-          description: Mã OTP nhận qua email, dùng một lần, hạn 15 phút. Tên trường `token` theo API Java.
+          description: Mã OTP nhận qua email, dùng một lần, hạn 5 phút. Tên trường `token` theo API Java.
         newPassword:
           type: string
           minLength: 8

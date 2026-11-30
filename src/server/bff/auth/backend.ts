@@ -77,7 +77,8 @@ export async function callAuth(
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         cache: "no-store",
         redirect: "error",
-        signal: AbortSignal.timeout(5000),
+        // Password reset waits for synchronous SMTP delivery in auth-service.
+        signal: AbortSignal.timeout(path === "forgot-password" ? 30000 : 5000),
     });
     if (path !== 'me' || body !== undefined || !access) return send();
     const key = createHash('sha256').update(`${backend}\0${access}`).digest('hex');

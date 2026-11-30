@@ -24,6 +24,13 @@ export async function resetPassword(body: components["schemas"]["ResetPasswordRe
     return result.data;
 }
 
+export async function verifyPasswordResetOtp(body: components["schemas"]["VerifyOtpRequest"]) {
+    const result = await apiClient.POST("/auth/verify-otp", { body });
+    if (!result.data || result.error)
+        throw toApiError(result.response.status, result.error);
+    return result.data;
+}
+
 export async function login(body: components["schemas"]["LoginRequest"]) {
     const result = await apiClient.POST("/auth/login", { body });
     if (!result.data || result.error)

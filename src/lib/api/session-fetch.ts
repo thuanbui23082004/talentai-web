@@ -7,6 +7,7 @@ const publicAuthPaths = new Set([
     "/auth/register",
     "/auth/social-login",
     "/auth/forgot-password",
+    "/auth/verify-otp",
     "/auth/reset-password",
     "/auth/refresh",
     "/auth/logout",

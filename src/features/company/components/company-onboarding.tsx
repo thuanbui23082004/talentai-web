@@ -5,10 +5,11 @@ import Link from "next/link";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
-import { ArrowLeft, ArrowRight, Building2, Camera, Check, CheckCircle2, ClipboardCheck, FileText, Globe, MapPin, PencilLine, ShieldCheck, Sparkles, Upload } from "lucide-react";
+import { ArrowLeft, ArrowRight, Building2, Camera, Check, CheckCircle2, ClipboardCheck, FileText, Globe, LogOut, MapPin, PencilLine, ShieldCheck, Sparkles, Upload } from "lucide-react";
 import { Alert, Button, FormField, Input } from "@/components/ui";
 import { Textarea } from "@/components/ui/textarea";
 import { SettingsError } from "@/features/account";
+import { LogoutButton } from "@/features/auth";
 import { buttonVariants } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { BrandLogo } from "@/components/shared/brand-logo";
@@ -159,7 +160,15 @@ export function CompanyOnboarding() {
     const query = useCompany();
     const account = useAccount();
     return <div className="company-onboarding">
-        <header className="co-header"><Link href="/" aria-label="TalentAI · Trang chủ"><BrandLogo /><span className="co-header-label">Tài khoản nhà tuyển dụng</span></Link><Link href="/recruiter/help" className="co-help">Cần hỗ trợ?</Link></header>
+        <header className="co-header">
+            <Link href="/" aria-label="TalentAI · Trang chủ"><BrandLogo /><span className="co-header-label">Tài khoản nhà tuyển dụng</span></Link>
+            <div className="co-header-actions">
+                <Link href="/recruiter/help" className="co-help">Cần hỗ trợ?</Link>
+                <div className="co-header-logout">
+                    <LogoutButton variant="outline" className="whitespace-nowrap"><LogOut aria-hidden="true" />Đăng xuất</LogoutButton>
+                </div>
+            </div>
+        </header>
         <main className="co-main"><div className="co-welcome"><h1>Hoàn thiện hồ sơ doanh nghiệp</h1><p>Thêm thông tin công ty để sẵn sàng kết nối nhân tài.</p></div>
             {query.isPending || account.isPending ? <section className="co-card co-loading" aria-busy="true" role="status"><span />Đang tải hồ sơ công ty…<span /><span /></section> : query.isError || account.isError ? <section className="co-card"><Alert variant="error" title="Không tải được hồ sơ">Vui lòng thử lại để tiếp tục. Nếu phiên đăng nhập hết hạn, hãy đăng nhập lại.</Alert><Button className="mt-5" onClick={() => { void query.refetch(); void account.refetch(); }}>Thử lại</Button><Link href="/login?role=recruiter" className={buttonVariants({ variant: "ghost" })}>Đăng nhập lại</Link></section> : <CompanyInfo company={query.data ?? null} phone={account.data?.phone} />}
         </main>

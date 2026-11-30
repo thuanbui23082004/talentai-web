@@ -191,6 +191,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/verify-otp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Xác thực mã OTP trước khi nhập mật khẩu mới
+         * @description Kiểm tra mã tại Java POST /api/v1/auth/verify-otp; không tiêu thụ mã và không cấp phiên đăng nhập. Backend kiểm tra lại mã khi đặt mật khẩu.
+         */
+        post: operations["verifyPasswordResetOtp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/reset-password": {
         parameters: {
             query?: never;
@@ -202,7 +222,7 @@ export interface paths {
         put?: never;
         /**
          * Đặt lại mật khẩu bằng mã OTP
-         * @description Đặt mật khẩu mới bằng mã OTP nhận qua email, gửi trong trường `token` theo API Java. Mã dùng một lần, hạn 15 phút.
+         * @description Đặt mật khẩu mới bằng mã OTP nhận qua email, gửi trong trường `token` theo API Java. Mã dùng một lần, hạn 5 phút theo PasswordService.
          *
          *     **Quyền:** công khai (không cần đăng nhập).
          *
@@ -4180,8 +4200,12 @@ export interface components {
         ForgotPasswordResponse: {
             message: string;
         };
+        VerifyOtpRequest: {
+            /** @description Mã OTP 6 chữ số; BE kiểm tra thời hạn, trạng thái sử dụng và trạng thái tài khoản. */
+            token: string;
+        };
         ResetPasswordRequest: {
-            /** @description Mã OTP nhận qua email, dùng một lần, hạn 15 phút. Tên trường `token` theo API Java. */
+            /** @description Mã OTP nhận qua email, dùng một lần, hạn 5 phút. Tên trường `token` theo API Java. */
             token: string;
             /** @description Quy tắc reset-password của Java; không áp dụng PasswordRules đăng ký. */
             newPassword: string;
@@ -6353,6 +6377,35 @@ export interface operations {
             423: components["responses"]["Locked"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
+        };
+    };
+    verifyPasswordResetOtp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyOtpRequest"];
+            };
+        };
+        responses: {
+            /** @description Mã hợp lệ */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            422: components["responses"]["ValidationError"];
+            423: components["responses"]["Locked"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     resetPassword: {

@@ -176,7 +176,7 @@ function JobPreferencesForm({
         <FormField
             label={label}
             error={errors[name]?.message}
-            className="[&>label]:sr-only"
+            className="min-w-0 space-y-0 [&>label]:sr-only"
         >
             {(field) => (
                 <Controller
@@ -190,13 +190,18 @@ function JobPreferencesForm({
                             inputMode="decimal"
                             autoComplete="off"
                             disabled={negotiable || isSubmitting}
-                            placeholder={name === "salaryMin" ? "Từ" : "Đến"}
-                            trailingIcon={
-                                <span className="flex h-9 items-center rounded-lg bg-muted px-3 text-xs text-muted-foreground">
-                                    Triệu
+                            placeholder={name === "salaryMin" ? "Ví dụ: 15" : "Ví dụ: 25"}
+                            leadingIcon={
+                                <span className="text-xs font-medium text-muted-foreground">
+                                    {name === "salaryMin" ? "Từ" : "Đến"}
                                 </span>
                             }
-                            className="[&_input]:pr-19"
+                            trailingIcon={
+                                <span className="flex h-5 items-center border-l border-border pl-2 text-xs font-medium text-muted-foreground">
+                                    triệu
+                                </span>
+                            }
+                            className="[&_input]:pl-12 [&_input]:pr-16 [&_input]:text-base [&_input]:font-semibold [&_input]:tabular-nums"
                         />
                     )}
                 />
@@ -342,6 +347,9 @@ function JobPreferencesForm({
                             {salaryInput("salaryMin", "Lương tối thiểu")}
                             {salaryInput("salaryMax", "Lương tối đa")}
                         </div>
+                        <p className="sr-only">
+                            {negotiable ? "Bạn đang chọn mức lương thỏa thuận." : "Đơn vị: triệu VNĐ."}
+                        </p>
                     </fieldset>
                 </div>
                 {multi(

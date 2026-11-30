@@ -35,6 +35,7 @@ const ROUTES: Record<string, string> = {
     "/me": "GET",
     "/auth/change-password": "POST",
     "/auth/reset-password": "POST",
+    "/auth/verify-otp": "POST",
     "/auth/forgot-password": "POST",
 };
 
@@ -88,6 +89,7 @@ const bodySchemas = {
     "/auth/register": registerInput,
     "/auth/change-password": changePasswordInput,
     "/auth/reset-password": resetPasswordInput,
+    "/auth/verify-otp": z.object({ token: z.string().regex(/^\d{6}$/) }).strict(),
     "/auth/forgot-password": z.object({ email: z.string().min(1) }),
 } as const;
 
@@ -176,7 +178,7 @@ async function upstreamError(upstream: Response, path: string) {
 
     if (
         code === "PASSWORD_RESET_TOKEN_INVALID" &&
-        path === "/auth/reset-password"
+        (path === "/auth/reset-password" || path === "/auth/verify-otp")
     )
         return apiError(
             400,
@@ -411,6 +413,11 @@ async function handleJsonRoute(
         return NextResponse.json(response, { headers: NO_STORE });
     }
 
+    if (path === "/auth/verify-otp") {
+        messageSchema.parse(await upstream.json());
+        return NextResponse.json({ message: "Mã OTP hợp lệ." }, { headers: NO_STORE });
+    }
+
     // change-password / reset-password: backend chỉ trả về một thông điệp.
     messageSchema.parse(await upstream.json());
     const response = NextResponse.json(
@@ -424,9 +431,7 @@ async function handleJsonRoute(
     );
 
     // Chỉ xóa cookie của trình duyệt này. Việc thu hồi ở các trình duyệt khác do backend lo.
-    return path === "/auth/change-password"
-        ? setAuthCookies(response, request)
-        : response;
+    return setAuthCookies(response, request);
 }
 
 /** Phản hồi thành công của login / register. */

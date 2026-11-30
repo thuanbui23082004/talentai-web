@@ -26,6 +26,7 @@ export async function startSubscriptionAuthServer(options: { profileStatus?: () 
             return request.headers.authorization === `Bearer ${access}` ? send(200, { success: true, data: { profile: user() } }) : send(401, { error: { code: 'UNAUTHENTICATED' } });
         }
         if (request.url === '/api/v1/auth/refresh') return send(200, { success: true, data: { tokens } });
+        if (request.url === '/api/v1/auth/logout' && request.method === 'POST') return send(200, { success: true, message: 'Logged out' });
         send(404, { error: { code: 'NOT_FOUND' } });
     });
     await new Promise<void>((resolve, reject) => { server.once('error', reject); server.listen(3388, '127.0.0.1', resolve); });

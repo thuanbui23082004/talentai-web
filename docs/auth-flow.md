@@ -14,9 +14,12 @@ DATA_MODE chỉ áp dụng dữ liệu nghiệp vụ. Auth không đọc DATA_MO
 
 Đăng xuất từ menu gửi POST có CSRF rồi chuyển thẳng về `/login`; URL `/logout` cũ
 tự thực hiện thao tác này và chỉ hiện nút thử lại khi backend lỗi. Khôi phục mật khẩu:
-`/forgot-password` gửi email → người dùng mở `/reset-password?token=...` từ thư,
-nhập mật khẩu mới; BFF gửi token ngầm tới `/auth/reset-password`. Form không hiển thị
-token. Backend kiểm tra token khi lưu; BFF không trả token trong phản hồi quên mật khẩu.
+`/forgot-password` gửi email → hiển thị 6 ô OTP → POST `/auth/verify-otp` →
+chỉ khi BE trả thành công mới hiện mật khẩu mới và xác nhận mật khẩu. `/reset-password`
+trực tiếp cũng bắt đầu bằng OTP. BFF gửi mã trong trường `token`; BE kiểm tra lại và
+tiêu thụ mã khi lưu mật khẩu. Không lưu OTP hoặc cờ đã xác thực vào storage/cookie/URL.
+Refresh trang phải xác thực lại. Khi reset thành công, BFF xóa cookie đăng nhập của
+trình duyệt hiện tại; backend thu hồi refresh token theo chính sách Java.
 
 ## Trách nhiệm
 
@@ -101,10 +104,13 @@ quyền API cuối cùng do Java quyết định.
 
 ## Phần chưa tích hợp
 
-Forgot/reset-password đã nối Java theo Swagger: forgot nhận `{email}`, trả 200;
-reset nhận `{token,newPassword,confirmPassword}`. Backend gửi liên kết qua email;
-BFF không trả token. Trang lấy token từ liên kết, xóa query khỏi thanh địa chỉ và
-không lưu vào localStorage/sessionStorage. Token một lần/hạn 15 phút do Java kiểm tra.
+Forgot/verify/reset-password đã nối Java: forgot nhận `{email}`, verify nhận `{token}`,
+reset nhận `{token,newPassword,confirmPassword}`. Backend gửi OTP 6 số qua email;
+BFF không trả OTP. Query `token` cũ được xóa khỏi thanh địa chỉ và không được coi
+là bằng chứng đã xác thực. Mã một lần/hạn 5 phút theo `PasswordService` của Java.
+Gửi lại mã dùng email giữ trong bộ nhớ, có thời gian chờ 60 giây trên UI; đây là
+thời gian chờ gửi lại, không phải hạn mã hay cơ chế giới hạn request của backend.
+Lỗi mã hết hạn khi lưu đưa người dùng về bước OTP và xóa mật khẩu đang nhập.
 Mật khẩu reset dài 8–100 ký tự. Java `PASSWORD_RESET_TOKEN_INVALID` → BFF
 `400 INVALID_RESET_TOKEN`. Backend thật và email chưa nghiệm thu trong repo này.
 

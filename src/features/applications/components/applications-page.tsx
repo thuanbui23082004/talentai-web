@@ -6,14 +6,18 @@ import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
     ArrowRight,
+    BriefcaseBusiness,
+    CalendarDays,
     CheckCheck,
     FileText,
     RefreshCw,
 } from "lucide-react";
+import { CandidatePageTitle } from "@/components/layout/candidate/candidate-page-title";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FeedbackState } from "@/components/shared/feedback-state";
 import { LoadingState } from "@/components/shared/loading-state";
 import {
+    Badge,
     Button,
     Pagination,
     Tabs,
@@ -49,12 +53,23 @@ const filters: {
     { value: "withdrawn", label: "Đã rút", status: "withdrawn" },
 ];
 
+const statusVariants = {
+    submitted: "new",
+    reviewing: "remote",
+    shortlisted: "default",
+    interview_scheduled: "default",
+    offered: "new",
+    hired: "new",
+    rejected: "neutral",
+    withdrawn: "neutral",
+} as const satisfies Record<CandidateTrackingStatus, string>;
+
 function ApplicationCard({ application }: { application: CandidateTracking }) {
     const [logoFailed, setLogoFailed] = useState(false);
     return (
-        <article className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 shadow-card">
-            <div className="flex items-start gap-3">
-                <span className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border/60 bg-secondary/15 px-1 text-primary sm:size-18">
+        <article className="relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card transition-[border-color,box-shadow] before:absolute before:inset-y-5 before:left-0 before:w-1 before:rounded-r-full before:bg-primary/50 hover:border-primary/30 hover:shadow-float motion-reduce:transition-none">
+            <div className="flex min-w-0 items-start gap-3 p-5">
+                <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/60 bg-card p-1.5 text-primary sm:size-16">
                     {application.companyLogoUrl && !logoFailed ? (
                         <Image
                             src={application.companyLogoUrl}
@@ -66,15 +81,24 @@ function ApplicationCard({ application }: { application: CandidateTracking }) {
                             onError={() => setLogoFailed(true)}
                         />
                     ) : (
-                        <FileText className="size-5" />
+                        <BriefcaseBusiness
+                            aria-hidden="true"
+                            className="size-6"
+                        />
                     )}
                 </span>
                 <div className="min-w-0 flex-1">
-                    <h2 className="font-semibold">
+                    <h2
+                        className="line-clamp-2 text-sm font-semibold leading-5"
+                        title={application.jobTitle ?? undefined}
+                    >
                         {application.jobTitle ?? "Tin tuyển dụng"}
                     </h2>
                     {application.companyName && (
-                        <p className="mt-1 text-sm text-muted-foreground">
+                        <p
+                            className="mt-1.5 line-clamp-2 text-xs leading-5 text-muted-foreground"
+                            title={application.companyName}
+                        >
                             {application.companyName}
                         </p>
                     )}
@@ -82,38 +106,58 @@ function ApplicationCard({ application }: { application: CandidateTracking }) {
             </div>
             <section
                 aria-label="Hồ sơ ứng tuyển"
-                className="flex flex-1 flex-col gap-3 rounded-lg border border-l-4 border-primary/20 border-l-primary bg-secondary/40 p-3.5"
+                className="mx-5 mb-4 mt-auto space-y-3 rounded-xl bg-secondary/50 p-4"
             >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="flex items-center gap-2 text-[13px] font-semibold">
-                        <FileText className="size-4" />
-                        Hồ sơ ứng tuyển
-                    </p>
-                    <span className="rounded-full border border-primary/20 bg-card px-2.5 py-1 text-xs font-semibold text-primary">
-                        {trackingStatusLabels[application.status]}
+                <div className="text-sm font-medium">Hồ sơ ứng tuyển</div>
+                <p className="flex items-start gap-2 text-[13px] leading-5">
+                    <CalendarDays
+                        aria-hidden="true"
+                        className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                    />
+                    <span>
+                        Đã ứng tuyển:{" "}
+                        <time
+                            dateTime={application.appliedAt}
+                            className="tabular-nums"
+                        >
+                            {formatDate(application.appliedAt)}
+                        </time>
                     </span>
-                </div>
-                <p className="text-[13px]">
-                    Đã ứng tuyển {formatDate(application.appliedAt)}
                 </p>
-                <p className="mt-auto flex items-center gap-2 text-[13px]">
-                    <FileText className="size-4 shrink-0" />
+                <p className="flex min-w-0 items-center gap-2 text-[13px] leading-5">
+                    <FileText
+                        aria-hidden="true"
+                        className="size-4 shrink-0 text-muted-foreground"
+                    />
                     <span
-                        className="truncate"
+                        className="min-w-0 truncate"
                         title={application.resumeFileName ?? undefined}
                     >
+                        CV đã gửi:{" "}
                         {application.resumeFileName ?? "CV đã ứng tuyển"}
                     </span>
                 </p>
-                <div className="border-t border-border pt-3">
-                    <Link
-                        href={`/candidate/applications/${application.id}`}
-                        className={buttonVariants({ variant: "outline" })}
-                    >
-                        Xem tiến trình <ArrowRight className="size-4" />
-                    </Link>
-                </div>
             </section>
+            <footer className="mx-5 mb-4 flex items-center justify-between gap-3">
+                <Badge
+                    variant={statusVariants[application.status]}
+                    className="min-w-0 px-2.5 py-2 text-xs leading-5"
+                >
+                    {trackingStatusLabels[application.status]}
+                </Badge>
+                <Link
+                    href={`/candidate/applications/${application.id}`}
+                    prefetch={false}
+                    aria-label={`Xem tiến trình: ${application.jobTitle ?? "Tin tuyển dụng"}`}
+                    className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg px-2 text-xs font-semibold text-primary transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none"
+                >
+                    Xem tiến trình{" "}
+                    <ArrowRight
+                        aria-hidden="true"
+                        className="size-4 shrink-0"
+                    />
+                </Link>
+            </footer>
         </article>
     );
 }
@@ -140,6 +184,27 @@ export function ApplicationsPage() {
 
     return (
         <div className="candidate-page space-y-6">
+            <header className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex min-w-0 items-start gap-3 sm:gap-4">
+                    <div className="min-w-0">
+                        <CandidatePageTitle>
+                            Việc làm đã ứng tuyển
+                        </CandidatePageTitle>
+                        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                            Theo dõi hồ sơ đã gửi và cập nhật tiến trình tuyển
+                            dụng tại một nơi.
+                        </p>
+                    </div>
+                </div>
+                <Button
+                    variant="outline"
+                    disabled={query.isFetching}
+                    onClick={() => query.refetch()}
+                >
+                    <RefreshCw aria-hidden="true" className="size-4" />
+                    Làm mới
+                </Button>
+            </header>
             <Tabs
                 value={selectedFilter.value}
                 onValueChange={(value) => {
@@ -147,7 +212,10 @@ export function ApplicationsPage() {
                     if (filter) updateQuery(1, filter);
                 }}
             >
-                <TabsList className="w-full justify-start gap-1 overflow-x-auto rounded-none border-0 border-b border-border bg-transparent p-0">
+                <TabsList
+                    aria-label="Lọc hồ sơ theo trạng thái"
+                    className="w-full flex-nowrap justify-start gap-1 overflow-x-auto rounded-none border-0 border-b border-border bg-transparent p-0"
+                >
                     {filters.map((filter) => (
                         <TabsTrigger
                             key={filter.value}
@@ -163,14 +231,6 @@ export function ApplicationsPage() {
                 <p className="text-sm text-muted-foreground">
                     {query.data?.meta.totalItems ?? "—"} hồ sơ
                 </p>
-                <Button
-                    variant="outline"
-                    disabled={query.isFetching}
-                    onClick={() => query.refetch()}
-                >
-                    <RefreshCw className="size-4" />
-                    Làm mới
-                </Button>
             </div>
             {query.isPending ? (
                 <LoadingState title="Đang tải hồ sơ ứng tuyển" />
@@ -202,7 +262,7 @@ export function ApplicationsPage() {
                 <>
                     <div
                         aria-busy={query.isFetching}
-                        className={`grid items-start gap-4 md:grid-cols-2 2xl:grid-cols-3 ${query.isPlaceholderData ? "opacity-60" : ""}`}
+                        className={`grid items-stretch gap-4 md:grid-cols-2 xl:grid-cols-3 ${query.isPlaceholderData ? "opacity-60" : ""}`}
                     >
                         {query.data.items.map((item) => (
                             <ApplicationCard key={item.id} application={item} />

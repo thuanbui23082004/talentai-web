@@ -1,5 +1,18 @@
 ﻿# Trạng thái triển khai
 
+## Auth — xác thực OTP trước khi đặt mật khẩu mới (2026-11-30)
+
+Luồng khôi phục hiển thị 6 ô OTP, hỗ trợ dán/tự điền mã, gửi lại sau 60 giây và hủy.
+`POST /auth/verify-otp` qua BFF gọi Java, chỉ mở form mật khẩu sau khi BE xác nhận.
+Khi lưu, Java kiểm tra lại mã dùng một lần, hạn 5 phút; mã hết hạn quay về bước OTP.
+OTP và email khôi phục chỉ giữ trong bộ nhớ; refresh phải xác thực lại. Reset thành công
+xóa cookie đăng nhập của trình duyệt hiện tại. Auth luôn dùng Java, không thêm mock
+runtime. Unit test dùng upstream giả và E2E giả lập phản hồi API; chưa nghiệm thu
+việc gửi email và toàn bộ luồng trên môi trường backend đang triển khai.
+
+Kiểm tra: contract lint hợp lệ (4 cảnh báo có sẵn), gen API, typecheck, lint (10 cảnh báo
+có sẵn), build và 490 unit test pass; 3 E2E Chromium pass, đã xem ảnh OTP desktop/mobile.
+
 ## Đăng ký gói và thanh toán recruiter (2026-11-27)
 
 Trang `/recruiter/payment-history` đã nối `GET /orders/my` qua BFF: đọc đơn của tài khoản, lọc 7 trạng thái, phân trang, làm mới và mở lại đơn đăng ký gói tại trang kết quả. BFF chuyển page 1-based sang Spring page 0-based, gửi sort `createdAt,desc` và xác thực recruiter. Mock liệt kê đơn đã tạo trong bộ nhớ, không chèn lịch sử giả. Có loading/empty/error/retry, bố cục mobile và URL giữ bộ lọc/trang. Xem `docs/payment-history-integration.md`.

@@ -2,16 +2,16 @@
 
 import "./cv-presentation.css";
 
-import { useState } from "react";
+import Link from "next/link";
 import {
     ArrowRight,
     Palette,
-    ScanText,
     Sparkles,
     WandSparkles,
 } from "lucide-react";
 import { CandidatePageTitle } from "@/components/layout/candidate/candidate-page-title";
-import { Button, Modal, ModalContent } from "@/components/ui";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { useCvs } from "../hooks/use-cvs";
 import { CvUploadPanel } from "./cv-upload-panel";
 import { UploadedCvs } from "./uploaded-cvs";
@@ -19,7 +19,6 @@ import { CvTemplateStudio } from "./cv-template-studio";
 
 export function CvManagementPage({ userId }: { userId: string }) {
     const query = useCvs(userId);
-    const [notice, setNotice] = useState("");
     const library = () =>
         document
             .getElementById("cv-template-library")
@@ -72,26 +71,14 @@ export function CvManagementPage({ userId }: { userId: string }) {
                         </p>
                     </div>
                 </div>
-                <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        className="max-sm:h-11"
-                        onClick={() => setNotice("Chấm điểm ATS với AI")}
-                    >
-                        <ScanText />
-                        Chấm điểm ATS với AI
-                    </Button>
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        className="max-sm:h-11"
-                        onClick={() => setNotice("Tối ưu theo JD việc làm")}
-                    >
-                        <WandSparkles />
-                        Tối ưu theo JD việc làm
-                    </Button>
-                </div>
+                <Link
+                    href="/candidate/matching"
+                    prefetch={false}
+                    className={cn(buttonVariants({ variant: "outline" }), "w-full sm:w-auto")}
+                >
+                    <WandSparkles aria-hidden="true" />
+                    Tối ưu CV theo job
+                </Link>
             </section>
 
             <div className="grid gap-5 md:grid-cols-2">
@@ -142,22 +129,6 @@ export function CvManagementPage({ userId }: { userId: string }) {
 
             <UploadedCvs userId={userId} />
             <CvTemplateStudio />
-            <Modal
-                open={!!notice}
-                onOpenChange={(open) => {
-                    if (!open) setNotice("");
-                }}
-            >
-                <ModalContent
-                    title={notice || "Công cụ AI"}
-                    description="Công cụ AI cho CV đang được phát triển."
-                    footer={
-                        <Button variant="outline" onClick={() => setNotice("")}>
-                            Đã hiểu
-                        </Button>
-                    }
-                />
-            </Modal>
         </div>
     );
 }

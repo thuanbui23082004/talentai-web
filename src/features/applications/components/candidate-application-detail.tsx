@@ -1,7 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, ArrowUpRight, CalendarDays, Check, Clock3, FileText, RefreshCw } from "lucide-react";
+import { useState } from "react";
+import { ArrowLeft, ArrowUpRight, BriefcaseBusiness, CalendarDays, Check, Clock3, FileText, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui";
 import { FeedbackState } from "@/components/shared/feedback-state";
 import { LoadingState } from "@/components/shared/loading-state";
@@ -10,6 +12,7 @@ import { trackingStages, trackingStatusDescriptions, trackingStatusLabels } from
 import { useCandidateTrackingDetail, useCandidateTrackingHistory } from "../hooks/use-candidate-tracking";
 
 export function CandidateApplicationDetail({ id }: { id: string }) {
+    const [failedLogoUrl, setFailedLogoUrl] = useState<string | null>(null);
     const detail = useCandidateTrackingDetail(id);
     const history = useCandidateTrackingHistory(id);
     const application = detail.data;
@@ -34,7 +37,27 @@ export function CandidateApplicationDetail({ id }: { id: string }) {
             <div className="relative flex flex-wrap items-start justify-between gap-5">
                 <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2 text-xs"><span className="rounded-full bg-emerald-400/20 px-2.5 py-1 font-medium text-emerald-100">Hồ sơ đang theo dõi</span><span className="text-white/65">Mã hồ sơ: {application.id}</span></div>
-                    <div className="mt-4 flex items-center gap-4"><span className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-white text-primary shadow-sm"><FileText className="size-7" /></span><div className="min-w-0"><h1 className="text-xl font-bold leading-tight sm:text-2xl">{application.jobTitle ?? "Chi tiết hồ sơ ứng tuyển"}</h1>{application.companyName && <p className="mt-1 text-sm text-white/80">{application.companyName}</p>}</div></div>
+                    <div className="mt-4 flex items-center gap-4">
+                        <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1.5 text-primary shadow-sm">
+                            {application.companyLogoUrl && application.companyLogoUrl !== failedLogoUrl ? (
+                                <Image
+                                    src={application.companyLogoUrl}
+                                    alt={`Logo ${application.companyName ?? "công ty"}`}
+                                    width={56}
+                                    height={56}
+                                    unoptimized
+                                    className="max-h-full max-w-full object-contain"
+                                    onError={() => setFailedLogoUrl(application.companyLogoUrl ?? null)}
+                                />
+                            ) : (
+                                <BriefcaseBusiness aria-hidden="true" className="size-7" />
+                            )}
+                        </span>
+                        <div className="min-w-0">
+                            <h1 className="text-xl font-bold leading-tight sm:text-2xl">{application.jobTitle ?? "Chi tiết hồ sơ ứng tuyển"}</h1>
+                            {application.companyName && <p className="mt-1 text-sm text-white/80">{application.companyName}</p>}
+                        </div>
+                    </div>
                     <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-white/80"><span className="flex items-center gap-1.5"><CalendarDays className="size-3.5" />Nộp ngày {formatDate(application.appliedAt)}</span><span className="flex items-center gap-1.5"><Clock3 className="size-3.5" />Trạng thái: {trackingStatusLabels[application.status]}</span></div>
                 </div>
                 <Link href={`/jobs/${application.jobId}`} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-primary hover:bg-white/90">Xem lại tin tuyển dụng <ArrowUpRight className="size-4" /></Link>
