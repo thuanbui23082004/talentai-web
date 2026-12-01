@@ -1,0 +1,66 @@
+.recruiter-app .jobs-management-page .jobs-management-heading { align-items: flex-start; min-height: 0; gap: 16px; margin-bottom: 20px; }
+.jobs-management-title { min-width: 0; }
+.jobs-management-heading > .ui-button { min-height: 44px; border-radius: 14px; padding-inline: 18px; background: linear-gradient(110deg, var(--brand-bright), var(--primary)); box-shadow: var(--shadow-button); font-size: 14px; }
+.jobs-management-heading > .ui-button:hover { background: var(--primary-hover); }
+.jobs-management-stats { margin-bottom: 22px; border: 1px solid var(--secondary-hover); border-radius: 18px; background: linear-gradient(110deg, var(--card), color-mix(in srgb, var(--secondary) 40%, var(--card))); box-shadow: var(--shadow-card), 0 8px 24px color-mix(in srgb, var(--primary) 4%, transparent); }
+.jobs-management-stats > ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); list-style: none; padding: 19px 0; }
+.jobs-management-stats li { display: flex; align-items: center; gap: 16px; padding: 0 24px; min-width: 0; }
+.jobs-management-stats li + li { border-left: 1px solid var(--secondary-hover); }
+.jobs-stat-icon { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; color: var(--brand-deep); background: var(--secondary); }
+.jobs-stat-icon svg { width: 24px; height: 24px; stroke-width: 2.2; }
+.jobs-stat-active { color: var(--success-foreground); background: var(--success-soft); }
+.jobs-stat-closed { color: var(--brand-deep); }
+.jobs-management-stats li > div { min-width: 0; }
+.jobs-management-stats li p { color: var(--recruiter-muted); font-size: 13px; line-height: 1.5; }
+.jobs-management-stats li strong { display: block; margin-top: 3px; font-size: 27px; line-height: 1.2; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.jobs-counts-error { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 0 24px 12px; color: var(--recruiter-muted); font-size: 12px; }
+.jobs-management-workspace { min-width: 0; padding: 16px 18px 18px; border: 1px solid var(--secondary); border-radius: 20px; background: linear-gradient(135deg, var(--card), color-mix(in srgb, var(--secondary) 22%, var(--card))); box-shadow: var(--shadow-card), 0 10px 28px color-mix(in srgb, var(--primary) 4%, transparent); }
+.jobs-management-page .recruiter-job-filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, 250px) auto; align-items: center; gap: 16px; margin: 0; padding: 0; overflow: visible; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.jobs-management-page .recruiter-job-filter-options { width: 100%; max-width: 100%; padding: 6px; gap: 6px; border-color: var(--secondary); border-radius: 14px; background: color-mix(in srgb, var(--secondary) 55%, var(--card)); }
+.jobs-management-page .recruiter-job-filter-options .ui-button { gap: 4px; min-width: 0; min-height: 40px; height: auto; padding-inline: 13px; border-radius: 10px; color: var(--foreground); font-size: 12px; line-height: 1.5; }
+.jobs-management-page .recruiter-job-filter-options .ui-button[aria-pressed=true] { background: linear-gradient(110deg, var(--brand-bright), var(--primary)); color: var(--card); box-shadow: var(--shadow-button); }
+.jobs-management-page .recruiter-job-filter-options .ui-button > span { font-variant-numeric: tabular-nums; }
+.jobs-management-search { min-width: 0; }
+.jobs-management-search .ui-input { min-height: 44px; border-radius: 13px; border-color: var(--secondary-hover); background: color-mix(in srgb, var(--card) 70%, var(--secondary)); font-size: 12px; box-shadow: var(--shadow-card); }
+.jobs-management-page .recruiter-job-filter-summary { margin: 0; padding: 3px; border: 1px solid var(--secondary); border-radius: 13px; background: var(--card); }
+.jobs-management-page .recruiter-job-filter-summary > div { gap: 2px; }
+.jobs-management-page .recruiter-job-filter-summary button { min-width: 40px; min-height: 40px; width: 40px; height: 40px; border: 0; border-radius: 10px; background: transparent; color: var(--recruiter-muted); box-shadow: none; }
+.jobs-management-page .recruiter-job-filter-summary button[aria-pressed=true] { background: linear-gradient(120deg, var(--brand-bright), var(--primary)); color: var(--card); box-shadow: var(--shadow-button); }
+.recruiter-app .jobs-management-page .jobs-management-results { margin: 14px 4px 18px; color: var(--recruiter-muted); font-size: 12px; line-height: 1.5; }
+.jobs-management-workspace > .jobs-pagination { margin-bottom: 0; padding-top: 16px; }
+
+@media (max-width: 1200px) {
+  .jobs-management-page .recruiter-job-filters { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; }
+  .jobs-management-page .recruiter-job-filter-options { grid-column: 1 / -1; }
+  .jobs-management-page .recruiter-job-filter-options .ui-button { flex: 1 0 auto; }
+  .jobs-management-search { max-width: 460px; }
+  .jobs-management-stats li { gap: 12px; padding-inline: 18px; }
+}
+
+@media (max-width: 800px) {
+  .jobs-management-stats li { gap: 10px; padding-inline: 14px; }
+  .jobs-stat-icon { width: 36px; height: 36px; }
+  .jobs-stat-icon svg { width: 20px; height: 20px; }
+  .jobs-management-stats li p { font-size: 12px; }
+  .jobs-management-stats li strong { font-size: 24px; }
+  .jobs-management-workspace { padding: 14px; }
+  .jobs-management-page .recruiter-job-filter-options .ui-button { min-height: 44px; padding-inline: 12px; }
+}
+
+@media (max-width: 640px) {
+  .recruiter-app .jobs-management-page .jobs-management-heading { margin-bottom: 16px; gap: 14px; }
+  .jobs-management-heading > .ui-button { width: 100%; font-size: 13px; }
+  .jobs-management-stats { margin-bottom: 16px; }
+  .jobs-management-stats > ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 0; padding-block: 16px; }
+  .jobs-management-stats li { padding-inline: 14px; }
+  .jobs-management-stats li:nth-child(3) { border-left: 0; }
+  .jobs-management-stats li p { font-size: 11px; }
+  .jobs-management-stats li strong { font-size: 25px; }
+  .jobs-management-workspace { padding: 12px; border-radius: 16px; }
+  .jobs-management-page .recruiter-job-filters { gap: 10px; }
+  .jobs-management-page .recruiter-job-filter-options { flex-shrink: 1; }
+  .jobs-management-page .recruiter-job-filter-options .ui-button { flex: 0 0 auto; }
+  .jobs-management-search .ui-input { min-width: 0; padding-left: 34px; font-size: 11px; }
+  .jobs-management-search .ui-input-icon { left: 10px; }
+  .jobs-management-page .recruiter-job-filter-summary button { min-width: 36px; min-height: 44px; width: 36px; height: 44px; }
+}

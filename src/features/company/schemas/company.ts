@@ -17,10 +17,27 @@ export const companySchema = z.object({
 });
 export type Company = z.infer<typeof companySchema>;
 export type CompanyInput = z.infer<typeof companyInputSchema>;
-export const companyMainFormSchema = companyInputSchema.pick({ name: true, industryIds: true, city: true, taxCode: true, address: true, contactPhone: true }).extend({ size: z.enum(companySizes).or(z.literal('')) });
-export const companyIntroFormSchema = z.object({ description: z.string().max(5000, 'descriptionLength'), website: z.union([companyInputSchema.shape.website, z.literal('')]) });
+export const companyMainFormSchema = companyInputSchema.pick({ name: true, city: true, address: true, contactPhone: true }).extend({
+  taxCode: z.string().trim().min(1, 'taxCodeRequired'),
+  industryId: z.string().regex(/^(?:[1-9]\d*|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i, 'industry'),
+  companySize: z.string().trim().refine(value => !value || /^\d+$/.test(value) && Number(value) > 0 && Number(value) <= 2147483647, 'companySize'),
+});
+export const companyIntroFormSchema = z.object({ description: z.string().trim().min(1, 'descriptionRequired').max(5000, 'descriptionLength'), website: z.string().trim().refine(value => !value || /^https?:\/\//i.test(value) && z.url().safeParse(value).success, 'website').refine(value => value.length <= 2048, 'website') });
+export const companyProfileSchema = companyMainFormSchema.extend(companyIntroFormSchema.shape);
+export type CompanyProfileInput = z.infer<typeof companyProfileSchema>;
+
+export function companyProfileDefaults(company: Company | null): CompanyProfileInput {
+  return { name: company?.name ?? '', taxCode: company?.taxCode ?? '', industryId: company?.industries?.[0]?.id ?? '', companySize: company?.companySize?.toString() ?? '', city: company?.city ?? '', address: company?.address ?? '', contactPhone: company?.contactPhone ?? '', description: company?.description ?? '', website: company?.website ?? '' };
+}
+
+export function companyProfileToInput(company: Company | null, values: CompanyProfileInput): CompanyInput {
+  const { industryId, companySize, website, ...fields } = companyProfileSchema.parse(values);
+  return { ...(company ? companyToInput(company) : {}), ...fields, industryIds: [industryId], companySize: companySize ? Number(companySize) : undefined, website: website || undefined };
+}
+
 export function companyToInput(company: Company): CompanyInput {
-  return { name: company.name, logoUrl: company.logoUrl, coverImageUrl: company.coverImageUrl, companySize: company.companySize, industryIds: company.industries?.map(item => item.id) ?? [], city: company.city ?? '', address: company.address, contactPhone: company.contactPhone, contactEmail: company.contactEmail, taxCode: company.taxCode, size: company.size, description: company.description, website: company.website || undefined, foundedYear: company.foundedYear };
+  // Uploaded media is managed by separate endpoints; legacy size ranges are not headcounts.
+  return { name: company.name, companySize: company.companySize, industryIds: company.industries?.map(item => item.id) ?? [], city: company.city ?? '', address: company.address, contactPhone: company.contactPhone, contactEmail: company.contactEmail, taxCode: company.taxCode, description: company.description, website: company.website || undefined, foundedYear: company.foundedYear };
 }
 export const logoFileSchema = z.instanceof(File).refine(file => file.size > 0, 'fileEmpty').refine(file => file.size <= 2 * 1024 * 1024, 'fileSize').refine(file => ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'].includes(file.type), 'logoType');
 export const verificationFilesSchema = z.array(z.instanceof(File).refine(file => file.size > 0, 'fileEmpty').refine(file => file.size <= 10 * 1024 * 1024, 'fileSize').refine(file => ['application/pdf', 'image/png', 'image/jpeg'].includes(file.type), 'documentType')).length(1, 'fileRequired');

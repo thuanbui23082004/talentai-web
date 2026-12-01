@@ -1,5 +1,18 @@
 ﻿# Trạng thái triển khai
 
+## Chỉnh sửa hồ sơ công ty (2026-11-30)
+
+Trang thông tin công ty chọn một lĩnh vực hoạt động và nhập `companySize` bằng số
+nhân viên, khớp API upsert hiện tại. Không gửi khoảng `size` hoặc URL ảnh khi lưu
+thông tin; logo/ảnh bìa dùng endpoint upload riêng. Mã số thuế và giới thiệu được
+kiểm tra trước khi lưu, lỗi trường từ API hiển thị cạnh trường tương ứng. Lưu ảnh
+không ghi đè dữ liệu biểu mẫu đang nhập; upload lỗi giữ ảnh cũ và có nút thử lại.
+
+Đã gỡ nút xóa logo khỏi trang chỉnh sửa vì adapter thật hiện chưa hỗ trợ DELETE;
+người dùng vẫn thay logo bằng ảnh mới. Mock PUT xóa website/số nhân viên khi bỏ
+trống để khớp ngữ nghĩa upsert thật. Kiểm tra bằng dữ liệu và upstream giả lập;
+không coi đây là xác nhận dịch vụ lưu trữ ảnh thật đã hoạt động.
+
 ## Auth — xác thực OTP trước khi đặt mật khẩu mới (2026-11-30)
 
 Luồng khôi phục hiển thị 6 ô OTP, hỗ trợ dán/tự điền mã, gửi lại sau 60 giây và hủy.
@@ -390,7 +403,7 @@ Thư viện 6 mẫu cho ứng viên mở editor 2 cột, tự điền từ GET p
 
 ## Cài đặt tài khoản ứng viên (2026-11-22)
 
-`/candidate/settings` hiển thị email đăng nhập và trạng thái từ `/me`, đổi mật khẩu qua BFF `/auth/change-password`, rồi hướng đăng nhập lại vì backend thu hồi refresh token. Liên kết quên mật khẩu dùng luồng khôi phục hiện có. Trang không lặp lại họ tên, số điện thoại, địa chỉ và ảnh của hồ sơ ứng viên. Auth Swagger hiện chưa có endpoint sửa email/xác minh số điện thoại; chưa hiển thị hành động giả cho các mục đó.
+`/candidate/settings` hiển thị email đăng nhập và trạng thái từ `/me`, đổi mật khẩu qua BFF `/auth/change-password`, rồi hướng đăng nhập lại vì backend thu hồi refresh token. Liên kết quên mật khẩu dùng luồng khôi phục hiện có. Ảnh đại diện đọc từ hồ sơ ứng viên; thay/xóa qua POST/DELETE `/candidate/avatar` của Profile Service, JPEG/PNG/WebP tối đa 5 MB. BFF kiểm tra session ứng viên, CSRF, dung lượng, MIME và chữ ký file; không retry ghi. Mock lưu ảnh riêng theo user, xóa media cũ; giao diện giữ ảnh cũ khi thất bại và cập nhật cache hồ sơ/menu khi thành công. Tích hợp real dựa trên ProfileController trong backend; chưa nghiệm thu upload Cloudinary thực tế. Auth Swagger hiện chưa có endpoint sửa email/xác minh số điện thoại; chưa hiển thị hành động giả cho các mục đó.
 
 ## Thống kê đầu trang tổng quan ứng viên (2026-11-22)
 

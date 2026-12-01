@@ -25,12 +25,13 @@ import { inboxMessages } from '@/features/inbox';
 import { RecruiterNotificationButton } from '@/features/notifications';
 import './recruiter.css';
 import './recruiter-layout.css';
+import './recruiter-theme.css';
 
 function RecruiterNavigation({ onNavigate }: { onNavigate?: () => void }) {
   const t = useTranslations('Recruiter');
   const pathname = usePathname();
   const accountActive = pathname === '/recruiter/account' || pathname === '/recruiter/company';
-  const serviceActive = ['/recruiter/services', '/recruiter/pricing', '/recruiter/promotions', '/recruiter/payment-history'].includes(pathname);
+  const serviceActive = ['/recruiter/services', '/recruiter/pricing', '/recruiter/payment-history'].includes(pathname);
   const helpActive = pathname === '/recruiter/help';
   return <>
         <span className="sidebar-section-label">{t('workspace')}</span><nav aria-label={t('role')}>
@@ -56,7 +57,6 @@ function Shell({ children }: { children: React.ReactNode }) {
       <Link href="/recruiter/dashboard" className="recruiter-brand" aria-label={t('brand')}><Image src="/logo/image%201.png" alt={t('brand')} width={180} height={181} priority /></Link>
       <nav className="recruiter-header-nav" aria-label={t('headerNavigation')}>
         <Link className={pathname === '/recruiter/pricing' ? 'header-nav-active' : undefined} href="/recruiter/pricing" aria-current={pathname === '/recruiter/pricing' ? 'page' : undefined}>{t('pricing')}</Link>
-        <Link className={`header-promotion${pathname === '/recruiter/promotions' ? ' header-nav-active' : ''}`} href="/recruiter/promotions" aria-current={pathname === '/recruiter/promotions' ? 'page' : undefined}><span className="hot-badge">{t('hot')}</span>{t('promotion')}</Link>
         <Link className={pathname.startsWith('/recruiter/candidates') ? 'header-nav-active' : undefined} href="/recruiter/candidates">{t('findCandidates')}</Link>
         <Link className={helpActive ? 'header-nav-active' : undefined} href="/recruiter/help" aria-current={helpActive ? 'page' : undefined}>{t('support')}</Link>
       </nav>

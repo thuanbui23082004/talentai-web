@@ -1,4 +1,5 @@
 'use client';
+import { PageTitle, PageDescription } from "@/components/shared/page-heading";
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -70,7 +71,7 @@ function ResolvedPaymentResultPage({ orderId: queryOrderId, checkout, result }: 
         <div className={`mx-auto mb-5 flex size-16 items-center justify-center rounded-2xl ${paid ? 'bg-success/10 text-success' : pending ? 'bg-secondary text-primary' : 'bg-destructive/10 text-destructive'}`}>
             {paid ? <CheckCircle2 size={32} aria-hidden="true" /> : pending ? <Clock3 size={32} aria-hidden="true" /> : <CircleX size={32} aria-hidden="true" />}
         </div>
-        <div className="text-center" role="status" aria-live="polite"><h1 className="text-2xl font-bold">{paymentStateMessages[order.status].title}</h1><p className="mt-3 text-sm leading-relaxed text-muted-foreground">{paymentStateMessages[order.status].description}</p></div>
+        <div className="text-center" role="status" aria-live="polite"><PageTitle className="text-2xl font-bold">{paymentStateMessages[order.status].title}</PageTitle><PageDescription className="mt-3 text-sm leading-relaxed text-muted-foreground">{paymentStateMessages[order.status].description}</PageDescription></div>
         <dl className="mt-6 space-y-3 rounded-xl border border-border p-4 text-sm">
             <div className="flex flex-wrap justify-between gap-2"><dt className="text-muted-foreground">Mã đơn</dt><dd className="break-all font-medium">{order.orderCode ?? order.orderId}</dd></div>
             {detail.data && <><div className="flex justify-between gap-4"><dt className="text-muted-foreground">Gói dịch vụ</dt><dd className="text-right font-medium">{plan?.name ?? detail.data.description ?? 'Gói dịch vụ'}</dd></div><div className="flex justify-between gap-3"><dt className="text-muted-foreground">Thanh toán</dt><dd className="font-bold text-primary">{detail.data.currency === 'VND' ? formatVND(detail.data.amount) : `${detail.data.amount} ${detail.data.currency}`}</dd></div></>}

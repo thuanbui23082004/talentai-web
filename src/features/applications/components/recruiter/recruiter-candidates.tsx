@@ -1,4 +1,5 @@
 "use client";
+import { PageTitle, PageDescription } from "@/components/shared/page-heading";
 
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -193,10 +194,10 @@ export function RecruiterCandidates() {
         <div className="candidates-page job-applicants-page">
             <header className="candidates-page-heading">
                 <div>
-                    <h1>Ứng viên</h1>
-                    <p>
+                    <PageTitle>Ứng viên</PageTitle>
+                    <PageDescription>
                         Theo dõi hồ sơ và tìm ứng viên phù hợp cho từng vị trí.
-                    </p>
+                    </PageDescription>
                 </div>
             </header>
             <section

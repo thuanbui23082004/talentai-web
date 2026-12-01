@@ -41,7 +41,7 @@ export function CandidateMatchingResult({
                             {numberFormat.format(result.score ?? 0)}%
                         </strong>
                         <span className="text-xs text-muted-foreground">
-                            Mức độ phù hợp
+                            Độ phù hợp
                         </span>
                     </div>
                 </div>
@@ -75,31 +75,37 @@ export function CandidateMatchingResult({
 
             <MatchingCriteria fields={result.field_scores} />
             <p className="flex items-start gap-2 text-xs leading-5 text-muted-foreground">
-                <CircleHelp className="mt-0.5 size-4 shrink-0" /> Kết quả AI chỉ hỗ trợ đánh giá mức độ phù hợp, không thay thế quyết định tuyển dụng.
+                <CircleHelp className="mt-0.5 size-4 shrink-0" /> Kết quả AI chỉ
+                hỗ trợ đánh giá mức độ phù hợp, không thay thế quyết định tuyển
+                dụng.
             </p>
         </div>
     );
 }
 
-export function MatchingCriteria({ fields }: { fields?: Record<string, FieldScore> }) {
-    return <section aria-label="Nhận xét theo tiêu chí">
-        <h3
-            className="flex items-center gap-2 font-bold"
-        >
-            <Sparkles className="size-4 text-primary" /> Nhận xét theo
-            tiêu chí
-        </h3>
-        <div className="mt-3 flex flex-col gap-3">
-            {criteria.map((criterion) => (
-                <CriterionCard
-                    key={criterion.key}
-                    label={criterion.label}
-                    maximum={criterion.maximum}
-                    field={fields?.[criterion.key]}
-                />
-            ))}
-        </div>
-    </section>;
+export function MatchingCriteria({
+    fields,
+}: {
+    fields?: Record<string, FieldScore>;
+}) {
+    return (
+        <section aria-label="Nhận xét theo tiêu chí">
+            <h3 className="flex items-center gap-2 font-bold">
+                <Sparkles className="size-4 text-primary" /> Nhận xét theo tiêu
+                chí
+            </h3>
+            <div className="mt-3 flex flex-col gap-3">
+                {criteria.map((criterion) => (
+                    <CriterionCard
+                        key={criterion.key}
+                        label={criterion.label}
+                        maximum={criterion.maximum}
+                        field={fields?.[criterion.key]}
+                    />
+                ))}
+            </div>
+        </section>
+    );
 }
 
 function CriterionCard({
@@ -130,10 +136,30 @@ function CriterionCard({
             <p className="mt-4 whitespace-pre-line text-sm leading-7 text-muted-foreground">
                 {field?.reason || "Chưa có nhận xét cho tiêu chí này."}
             </p>
-            {(field?.evidence || field?.requirement) && <dl className="mt-5 grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
-                {field.evidence && <div className="min-w-0"><dt className="mb-2 text-xs font-semibold text-foreground">Dẫn chứng trong CV</dt><dd className="whitespace-pre-line text-sm leading-7 text-muted-foreground">{field.evidence}</dd></div>}
-                {field.requirement && <div className="min-w-0"><dt className="mb-2 text-xs font-semibold text-foreground">Yêu cầu công việc</dt><dd className="whitespace-pre-line text-sm leading-7 text-muted-foreground">{field.requirement}</dd></div>}
-            </dl>}
+            {(field?.evidence || field?.requirement) && (
+                <dl className="mt-5 grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
+                    {field.evidence && (
+                        <div className="min-w-0">
+                            <dt className="mb-2 text-xs font-semibold text-foreground">
+                                Dẫn chứng trong CV
+                            </dt>
+                            <dd className="whitespace-pre-line text-sm leading-7 text-muted-foreground">
+                                {field.evidence}
+                            </dd>
+                        </div>
+                    )}
+                    {field.requirement && (
+                        <div className="min-w-0">
+                            <dt className="mb-2 text-xs font-semibold text-foreground">
+                                Yêu cầu công việc
+                            </dt>
+                            <dd className="whitespace-pre-line text-sm leading-7 text-muted-foreground">
+                                {field.requirement}
+                            </dd>
+                        </div>
+                    )}
+                </dl>
+            )}
         </article>
     );
 }

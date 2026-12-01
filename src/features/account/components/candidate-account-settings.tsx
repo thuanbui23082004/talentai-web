@@ -1,4 +1,5 @@
 "use client";
+import { PageTitle, PageDescription } from "@/components/shared/page-heading";
 
 import Link from "next/link";
 import { useState } from "react";
@@ -11,6 +12,7 @@ import { changePassword } from "../services/account";
 import { useAccount } from "../hooks/use-account";
 import { passwordInputSchema } from "../schemas/account";
 import { SettingsError } from "../errors";
+import { CandidateAvatarSettings } from "./candidate-avatar-settings";
 
 type PasswordValues = z.infer<typeof passwordInputSchema>;
 
@@ -79,10 +81,11 @@ export function CandidateAccountSettings() {
     const account = useAccount();
 
     return <div className="candidate-page max-w-4xl space-y-5 py-2">
-        <div><h1 className="text-xl font-bold sm:text-2xl">Cài đặt tài khoản</h1><p className="mt-1 text-sm text-muted-foreground">Quản lý thông tin đăng nhập và bảo mật tài khoản.</p></div>
+        <div><PageTitle className="text-xl font-bold sm:text-2xl">Cài đặt tài khoản</PageTitle><PageDescription className="mt-1 text-sm text-muted-foreground">Quản lý thông tin đăng nhập và bảo mật tài khoản.</PageDescription></div>
         {account.isPending ? <div role="status" className="space-y-4" aria-label="Đang tải tài khoản"><div className="h-32 animate-pulse rounded-2xl bg-muted" /><div className="h-64 animate-pulse rounded-2xl bg-muted" /></div>
             : account.isError ? <div role="alert" className="rounded-2xl border border-border bg-card p-6"><p>Không tải được thông tin tài khoản.</p><Button variant="outline" className="mt-3" onClick={() => void account.refetch()}>Thử lại</Button></div>
                 : <>
+                    <CandidateAvatarSettings userId={account.data.id} fullName={account.data.fullName} />
                     <section aria-labelledby="login-heading" className="rounded-2xl border border-border bg-card p-5 shadow-card sm:p-6">
                         <div className="mb-5 flex items-start gap-3"><span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary"><ShieldCheck className="size-5" aria-hidden="true" /></span><div><h2 id="login-heading" className="text-base font-semibold">Thông tin đăng nhập</h2><p className="mt-1 text-sm text-muted-foreground">Thông tin dùng để truy cập tài khoản TalentAI.</p></div></div>
                         <div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between"><div className="flex min-w-0 items-center gap-3"><Mail className="size-4 shrink-0 text-primary" aria-hidden="true" /><div className="min-w-0"><p className="text-xs text-muted-foreground">Email đăng nhập</p><p className="truncate text-sm font-medium">{account.data.email}</p></div></div><span className="w-fit rounded-full bg-secondary px-3 py-1 text-xs font-medium text-primary">{account.data.status === "active" ? "Đang hoạt động" : "Tạm khóa"}</span></div>

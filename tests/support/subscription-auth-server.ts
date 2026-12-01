@@ -2,10 +2,10 @@ import { createServer } from 'node:http';
 
 // Test-only upstream, never imported by production code. The subscription suite
 // exercises the actual BFF cookies/session/CSRF without consuming gateway limits.
-export async function startSubscriptionAuthServer(options: { profileStatus?: () => 200 | 429 | 503; retryAfter?: number } = {}) {
+export async function startSubscriptionAuthServer(options: { profileStatus?: () => 200 | 429 | 503; retryAfter?: number; role?: 'CANDIDATE' | 'RECRUITER'; displayName?: string } = {}) {
     let email = 'checkout@example.test';
     const access = 'subscription-e2e-access';
-    const user = () => ({ id: '00000000-0000-4000-8000-000000097001', email, displayName: 'Nhà tuyển dụng kiểm thử thanh toán', status: 'ACTIVE', roles: ['RECRUITER'], createdAt: '2026-11-27T00:00:00Z' });
+    const user = () => ({ id: '00000000-0000-4000-8000-000000097001', email, displayName: options.displayName ?? 'Nhà tuyển dụng kiểm thử thanh toán', status: 'ACTIVE', roles: [options.role ?? 'RECRUITER'], createdAt: '2026-11-27T00:00:00Z' });
     const tokens = { accessToken: access, refreshToken: 'subscription-e2e-refresh', tokenType: 'Bearer', expiresInSeconds: 3600 };
     const server = createServer(async (request, response) => {
         response.setHeader('Content-Type', 'application/json');

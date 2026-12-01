@@ -1,4 +1,5 @@
 "use client";
+import { PageTitle, PageDescription } from "@/components/shared/page-heading";
 import { useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -17,7 +18,7 @@ export function MyReportsPage() {
     const items = query.data?.items ?? [];
     const meta = query.data?.meta;
     const counts = { total: meta?.totalItems ?? 0, pending: items.filter(item => item.status === "PENDING").length, investigating: items.filter(item => item.status === "INVESTIGATING").length, done: items.filter(item => item.status === "RESOLVED" || item.status === "DISMISSED").length };
-    return <main className="ui-container space-y-6 py-8"><header><h1 className="text-2xl font-bold">Báo cáo của tôi</h1><p className="mt-2 text-sm text-muted-foreground">Theo dõi các báo cáo vi phạm bạn đã gửi.</p></header>
+    return <main className="ui-container space-y-6 py-8"><header><PageTitle className="text-2xl font-bold">Báo cáo của tôi</PageTitle><PageDescription className="mt-2 text-sm text-muted-foreground">Theo dõi các báo cáo vi phạm bạn đã gửi.</PageDescription></header>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{[["Tổng báo cáo", counts.total], ["Chờ tiếp nhận (trang này)", counts.pending], ["Đang xác minh (trang này)", counts.investigating], ["Đã kết thúc (trang này)", counts.done]].map(([label, count]) => <div key={label} className="rounded-xl border border-border bg-card p-4"><p className="text-xs text-muted-foreground">{label}</p><strong className="mt-2 block text-xl text-primary">{count}</strong></div>)}</div>
         {query.isPending && <p role="status">Đang tải báo cáo…</p>}
         {query.isError && <div role="alert" className="rounded-xl border border-border bg-card p-5">Không thể tải báo cáo. <Button variant="outline" onClick={() => void query.refetch()}>Thử lại</Button></div>}

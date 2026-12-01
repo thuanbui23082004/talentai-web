@@ -1,5 +1,21 @@
 import type { components } from "@/lib/api/generated/schema";
 
+export const JOB_PIPELINE_COPY = {
+    heading: 'Bảng theo dõi ứng viên',
+    description: 'Theo dõi hồ sơ ứng viên qua từng giai đoạn tuyển dụng.',
+    total: 'Tổng hồ sơ',
+    search: 'Tìm ứng viên theo tên hoặc email',
+    searchPlaceholder: 'Tìm ứng viên (tên, email...)',
+    board: 'Quy trình tuyển dụng',
+    stages: '8 giai đoạn',
+    dragHint: 'Kéo thẻ hoặc dùng mục chuyển trạng thái. Cuộn ngang để xem các giai đoạn tiếp theo.',
+    refresh: 'Làm mới',
+    empty: 'Chưa có hồ sơ',
+    emptyHint: 'Hồ sơ ở giai đoạn này sẽ hiển thị tại đây.',
+    noResults: 'Không có kết quả',
+    noResultsHint: 'Thử tìm bằng tên hoặc email khác.',
+};
+
 export const JOB_APPLICANT_STATUS_LABELS: Record<
     components["schemas"]["JobApplicantStatus"],
     string

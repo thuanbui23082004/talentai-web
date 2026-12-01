@@ -1,0 +1,106 @@
+.settings-page.settings-account-page {
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+  background: transparent;
+}
+
+.settings-account-page .settings-tabs { min-height: 48px; padding-inline: 6px; gap: 28px; }
+.settings-account-page .settings-tabs a { min-height: 48px; font-weight: 500; }
+.settings-account-page .account-heading { position: relative; isolation: isolate; overflow: hidden; min-height: 88px; margin-top: 16px; padding: 17px 24px; border: 1px solid var(--secondary-hover); border-radius: 16px; background: linear-gradient(110deg, var(--secondary), color-mix(in srgb, var(--secondary-hover) 75%, var(--card))); }
+.account-heading::after { content: ''; position: absolute; z-index: -1; right: -3%; bottom: -62px; width: 55%; height: 120px; border-radius: 50%; transform: rotate(-10deg); background: color-mix(in srgb, var(--brand-bright) 7%, transparent); box-shadow: -65px 14px 0 color-mix(in srgb, var(--brand-bright) 5%, transparent); }
+.account-heading h1 { font-size: 24px; line-height: 1.35; }
+.account-heading p { margin-top: 4px; color: var(--recruiter-muted); font-size: 13px; line-height: 1.6; }
+.account-heading-art { position: absolute; right: 10%; top: 10px; transform: rotate(-5deg); }
+.account-heading-art > svg { width: 100px; height: 67px; padding: 10px 16px; border-top: 5px solid var(--brand-bright); border-radius: 8px; background: linear-gradient(145deg, var(--card), var(--secondary)); color: var(--brand-bright); stroke-width: 1.3; box-shadow: 7px 5px 0 var(--secondary-hover); }
+.account-heading-art > span { position: absolute; right: -12px; bottom: -3px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--brand-bright); color: var(--card); }
+.account-heading-art > span svg { width: 16px; height: 16px; }
+.settings-account-page .settings-account-grid { grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); gap: 18px; align-items: stretch; padding: 16px 0 0; }
+.account-details-card, .settings-account-page .settings-image-section, .account-subscription { min-width: 0; padding: 22px; border: 1px solid var(--secondary-hover); border-radius: 16px; background: linear-gradient(135deg, var(--card), color-mix(in srgb, var(--secondary) 30%, var(--card))); box-shadow: var(--shadow-card); }
+.settings-account-page .settings-account-grid aside { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 16px; border: 0; padding: 0; }
+.settings-account-page .settings-login h2, .settings-account-page .settings-contact h2 { margin: 0 0 14px; padding: 0; border: 0; color: var(--foreground); font-size: 16px; text-transform: none; letter-spacing: normal; }
+.settings-account-page .settings-login h2 svg, .settings-account-page .settings-contact h2 svg { color: var(--brand-bright); flex-shrink: 0; }
+.settings-account-page .settings-field { grid-template-columns: 150px minmax(0, 1fr); gap: 16px; margin-bottom: 10px; }
+.settings-account-page .settings-field > label { display: flex; align-items: center; gap: 10px; padding-top: 12px; font-size: 13px; line-height: 1.5; }
+.settings-account-page .settings-field > label > svg { flex-shrink: 0; color: var(--recruiter-muted); }
+.settings-account-page .settings-field > label[data-required=true]::after { margin-left: -7px; }
+.settings-account-page .settings-field input[data-slot=input] { min-height: 44px; border: 1px solid var(--border); border-radius: 10px; background: color-mix(in srgb, var(--card) 60%, var(--secondary)); font-size: 13px; }
+.settings-account-page .settings-field input:read-only { background: color-mix(in srgb, var(--secondary) 65%, var(--card)); color: var(--foreground); }
+.settings-account-page .settings-password-toggle { display: inline-flex; gap: 7px; min-height: 36px; height: auto; margin-top: 0; font-size: 12px; }
+.settings-account-page .settings-contact { margin-top: 8px; padding-top: 18px; border-top: 1px solid var(--border); }
+.settings-account-page .settings-form-buttons { gap: 12px; margin-top: 0; padding-top: 12px; border: 0; }
+.settings-account-page .settings-form-buttons button { min-height: 44px; border-radius: 12px; font-size: 13px; }
+.settings-account-page .settings-form-buttons button[type=submit] { background: linear-gradient(110deg, var(--primary), var(--brand-bright)); box-shadow: var(--shadow-button); }
+.settings-account-page .settings-password-panel { margin: 8px 0 14px; padding: 16px; border-radius: 12px; background: var(--secondary); }
+.settings-account-page .settings-password-panel .settings-field { grid-template-columns: 1fr; gap: 5px; }
+.settings-account-page .settings-password-panel label { padding-top: 0; }
+.settings-account-page .settings-image-section { max-width: none; padding: 20px; }
+.settings-account-page .settings-image-section h2 { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 16px; font-weight: 600; }
+.settings-account-page .settings-image-section h2 svg { color: var(--brand-bright); }
+.settings-account-page .settings-image-box { display: flex; flex-direction: column; align-items: center; padding: 0; border: 0; background: transparent; }
+.settings-account-page .settings-image-actions { display: contents; }
+.settings-account-page .settings-image-preview { position: relative; order: 1; overflow: visible; width: 84px; height: 84px; margin-top: 2px; border: 0; border-radius: 50%; background: linear-gradient(135deg, var(--secondary), var(--secondary-hover)); color: var(--brand-deep); font-size: 29px; font-weight: 600; }
+.settings-account-page .settings-image-preview > img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: 100%; max-height: 100%; border-radius: inherit; object-fit: cover; }
+.settings-avatar-edit { position: absolute; right: -1px; bottom: -1px; display: grid; place-items: center; width: 26px; height: 26px; border: 2px solid var(--card); border-radius: 50%; background: var(--brand-bright); color: var(--card); }
+.settings-account-page .settings-image-box > p { order: 2; margin: 10px 0 14px; color: var(--recruiter-muted); font-size: 12px; line-height: 1.6; text-align: center; }
+.settings-account-page .settings-image-actions > div:last-child { order: 3; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: stretch; gap: 10px; flex: none; width: 100%; }
+.settings-account-page .settings-image-actions button { justify-content: center; min-height: 44px; padding-inline: 10px; border-radius: 12px; border: 1px solid var(--secondary-hover); font-size: 12px; color: var(--brand-deep); }
+.settings-account-page .settings-image-actions .settings-delete-image { color: var(--destructive); }
+.settings-account-page .settings-image-box > .settings-error, .settings-account-page .settings-image-box > .settings-success { order: 4; margin-bottom: 0; }
+.account-subscription { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; min-height: 185px; padding: 22px; background: linear-gradient(135deg, var(--card), var(--secondary)); }
+.account-subscription-heading { display: flex; align-items: flex-start; gap: 12px; }
+.account-subscription-heading > span { display: grid; place-items: center; width: 34px; height: 34px; flex-shrink: 0; border-radius: 50%; background: var(--secondary-hover); color: var(--brand-bright); }
+.account-subscription h2 { font-size: 12px; font-weight: 500; color: var(--recruiter-muted); }
+.account-subscription-heading p { margin-top: 3px; max-width: 260px; font-size: 16px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+.account-subscription-status { display: inline-flex; align-items: center; gap: 5px; margin-top: 8px; padding: 4px 9px; border-radius: 999px; background: var(--muted); color: var(--muted-foreground); font-size: 11px; line-height: 1.5; font-weight: 500; }
+.account-subscription-status.is-active { color: var(--success-foreground); background: var(--success-soft); }
+.account-subscription-footer { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; margin-top: auto; padding-top: 22px; }
+.account-subscription-expiry { display: flex; align-items: flex-start; gap: 12px; }
+.account-subscription-expiry > svg { color: var(--brand-bright); margin-top: 2px; }
+.account-subscription-expiry span { display: block; color: var(--recruiter-muted); font-size: 12px; }
+.account-subscription-expiry strong { display: block; margin-top: 3px; font-size: 14px; font-weight: 500; }
+.account-subscription-footer > a { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding-inline: 16px; border-radius: 12px; color: var(--card); font-size: 13px; font-weight: 500; }
+.account-subscription-watermark { position: absolute; z-index: -1; top: 28px; right: 12px; width: 80px; height: 80px; transform: rotate(-8deg); color: color-mix(in srgb, var(--brand-bright) 10%, transparent); fill: currentColor; stroke-width: 1; }
+.account-subscription > p { margin-block: 12px; font-size: 13px; color: var(--recruiter-muted); }
+
+@media (min-width: 1500px) {
+  .settings-account-page .settings-account-grid { grid-template-columns: minmax(0, 1.8fr) minmax(320px, 1fr); }
+  .settings-account-page .settings-field { grid-template-columns: 180px minmax(0, 1fr); }
+}
+
+@media (max-width: 1050px) {
+  .settings-account-page .settings-account-grid { grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr); gap: 14px; }
+  .account-details-card { padding: 20px; }
+  .settings-account-page .settings-field { grid-template-columns: 120px minmax(0, 1fr); gap: 12px; }
+  .settings-account-page .settings-field > label { gap: 8px; font-size: 12px; }
+  .settings-account-page .settings-form-buttons { gap: 8px; }
+  .settings-account-page .settings-form-buttons button { padding-inline: 12px; font-size: 12px; }
+  .settings-account-page .settings-image-section, .account-subscription { padding: 18px; }
+  .account-heading-art { right: 7%; }
+}
+
+@media (max-width: 800px) {
+  .settings-account-page .settings-account-grid { grid-template-columns: 1fr; }
+  .settings-account-page .settings-account-grid aside { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; gap: 14px; align-items: stretch; }
+  .settings-account-page .settings-field { grid-template-columns: 150px minmax(0, 1fr); }
+  .account-heading-art { right: 6%; }
+  .account-subscription-footer { padding-top: 16px; }
+}
+
+@media (max-width: 640px) {
+  .settings-account-page .settings-tabs { gap: 20px; padding-inline: 0; }
+  .settings-account-page .settings-tabs a { font-size: 12px; }
+  .settings-account-page .account-heading { padding: 16px 18px; }
+  .account-heading h1 { font-size: 22px; }
+  .account-heading p { font-size: 12px; }
+  .account-heading-art { display: none; }
+  .account-details-card { padding: 18px; }
+  .settings-account-page .settings-field { grid-template-columns: 1fr; gap: 6px; margin-bottom: 12px; }
+  .settings-account-page .settings-field > label { padding-top: 0; font-size: 13px; }
+  .settings-account-page .settings-field input[data-slot=input] { font-size: 14px; }
+  .settings-account-page .settings-form-buttons { align-items: stretch; flex-direction: column; }
+  .settings-account-page .settings-form-buttons button { width: 100%; font-size: 13px; }
+  .settings-account-page .settings-account-grid aside { grid-template-columns: 1fr; }
+  .settings-account-page .settings-image-actions button { font-size: 13px; }
+  .account-subscription { min-height: 185px; }
+}

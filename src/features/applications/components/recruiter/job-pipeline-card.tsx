@@ -30,7 +30,7 @@ export function JobPipelineCard({
     disabled: disabled || !targets.length
   });
   const name = item.fullName || 'Chưa cập nhật tên';
-  return <article ref={setNodeRef} data-application-id={item.id} className={`pipeline-card ${isDragging ? 'pipeline-card-dragging' : ''}`}>
+  return <article ref={setNodeRef} data-application-id={item.id} className={`pipeline-card job-pipeline-card ${isDragging ? 'pipeline-card-dragging' : ''}`}>
         <header className="pipeline-card-header">
             <span className="pipeline-avatar" aria-hidden="true">{name.trim().split(/\s+/).slice(-2).map(word => word[0]).join('')}</span>
             <div>
@@ -39,14 +39,14 @@ export function JobPipelineCard({
             </div>
             {!!targets.length && <Button variant="ghost" size="icon-sm" className="job-pipeline-grip" {...attributes} {...listeners} disabled={disabled} aria-label={`Kéo thẻ của ${name}`}><GripVertical size={16} /></Button>}
         </header>
-        <p className="job-pipeline-position">{item.jobTitle || item.headline || 'Chưa cung cấp vị trí'}</p>
+        {(item.jobTitle || item.headline) && <p className="job-pipeline-position">{item.jobTitle || item.headline}</p>}
         <footer className="pipeline-card-meta">
             <span><CalendarDays size={14} aria-hidden="true" />{formatDate(item.appliedAt)}</span>
             <Button variant="ghost" size="sm" onClick={() => onCv(item)} aria-label={`Xem CV của ${name}`}>
                 <FileText size={15} />Xem CV
             </Button>
         </footer>
-        {!!targets.length && <Select aria-label={`Chuyển trạng thái của ${name}`} placeholder="Chuyển trạng thái" value="" disabled={disabled} options={[{
+        {!!targets.length && <div className="job-pipeline-card-actions"><Select aria-label={`Chuyển trạng thái của ${name}`} placeholder="Chuyển trạng thái" value="" disabled={disabled} options={[{
       value: '',
       label: 'Chuyển trạng thái',
       disabled: true
@@ -56,6 +56,6 @@ export function JobPipelineCard({
     }))]} onValueChange={value => {
       const target = targets.find(status => status === value);
       if (target) onMove(item, target);
-    }} />}
+    }} /></div>}
     </article>;
 }

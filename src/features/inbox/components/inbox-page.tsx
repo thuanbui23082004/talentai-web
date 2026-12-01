@@ -1,4 +1,5 @@
 'use client';
+import { PageTitle, PageDescription } from "@/components/shared/page-heading";
 
 import { useEffect, useRef, useState } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
@@ -53,7 +54,7 @@ export function InboxPage({ initialMails }: { initialMails: readonly Pick<Mail, 
   }
   const date = (value: string) => format.dateTime(new Date(value), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   return <div className="inbox-page">
-    <header className="inbox-heading"><div><h1>{t('title')}</h1><p>{t('subtitle')}</p></div><Button ref={composeButton} onClick={() => { setCompose(current => current ?? { values: { to: '', subject: '', body: '' } }); setNotice(''); }}><Pencil />{t('compose')}</Button></header>
+    <header className="inbox-heading"><div><PageTitle>{t('title')}</PageTitle><PageDescription>{t('subtitle')}</PageDescription></div><Button ref={composeButton} onClick={() => { setCompose(current => current ?? { values: { to: '', subject: '', body: '' } }); setNotice(''); }}><Pencil />{t('compose')}</Button></header>
     {notice && <p className="inbox-notice" role="status">{notice}</p>}
     <div className={`inbox-workspace${active ? ' inbox-detail-open' : ''}`}>
       <aside className="inbox-folders"><nav aria-label={t('foldersLabel')}>{folders.map(({ key, Icon }) => <Button key={key} variant="ghost" className={folder === key ? 'mail-folder-selected' : ''} aria-pressed={folder === key} onClick={() => changeFolder(key)}><Icon size={17} /><span>{t(`folders.${key}`)}</span>{key === 'inbox' && unread > 0 && <b>{unread}</b>}</Button>)}</nav><div className="inbox-labels"><h2>{t('labels')}</h2>{([{ key: null, Icon: MailOpen }, { key: 'team', Icon: Users }, { key: 'candidate', Icon: UserRound }] as const).map(({ key, Icon }) => <Button key={key ?? 'all'} variant="ghost" aria-pressed={label === key} className={label === key ? 'mail-label-selected' : ''} onClick={() => { setLabel(key); setSelected(null); }}><Icon size={15} />{t(key ?? 'all')}</Button>)}</div></aside>

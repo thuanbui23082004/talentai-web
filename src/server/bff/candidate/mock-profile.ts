@@ -5,8 +5,8 @@ import { apiError } from "../responses";
 import { getMockMedia } from "../recruiter/account-company-handler";
 
 type Entry = components["schemas"]["ProfileExperience"] | components["schemas"]["ProfileEducation"] | components["schemas"]["ProfileCertificate"];
-type Resource = "experience" | "education" | "certificates" | "skills" | "profile";
-type Career = { entries: Record<Exclude<Resource, "skills" | "profile">, Entry[]>; skills: string[]; profile: components["schemas"]["PersonalProfile"] };
+type Resource = "experience" | "education" | "certificates" | "skills" | "profile" | "avatar";
+type Career = { entries: Record<Exclude<Resource, "skills" | "profile" | "avatar">, Entry[]>; skills: string[]; profile: components["schemas"]["PersonalProfile"] };
 const shared = globalThis as typeof globalThis & { talentaiCandidateCareer?: Map<string, Career> };
 export function resetMockProfile() { delete shared.talentaiCandidateCareer; }
 
@@ -20,6 +20,16 @@ export async function mockProfileRequest(userId: string, resource: Resource, id:
     });
     const career = shared.talentaiCandidateCareer.get(userId)!;
     const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
+    if (resource === "avatar") {
+        const previousUrl = career.profile.avatarUrl;
+        if (method === "POST" && input instanceof File) {
+            const mediaId = randomUUID();
+            getMockMedia().set(mediaId, { ownerId: userId, ownerRole: "candidate", type: input.type, bytes: new Uint8Array(await input.arrayBuffer()) });
+            career.profile.avatarUrl = `/api/mock-media/${mediaId}`;
+        } else if (method === "DELETE") career.profile.avatarUrl = null;
+        if (previousUrl?.startsWith("/api/mock-media/")) getMockMedia().delete(previousUrl.split("/").at(-1)!);
+        return json(career.profile);
+    }
     if (resource === "profile") {
         // Upstream updates supplied, non-null values; null leaves the field unchanged.
         if (method === "PUT") {

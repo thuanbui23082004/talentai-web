@@ -1116,6 +1116,53 @@ paths:
         "404": *a3
         "422": *a4
         "503": *a5
+  /candidate/avatar:
+    post:
+      tags: [Candidate Profile]
+      operationId: uploadCandidateAvatar
+      summary: Thay ảnh đại diện ứng viên
+      description: 'Ảnh JPEG, PNG hoặc WebP tối đa 5 MB. BFF gọi POST /candidate/avatar của Profile Service. Quyền: Ứng viên.'
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      x-roles: [candidate]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '200':
+          description: Hồ sơ sau khi cập nhật ảnh.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PersonalProfile' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    delete:
+      tags: [Candidate Profile]
+      operationId: deleteCandidateAvatar
+      summary: Xóa ảnh đại diện ứng viên
+      description: 'Trả hồ sơ với avatarUrl rỗng. Quyền: Ứng viên.'
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      x-roles: [candidate]
+      responses:
+        '200':
+          description: Hồ sơ sau khi xóa ảnh.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PersonalProfile' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /candidate/profile:
     get:
       tags:

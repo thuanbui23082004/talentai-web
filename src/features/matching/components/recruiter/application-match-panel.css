@@ -3,9 +3,9 @@
 .recruiter-app .application-match-panel .application-match-heading h2 { margin: 0; font-size: 14px; font-weight: 700; }
 .application-match-content { display: grid; gap: 20px; }
 .application-match-score { display: flex; align-items: center; gap: 14px; padding: 18px 12px; border: 1px solid var(--border); border-radius: 14px; background: linear-gradient(145deg, var(--secondary), var(--card)); }
-.application-match-ring { display: grid; width: 88px; height: 88px; flex-shrink: 0; place-items: center; padding: 6px; border-radius: 50%; }
+.application-match-ring { display: grid; width: 76px; height: 76px; flex-shrink: 0; place-items: center; padding: 5px; border-radius: 50%; }
 .application-match-ring > div { display: grid; width: 100%; height: 100%; place-items: center; border-radius: inherit; background: var(--card); }
-.application-match-ring strong { color: var(--primary); font-size: 27px; font-weight: 750; letter-spacing: -1px; }
+.application-match-ring strong { color: var(--primary); font-size: 23px; font-weight: 600; letter-spacing: -1px; }
 .application-match-score-label { font-size: 13px; font-weight: 600; line-height: 1.6; }
 .application-match-score-label small { display: block; margin-top: 5px; font-size: 12px; font-weight: 400; color: var(--muted-foreground); }
 .application-match-skills > header { display: flex; align-items: center; gap: 7px; margin-bottom: 10px; }

@@ -5,8 +5,9 @@ import { readRequestIdentity } from "../auth/session";
 import { apiError } from "../responses";
 import { mockProfileRequest } from "./mock-profile";
 import { readCertificateFile } from "./certificate-file";
+import { readCandidateAvatarFile } from "./avatar-file";
 
-const route = /^\/api\/bff\/candidate\/(profile|experience|education|skills|certificates)(?:\/([^/]+))?(?:\/(attachment))?$/;
+const route = /^\/api\/bff\/candidate\/(profile|experience|education|skills|certificates|avatar)(?:\/([^/]+))?(?:\/(attachment))?$/;
 const envelope = z.object({ success: z.literal(true), data: z.unknown() });
 const backendError = z.object({ error: z.object({ fieldErrors: z.array(z.object({ field: z.string() })).optional() }) });
 export function isProfileRequest(request: Request) { return route.test(new URL(request.url).pathname); }
@@ -18,7 +19,7 @@ function invalid(fields: string[]) {
 export async function handleProfileRequest(request: Request, baseUrl?: string): Promise<Response> {
     const match = route.exec(new URL(request.url).pathname);
     if (!match) return apiError(404, "NOT_FOUND", "Không tìm thấy chức năng hồ sơ.");
-    const resource = match[1] as keyof typeof profileResourceSchemas | "skills" | "profile";
+    const resource = match[1] as keyof typeof profileResourceSchemas | "skills" | "profile" | "avatar";
     const id = match[2];
     const attachment = !!match[3];
     if (attachment && (resource !== "certificates" || !id)) return apiError(404, "NOT_FOUND", "Không tìm thấy chứng chỉ.");
@@ -27,6 +28,7 @@ export async function handleProfileRequest(request: Request, baseUrl?: string): 
     if (id) methods = resource === "certificates" ? ["DELETE"] : ["PUT", "DELETE"];
     if (resource === "skills") methods = id ? [] : ["GET", "PUT"];
     if (resource === "profile") methods = id ? [] : ["GET", "PUT"];
+    if (resource === "avatar") methods = id ? [] : ["POST", "DELETE"];
     if (attachment) methods = ["POST"];
     if (!methods.includes(request.method)) return apiError(405, "BAD_REQUEST", "Thao tác này chưa được hỗ trợ.");
     if (request.method !== "GET" && (!isTrustedOrigin(request) || !hasValidCsrf(request))) return apiError(403, "CSRF_TOKEN_INVALID", "Phiên thao tác không hợp lệ.");
@@ -34,11 +36,11 @@ export async function handleProfileRequest(request: Request, baseUrl?: string): 
         const identity = await readRequestIdentity(request);
         if (!identity) return apiError(401, "UNAUTHENTICATED", "Vui lòng đăng nhập.");
         if (identity.user.role !== "candidate") return apiError(403, "FORBIDDEN", "Chức năng dành cho ứng viên.");
-        const schemas = resource === "skills" || resource === "profile" ? undefined : profileResourceSchemas[resource];
+        const schemas = resource === "skills" || resource === "profile" || resource === "avatar" ? undefined : profileResourceSchemas[resource];
         let input: unknown;
         let multipart: FormData | undefined;
-        if (attachment) {
-            const file = await readCertificateFile(request);
+        if (attachment || resource === "avatar" && request.method === "POST") {
+            const file = resource === "avatar" ? await readCandidateAvatarFile(request) : await readCertificateFile(request);
             if (!file) return invalid(["file"]);
             input = file;
             multipart = new FormData();
@@ -57,7 +59,7 @@ export async function handleProfileRequest(request: Request, baseUrl?: string): 
             try {
                 response = await fetch(target, {
                     method: request.method, headers: { Accept: "application/json", Authorization: `Bearer ${identity.access}`, ...(input && !multipart ? { "Content-Type": "application/json" } : {}) },
-                    ...(input ? { body: multipart ?? JSON.stringify(input) } : {}), cache: "no-store", redirect: "error", signal: AbortSignal.timeout(attachment ? 30000 : 5000),
+                    ...(input ? { body: multipart ?? JSON.stringify(input) } : {}), cache: "no-store", redirect: "error", signal: AbortSignal.timeout(multipart ? 30000 : 5000),
                 });
                 if (response.status < 500) break;
             } catch { response = undefined; }
@@ -69,16 +71,16 @@ export async function handleProfileRequest(request: Request, baseUrl?: string): 
         if (response.status === 404) return apiError(404, "NOT_FOUND", "Mục hồ sơ không tồn tại hoặc đã bị xóa.");
         if ([400, 413, 415, 422].includes(response.status)) {
             const error = backendError.safeParse(await response.json().catch(() => null));
-            return invalid(attachment ? ["file"] : error.success ? (error.data.error.fieldErrors ?? []).map(issue => issue.field) : []);
+            return invalid(attachment || resource === "avatar" ? ["file"] : error.success ? (error.data.error.fieldErrors ?? []).map(issue => issue.field) : []);
         }
         if (!response.ok) return unavailable();
-        if (request.method === "DELETE") return response.status === 204 ? new Response(null, { status: 204, headers: { "Cache-Control": "private, no-store" } }) : unavailable();
+        if (request.method === "DELETE" && resource !== "avatar") return response.status === 204 ? new Response(null, { status: 204, headers: { "Cache-Control": "private, no-store" } }) : unavailable();
         const raw = envelope.parse(await response.json()).data;
         let data: unknown;
-        if (resource === "profile") data = upstreamPersonalProfileSchema.parse(raw);
+        if (resource === "profile" || resource === "avatar") data = upstreamPersonalProfileSchema.parse(raw);
         else if (!schemas) data = profileSkillsSchema.parse(raw);
         else if (request.method === "GET") data = z.object({ items: z.array(schemas.record) }).parse(raw).items;
         else data = schemas.record.parse(raw);
-        return Response.json(data, { status: request.method === "POST" && !attachment ? 201 : 200, headers: { "Cache-Control": "private, no-store" } });
+        return Response.json(data, { status: request.method === "POST" && !attachment && resource !== "avatar" ? 201 : 200, headers: { "Cache-Control": "private, no-store" } });
     } catch { return unavailable(); }
 }

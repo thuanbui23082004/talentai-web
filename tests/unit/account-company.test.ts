@@ -229,6 +229,17 @@ describe("settings API mock", () => {
         ).toBe("unverified");
         expect((await request(auth, "recruiter/company")).status).toBe(200);
     });
+    it("clears omitted optional profile fields on PUT while retaining uploaded images", async () => {
+        const auth = authorization();
+        const input = companyToInput(companySchema.parse(recruiterCompany));
+        const first = await request(auth, "recruiter/company", "PUT", { ...input, website: "https://example.test", companySize: 650 });
+        expect(first.status).toBe(200);
+        const updated = await request(auth, "recruiter/company", "PUT", { ...input, website: undefined, companySize: undefined });
+        const company = companySchema.parse(await updated.json());
+        expect(company.website).toBeUndefined();
+        expect(company.companySize).toBeUndefined();
+        expect(company.logoUrl).toBe(recruiterCompany.logoUrl);
+    });
     it("persists logos and validates verification files before setting pending", async () => {
         const auth = authorization();
         const logo = companySchema.parse(

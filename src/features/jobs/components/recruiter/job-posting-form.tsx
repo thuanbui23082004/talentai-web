@@ -1,4 +1,5 @@
 "use client";
+import { PageTitle, PageDescription } from "@/components/shared/page-heading";
 
 import Link from "next/link";
 import { useRef, useState } from "react";
@@ -367,7 +368,7 @@ export function CreateJobForm({ job }: { job?: RecruiterJob }) {
         <FormProvider {...form}>
             <div className="create-job-page">
                 <header className="create-job-heading">
-                    <h1>{t(job ? "editHeading" : "heading")}</h1>
+                    <div><PageTitle>{t(job ? "editHeading" : "heading")}</PageTitle><PageDescription>{t(job ? 'editSubtitle' : 'createSubtitle')}</PageDescription></div>
                     <Button
                         type="button"
                         variant="ghost"

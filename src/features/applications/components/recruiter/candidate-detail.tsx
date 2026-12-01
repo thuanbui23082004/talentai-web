@@ -1,4 +1,5 @@
 "use client";
+import { PageTitle } from "@/components/shared/page-heading";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -161,7 +162,7 @@ function DetailContent({ application }: { application: CandidateDetail }) {
                         >
                             {initials}
                         </span>
-                        <h1>{name}</h1>
+                        <PageTitle>{name}</PageTitle>
                         <span
                             className={`candidate-status status-${application.status}`}
                         >
@@ -740,14 +741,14 @@ export function CandidateDetailPage({ id }: { id: string }) {
     if (!query.data)
         return (
             <section className="candidate-detail-error" role="alert">
-                <h1>
+                <PageTitle>
                     {t(
                         query.error instanceof CandidateRequestError &&
                             query.error.status === 404
                             ? "notFound"
                             : "error",
                     )}
-                </h1>
+                </PageTitle>
                 <Button variant="outline" onClick={() => void query.refetch()}>
                     {t("retry")}
                 </Button>

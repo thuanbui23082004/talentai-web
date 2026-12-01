@@ -1,4 +1,5 @@
 "use client";
+import { PageTitle, PageDescription } from "@/components/shared/page-heading";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -167,7 +168,7 @@ export function StatisticsDashboard() {
     ] as const;
     return (
         <div className="stats-dashboard dashboard-figma">
-            <h1 className="sr-only">{t("heading")}</h1>
+            <header className="dashboard-page-heading"><div><PageTitle>{t("heading")}</PageTitle><PageDescription>{t("description")}</PageDescription></div></header>
             <div className="dashboard-figma-grid">
                 <div className="dashboard-main-column">
                     <section aria-label={t("overview")}>

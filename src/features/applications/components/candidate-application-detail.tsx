@@ -1,4 +1,5 @@
 "use client";
+import { PageTitle, PageDescription } from "@/components/shared/page-heading";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -54,8 +55,8 @@ export function CandidateApplicationDetail({ id }: { id: string }) {
                             )}
                         </span>
                         <div className="min-w-0">
-                            <h1 className="text-xl font-bold leading-tight sm:text-2xl">{application.jobTitle ?? "Chi tiết hồ sơ ứng tuyển"}</h1>
-                            {application.companyName && <p className="mt-1 text-sm text-white/80">{application.companyName}</p>}
+                            <PageTitle tone="inverse">{application.jobTitle ?? "Chi tiết hồ sơ ứng tuyển"}</PageTitle>
+                            {application.companyName && <PageDescription tone="inverse">{application.companyName}</PageDescription>}
                         </div>
                     </div>
                     <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-white/80"><span className="flex items-center gap-1.5"><CalendarDays className="size-3.5" />Nộp ngày {formatDate(application.appliedAt)}</span><span className="flex items-center gap-1.5"><Clock3 className="size-3.5" />Trạng thái: {trackingStatusLabels[application.status]}</span></div>

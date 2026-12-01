@@ -1,0 +1,187 @@
+.pricing-page {
+    min-width: 0;
+    padding: 12px 22px 24px;
+    border-radius: 20px;
+    color: var(--foreground);
+    background: radial-gradient(ellipse at 92% 35%, var(--secondary-hover), transparent 58%), linear-gradient(135deg, var(--card), var(--secondary));
+}
+
+.pricing-heading { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 280px; align-items: center; gap: 16px; min-height: 190px; margin-bottom: 36px; }
+.pricing-eyebrow { display: inline-flex; align-items: center; gap: 10px; padding: 9px 16px; margin-bottom: 17px; border-radius: 999px; background: linear-gradient(100deg, var(--secondary), var(--secondary-hover)); color: var(--brand-deep); font-weight: 500; }
+.pricing-eyebrow svg { flex-shrink: 0; }
+.pricing-heading h1 { max-width: 740px; font-size: clamp(28px, 2.6vw, 42px); line-height: 1.25; font-weight: 600; letter-spacing: -1.2px; }
+.pricing-heading .pricing-title-accent { color: var(--brand-deep); }
+.pricing-heading p { margin-top: 12px; color: var(--recruiter-muted); line-height: 1.7; font-size: 15px; }
+.pricing-page .service-plans-grid { gap: 20px; }
+.pricing-page .pricing-plan { isolation: isolate; padding: 25px 24px 20px; border: 1px solid var(--secondary-hover); border-radius: 20px; background: color-mix(in srgb, var(--card) 85%, transparent); box-shadow: var(--shadow-card), 0 12px 30px color-mix(in srgb, var(--primary) 5%, transparent); }
+.pricing-page .pricing-plan:nth-child(2) { border-color: color-mix(in srgb, var(--brand-bright) 38%, var(--card)); background: linear-gradient(135deg, var(--card), color-mix(in srgb, var(--secondary) 70%, var(--card))); }
+.pricing-plan-heading { position: relative; display: flex; gap: 16px; min-height: 100px; }
+.pricing-plan-icon { display: grid; place-items: center; flex-shrink: 0; width: 52px; height: 52px; border-radius: 16px; color: var(--brand-bright); background: linear-gradient(140deg, var(--secondary), var(--secondary-hover)); box-shadow: inset 0 1px 0 var(--card); }
+.pricing-plan-icon svg { width: 31px; height: 31px; stroke-width: 1.7; }
+.pricing-plan-intro { flex: 1; min-width: 0; }
+.pricing-plan-title { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin-bottom: 8px; }
+.pricing-page .pricing-plan h2 { margin: 0; font-size: clamp(18px, 1.5vw, 23px); line-height: 1.3; font-weight: 600; letter-spacing: -.5px; }
+.pricing-plan-badge { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 4px 11px; margin-left: auto; background: var(--secondary-hover); color: var(--brand-deep); font-size: 12px; line-height: 1.3; font-weight: 500; white-space: nowrap; }
+.pricing-page .service-plan-description { min-height: 0; line-height: 1.6; font-size: 14px; }
+.pricing-page .service-plan-price { gap: 10px; min-height: 120px; margin: 12px 0 16px; padding-bottom: 22px; border-bottom: 1px solid var(--secondary-hover); }
+.pricing-page .service-plan-price strong { font-size: clamp(28px, 2.5vw, 42px); font-weight: 600; letter-spacing: -.7px; line-height: 1.2; color: var(--primary); }
+.pricing-page .service-plan-price > span { display: flex; align-items: center; gap: 12px; color: var(--foreground); }
+.pricing-page .service-plan-price svg { color: var(--brand-bright); flex-shrink: 0; }
+.pricing-page .pricing-plan > ul { gap: 10px; margin-bottom: 28px; }
+.pricing-page .pricing-plan > ul > li { align-items: center; gap: 10px; font-size: 14px; line-height: 1.65; }
+.pricing-feature-check { display: grid; place-items: center; flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg, var(--secondary-hover), var(--card)); }
+.pricing-page .pricing-feature-check svg { margin: 0; color: var(--brand-bright); stroke-width: 3; }
+.pricing-plan-actions { display: grid; gap: 8px; margin-top: auto; }
+.pricing-page .pricing-plan-actions > button, .pricing-page .service-start-free { min-height: 44px; width: 100%; border-radius: 15px; color: var(--brand-deep); font-size: 15px; font-weight: 500; }
+.pricing-page .pricing-benefits-button { border-color: color-mix(in srgb, var(--brand-bright) 60%, var(--card)); background: transparent; }
+.pricing-page .pricing-benefits-button:hover { background: var(--secondary); }
+.pricing-page .service-start-free { gap: 12px; margin: 0; background: var(--secondary-hover); }
+.pricing-page .service-start-free:hover { background: var(--secondary); }
+.pricing-page .pricing-subscribe-button { min-height: 44px; }
+.pricing-page .pricing-plan-pro { border: 2px solid var(--brand-bright); box-shadow: 0 12px 24px color-mix(in srgb, var(--brand-bright) 23%, transparent); background: linear-gradient(145deg, var(--card) 45%, var(--secondary)); }
+.pricing-plan-pro::before { content: ''; position: absolute; z-index: -1; inset: 0 0 auto; height: 136px; border-radius: 18px 18px 48% 12%; background: linear-gradient(120deg, var(--brand-bright), var(--primary-hover)); box-shadow: 0 12px 0 color-mix(in srgb, var(--brand-bright) 26%, transparent), 0 22px 0 color-mix(in srgb, var(--brand-bright) 12%, transparent); }
+.pricing-plan-pro .pricing-plan-icon { background: linear-gradient(135deg, var(--card), var(--secondary-hover)); }
+.pricing-plan-pro .pricing-plan-title h2, .pricing-page .pricing-plan-pro .service-plan-description { color: var(--card); }
+.pricing-plan-pro .pricing-plan-badge { color: var(--card); background: color-mix(in srgb, var(--card) 20%, transparent); }
+.pricing-recommended { position: absolute; top: -20px; right: 14px; display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; background: linear-gradient(var(--rank-gold-soft), var(--rank-gold-border)); color: var(--foreground); font-weight: 500; font-size: 14px; box-shadow: var(--shadow-card); }
+.pricing-recommended svg { color: var(--rank-gold); }
+.pricing-page .pricing-plan-pro .pricing-benefits-button { color: var(--card); background: linear-gradient(var(--brand-bright), var(--primary-hover)); border-color: transparent; box-shadow: var(--shadow-button); }
+.pricing-page .pricing-plan-pro .pricing-benefits-button:hover { background: var(--primary-hover); }
+.pricing-page .pricing-plan.is-selected { outline: 2px solid var(--brand-bright); outline-offset: 4px; }
+.pricing-assurances { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; list-style: none; padding: 21px 10px; margin-top: 32px; border: 1px solid var(--card); border-radius: 20px; background: color-mix(in srgb, var(--card) 72%, transparent); box-shadow: var(--shadow-float); }
+.pricing-assurances li { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 0 14px; font-size: 14px; line-height: 1.5; }
+.pricing-assurances li + li { border-left: 1px solid var(--secondary-hover); }
+.pricing-assurances svg { flex-shrink: 0; width: 29px; height: 29px; color: var(--brand-bright); stroke-width: 1.7; }
+.pricing-current-plan { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; padding: 18px 0 0; font-size: 13px; }
+.pricing-current-plan > div { width: 100%; }
+.pricing-page .service-benefit-panel { border-color: var(--secondary-hover); border-radius: 20px; }
+.pricing-page .pricing-subscribe-button:disabled { opacity: 1; color: var(--muted-foreground); background: var(--secondary); box-shadow: none; cursor: not-allowed; }
+.pricing-page .pricing-plan[data-plan-access=current] .pricing-subscribe-button:disabled { color: var(--primary); background: var(--secondary-hover); }
+.pricing-page .pricing-benefits-panel { padding: 24px; margin-top: 26px; }
+.pricing-benefits-panel > header { align-items: flex-start; margin-bottom: 22px; }
+.pricing-benefits-panel > header > div { min-width: 0; }
+.pricing-benefits-eyebrow { margin-bottom: 7px; color: var(--primary); font-size: 11px; line-height: 1.5; font-weight: 500; letter-spacing: 1px; }
+.pricing-benefits-panel h2 { font-size: 22px; line-height: 1.4; }
+.pricing-benefits-description { margin-top: 7px; max-width: 780px; color: var(--recruiter-muted); font-size: 13px; line-height: 1.7; }
+.pricing-benefits-layout { display: grid; grid-template-columns: minmax(240px, .85fr) minmax(0, 2fr); gap: 22px; align-items: stretch; }
+.pricing-benefits-summary { display: flex; flex-direction: column; align-items: flex-start; padding: 22px; border: 1px solid var(--secondary-hover); border-radius: 16px; background: linear-gradient(135deg, var(--secondary), var(--card)); }
+.pricing-benefits-plan { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 12px; }
+.pricing-benefits-plan > span:first-child { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 13px; color: var(--brand-bright); background: var(--secondary-hover); }
+.pricing-benefits-plan svg { width: 25px; height: 25px; }
+.pricing-benefits-plan > span:last-child { padding: 4px 11px; border-radius: 999px; color: var(--brand-deep); background: var(--secondary-hover); font-size: 11px; font-weight: 500; }
+.pricing-benefits-price { margin-top: 20px; color: var(--primary); font-size: clamp(24px, 2vw, 32px); line-height: 1.3; font-weight: 550; letter-spacing: -.6px; overflow-wrap: anywhere; }
+.pricing-benefits-duration { display: flex; align-items: center; gap: 8px; margin-top: 9px; color: var(--recruiter-muted); font-size: 13px; }
+.pricing-benefits-duration svg { color: var(--brand-bright); }
+.pricing-benefits-access { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 17px; font-size: 12px; line-height: 1.6; color: var(--recruiter-muted); }
+.pricing-benefits-access > svg { flex-shrink: 0; color: var(--primary); }
+.pricing-benefits-access > span { flex-basis: 100%; padding-left: 22px; }
+.pricing-page .pricing-benefits-enroll { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin: auto 0 0; padding: 10px 12px; border-radius: 12px; font-size: 13px; }
+.pricing-benefits-summary > .pricing-benefits-enroll { margin-top: 22px; }
+.pricing-page .pricing-benefits-enroll:not(:disabled) { color: var(--card); background: linear-gradient(110deg, var(--brand-bright), var(--primary)); }
+.pricing-benefits-content { display: flex; flex-direction: column; min-width: 0; }
+.pricing-benefits-features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; flex: 1; }
+.pricing-benefits-features > div { min-width: 0; padding: 18px; border: 1px solid var(--border); border-radius: 14px; background: color-mix(in srgb, var(--secondary) 30%, var(--card)); }
+.pricing-benefits-features dt { display: flex; align-items: center; gap: 10px; color: var(--recruiter-muted); font-size: 12px; line-height: 1.5; }
+.pricing-benefits-features dt > span { display: grid; place-items: center; width: 34px; height: 34px; flex-shrink: 0; border-radius: 10px; color: var(--brand-bright); background: var(--secondary); }
+.pricing-benefits-features dt svg { width: 19px; height: 19px; }
+.pricing-benefits-features dd { margin: 12px 0 0 44px; color: var(--foreground); font-size: 21px; line-height: 1.4; font-weight: 600; overflow-wrap: anywhere; }
+.pricing-benefits-features .is-excluded dd { color: var(--muted-foreground); font-size: 18px; font-weight: 500; }
+.pricing-benefits-tools { display: inline-flex; align-items: center; align-self: flex-end; gap: 8px; min-height: 44px; margin-top: 10px; color: var(--primary); font-size: 13px; font-weight: 500; }
+.pricing-benefits-tools:hover { text-decoration: underline; }
+
+@media (max-width: 900px) {
+    .pricing-benefits-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .pricing-benefits-summary { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 20px; }
+    .pricing-benefits-plan { grid-column: 1; }
+    .pricing-benefits-price { grid-column: 1; margin-top: 0; }
+    .pricing-benefits-duration { grid-column: 1; margin: 0; }
+    .pricing-benefits-summary > .pricing-benefits-enroll { grid-column: 2; grid-row: 2 / 4; align-self: end; margin-top: 0; }
+    .pricing-benefits-access { grid-column: 2; grid-row: 1; margin-top: 0; }
+}
+
+@media (max-width: 540px) {
+    .pricing-page .pricing-benefits-panel { padding: 18px; }
+    .pricing-benefits-panel h2 { font-size: 19px; }
+    .pricing-benefits-panel > header { gap: 8px; }
+    .pricing-benefits-summary { display: flex; padding: 18px; }
+    .pricing-benefits-summary > .pricing-benefits-enroll { margin-top: 12px; }
+    .pricing-benefits-features { gap: 10px; }
+    .pricing-benefits-features > div { padding: 12px; }
+    .pricing-benefits-features dt { flex-direction: column; align-items: flex-start; gap: 8px; font-size: 11px; }
+    .pricing-benefits-features dd, .pricing-benefits-features .is-excluded dd { margin-left: 0; font-size: 18px; }
+    .pricing-benefits-tools { align-self: flex-start; font-size: 12px; }
+}
+
+/* Decorative recruitment interface, built from the same icon set as the page. */
+.pricing-visual { position: relative; width: 280px; height: 182px; }
+.pricing-visual::before { content: ''; position: absolute; inset: 14px -4px 5px; border-radius: 48% 52% 35% 55%; transform: rotate(-13deg); background: linear-gradient(125deg, var(--secondary-hover), var(--secondary)); }
+.pricing-laptop { position: absolute; top: 16px; right: 26px; width: 182px; height: 126px; border: 6px solid var(--primary); border-radius: 12px 12px 6px 6px; transform: skew(-12deg); background: linear-gradient(135deg, var(--card), var(--secondary-hover)); box-shadow: inset 0 0 0 3px var(--secondary); }
+.pricing-laptop-base { position: absolute; bottom: 32px; left: 28px; width: 218px; height: 9px; border-radius: 0 0 50% 50%; background: linear-gradient(var(--brand-bright), var(--primary-hover)); box-shadow: 0 9px 0 var(--secondary-hover); }
+.pricing-profile { position: absolute; left: -17px; top: 23px; width: 110px; padding: 10px; border: 3px solid var(--card); border-radius: 9px; background: linear-gradient(120deg, var(--card), var(--secondary)); box-shadow: var(--shadow-button); }
+.pricing-profile > svg { width: 32px; height: 32px; padding: 4px; border-radius: 50%; color: var(--card); fill: var(--brand-bright); background: var(--secondary-hover); }
+.pricing-profile > div { position: absolute; left: 50px; right: 8px; top: 14px; display: grid; gap: 5px; }
+.pricing-profile i, .pricing-mini-profile i { height: 3px; border-radius: 3px; background: var(--secondary-hover); }
+.pricing-profile i:nth-child(2) { width: 70%; background: var(--brand-bright); }
+.pricing-profile > span { display: flex; gap: 2px; margin-top: 6px; }
+.pricing-profile > span svg { width: 13px; height: 13px; fill: var(--warning); color: var(--warning); }
+.pricing-mini-profile { position: absolute; left: 7px; top: 66px; display: grid; gap: 6px; width: 45px; padding: 6px; border: 3px solid var(--card); border-radius: 7px; transform: skew(-12deg); background: var(--secondary); }
+.pricing-mini-profile > svg { width: 26px; height: 26px; color: var(--brand-bright); }
+.pricing-search { position: absolute; right: 10px; top: 63px; width: 79px; height: 79px; border: 5px solid var(--primary-hover); border-radius: 50%; background: linear-gradient(135deg, var(--card), var(--secondary-hover)); box-shadow: inset 0 0 0 3px var(--card); }
+.pricing-search > svg:first-child { width: 100%; height: 100%; padding: 11px; color: var(--brand-bright); fill: var(--secondary-hover); }
+.pricing-search > svg:last-child { position: absolute; right: -23px; bottom: -19px; width: 37px; height: 37px; color: var(--primary-hover); stroke-width: 5; clip-path: polygon(30% 20%, 100% 20%, 100% 100%, 30% 100%); }
+.pricing-chart { position: absolute; top: 25px; right: -9px; padding: 8px; border-radius: 11px; transform: rotate(8deg); background: var(--card); box-shadow: var(--shadow-button); }
+.pricing-chart svg { width: 34px; height: 34px; color: var(--brand-bright); }
+
+@media (min-width: 1500px) {
+    .pricing-heading { grid-template-columns: minmax(0, 1fr) 340px; }
+    .pricing-visual { justify-self: center; transform: scale(1.15); }
+    .pricing-plan-heading { min-height: 106px; }
+    .pricing-plan-title { flex-wrap: nowrap; }
+}
+
+@media (min-width: 1025px) and (max-width: 1200px) {
+    .pricing-page { padding-inline: 16px; }
+    .pricing-page .service-plans-grid { gap: 14px; }
+    .pricing-page .pricing-plan { padding: 24px 16px 18px; }
+    .pricing-plan-heading { gap: 10px; min-height: 125px; }
+    .pricing-plan-icon { width: 40px; height: 44px; border-radius: 12px; }
+    .pricing-plan-icon svg { width: 26px; height: 26px; }
+    .pricing-plan-badge { margin-left: 0; }
+    .pricing-plan-pro::before { height: 155px; }
+    .pricing-page .service-plan-price strong { font-size: 27px; }
+    .pricing-assurances li { padding-inline: 10px; gap: 8px; font-size: 12px; }
+}
+
+@media (max-width: 1024px) {
+    .pricing-heading { grid-template-columns: 1fr; margin-bottom: 30px; min-height: 0; padding-block: 12px 8px; }
+    .pricing-heading h1 { max-width: 590px; font-size: 32px; }
+    .pricing-visual { display: none; }
+    .pricing-page .service-plans-grid { gap: 30px; }
+    .pricing-plan-heading { min-height: 86px; }
+    .pricing-page .pricing-plan h2 { font-size: 22px; }
+    .pricing-page .service-plan-price strong { font-size: 36px; }
+    .pricing-page .pricing-plan > ul { margin-bottom: 24px; }
+    .pricing-assurances { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 0; }
+    .pricing-assurances li { justify-content: flex-start; }
+    .pricing-assurances li:nth-child(3) { border-left: 0; }
+}
+
+@media (max-width: 480px) {
+    .pricing-page { padding: 8px 10px 20px; }
+    .pricing-eyebrow { padding: 8px 10px; font-size: 12px; gap: 7px; }
+    .pricing-eyebrow svg { width: 17px; }
+    .pricing-heading h1 { font-size: 29px; letter-spacing: -.8px; }
+    .pricing-heading p { font-size: 14px; }
+    .pricing-page .pricing-plan { padding: 24px 18px 18px; }
+    .pricing-plan-heading { gap: 12px; min-height: 110px; }
+    .pricing-plan-icon { width: 44px; height: 46px; border-radius: 13px; }
+    .pricing-plan-title { gap: 7px; }
+    .pricing-page .pricing-plan h2 { font-size: 20px; }
+    .pricing-plan-badge { margin-left: 0; }
+    .pricing-plan-pro::before { height: 153px; }
+    .pricing-page .service-plan-price { margin-top: 18px; min-height: 107px; }
+    .pricing-page .service-plan-price strong { font-size: 32px; }
+    .pricing-assurances { padding: 18px 6px; gap: 18px 0; }
+    .pricing-assurances li { gap: 8px; padding-inline: 8px; font-size: 12px; }
+    .pricing-assurances svg { width: 24px; height: 24px; }
+}

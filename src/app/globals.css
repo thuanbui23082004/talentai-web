@@ -26,12 +26,12 @@
   --recruiter-text: #252336;
   --recruiter-muted: #697386;
   --recruiter-font-body: 14px;
-  --recruiter-font-title: 20px;
+  --recruiter-font-title: var(--page-title-size);
   --recruiter-font-section: 18px;
   --recruiter-font-subheading: 16px;
   --recruiter-border: #eeedf5;
-  --recruiter-primary: #5817ba;
-  --recruiter-accent: #793fff;
+  --recruiter-primary: var(--primary);
+  --recruiter-accent: var(--primary);
   --recruiter-soft: #f3ebff;
   --recruiter-danger: #f05b7d;
   --recruiter-shadow: #25204a0a;
@@ -41,12 +41,13 @@
   --recruiter-panel-radius: 14px;
   --recruiter-success: #187653;
   --recruiter-calendar-bg: #faf5ff;
-  --recruiter-calendar-line: #b28aff;
-  --recruiter-sidebar-active: #f0f2ff;
+  --recruiter-calendar-line: color-mix(in srgb, var(--primary) 45%, var(--card));
+  --recruiter-sidebar-active: var(--secondary);
 }
 
 .recruiter-app .ui-button {
   font-size: var(--recruiter-font-body);
+  font-weight: 500;
 }
 
 @custom-variant dark (&:is(.dark *));
@@ -100,6 +101,14 @@
   color-scheme: light;
   --background: #f7f8fc;
   --foreground: #252134;
+  --page-title-size: 24px;
+  --page-title-line-height: 32px;
+  --page-title-weight: 600;
+  --page-title-tracking: -0.6px;
+  --page-description-size: 14px;
+  --page-description-line-height: 22px;
+  --page-description-gap: 8px;
+  --page-description-inverse: rgb(255 255 255 / 82%);
   --card: #ffffff;
   --brand-deep: #46009b;
   --brand-bright: #7c3aed;

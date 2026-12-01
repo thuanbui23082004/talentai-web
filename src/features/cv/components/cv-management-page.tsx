@@ -1,4 +1,5 @@
 "use client";
+import { PageDescription } from "@/components/shared/page-heading";
 
 import "./cv-presentation.css";
 
@@ -35,10 +36,10 @@ export function CvManagementPage({ userId }: { userId: string }) {
             <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                 <div>
                     <CandidatePageTitle>Quản lý CV & Mẫu CV</CandidatePageTitle>
-                    <p className="mt-1.5 text-xs leading-5 text-muted-foreground sm:text-sm">
+                    <PageDescription className="mt-1.5 text-xs leading-5 text-muted-foreground sm:text-sm">
                         Quản lý hồ sơ ứng tuyển và chọn CV phù hợp cho cơ hội
                         tiếp theo.
-                    </p>
+                    </PageDescription>
                 </div>
                 <div
                     aria-label="Thống kê CV"

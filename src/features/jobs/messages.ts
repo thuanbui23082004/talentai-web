@@ -1,5 +1,7 @@
 export const jobFormMessages = {
     JobForm: {
+        createSubtitle: "Thêm thông tin vị trí và yêu cầu để bắt đầu tuyển dụng.",
+        editSubtitle: "Cập nhật nội dung và yêu cầu của tin tuyển dụng.",
         createdSuccess: "đã được tạo thành công!",
         createdList: "Danh sách tin đăng",
         createdPreview: "Xem thử tin",

@@ -14,7 +14,7 @@ export const recruiterHelpMessages = {
       statistics: { title: 'Thống kê hiệu quả tuyển dụng', question: 'Xem tỷ lệ qua các vòng và lọc thống kê ở đâu?', answer: 'Trên Trang chủ, mở Bộ lọc thống kê để chọn thời gian và tin tuyển dụng. Mở Thống kê tuyển dụng chi tiết để xem tỷ lệ qua các vòng cùng kết quả tuyển dụng theo bộ lọc đã chọn.' },
       account: { title: 'Thông tin tài khoản', question: 'Cập nhật thông tin liên hệ và mật khẩu thế nào?', answer: 'Vào Tài khoản để cập nhật họ tên, số điện thoại và thông tin liên hệ. Chọn Thay đổi mật khẩu để mở chức năng đổi mật khẩu; kiểm tra thông báo và lưu thông tin sau khi chỉnh sửa.' },
       company: { title: 'Hồ sơ doanh nghiệp', question: 'Cập nhật logo và giới thiệu doanh nghiệp ở đâu?', answer: 'Trong Tài khoản, chọn Thông tin công ty. Cập nhật thông tin doanh nghiệp, địa chỉ, lĩnh vực, logo, phần giới thiệu và website; lưu từng phần sau khi chỉnh sửa.' },
-      services: { title: 'Dịch vụ, bảng giá và khuyến mãi', question: 'Xem quyền lợi và điều kiện ưu đãi thế nào?', answer: 'Vào Dịch vụ để mở các công cụ tuyển dụng. Trang Bảng giá cho phép so sánh quyền lợi và xem giá theo chu kỳ; trang Khuyến mãi có điều kiện và mã ưu đãi để bạn xem giá tạm tính.' },
+      services: { title: 'Dịch vụ và bảng giá', question: 'Xem giá và quyền lợi các gói thế nào?', answer: 'Vào Dịch vụ để mở các công cụ tuyển dụng. Trang Bảng giá cho phép so sánh giá, thời hạn và quyền lợi các gói. Bạn có thể xem chi tiết và đăng ký gói phù hợp với nhu cầu tuyển dụng.' },
     },
   },
 };

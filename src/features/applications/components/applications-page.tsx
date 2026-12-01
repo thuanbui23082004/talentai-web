@@ -1,4 +1,5 @@
 "use client";
+import { PageDescription } from "@/components/shared/page-heading";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -190,10 +191,10 @@ export function ApplicationsPage() {
                         <CandidatePageTitle>
                             Việc làm đã ứng tuyển
                         </CandidatePageTitle>
-                        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                        <PageDescription className="mt-2 text-sm leading-relaxed text-muted-foreground">
                             Theo dõi hồ sơ đã gửi và cập nhật tiến trình tuyển
                             dụng tại một nơi.
-                        </p>
+                        </PageDescription>
                     </div>
                 </div>
                 <Button

@@ -1,4 +1,5 @@
 'use client';
+import { PageTitle, PageDescription } from "@/components/shared/page-heading";
 import Link from 'next/link';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -41,7 +42,7 @@ function DetailContent({ interview }: { interview: ManagedInterview }) {
   const scheduled = interview.status === 'scheduled';
   const meeting = safeProfileUrlSchema.safeParse(interview.meetingUrl);
   const open = (next: typeof action) => { actions.send.reset(); actions.cancel.reset(); cancelForm.reset(); setNotice(null); setAction(next); };
-  return <><header className="interview-page-heading"><div><h1>{t('detail')}</h1><p>{interview.candidate?.fullName ?? t('unknown')} · {interview.jobTitle ?? t('unknown')}</p></div><span className="interview-result-badge">{t(interview.status)}</span></header>
+  return <><header className="interview-page-heading"><div><PageTitle>{t('detail')}</PageTitle><PageDescription>{interview.candidate?.fullName ?? t('unknown')} · {interview.jobTitle ?? t('unknown')}</PageDescription></div><span className="interview-result-badge">{t(interview.status)}</span></header>
     {notice && <p role="status" className="interview-notice">{t(notice)}</p>}
     <section className="interview-detail-panel"><div className="interview-action-row">{scheduled && <><Button disabled={busy} onClick={() => open('edit')}>{t('edit')}</Button><Button variant="outline" disabled={busy} onClick={() => open('send')}>{t(interview.invitationStatus === 'draft' ? 'send' : 'resend')}</Button><Button variant="outline" disabled={busy} onClick={() => open('cancel')}>{t('cancel')}</Button></>}{interview.status !== 'cancelled' && <Button variant="outline" disabled={busy} onClick={() => open('result')}>{t(interview.result ? 'editResult' : 'record')}</Button>}</div>
       <dl className="interview-detail-fields"><div><dt>{t('candidate')}</dt><dd><Link href={`/recruiter/candidates/${interview.applicationId}`}>{interview.candidate?.fullName ?? t('profile')}</Link></dd></div><div><dt>{t('job')}</dt><dd>{interview.jobId ? <Link href={`/recruiter/jobs/${interview.jobId}`}>{interview.jobTitle ?? t('unknown')}</Link> : t('unknown')}</dd></div><div><dt>{t('round')}</dt><dd>{interview.round || t('unknown')}</dd></div><div><dt>{t('time')}</dt><dd>{interviewTime(interview.startTime)} – {interviewTime(interview.endTime)}</dd></div><div><dt>{t('mode')}</dt><dd>{t(interview.mode)}</dd></div><div><dt>{t('invitation')}</dt><dd>{t(interview.invitationStatus)}</dd></div><div><dt>{t(interview.mode === 'online' ? 'meetingUrl' : 'location')}</dt><dd>{interview.mode === 'online' ? meeting.success ? <a href={meeting.data} target="_blank" rel="noopener noreferrer">{t('join')}</a> : t('unknown') : interview.location || t('unknown')}</dd></div><div><dt>{t('interviewers')}</dt><dd>{interview.interviewers?.join(', ') || t('unknown')}</dd></div><div><dt>{t('message')}</dt><dd>{interview.message || t('unknown')}</dd></div></dl>

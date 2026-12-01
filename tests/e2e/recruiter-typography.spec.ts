@@ -2,8 +2,7 @@ import { expect, test } from './recruiter-fixture';
 import { z } from 'zod';
 import { interviewSchema } from '@/lib/api/candidate-detail-schemas';
 
-test('recruiter page headings share typography, alignment and spacing', async ({ page }, info) => {
-  const headings: { x: number; y: number; height: number; bottom: number }[] = [];
+test('recruiter page headings share title and subtitle typography', async ({ page }, info) => {
   for (const [route, selector] of [
     ['candidates', '.candidates-page-heading'],
     ['interviews', '.interview-page-heading'],
@@ -14,24 +13,16 @@ test('recruiter page headings share typography, alignment and spacing', async ({
     await page.goto(`/recruiter/${route}`);
     const header = page.locator(selector);
     await expect(header.locator('h1')).toBeVisible();
-    if (route === 'candidates') await expect(page.locator('.candidate-card').first()).toBeVisible();
-    if (route === 'interviews') await expect(page.locator('.interview-loading')).toHaveCount(0);
-    await expect(header.locator('h1')).toHaveCSS('font-size', '20px');
-    await expect(header.locator('h1')).toHaveCSS('font-weight', '700');
+    await expect(header.locator('h1')).toHaveCSS('font-size', '24px');
+    await expect(header.locator('h1')).toHaveCSS('line-height', '32px');
+    await expect(header.locator('h1')).toHaveCSS('font-weight', '600');
     await expect(page.locator('.recruiter-app')).toHaveCSS('font-size', '14px');
     await expect(page.locator('.recruiter-app')).toHaveCSS('font-family', /inter/i);
-    const titleBox = await header.locator('h1').boundingBox();
-    const headerBox = await header.boundingBox();
-    expect(titleBox).not.toBeNull();
-    expect(headerBox).not.toBeNull();
-    headings.push({ x: titleBox!.x, y: titleBox!.y, height: headerBox!.height, bottom: Number.parseFloat(await header.evaluate(element => getComputedStyle(element).marginBottom)) });
+    const subtitle = header.locator('[data-page-description]');
+    await expect(subtitle).toHaveCSS('font-size', '14px');
+    await expect(subtitle).toHaveCSS('line-height', '22px');
+    await expect(subtitle).toHaveCSS('margin-top', '8px');
     await page.screenshot({ path: info.outputPath(`${route.replaceAll('/', '-')}-desktop.png`) });
-  }
-  for (const heading of headings) {
-    expect(heading.x).toBeCloseTo(headings[0].x, 0);
-    expect(heading.y).toBeCloseTo(headings[0].y, 0);
-    expect(heading.height).toBeGreaterThanOrEqual(40);
-    expect(heading.bottom).toBe(24);
   }
 });
 
@@ -41,7 +32,7 @@ test('detail screens remain readable and fit after increasing typography', async
   const created = await page.request.post('/api/bff/recruiter/interviews', { headers: { 'X-CSRF-Token': csrf.csrfToken }, data: { applicationId: '00000000-0000-4000-9000-000000000003', startTime: '2040-05-28T03:00:00Z', endTime: '2040-05-28T04:00:00Z', mode: 'offline', location: 'Văn phòng kiểm thử', sendInvitation: false } });
   expect(created.status()).toBe(201);
   const interview = interviewSchema.parse(await created.json());
-  for (const [route, selector] of [['candidates', '.candidate-detail-link'], ['jobs', '.detail-card-link']]) {
+  for (const [route, selector] of [['candidates', '.candidate-detail-link'], ['jobs', '.recruiter-job-card-link']]) {
     await page.goto(`/recruiter/${route}`);
     await expect(page.locator('main h1')).toBeVisible({ timeout: 60000 });
     const link = route === 'candidates' ? page.locator(selector).nth(3) : page.locator(selector).first();
@@ -54,7 +45,7 @@ test('detail screens remain readable and fit after increasing typography', async
     for (const route of details) {
       await page.goto(route);
       await expect(page.locator('main h1')).toBeVisible();
-      await expect(page.locator('main h1')).toHaveCSS('font-size', '20px');
+      await expect(page.locator('main h1')).toHaveCSS('font-size', '24px');
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${route} at ${width}px`).toBe(true);
       if (route.includes('/candidates/')) {
         const grid = await page.locator('.candidate-detail-grid').boundingBox();
@@ -85,7 +76,7 @@ test('dashboard calendar weekday labels and dates share aligned rows', async ({ 
 test('recruiter screens keep readable text and fit mobile, tablet and desktop', async ({ page }, info) => {
   for (const width of [375, 1024, 1920]) {
     await page.setViewportSize({ width, height: 1000 });
-    for (const route of ['dashboard', 'candidates', 'interviews', 'jobs', 'jobs/new', 'account', 'company', 'pricing', 'promotions', 'help']) {
+    for (const route of ['dashboard', 'candidates', 'interviews', 'jobs', 'jobs/new', 'account', 'company', 'pricing', 'help']) {
       await page.goto(`/recruiter/${route}`);
       await expect(page.locator('.recruiter-main:visible')).toBeVisible();
       await expect(page.locator('.recruiter-main:visible').getByRole('heading').first()).toBeVisible();

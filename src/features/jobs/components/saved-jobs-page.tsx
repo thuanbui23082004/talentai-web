@@ -1,6 +1,7 @@
 "use client";
 
 import { CandidatePageTitle } from "@/components/layout/candidate/candidate-page-title";
+import { PageDescription } from "@/components/shared/page-heading";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -135,9 +136,10 @@ export function SavedJobsPage() {
         <div className="candidate-page space-y-6">
             <div className="flex flex-wrap items-start justify-between gap-5">
                 <div className="max-w-xl">
-                    <CandidatePageTitle className="mt-3">
+                    <CandidatePageTitle>
                         Việc làm đã lưu
                     </CandidatePageTitle>
+                    <PageDescription>Theo dõi và quản lý những vị trí bạn đã lưu.</PageDescription>
                 </div>
                 <Button
                     variant="outline"

@@ -1,9 +1,10 @@
 'use client';
+import { PageTitle, PageDescription } from "@/components/shared/page-heading";
 
 import Link from 'next/link';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { ArrowRight, BookOpenText, ChevronDown, Search } from 'lucide-react';
+import { ArrowRight, ChevronDown, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import './help.css';
@@ -30,8 +31,7 @@ export function HelpPage() {
   const visible = guides.filter(guide => (category === 'all' || guide.category === category) && normalize(`${t(`guides.${guide.id}.title`)} ${t(`guides.${guide.id}.question`)} ${t(`guides.${guide.id}.answer`)}`).includes(normalize(search)));
   return <div className="recruiter-help">
     <header className="help-heading">
-      <span className="help-heading-icon"><BookOpenText size={22} aria-hidden="true" /></span>
-      <div className="help-heading-content"><h1>{t('title')}</h1><p>{t('subtitle')}</p></div>
+      <div className="help-heading-content"><PageTitle>{t('title')}</PageTitle><PageDescription>{t('subtitle')}</PageDescription></div>
       <div className="help-search"><Search size={18} aria-hidden="true" /><Input aria-label={t('search')} placeholder={t('placeholder')} value={search} onChange={event => setSearch(event.target.value)} type="search" /></div>
     </header>
     <nav className="help-categories" aria-label={t('title')}>

@@ -90,7 +90,7 @@ describe("real recruiter company adapter", () => {
         expect(response.status).toBe(422);
         const body = await response.json();
         expect(JSON.stringify(body)).not.toContain("private database details");
-        expect(settingsError(body, 422).fieldErrors).toEqual([{ field: "taxCode", message: "Mã số thuế đã được một công ty khác sử dụng." }]);
+        expect(settingsError(body, 422).fieldErrors).toEqual([{ field: "taxCode", code: "CONFLICT", message: "Mã số thuế đã được một công ty khác sử dụng." }]);
     });
     it("preserves missing-company and expired-session responses and never retries a save", async () => {
         for (const status of [401, 403, 404, 500]) {

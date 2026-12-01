@@ -1,4 +1,5 @@
 "use client";
+import { PageTitle, PageDescription } from "@/components/shared/page-heading";
 
 import Link from "next/link";
 import { useState } from "react";
@@ -41,7 +42,7 @@ function ApplicantContent({ id }: { id: string }) {
     const move = useJobPipelineMove(jobId);
     const [viewCv, setViewCv] = useState(false);
     if (query.isPending) return <div className="candidate-detail-skeleton" aria-busy="true"><span /><span /><span /></div>;
-    if (query.isError) return <section className="candidate-detail-error" role="alert"><h1>Không thể tải hồ sơ ứng viên</h1><p>Hồ sơ không tồn tại, không thuộc công ty hoặc dịch vụ chưa sẵn sàng.</p><Button variant="outline" onClick={() => void query.refetch()}>Thử lại</Button><Link href="/recruiter/candidates">Quay lại danh sách ứng viên</Link></section>;
+    if (query.isError) return <section className="candidate-detail-error" role="alert"><PageTitle>Không thể tải hồ sơ ứng viên</PageTitle><PageDescription>Hồ sơ không tồn tại, không thuộc công ty hoặc dịch vụ chưa sẵn sàng.</PageDescription><Button variant="outline" onClick={() => void query.refetch()}>Thử lại</Button><Link href="/recruiter/candidates">Quay lại danh sách ứng viên</Link></section>;
     const item = query.data;
     const snapshot = item.applicantSnapshot;
     const name = item.fullName || "Không có dữ liệu";
@@ -54,7 +55,7 @@ function ApplicantContent({ id }: { id: string }) {
             <aside className="candidate-personal-panel candidate-detail-panel">
                 <div className="candidate-personal-intro">
                     <span className="candidate-detail-avatar" aria-hidden="true">{initials}</span>
-                    <h1>{name}</h1>
+                    <PageTitle>{name}</PageTitle>
                     <span className={`candidate-status status-${item.status}`}><span />{JOB_APPLICANT_STATUS_LABELS[item.status]}</span>
                     <div className="job-applicant-headline"><BriefcaseBusiness size={14} aria-hidden="true" /><span>{item.headline || "Không có dữ liệu"}</span></div>
                 </div>

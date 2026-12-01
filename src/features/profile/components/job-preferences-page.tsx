@@ -1,4 +1,5 @@
 "use client";
+import { PageDescription } from "@/components/shared/page-heading";
 
 import { CandidatePageTitle } from "@/components/layout/candidate/candidate-page-title";
 import { useJobCategories } from "@/features/jobs";
@@ -74,10 +75,10 @@ export function JobPreferencesPage({ userId }: { userId: string }) {
         <div className="candidate-page">
             <header className="mb-5">
                 <CandidatePageTitle>Tiêu chí tìm việc</CandidatePageTitle>
-                <p className="mt-2 text-sm text-muted-foreground">
+                <PageDescription className="mt-2 text-sm text-muted-foreground">
                     Tối ưu hồ sơ năng lực, thu hút nhà tuyển dụng hàng đầu với
                     AI
-                </p>
+                </PageDescription>
             </header>
             {profile.isPending || categories.isPending ? (
                 <LoadingState title="Đang tải tiêu chí tìm việc" />

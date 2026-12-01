@@ -1,0 +1,95 @@
+.recruiter-app .job-pipeline-page { --pipeline-stage-color: var(--primary); --pipeline-stage-soft: var(--secondary); }
+.recruiter-app .job-pipeline-page .pipeline-page-heading { position: relative; align-items: center; gap: 20px; padding: 20px; margin: 0; border: 1px solid var(--secondary); border-radius: 18px 18px 0 0; background: linear-gradient(115deg, var(--card), var(--secondary)); }
+.job-pipeline-title { min-width: 0; }
+.job-pipeline-title > div { min-width: 0; }
+.job-pipeline-page .pipeline-back { justify-content: center; min-height: 42px; border-color: var(--secondary-hover); border-radius: 10px; font-size: 13px; font-weight: 500; box-shadow: var(--shadow-card); }
+.job-pipeline-page .pipeline-back:hover { background: var(--secondary); border-color: var(--primary); }
+.recruiter-app .job-pipeline-page .job-pipeline-filter { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px 28px; margin: 0 0 18px; padding: 18px 20px; border-color: var(--secondary); border-top: 0; border-radius: 0 0 18px 18px; box-shadow: var(--shadow-card); }
+.job-pipeline-job-picker, .job-pipeline-search { display: grid; gap: 8px; min-width: 0; }
+.job-pipeline-job-picker > span, .job-pipeline-search > label { display: flex; align-items: center; gap: 7px; color: var(--foreground); font-size: 13px; font-weight: 500; }
+.job-pipeline-job-picker > span svg { color: var(--primary); }
+.job-pipeline-job-picker > .ui-input { width: 100%; min-width: 0; border-color: var(--border); border-radius: 10px; background: var(--background); }
+.job-pipeline-job-picker > .ui-input > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.job-pipeline-search > div { position: relative; display: flex; align-items: center; min-width: 0; }
+.job-pipeline-search > div > svg { position: absolute; left: 13px; z-index: 1; color: var(--muted-foreground); pointer-events: none; }
+.job-pipeline-search .ui-input { width: 100%; padding-inline: 40px; border-radius: 10px; background: var(--background); font-size: 13px; }
+.job-pipeline-search input::-webkit-search-cancel-button { display: none; }
+.job-pipeline-search > div > button { position: absolute; right: 5px; width: 32px; height: 32px; }
+.job-pipeline-page .job-pipeline-job-pages, .job-pipeline-page .job-pipeline-filter > [role=alert] { grid-column: 1 / -1; }
+.job-pipeline-summary { display: grid; grid-template-columns: 1.2fr repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 22px; }
+.job-pipeline-summary > article { position: relative; display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 92px; padding: 16px; overflow: hidden; border: 1px solid var(--secondary); border-radius: 14px; background: var(--card); box-shadow: var(--shadow-card); }
+.job-pipeline-stat-icon { display: grid; place-items: center; flex-shrink: 0; width: 42px; height: 42px; border-radius: 12px; color: var(--pipeline-stage-color); background: var(--pipeline-stage-soft); }
+.job-pipeline-stat-icon svg { width: 21px; height: 21px; stroke-width: 2.1; }
+.job-pipeline-summary article > div { position: relative; z-index: 1; min-width: 0; }
+.recruiter-app .job-pipeline-summary p { margin: 0 0 5px; color: var(--muted-foreground); font-size: 12px; line-height: 1.5; }
+.job-pipeline-summary strong { display: block; font-size: 26px; font-weight: 600; line-height: 1.1; letter-spacing: -.6px; }
+.job-pipeline-summary > .job-pipeline-summary-total { color: var(--card); border-color: var(--primary); background: linear-gradient(115deg, var(--primary), var(--brand-deep)); }
+.job-pipeline-summary-total .job-pipeline-stat-icon { background: rgb(255 255 255 / 16%); color: var(--card); }
+.recruiter-app .job-pipeline-summary-total p { color: var(--card); }
+.job-pipeline-stat-art { position: absolute; right: -4px; bottom: -10px; width: 86px; height: 86px; color: rgb(255 255 255 / 13%); stroke-width: 1.2; }
+.job-pipeline-page [data-stage=submitted] { --pipeline-stage-color: var(--info-foreground); --pipeline-stage-soft: var(--info-soft); }
+.job-pipeline-page [data-stage=shortlisted], .job-pipeline-page [data-stage=hired] { --pipeline-stage-color: var(--success-foreground); --pipeline-stage-soft: var(--success-soft); }
+.job-pipeline-page [data-stage=interview_scheduled], .job-pipeline-page [data-stage=offered] { --pipeline-stage-color: var(--warning-foreground); --pipeline-stage-soft: var(--warning-soft); }
+.job-pipeline-page [data-stage=rejected] { --pipeline-stage-color: var(--destructive); --pipeline-stage-soft: var(--destructive-soft); }
+.job-pipeline-page [data-stage=withdrawn] { --pipeline-stage-color: var(--muted-foreground); --pipeline-stage-soft: var(--muted); }
+.job-pipeline-board-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+.job-pipeline-board-heading > div { min-width: 0; }
+.recruiter-app .job-pipeline-board-heading h2 { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 16px; line-height: 1.5; }
+.job-pipeline-board-heading h2 > span { padding: 3px 8px; border-radius: 6px; background: var(--secondary); color: var(--primary); font-size: 11px; font-weight: 500; }
+.recruiter-app .job-pipeline-board-heading p { margin-top: 4px; font-size: 12px; line-height: 1.6; color: var(--muted-foreground); }
+.job-pipeline-board-heading > div:last-child { display: flex; align-items: center; flex-shrink: 0; gap: 12px; }
+.job-pipeline-result-count { font-size: 12px; color: var(--muted-foreground); white-space: nowrap; }
+.job-pipeline-board-heading .ui-button { min-height: 40px; border-radius: 10px; font-size: 12px; }
+.recruiter-app .job-pipeline-page .pipeline-board-scroll { padding-bottom: 12px; scrollbar-color: var(--secondary-hover) transparent; scrollbar-width: thin; }
+.recruiter-app .job-pipeline-page .pipeline-board.job-pipeline-board { grid-template-columns: repeat(8, max(250px, calc((100% - 42px) / 4))); gap: 14px; height: clamp(390px, calc(100dvh - 420px), 680px); min-height: 390px; max-height: none; }
+.recruiter-app .job-pipeline-page .pipeline-column { border: 1px solid color-mix(in srgb, var(--pipeline-stage-color) 14%, var(--card)); border-radius: 15px; background: linear-gradient(180deg, var(--pipeline-stage-soft), color-mix(in srgb, var(--pipeline-stage-soft) 35%, var(--card))); box-shadow: var(--shadow-card); padding: 11px; }
+.recruiter-app .job-pipeline-page .pipeline-column-heading { position: relative; min-height: 56px; gap: 8px; padding: 0 1px 12px; margin-bottom: 12px; border-bottom: 1px solid color-mix(in srgb, var(--pipeline-stage-color) 14%, transparent); }
+.job-pipeline-page .pipeline-column-heading::after { content: ''; position: absolute; bottom: -1px; left: 0; width: 48px; height: 2px; border-radius: 2px; background: var(--pipeline-stage-color); }
+.job-pipeline-page .pipeline-column-heading > svg { flex-shrink: 0; color: var(--pipeline-stage-color); stroke-width: 2.1; }
+.recruiter-app .job-pipeline-page .pipeline-column-heading h2 { min-width: 0; font-size: 13px; font-weight: 600; line-height: 1.5; }
+.job-pipeline-page .pipeline-column-heading > span { display: grid; place-items: center; min-width: 23px; height: 23px; margin-left: auto; padding-inline: 6px; border-radius: 7px; background: var(--card); color: var(--pipeline-stage-color); font-size: 12px; font-weight: 500; }
+.recruiter-app .job-pipeline-page .pipeline-column-cards { gap: 10px; padding: 1px 1px 8px; scrollbar-width: thin; scrollbar-gutter: auto; }
+.recruiter-app .job-pipeline-page .pipeline-card { padding: 13px; border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-card); transition: border-color .15s, box-shadow .15s; }
+.recruiter-app .job-pipeline-page .pipeline-card:hover, .recruiter-app .job-pipeline-page .pipeline-card:focus-within { border-color: var(--primary); box-shadow: var(--shadow-float); }
+.recruiter-app .job-pipeline-page .pipeline-avatar { width: 34px; height: 34px; border-radius: 12px; font-size: 12px; background: var(--secondary); color: var(--primary); }
+.recruiter-app .job-pipeline-page .pipeline-card-header { gap: 8px; }
+.recruiter-app .job-pipeline-page .pipeline-candidate-name { color: var(--foreground); font-size: 13px; font-weight: 600; line-height: 1.5; }
+.recruiter-app .job-pipeline-page .pipeline-card-header p { margin-top: 2px; font-size: 11px; line-height: 1.5; }
+.recruiter-app .job-pipeline-page .job-pipeline-grip { width: 26px; height: 32px; min-height: 32px; color: var(--muted-foreground); }
+.recruiter-app .job-pipeline-page .job-pipeline-position { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: var(--foreground); }
+.recruiter-app .job-pipeline-page .pipeline-card-meta { gap: 4px; margin-top: 10px; padding-top: 8px; border-color: var(--secondary); }
+.recruiter-app .job-pipeline-page .pipeline-card-meta > span { font-size: 11px; }
+.job-pipeline-page .pipeline-card-meta > span svg { color: var(--primary); }
+.job-pipeline-page .pipeline-card-meta .ui-button { min-height: 32px; height: auto; padding: 4px 6px; border-radius: 7px; color: var(--primary); font-size: 11px; }
+.job-pipeline-card-actions { margin-top: 9px; }
+.job-pipeline-card-actions > .ui-input { min-height: 36px; height: auto; width: 100%; padding: 7px 9px; border-radius: 8px; font-size: 11px; background: var(--background); }
+.recruiter-app .job-pipeline-page .pipeline-column-over { border: 2px dashed var(--pipeline-stage-color); padding: 10px; background: var(--pipeline-stage-soft); }
+.job-pipeline-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 35px 8px; text-align: center; }
+.job-pipeline-empty > span { position: relative; display: grid; place-items: center; width: 66px; height: 62px; margin-bottom: 8px; border: 1px solid color-mix(in srgb, var(--pipeline-stage-color) 14%, var(--card)); border-radius: 17px; background: var(--card); color: var(--pipeline-stage-color); transform: rotate(-6deg); box-shadow: 5px 5px 0 color-mix(in srgb, var(--pipeline-stage-color) 8%, transparent); }
+.job-pipeline-empty > span > svg:last-child { position: absolute; right: -5px; bottom: -4px; width: 23px; height: 23px; border: 3px solid var(--pipeline-stage-soft); border-radius: 50%; background: var(--pipeline-stage-color); color: var(--card); }
+.job-pipeline-empty > strong { font-size: 13px; font-weight: 500; color: var(--foreground); }
+.recruiter-app .job-pipeline-empty > p { max-width: 190px; font-size: 12px; line-height: 1.6; color: var(--muted-foreground); }
+.job-pipeline-loading-columns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 1100px) {
+  .job-pipeline-summary { gap: 9px; }
+  .job-pipeline-summary > article { gap: 8px; padding: 12px; }
+  .job-pipeline-stat-icon { width: 34px; height: 38px; }
+  .job-pipeline-summary strong { font-size: 24px; }
+}
+@media (max-width: 900px) {
+  .job-pipeline-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .job-pipeline-summary > .job-pipeline-summary-total { grid-column: 1 / -1; min-height: 76px; }
+  .job-pipeline-summary > article:not(:first-child) { flex-direction: column; align-items: flex-start; }
+  .recruiter-app .job-pipeline-page .pipeline-board.job-pipeline-board { grid-template-columns: repeat(8, max(260px, calc((100% - 14px) / 2))); }
+}
+@media (max-width: 640px) {
+  .recruiter-app .job-pipeline-page .pipeline-page-heading { flex-direction: column; align-items: stretch; padding: 16px; gap: 14px; }
+  .job-pipeline-page .pipeline-back { align-self: flex-start; }
+  .recruiter-app .job-pipeline-page .job-pipeline-filter { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 16px; }
+  .job-pipeline-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 18px; }
+  .job-pipeline-summary > article:not(:first-child) { flex-direction: row; align-items: center; min-height: 84px; }
+  .job-pipeline-board-heading { align-items: flex-start; flex-direction: column; gap: 12px; }
+  .job-pipeline-board-heading > div:last-child { justify-content: space-between; width: 100%; }
+  .recruiter-app .job-pipeline-page .pipeline-board.job-pipeline-board { grid-template-columns: repeat(8, max(275px, calc(100% - 22px))); min-height: 400px; height: 480px; gap: 12px; }
+  .job-pipeline-loading-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

@@ -1,3 +1,5 @@
-import { mockRecruiterOffers } from '@/mocks/fixtures/recruiter-services';
-import { PromotionsPage } from '@/features/recruiter-services';
-export default function Page() { return <PromotionsPage offers={mockRecruiterOffers} />; }
+import { redirect } from 'next/navigation';
+
+export default function Page() {
+  redirect('/recruiter/pricing');
+}

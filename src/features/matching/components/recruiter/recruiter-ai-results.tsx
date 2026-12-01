@@ -1,4 +1,5 @@
 "use client";
+import { PageTitle, PageDescription } from "@/components/shared/page-heading";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -342,8 +343,8 @@ export function RecruiterAiResults() {
         {access.isPending ? <p role="status" className="rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground">Đang kiểm tra gói dịch vụ…</p> : access.isError ? <Alert variant="error" title="Chưa kiểm tra được gói dịch vụ"><Button variant="outline" loading={access.isFetching} onClick={() => void access.refetch()}>Thử lại</Button></Alert> : <>
             <section className="rounded-2xl border border-border bg-card p-6 sm:p-8">
                 <Sparkles size={28} className="mb-4 text-primary" aria-hidden="true" />
-                <h1 className="text-xl font-bold">Bảng xếp hạng AI</h1>
-                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">Tính năng này cần gói hỗ trợ AI Matching. Bạn vẫn có thể quay lại xem hồ sơ và quản lý ứng viên.</p>
+                <PageTitle className="text-xl font-bold">Bảng xếp hạng AI</PageTitle>
+                <PageDescription className="mt-3 text-sm leading-relaxed text-muted-foreground">Tính năng này cần gói hỗ trợ AI Matching. Bạn vẫn có thể quay lại xem hồ sơ và quản lý ứng viên.</PageDescription>
                 <Button className="mt-5" onClick={() => setUpgradeOpen(true)}>Xem lựa chọn nâng cấp</Button>
             </section>
             <AiMatchingUpgradeDialog open={upgradeOpen} onOpenChange={setUpgradeOpen} />
@@ -408,6 +409,7 @@ function AccessibleRecruiterAiResults() {
     }
     return (
         <div className="air-page-wrapper">
+            <header className="air-page-heading"><PageTitle>Bảng xếp hạng AI</PageTitle><PageDescription>Đối sánh hồ sơ với yêu cầu tuyển dụng và xem gợi ý từ AI.</PageDescription></header>
             <Link
                 className="mb-5 inline-flex items-center gap-2 text-sm text-primary"
                 href={

@@ -17,6 +17,7 @@ Danh mục không có giá năm, ưu đãi hoặc số lượt AI cụ thể nê
 các giá trị này. Nút Xem quyền lợi mở chi tiết gói từ dữ liệu đã tải. Đã bổ sung
 xác nhận mua, tạo đơn qua Payment Service, trang kết quả và kiểm tra kích hoạt gói;
 chi tiết tại [Báo cáo luồng thanh toán](subscription-payment-flow.md).
-Trang Khuyến mãi cũ vẫn là giao diện demo riêng.
+Trang Khuyến mãi demo đã được bỏ khỏi giao diện. Đường dẫn cũ
+`/recruiter/promotions` chuyển sang `/recruiter/pricing`.
 
 Kiểm tra tập trung: `tests/unit/subscription-plans.test.ts`.

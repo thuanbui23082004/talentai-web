@@ -4,7 +4,7 @@ const screens = [
   ['dashboard', '.stats-dashboard'], ['jobs', '.jobs-page'], ['jobs/new', '.create-job-page'],
   ['candidates', '.candidates-page'], ['candidates/pipeline', '.pipeline-page'], ['interviews', '.interview-page'],
   ['account', '.settings-page'], ['company', '.settings-page'], ['services', '.service-portal'],
-  ['pricing', '.service-portal'], ['promotions', '.service-portal'], ['help', '.recruiter-help'], ['inbox', '.inbox-page'],
+  ['pricing', '.service-portal'], ['help', '.recruiter-help'], ['inbox', '.inbox-page'],
 ] as const;
 
 for (const width of [360, 1440, 1920]) {

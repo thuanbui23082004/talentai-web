@@ -1,4 +1,5 @@
 "use client";
+import { PageDescription } from "@/components/shared/page-heading";
 
 import { CandidatePageTitle } from "@/components/layout/candidate/candidate-page-title";
 
@@ -29,10 +30,10 @@ export function NotificationsPage({ selectedId }: { selectedId?: string }) {
                 <div className="flex items-center gap-4">
                     <div>
                         <CandidatePageTitle>Thông báo</CandidatePageTitle>
-                        <p className="mt-1 text-sm text-muted-foreground">
+                        <PageDescription className="mt-1 text-sm text-muted-foreground">
                             Theo dõi những cập nhật mới trên hành trình tìm
                             việc.
-                        </p>
+                        </PageDescription>
                     </div>
                 </div>
                 <Button

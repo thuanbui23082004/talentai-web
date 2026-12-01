@@ -1,16 +1,19 @@
 'use client';
+import { PageTitle, PageDescription } from "@/components/shared/page-heading";
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import {
-  ArrowLeft, BriefcaseBusiness, Check,
-  Pause, Play, Share2, X,
+  ArrowLeft, ArrowRight, BarChart3, BriefcaseBusiness, Building2, CalendarDays, Check, Clock3, Eye, FileText, Gift, GraduationCap, House, Layers3, MapPin,
+  Pause, Play, Share2, UsersRound, UserRound, Wallet, X, Zap,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Modal, ModalContent } from '@/components/ui/modal';
 import type { RecruiterJobView } from '@/features/jobs';
-import { JobManagementActions } from '@/features/jobs';
+import { JobManagementActions, TextList } from '@/features/jobs';
+import { postingStatusLabels } from '@/lib/jobs/recruiter-filters';
 import { RecruiterScreening } from '@/features/matching';
 import { useJobStatus } from '@/features/jobs';
 import { JobRequestError } from '@/features/jobs';
@@ -43,21 +46,35 @@ export function RecruiterJobDetail({ job }: { job: RecruiterJobView }) {
   function openConfirmation(action: Action) { mutation.reset(); setSaved(false); setConfirmation(action); }
 
   const facts = [
-    { label: t('detailExperience'), value: job.experienceLabel ?? t('detailYears', { count: job.experience }) },
-    { label: t('type'), value: t(job.type) },
-    { label: t('locationLabel'), value: job.location },
-    { label: t('detailCompany'), value: job.company },
-  ];
+    { label: t('detailExperience'), value: job.hasExperience ? job.experienceLabel ?? t('detailYears', { count: job.experience }) : '', Icon: GraduationCap },
+    { label: t('type'), value: t(job.type), Icon: Layers3 },
+    { label: t('locationLabel'), value: job.location, Icon: MapPin },
+    { label: t('detailCompany'), value: job.company, Icon: Building2 },
+  ].filter(fact => fact.value);
+  const statusLabel = job.postingStatus ? postingStatusLabels[job.postingStatus] : t(status);
+  const statusNote = (['open', 'draft', 'paused', 'closed'] as const).find(value => value === status);
+  const metrics = [
+    { label: t('candidates'), value: job.hasApplicantCount ? job.applicants : undefined, Icon: UsersRound },
+    { label: 'Lượt xem', value: job.hasViewCount ? job.viewCount : undefined, Icon: Eye },
+    { label: t('detailUpdatedAgo'), value: job.hasUpdatedAt ? t('detailHours', { count: job.hours }) : undefined, Icon: Clock3 },
+  ].filter(metric => metric.value !== undefined);
+  const sections = [
+    { key: 'description', title: t('description'), Icon: FileText },
+    { key: 'requirements', title: t('detailRequirements'), Icon: UserRound },
+    { key: 'benefits', title: t('detailBenefits'), Icon: Gift },
+  ] as const;
+  const applicantsUrl = `/recruiter/candidates?jobId=${job.id}`;
+  const hasPostingInfo = job.createdDateLabel !== '—' || job.recruitmentPeriodLabel !== '—' || job.hasHeadcount || job.hasApplicantCount || job.hasViewCount;
 
   return (
     <div className="jobs-page recruiter-job-detail-page">
       <div className="detail-command-bar">
         <Link href="/recruiter/jobs" className="detail-back">
-          <ArrowLeft size={18} />
-          <h1>{t('jobDetailHeading')}</h1>
+          <ArrowLeft size={18} aria-hidden="true" />
+          <div><PageTitle>{t('jobDetailHeading')}</PageTitle><PageDescription>{t('jobDetailSubtitle')}</PageDescription></div>
         </Link>
         <JobManagementActions job={job}>
-          <Link href={`/recruiter/candidates?jobId=${job.id}`} className="inline-flex min-h-10 items-center rounded-lg border border-border px-3 text-sm font-semibold text-primary hover:bg-secondary">Xem ứng viên</Link>
+          <Link href={applicantsUrl} className="detail-applicants-button"><UsersRound size={16} aria-hidden="true" />Xem ứng viên</Link>
           {status === 'open' && (
             <Button variant="outline" disabled={mutation.isPending} onClick={() => openConfirmation('pause')}>
               <Pause size={14} />{t('pauseJob')}
@@ -80,10 +97,17 @@ export function RecruiterJobDetail({ job }: { job: RecruiterJobView }) {
         </JobManagementActions>
       </div>
 
-      <RecruiterScreening jobId={job.id} />
-      {saved && <p role="status">{formText('statusSaved')}</p>}
-      {shareState === 'copied' && <p role="status">{t('detailCopiedNotice')}</p>}
-      {shareState === 'failed' && <p role="alert">{t('detailCopyFailed')}</p>}
+      {saved && <p className="detail-feedback" role="status">{formText('statusSaved')}</p>}
+      {shareState === 'copied' && <p className="detail-feedback" role="status">{t('detailCopiedNotice')}</p>}
+      {shareState === 'failed' && <p className="detail-feedback" role="alert">{t('detailCopyFailed')}</p>}
+
+      <header className="detail-hero">
+        <span className="detail-hero-logo">{job.companyLogoUrl && (/^https?:\/\//i.test(job.companyLogoUrl) || /^\/(?!\/)/.test(job.companyLogoUrl)) ? <Image src={job.companyLogoUrl} alt="" width={72} height={72} unoptimized /> : <Building2 aria-hidden="true" />}</span>
+        <div className="detail-hero-content"><h2>{job.title}</h2><p>{job.company}</p><ul className="detail-hero-meta"><li><BriefcaseBusiness aria-hidden="true" />{t(job.type)}</li>{job.locationDetail && <li><MapPin aria-hidden="true" />{job.locationDetail}</li>}<li><Wallet aria-hidden="true" />{job.salary === 'negotiable' ? t('negotiable') : job.salary}</li></ul></div>
+        <div className="detail-hero-art" aria-hidden="true"><BriefcaseBusiness /><span><UsersRound /></span></div>
+      </header>
+
+      <nav className="detail-section-nav" aria-label={t('jobDetailHeading')}><a href="#job-overview" aria-current="page"><House size={19} aria-hidden="true" />{t('detailOverview')}</a><Link href={applicantsUrl}><UsersRound size={19} aria-hidden="true" />{t('candidates')}{job.hasApplicantCount && <span>({job.applicants})</span>}</Link></nav>
 
       {confirmation && (
         <Modal open onOpenChange={open => { if (!open && !mutation.isPending) setConfirmation(null); }}>
@@ -103,49 +127,39 @@ export function RecruiterJobDetail({ job }: { job: RecruiterJobView }) {
       )}
 
       <div className="detail-columns">
-        <article>
-          <header className="detail-job-heading">
-            <span className="detail-position-icon"><BriefcaseBusiness size={25} /></span>
-            <div className="detail-title-block">
-              <h2>{job.title}</h2>
-              <p>{job.company}</p>
-            </div>
-            <div className="detail-salary">
-              <strong>{job.salary === 'negotiable' ? t('negotiable') : job.salary}</strong>
-              <span>{job.location}</span>
-            </div>
-          </header>
-
+        <article className="detail-overview-card" id="job-overview">
+          <section className="detail-highlights"><h2><Zap size={20} aria-hidden="true" />{t('detailHighlights')}</h2>
           <dl className="detail-facts">
-            {facts.map(fact => (
-              <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>
+            {facts.map(({ label, value, Icon }) => (
+              <div key={label}><dt><span className="detail-fact-icon" aria-hidden="true"><Icon /></span><span>{label}</span></dt><dd>{value}</dd></div>
             ))}
           </dl>
+          </section>
 
-          {(['description', 'requirements', 'benefits'] as const).map(section => (
-            <section className="detail-content-section" key={section}>
-              <h3>{t(section === 'description' ? 'description' : section === 'requirements' ? 'detailRequirements' : 'detailBenefits')}</h3>
-              <div>
-                {job[section].map((paragraph, index) => <p key={index}>{paragraph}</p>)}
-              </div>
+          {sections.filter(section => job[section.key].some(text => text.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, '').trim())).map(({ key, title, Icon }) => (
+            <section className="detail-content-section" key={key}>
+              <h2><Icon size={20} aria-hidden="true" />{title}</h2>
+              <TextList text={job[key].join('\n\n')} heading={title} />
             </section>
           ))}
+          <div className="detail-screening"><RecruiterScreening jobId={job.id} /></div>
         </article>
 
-        <aside className="detail-info-card">
+        <aside className="detail-sidebar">
+        <section className={`detail-status-card detail-status-${status}`} aria-label={t('status')}><div><span className="detail-status-dot" /><div><strong aria-live="polite">{statusLabel}</strong>{statusNote && <p>{t(`detailStatusNotes.${statusNote}`)}</p>}</div></div></section>
+        {metrics.length > 0 && <section className="detail-statistics"><h2><BarChart3 size={20} aria-hidden="true" />{t('detailStats')}</h2><ul>{metrics.map(({ label, value, Icon }) => <li key={label}><Icon aria-hidden="true" /><strong>{value}</strong><span>{label}</span></li>)}</ul></section>}
+        {hasPostingInfo && <section className="detail-info-card">
           <div className="detail-info-heading">
-            <h2>{t('detailPostingInfo')}</h2>
-            <span className="job-status"><span className="status-dot" />{t(status)}</span>
+            <h2><CalendarDays size={20} aria-hidden="true" />{t('detailPostingInfo')}</h2>
           </div>
           <dl className="detail-info-list">
-            <div><dt>{t('status')}</dt><dd aria-live="polite">{t(status)}</dd></div>
-            <div><dt>{t('detailCreated')}</dt><dd>{job.createdDateLabel}</dd></div>
-            <div><dt>{t('detailRecruitmentPeriod')}</dt><dd>{job.recruitmentPeriodLabel}</dd></div>
-            <div><dt>{t('detailApplicantCount')}</dt><dd className="detail-highlight">{t('applicants', { count: job.applicants })}</dd></div>
-            <div><dt>{t('detailHeadcount')}</dt><dd>{job.headcount}</dd></div>
-            <div><dt>{t('detailViews')}</dt><dd>{job.viewCount}</dd></div>
-            <div><dt>{t('detailUpdated')}</dt><dd>{t('updated', { hours: job.hours })}</dd></div>
+            {job.createdDateLabel !== '—' && <div><dt><CalendarDays aria-hidden="true" />{t('detailCreated')}</dt><dd>{job.createdDateLabel}</dd></div>}
+            {job.recruitmentPeriodLabel !== '—' && <div><dt><CalendarDays aria-hidden="true" />{t('detailRecruitmentPeriod')}</dt><dd>{job.recruitmentPeriodLabel}</dd></div>}
+            {job.hasHeadcount && <div><dt><BriefcaseBusiness aria-hidden="true" />{t('detailHeadcount')}</dt><dd>{job.headcount}</dd></div>}
+            {job.hasApplicantCount && <div className="detail-applicant-info"><dt><UsersRound aria-hidden="true" />{t('detailApplicantCount')}</dt><dd><strong>{job.applicants}</strong><Link href={applicantsUrl}>{t('detailApplicantsLink')}<ArrowRight size={14} aria-hidden="true" /></Link></dd></div>}
+            {job.hasViewCount && <div><dt><Eye aria-hidden="true" />{t('detailViews')}</dt><dd>{job.viewCount}</dd></div>}
           </dl>
+        </section>}
         </aside>
       </div>
     </div>

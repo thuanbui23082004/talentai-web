@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { useId } from 'react';
-import { ChevronDown, ContactRound, Gem, LogOut, ArrowUpRight } from 'lucide-react';
+import { ArrowRight, ChevronDown, ContactRound, Gem, LogOut } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { NavigationDetails } from '@/components/shared/navigation-details';
 import { useAccount } from '@/features/account';
@@ -33,11 +33,17 @@ export function RecruiterAccountMenu() {
     </summary>
     <nav aria-label={t('accountMenu')} className="absolute top-full right-0 z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-border bg-card p-2 text-foreground shadow-float">
       <div className="px-3 pt-2 pb-3"><p className="break-words text-sm font-semibold">{name}</p><p className="mt-1 text-xs text-muted-foreground">{account.data ? settings(`roles.${account.data.role}`) : t('account')}</p></div>
-      <section aria-label="Gói dịch vụ hiện tại" className="mb-2 rounded-xl border border-primary/10 bg-secondary/50 p-3">
-        <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground"><Gem size={14} className="text-primary" aria-hidden="true" />Gói hiện tại</p>
-        <p className="mt-2 break-words text-sm font-semibold text-foreground" role="status">{planLabel}</p>
-        {!current.isPending && !current.isError && activePlan && subscription?.expiresAt && <p className="mt-1 text-xs text-muted-foreground">Hiệu lực đến {formatDate(subscription.expiresAt)}</p>}
-        {current.isError ? <button type="button" onClick={() => void current.refetch()} className="mt-1 inline-flex min-h-11 items-center text-xs font-semibold text-primary">Thử tải lại gói</button> : <Link href="/recruiter/pricing" className="mt-1 inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-primary hover:underline">Quản lý gói<ArrowUpRight size={14} aria-hidden="true" /></Link>}
+      <section aria-label="Gói dịch vụ hiện tại" className="mb-2 rounded-[20px] border border-primary/15 bg-linear-to-br from-secondary/50 to-secondary/80 p-3">
+        <div className="flex items-center gap-3 py-1">
+          <div className="shrink-0 border-r border-primary/15 pr-3">
+            <span className="flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Gem size={27} strokeWidth={1.8} aria-hidden="true" /></span>
+          </div>
+          <div className="min-w-0">
+            <p className="break-words text-sm leading-snug font-semibold text-foreground" role="status">{planLabel}</p>
+            {!current.isPending && !current.isError && activePlan && subscription?.expiresAt && <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Hiệu lực đến {formatDate(subscription.expiresAt)}</p>}
+          </div>
+        </div>
+        {current.isError ? <button type="button" onClick={() => void current.refetch()} className="mt-3 flex min-h-11 w-full items-center justify-center rounded-xl bg-primary/10 px-3 text-sm font-semibold text-primary transition-colors hover:bg-primary/15">Thử tải lại gói</button> : <Link href="/recruiter/pricing" className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary/10 px-3 text-sm font-semibold text-primary transition-colors hover:bg-primary/15">Quản lý gói<ArrowRight size={18} aria-hidden="true" /></Link>}
       </section>
       <Link href="/recruiter/account" className="flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm hover:bg-secondary hover:text-primary focus-visible:bg-secondary"><ContactRound size={16} aria-hidden="true" />{t('account')}</Link>
       <LogoutButton className="min-h-11 w-full justify-start rounded-lg px-3 text-sm text-foreground hover:bg-secondary hover:text-primary focus-visible:bg-secondary"><LogOut size={16} aria-hidden="true" />{t('logout')}</LogoutButton>

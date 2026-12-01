@@ -59,7 +59,7 @@ export async function handleAccountCompany(request: NextRequest, path: string, s
     if (!parsed.success || !parsed.data.industryIds.every(industry => getCatalogItems('industries').some(item => item.id === industry && (item.isActive || company?.industries?.some(existing => existing.id === industry))))) return problem(422, 'VALIDATION_FAILED');
     const { industryIds, ...fields } = parsed.data;
     const now = new Date().toISOString();
-    const updated: components['schemas']['Company'] = { ...(company ?? { id: randomUUID(), verificationStatus: 'unverified', createdAt: now }), ...fields, industries: getCatalogItems('industries').filter(item => industryIds.includes(item.id)).map(item => ({ id: item.id, name: item.name })), updatedAt: now };
+    const updated: components['schemas']['Company'] = { ...(company ?? { id: randomUUID(), verificationStatus: 'unverified', createdAt: now }), ...fields, website: fields.website, companySize: fields.companySize, foundedYear: fields.foundedYear, industries: getCatalogItems('industries').filter(item => industryIds.includes(item.id)).map(item => ({ id: item.id, name: item.name })), updatedAt: now };
     companies.set(updated.id, updated); session.companyId = updated.id; account.user.companyId = updated.id;
     syncCompany(updated);
     return response(updated, company ? 200 : 201);

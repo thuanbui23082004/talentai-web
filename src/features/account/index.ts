@@ -2,6 +2,7 @@ export { RecruiterAccount } from './components/recruiter-account';
 export { CandidateAccountSettings } from './components/candidate-account-settings';
 export { settingsMessages } from './messages';
 export { useAccount } from './hooks/use-account';
+export { useSettingsFeedback } from './hooks/use-settings-feedback';
 export { accountPatchSchema } from './schemas/account';
 export { imageFileSchema } from './schemas/account';
 export { passwordInputSchema } from './schemas/account';

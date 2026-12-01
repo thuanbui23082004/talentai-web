@@ -59,6 +59,7 @@ export function Button({
         <Primitive
             {...props}
             type={type}
+            data-variant={variant ?? "primary"}
             disabled={disabled || loading}
             aria-busy={loading || undefined}
             className={cn(buttonVariants({ variant, size }), iconLoading && "relative", className)}

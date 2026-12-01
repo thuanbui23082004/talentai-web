@@ -1,4 +1,6 @@
-﻿"use client";
+"use client";
+import { PageDescription } from "@/components/shared/page-heading";
+
 
 import { useState } from "react";
 import Image from "next/image";
@@ -40,8 +42,11 @@ export function CandidateMatchingPageContent({ userId }: { userId: string }) {
         undefined,
         jobPickerOpen,
     );
-    const selectedCv = cvs.data?.find((cv) => cv.id === selectedCvId) ??
-        (selectedCvId === "" ? cvs.data?.find((cv) => cv.isDefault) ?? cvs.data?.[0] : undefined);
+    const selectedCv =
+        cvs.data?.find((cv) => cv.id === selectedCvId) ??
+        (selectedCvId === ""
+            ? (cvs.data?.find((cv) => cv.isDefault) ?? cvs.data?.[0])
+            : undefined);
 
     async function analyze() {
         if (!selectedCv || !selectedJob) return;
@@ -61,10 +66,10 @@ export function CandidateMatchingPageContent({ userId }: { userId: string }) {
             setPreviewError(
                 cause instanceof ApiError
                     ? cause.status === 403
-                          ? cause.code === "CSRF_TOKEN_INVALID"
-                              ? "Phiên thao tác không hợp lệ. Tải lại trang rồi thử lại."
-                              : "Dịch vụ Matching từ chối CV hoặc tin tuyển dụng. Kiểm tra CV thuộc tài khoản đang đăng nhập."
-                          : cause.message
+                        ? cause.code === "CSRF_TOKEN_INVALID"
+                            ? "Phiên thao tác không hợp lệ. Tải lại trang rồi thử lại."
+                            : "Dịch vụ Matching từ chối CV hoặc tin tuyển dụng. Kiểm tra CV thuộc tài khoản đang đăng nhập."
+                        : cause.message
                     : "Không thể chấm CV. Vui lòng thử lại.",
             );
         } finally {
@@ -91,13 +96,13 @@ export function CandidateMatchingPageContent({ userId }: { userId: string }) {
                     <span className="mb-2 inline-flex items-center gap-1.5 text-xs font-semibold text-primary">
                         <Sparkles className="size-4" /> KHÔNG GIAN AI
                     </span>
-                    <CandidatePageTitle className="text-2xl text-brand-deep sm:text-3xl">
+                    <CandidatePageTitle>
                         AI Matching CV
                     </CandidatePageTitle>
-                    <p className="mt-2 text-xs leading-5 text-muted-foreground sm:text-sm">
+                    <PageDescription className="mt-2 text-xs leading-5 text-muted-foreground sm:text-sm">
                         Phân tích mức độ phù hợp giữa CV của bạn và vị trí công
                         việc bằng AI.
-                    </p>
+                    </PageDescription>
                 </div>
                 <div
                     aria-hidden="true"
@@ -168,9 +173,7 @@ export function CandidateMatchingPageContent({ userId }: { userId: string }) {
                                     <input
                                         type="radio"
                                         name="matching-cv-source"
-                                        checked={
-                                            selectedCv?.id === cv.id
-                                        }
+                                        checked={selectedCv?.id === cv.id}
                                         onChange={() => {
                                             setSelectedCvId(cv.id);
                                             setPreview(null);
@@ -201,7 +204,10 @@ export function CandidateMatchingPageContent({ userId }: { userId: string }) {
                             </p>
                         )}
                     </div>
-                    <p className="mt-3 text-xs leading-5 text-muted-foreground">Chỉ CV đã lưu trong tài khoản mới có thể dùng để phân tích lúc này.</p>
+                    <p className="mt-3 text-xs leading-5 text-muted-foreground">
+                        Chỉ CV đã lưu trong tài khoản mới có thể dùng để phân
+                        tích lúc này.
+                    </p>
                     <div className="my-6 h-px bg-border" />
                     <div className="flex items-center gap-2">
                         <span className="flex size-6 items-center justify-center rounded-full bg-primary text-xs font-bold text-white">
@@ -238,11 +244,7 @@ export function CandidateMatchingPageContent({ userId }: { userId: string }) {
                     <button
                         type="button"
                         onClick={() => void analyze()}
-                        disabled={
-                            !selectedCv ||
-                            !selectedJob ||
-                            previewPending
-                        }
+                        disabled={!selectedCv || !selectedJob || previewPending}
                         className="mt-5 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 font-semibold text-white disabled:opacity-60"
                     >
                         <Sparkles className="size-4" />{" "}
@@ -328,19 +330,7 @@ export function CandidateMatchingPageContent({ userId }: { userId: string }) {
                     </section>
                 )}
             </div>
-            <div className="mt-5 flex items-center gap-3 rounded-2xl border border-border bg-card p-4 text-xs text-muted-foreground">
-                <BriefcaseBusiness className="size-5 shrink-0 text-primary" />
-                <p>
-                    Muốn xem thêm cơ hội?{" "}
-                    <Link
-                        href="/jobs"
-                        className="font-semibold text-primary hover:underline"
-                    >
-                        Khám phá việc làm đang tuyển
-                    </Link>
-                    .
-                </p>
-            </div>
+
             <Modal open={jobPickerOpen} onOpenChange={setJobPickerOpen}>
                 <ModalContent
                     title="Chọn vị trí công việc"
@@ -417,4 +407,3 @@ export function CandidateMatchingPageContent({ userId }: { userId: string }) {
         </main>
     );
 }
-

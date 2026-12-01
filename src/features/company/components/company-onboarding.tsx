@@ -1,4 +1,5 @@
 "use client";
+import { PageTitle, PageDescription } from "@/components/shared/page-heading";
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -169,7 +170,7 @@ export function CompanyOnboarding() {
                 </div>
             </div>
         </header>
-        <main className="co-main"><div className="co-welcome"><h1>Hoàn thiện hồ sơ doanh nghiệp</h1><p>Thêm thông tin công ty để sẵn sàng kết nối nhân tài.</p></div>
+        <main className="co-main"><div className="co-welcome"><PageTitle>Hoàn thiện hồ sơ doanh nghiệp</PageTitle><PageDescription>Thêm thông tin công ty để sẵn sàng kết nối nhân tài.</PageDescription></div>
             {query.isPending || account.isPending ? <section className="co-card co-loading" aria-busy="true" role="status"><span />Đang tải hồ sơ công ty…<span /><span /></section> : query.isError || account.isError ? <section className="co-card"><Alert variant="error" title="Không tải được hồ sơ">Vui lòng thử lại để tiếp tục. Nếu phiên đăng nhập hết hạn, hãy đăng nhập lại.</Alert><Button className="mt-5" onClick={() => { void query.refetch(); void account.refetch(); }}>Thử lại</Button><Link href="/login?role=recruiter" className={buttonVariants({ variant: "ghost" })}>Đăng nhập lại</Link></section> : <CompanyInfo company={query.data ?? null} phone={account.data?.phone} />}
         </main>
         <footer className="co-footer">TalentAI · Kết nối đúng người, cùng nhau phát triển.</footer>

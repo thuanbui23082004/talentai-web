@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { ApiError } from "@/lib/api";
 
-type SettingsFieldError = { field: string; message: string };
+type SettingsFieldError = { field: string; message: string; code?: string };
 
 export class SettingsError extends Error {
     constructor(
@@ -34,6 +34,7 @@ export function settingsError(error: unknown, status?: number) {
     const fields = parsed.success ? parsed.data.error.fieldErrors ?? [] : [];
     const fieldErrors = fields.map(({ field, code }) => ({
         field,
+        ...(code ? { code } : {}),
         message: field === "taxCode" && code === "CONFLICT"
             ? "Mã số thuế đã được một công ty khác sử dụng."
             : "Vui lòng kiểm tra lại thông tin này.",

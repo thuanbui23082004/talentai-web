@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { CandidatePageTitle } from "@/components/layout/candidate/candidate-page-title";
+import { PageDescription } from "@/components/shared/page-heading";
 import Link from "next/link";
 import {
     ArrowRight,
@@ -95,7 +96,7 @@ export function CandidateDashboard({ user }: { user: AuthUser }) {
 
     return (
         <div className="candidate-page candidate-dashboard space-y-5">
-            <CandidatePageTitle>Tổng quan</CandidatePageTitle>
+            <header><CandidatePageTitle>Tổng quan</CandidatePageTitle><PageDescription>Theo dõi hồ sơ và hành trình tìm việc của bạn.</PageDescription></header>
             <section
                 aria-labelledby="dashboard-greeting"
                 className="relative isolate overflow-hidden rounded-2xl bg-[linear-gradient(110deg,#853de0,#6250ef_55%,#8278fa)] px-6 py-7 text-primary-foreground shadow-button sm:px-10 sm:py-8"
