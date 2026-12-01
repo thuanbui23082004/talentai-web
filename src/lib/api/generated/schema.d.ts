@@ -1982,6 +1982,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/recruiter/jobs/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tổng số tin và số tin theo trạng thái
+         * @description BFF tổng hợp metadata từ các truy vấn trạng thái, xác thực một lần cho yêu cầu này. Không phải endpoint thống kê mới của Java.
+         */
+        get: operations["getRecruiterJobCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/recruiter/jobs": {
         parameters: {
             query?: never;
@@ -5259,6 +5279,16 @@ export interface components {
             /** @description Gợi ý nới rộng tiêu chí khi không có kết quả. */
             suggestions?: string[];
         };
+        RecruiterJobCounts: {
+            total: number;
+            byStatus: {
+                DRAFT: number;
+                ACTIVE: number;
+                PAUSED: number;
+                CLOSED: number;
+                EXPIRED: number;
+            };
+        };
         RecruiterJobPage: {
             items: components["schemas"]["RecruiterJob"][];
             meta: components["schemas"]["PageMeta"];
@@ -5443,6 +5473,8 @@ export interface components {
             id: components["schemas"]["Id"];
             jobId: components["schemas"]["Id"];
             applicantId: components["schemas"]["Id"];
+            /** @description URL ảnh đại diện do hồ sơ ứng tuyển cung cấp; vắng khi nguồn dữ liệu chưa có ảnh. */
+            avatarUrl?: string;
             resumeId: components["schemas"]["Id"];
             email?: string;
             phone?: string;
@@ -9554,6 +9586,31 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    getRecruiterJobCounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Số lượng tin thuộc doanh nghiệp của nhà tuyển dụng */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecruiterJobCounts"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     listMyJobs: {

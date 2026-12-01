@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Upload } from "lucide-react";
 import { ZodError } from "zod";
 import { Avatar, Button } from "@/components/ui";
+import { ActionFeedback } from '@/components/shared/action-feedback';
 import { useCandidateAvatarActions, usePersonalProfile } from "@/features/profile";
 import { candidateAvatarTypes } from "@/lib/api/candidate-avatar";
 import { ApiError } from "@/lib/api/errors";
@@ -60,7 +61,7 @@ export function CandidateAvatarSettings({ userId, fullName }: { userId: string; 
         </div>
         {profile.isPending && <p role="status" className="mt-3 text-sm text-muted-foreground">Đang tải ảnh đại diện…</p>}
         {profile.isError && <div role="alert" className="mt-3 text-sm"><p>Chưa tải được ảnh đại diện.</p><Button variant="outline" className="mt-2" onClick={() => void profile.refetch()}>Thử lại</Button></div>}
-        {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
+        {error && <ActionFeedback variant="error" title={error} />}
         {canCheckSavedImage && <Button variant="outline" className="mt-3" disabled={profile.isFetching} loading={profile.isFetching} onClick={async () => {
             const result = await profile.refetch();
             if (result.isSuccess) {
@@ -70,6 +71,6 @@ export function CandidateAvatarSettings({ userId, fullName }: { userId: string; 
             }
         }}>Kiểm tra ảnh đã lưu</Button>}
         {busy && <p role="status" className="mt-3 text-sm text-muted-foreground">{actions.upload.isPending ? "Đang tối ưu và tải ảnh lên…" : "Đang xóa ảnh đại diện…"}</p>}
-        {notice && <p role="status" className="mt-3 text-sm text-primary">{notice}</p>}
+        {notice && <ActionFeedback title={notice} />}
     </section>;
 }

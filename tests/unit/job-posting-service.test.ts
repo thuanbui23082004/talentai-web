@@ -45,6 +45,45 @@ const handle = (req: Request) => handleRecruiterJobPostings(req, base, companyBa
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs(); });
 
 describe('recruiter job posting backend', () => {
+  it('aggregates status totals with one identity check and no company or full-list lookup', async () => {
+    const totals = { DRAFT: 2, ACTIVE: 3, PAUSED: 0, CLOSED: 1, EXPIRED: 4 };
+    const fetch = network(url => {
+      const source = new URL(url);
+      if (source.pathname.endsWith('/recruiter/jobs') && source.searchParams.has('status')) {
+        const status = source.searchParams.get('status') as keyof typeof totals;
+        expect(source.searchParams.get('size')).toBe('1');
+        expect(source.searchParams.get('page')).toBe('0');
+        return json({ items: [], totalElements: totals[status] });
+      }
+    });
+    const response = await handle(request('GET', '/counts'));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ total: 10, byStatus: totals });
+    expect(fetch.mock.calls.filter(([url]) => String(url).endsWith('/auth/me'))).toHaveLength(1);
+    expect(fetch.mock.calls.filter(([url]) => new URL(String(url)).pathname.endsWith('/recruiter/jobs'))).toHaveLength(5);
+    expect(fetch.mock.calls.some(([url]) => String(url).includes('/recruiter/company'))).toBe(false);
+  });
+
+  it('does not return made-up zero totals when a counts read fails', async () => {
+    network(url => url.includes('/recruiter/jobs?') ? new Response(null, { status: 403 }) : undefined);
+    const response = await handle(request('GET', '/counts'));
+    expect(response.status).toBe(403);
+    expect(await response.json()).not.toHaveProperty('byStatus');
+  });
+
+  it('rejects candidate access to counts before any job reads', async () => {
+    const fetch = network(undefined, 'CANDIDATE');
+    expect((await handle(request('GET', '/counts'))).status).toBe(403);
+    expect(fetch.mock.calls).toHaveLength(1);
+  });
+
+  it('preserves an auth cooldown without starting any counts reads', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ error: { code: 'TOO_MANY_REQUESTS' } }, { status: 429, headers: { 'Retry-After': '17' } }));
+    const response = await handle(request('GET', '/counts'));
+    expect(response.status).toBe(429);
+    expect(response.headers.get('Retry-After')).toBe('17');
+    expect(fetch.mock.calls).toHaveLength(1);
+  });
   it('creates exactly one draft using real location IDs and verified bearer token', async () => {
     const fetch = network();
     const response = await handle(request());

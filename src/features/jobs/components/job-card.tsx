@@ -47,9 +47,9 @@ export function JobCard({
                 <span
                     aria-hidden="true"
                     data-slot="job-card-logo"
-                    className="flex size-16 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-secondary/15 px-1 text-center text-[13px] font-extrabold tracking-tight break-words text-primary sm:size-18"
+                    className="flex size-16 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-secondary/15 overflow-hidden text-center text-[13px] font-extrabold tracking-tight break-words text-primary sm:size-18"
                 >
-                    {job.company.logoUrl ? <Image src={job.company.logoUrl} alt="" width={72} height={72} unoptimized className="max-h-full max-w-full object-contain" /> : wordmark}
+                    {job.company.logoUrl ? <Image src={job.company.logoUrl} alt="" width={72} height={72} unoptimized className="size-full object-cover" /> : wordmark}
                 </span>
                 <div className="min-w-0 flex-1">
                     <h3 className="min-w-0 text-[15px] font-semibold leading-5">

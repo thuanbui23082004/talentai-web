@@ -1,62 +1,130 @@
-.recruiter-app .job-applicant-detail { font-size: 13px; }
-.recruiter-app .job-applicant-detail .candidate-detail-back { margin-bottom: 14px; font-size: 13px; }
-.recruiter-app .job-applicant-detail .candidate-detail-grid { grid-template-columns: 245px minmax(0, 1fr) 250px; gap: 12px; }
+.recruiter-app .job-applicant-detail { font-size: 14px; line-height: 1.7; }
+.recruiter-app .job-applicant-detail .candidate-detail-back { margin-bottom: 18px; font-size: 13px; font-weight: 500; }
+.recruiter-app .job-applicant-detail .candidate-detail-grid { grid-template-columns: minmax(280px, .95fr) minmax(0, 2fr) minmax(280px, 1fr); gap: 20px; align-items: start; }
 .recruiter-app .job-applicant-detail .candidate-detail-center,
-.recruiter-app .job-applicant-detail .candidate-detail-right { gap: 12px; }
+.recruiter-app .job-applicant-detail .candidate-detail-right { gap: 20px; min-width: 0; }
 .recruiter-app .job-applicant-detail .candidate-detail-right { grid-column: auto; grid-template-columns: minmax(0, 1fr); }
-.recruiter-app .job-applicant-detail .candidate-personal-panel { position: static; max-height: none; overflow: visible; scrollbar-gutter: auto; }
 .recruiter-app .job-applicant-detail .candidate-detail-panel,
-.recruiter-app .job-applicant-detail .candidate-personal-panel,
-.recruiter-app .job-applicant-detail .candidate-detail-right > .candidate-detail-panel { padding: 14px; border-radius: 10px; }
-.recruiter-app .job-applicant-detail .candidate-detail-avatar { width: 56px; height: 56px; margin-bottom: 8px; font-size: 18px; }
-.recruiter-app .job-applicant-detail .candidate-personal-intro h1 { margin-bottom: 4px; font-size: 17px; }
-.recruiter-app .job-applicant-detail .candidate-personal-intro .candidate-status { display: inline-flex; margin: 0 0 8px; padding: 3px 7px; font-size: 12px; }
-.recruiter-app .job-applicant-detail .candidate-personal-intro > p { font-size: 13px; line-height: 1.45; }
-.job-applicant-headline { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 9px; border-radius: 9px; background: var(--recruiter-bg); color: var(--recruiter-text); font-size: 12px; font-weight: 600; line-height: 1.4; }
-.job-applicant-headline svg { flex-shrink: 0; color: var(--recruiter-muted); }
-.job-applicant-intro-meta { display: flex; align-items: center; justify-content: center; gap: 5px; margin-top: 12px; color: var(--recruiter-muted); font-size: 12px; text-align: center; }
-.job-applicant-quick-actions { margin-top: 12px; }
-.job-applicant-quick-actions > button { width: 100%; min-height: 34px; font-size: 13px; }
-.recruiter-app .job-applicant-detail .candidate-resume-section { padding: 14px 0; }
+.recruiter-app .job-applicant-detail .candidate-detail-right > .candidate-detail-panel { padding: 22px; border: 1px solid var(--recruiter-border); border-radius: 18px; box-shadow: var(--shadow-card); background: var(--card); }
+.recruiter-app .job-applicant-detail .candidate-personal-panel { padding: 20px; position: static; max-height: none; overflow: visible; scrollbar-gutter: auto; }
+.recruiter-app .job-applicant-detail .candidate-personal-intro { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.recruiter-app .job-applicant-detail .candidate-detail-avatar { width: 64px; height: 64px; margin-bottom: 12px; border: 1px solid var(--secondary-hover); background: var(--secondary); box-shadow: none; color: var(--primary); font-size: 20px; font-weight: 600; }
+.recruiter-app .job-applicant-detail .candidate-personal-intro h1 { margin: 0 0 8px; font-size: 20px; line-height: 1.5; font-weight: 600; letter-spacing: -.5px; }
+.recruiter-app .job-applicant-detail .candidate-personal-intro .candidate-status { display: inline-flex; align-items: center; gap: 5px; margin: 0 0 10px; padding: 2px 10px; border: 1px solid var(--secondary-hover); border-radius: 999px; background: color-mix(in srgb, var(--secondary) 55%, var(--card)); color: var(--primary); font-size: 12px; line-height: 1.5; }
+.job-applicant-headline { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; padding: 4px 7px; border: 1px solid var(--recruiter-border); border-radius: 8px; background: var(--recruiter-bg); color: var(--recruiter-muted); font-size: 12px; line-height: 1.5; }
+.job-applicant-headline svg { flex-shrink: 0; }
+.job-applicant-headline em { font-weight: 400; }
+.job-applicant-intro-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; margin-top: 10px; color: var(--recruiter-muted); font-size: 12px; }
+.job-applicant-intro-meta strong { color: var(--recruiter-text); font-weight: 500; }
+.job-applicant-quick-actions { display: grid; grid-template-columns: minmax(0, 1fr) 40px; gap: 8px; margin-top: 16px; }
+.job-applicant-quick-actions > .ui-button { min-height: 40px; height: 40px; border-radius: 12px; font-size: 14px; }
+.job-applicant-quick-actions > .ui-button:last-child { width: 40px; color: var(--recruiter-muted); box-shadow: none; }
+.recruiter-app .job-applicant-detail .candidate-resume-section { margin: 0; padding: 22px 0; border-top: 1px solid var(--recruiter-border); }
+.recruiter-app .job-applicant-detail .candidate-personal-panel .candidate-resume-section:first-of-type { margin-top: 20px; }
+.recruiter-app .job-applicant-detail .candidate-personal-panel .candidate-resume-section:last-child { padding-bottom: 0; }
 .recruiter-app .job-applicant-detail .candidate-resume-section h2,
 .recruiter-app .job-applicant-detail .candidate-panel-title h2,
-.recruiter-app .job-applicant-detail .candidate-detail-right h2 { margin-bottom: 8px; font-size: 14px; line-height: 1.4; }
-.recruiter-app .job-applicant-detail .candidate-personal-fields { gap: 10px; }
-.recruiter-app .job-applicant-detail .candidate-personal-fields dt,
-.recruiter-app .job-applicant-detail .candidate-personal-fields dd { font-size: 13px; line-height: 1.45; }
-.job-applicant-personal-fields { display: grid; gap: 10px; margin: 0; }
-.job-applicant-personal-fields > div { display: flex; align-items: flex-start; gap: 9px; min-width: 0; }
-.job-applicant-personal-fields > div > div { min-width: 0; }
-.job-applicant-field-icon { display: grid; flex: 0 0 26px; width: 26px; height: 26px; place-items: center; border-radius: 6px; background: var(--recruiter-bg); color: var(--recruiter-muted); }
-.job-applicant-personal-fields dt { color: var(--recruiter-muted); font-size: 11px; line-height: 1.3; }
-.job-applicant-personal-fields dd { margin: 2px 0 0; color: var(--recruiter-text); font-size: 12px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
-.job-applicant-personal-empty { margin: 0; color: var(--recruiter-muted); font-size: 12px; }
+.recruiter-app .job-applicant-detail .candidate-detail-right h2 { margin: 0 0 14px; font-size: 16px; font-weight: 600; line-height: 1.5; }
+.recruiter-app .job-applicant-detail .candidate-personal-panel .candidate-resume-section h2,
+.recruiter-app .job-applicant-detail .candidate-detail-right h2 { font-size: 14px; }
+.job-applicant-personal-fields { display: grid; gap: 14px; margin: 0; }
+.job-applicant-personal-fields > div { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+.job-applicant-personal-fields > div > div { flex: 1; min-width: 0; }
+.job-applicant-field-icon { display: grid; flex: 0 0 32px; height: 32px; place-items: center; border: 1px solid var(--recruiter-border); border-radius: 9px; background: var(--recruiter-bg); color: var(--recruiter-muted); }
+.job-applicant-contact-highlight .job-applicant-field-icon { background: color-mix(in srgb, var(--secondary) 55%, var(--card)); border-color: var(--secondary-hover); color: var(--primary); }
+.job-applicant-personal-fields dt { color: var(--recruiter-muted); font-size: 12px; line-height: 1.5; }
+.job-applicant-personal-fields dd { margin: 2px 0 0; color: var(--recruiter-text); font-size: 13px; font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }
+.job-applicant-personal-fields dd em,
+.job-applicant-personal-empty { color: var(--recruiter-muted); font-size: 13px; font-weight: 400; font-style: italic; }
+.job-applicant-copy { display: grid; flex: 0 0 24px; min-height: 32px; place-items: center; border-radius: 6px; color: var(--recruiter-muted); }
+.job-applicant-copy:hover { background: var(--secondary); color: var(--primary); }
+.recruiter-app .job-applicant-detail .candidate-panel-title { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.recruiter-app .job-applicant-detail .candidate-panel-title h2 { margin: 0; }
+.job-applicant-stage-hint { color: var(--recruiter-muted); font-size: 12px; font-weight: 400; }
 .recruiter-app .job-applicant-detail .candidate-pipeline ol { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; }
-.recruiter-app .job-applicant-detail .candidate-pipeline li { min-height: 36px; padding: 5px 3px; font-size: 11px; line-height: 1.3; }
-.recruiter-app .job-applicant-detail .candidate-panel-title { margin-bottom: 10px; }
-.job-applicant-status-control { max-width: 220px; margin-top: 10px; }
-.job-applicant-status-control > button { width: 100%; min-height: 34px; font-size: 13px; }
-.recruiter-app .job-applicant-detail .job-applicant-profile { padding-block: 0; }
+.recruiter-app .job-applicant-detail .candidate-pipeline li { min-height: 44px; padding: 0; color: var(--recruiter-muted); background: var(--recruiter-bg); }
+.recruiter-app .job-applicant-detail .candidate-pipeline .completed-stage { color: var(--primary); background: var(--secondary); }
+.recruiter-app .job-applicant-detail .candidate-pipeline li[aria-current="step"] { color: var(--primary-foreground); background: var(--primary); }
+.recruiter-app .job-applicant-detail .candidate-pipeline li > button { display: block; width: 100%; min-width: 0; min-height: 44px; padding: 8px 14px; color: inherit; font-size: 12px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recruiter-app .job-applicant-detail .candidate-pipeline li > button:disabled { cursor: default; }
+.recruiter-app .job-applicant-detail .candidate-pipeline li > button:not(:disabled):hover { background: color-mix(in srgb, var(--primary) 9%, transparent); }
+.job-applicant-stage-controls { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--recruiter-border); }
+.recruiter-app .job-applicant-detail .candidate-current-round { margin: 0; color: var(--recruiter-muted); font-size: 14px; }
+.candidate-current-round strong { color: var(--recruiter-text); font-weight: 500; }
+.job-applicant-stage-controls > button { width: 200px; min-height: 40px; border-radius: 12px; }
+.recruiter-app .job-applicant-detail .job-applicant-profile { padding: 0 24px; }
 .job-applicant-profile .candidate-resume-section:first-child { border-top: 0; }
-.job-applicant-profile .candidate-resume-section p { color: var(--recruiter-muted); font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
-.job-applicant-snapshot-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
-.job-applicant-snapshot-list li { display: grid; gap: 3px; }
-.job-applicant-snapshot-list strong { font-size: 13px; }
-.job-applicant-snapshot-list span, .job-applicant-snapshot-list small { color: var(--recruiter-muted); }
-.job-applicant-skill-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.job-applicant-skill-list li { padding: 5px 9px; border-radius: 7px; background: var(--recruiter-soft); color: var(--recruiter-primary); }
-.job-applicant-empty { padding: 9px; border-radius: 8px; background: var(--recruiter-bg); color: var(--recruiter-muted); font-size: 13px; line-height: 1.5; }
-.job-applicant-side-panel { min-height: 110px; }
-.job-applicant-job-heading { display: flex; align-items: center; gap: 9px; min-width: 0; margin-bottom: 12px; }
+.job-applicant-profile .candidate-resume-section p { color: var(--recruiter-text); font-size: 14px; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }
+.job-applicant-empty-summary { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border: 1px dashed var(--recruiter-border); border-radius: 14px; background: var(--recruiter-bg); color: var(--recruiter-muted); font-size: 14px; line-height: 1.7; }
+.job-applicant-empty-summary svg { flex-shrink: 0; }
+.job-applicant-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.recruiter-app .job-applicant-detail .job-applicant-section-heading h2 { margin: 0; }
+.job-applicant-section-heading > span { padding: 2px 9px; border-radius: 999px; background: var(--muted); color: var(--recruiter-muted); font-size: 12px; white-space: nowrap; }
+.job-applicant-timeline { list-style: none; margin: 20px 0 0; padding: 0; }
+.job-applicant-timeline-entry { padding-left: 0; }
+.job-applicant-timeline-content { position: relative; min-width: 0; border-left: 2px solid var(--recruiter-border); padding: 0 0 28px 20px; }
+.job-applicant-timeline-content::before { content: ''; position: absolute; left: -8px; top: 5px; width: 14px; height: 14px; border-radius: 50%; background: var(--border); box-shadow: 0 0 0 4px var(--muted); }
+.job-applicant-timeline-entry.is-current .job-applicant-timeline-content::before { background: var(--primary); box-shadow: 0 0 0 4px var(--secondary); }
+.job-applicant-timeline-entry:last-child .job-applicant-timeline-content { padding-bottom: 0; }
+.job-applicant-timeline-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.job-applicant-timeline-heading h3 { min-width: 0; margin: 0; color: var(--recruiter-text); font-size: 15px; font-weight: 600; line-height: 1.6; overflow-wrap: anywhere; }
+.job-applicant-timeline-period { flex-shrink: 0; padding: 3px 9px; border: 1px solid var(--recruiter-border); border-radius: 8px; background: var(--recruiter-bg); color: var(--recruiter-text); font-size: 12px; font-weight: 400; line-height: 1.6; }
+.is-current .job-applicant-timeline-period { border-color: var(--secondary-hover); background: color-mix(in srgb, var(--secondary) 50%, var(--card)); color: var(--primary); }
+.recruiter-app .job-applicant-detail .job-applicant-timeline-subtitle { margin: 4px 0 0; color: var(--recruiter-text); font-size: 14px; font-weight: 400; }
+.job-applicant-timeline-description { display: grid; gap: 6px; margin: 12px 0 0; padding: 0 0 0 17px; list-style: disc; }
+.job-applicant-timeline-description li { padding-left: 1px; color: var(--recruiter-text); font-size: 14px; font-weight: 400; line-height: 1.8; overflow-wrap: anywhere; }
+.job-applicant-timeline-description li::marker { color: var(--recruiter-muted); }
+.is-current .job-applicant-timeline-description li::marker { color: var(--brand-bright); }
+.job-applicant-skill-list { display: flex; flex-wrap: wrap; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.job-applicant-skill-list li { padding: 3px 9px; border-radius: 6px; background: var(--muted); color: var(--recruiter-text); font-size: 12px; }
+.job-applicant-empty { margin: 0; padding: 12px; border-radius: 12px; background: var(--recruiter-bg); color: var(--recruiter-muted); font-size: 13px; line-height: 1.7; }
+.job-applicant-job-heading { display: flex; align-items: center; gap: 10px; margin: 20px 0; min-width: 0; }
 .job-applicant-job-heading > div { min-width: 0; }
-.job-applicant-job-heading strong { display: block; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
-.job-applicant-job-heading small { display: block; margin-top: 2px; color: var(--recruiter-muted); font-size: 11px; }
-.job-applicant-job-icon { display: grid; flex: 0 0 30px; height: 30px; place-items: center; border-radius: 8px; background: var(--recruiter-soft); color: var(--recruiter-primary); }
-.job-applicant-job-fact { display: flex; align-items: center; gap: 6px; margin: 0 0 10px !important; color: var(--recruiter-muted); font-size: 11px; }
-.job-applicant-job-salary { margin: 0 0 10px !important; padding-top: 10px; border-top: 1px solid var(--recruiter-border); font-size: 12px; font-weight: 700; }
-.job-applicant-job-link { display: inline-flex; padding: 5px 9px; border-radius: 7px; background: var(--recruiter-soft); color: var(--recruiter-primary); font-weight: 600; }
-.recruiter-app .job-applicant-detail .candidate-detail-right a { font-size: 13px; }
-.recruiter-app .job-applicant-detail .job-applicant-attachment-panel button { width: 100%; justify-content: flex-start; overflow: hidden; background: var(--recruiter-bg); font-size: 12px; }
-.recruiter-app .job-applicant-detail .job-applicant-attachment-panel button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (max-width: 1050px) { .recruiter-app .job-applicant-detail .candidate-detail-grid { grid-template-columns: 230px minmax(0, 1fr); } }
-@media (max-width: 760px) { .recruiter-app .job-applicant-detail .candidate-detail-grid { grid-template-columns: 1fr; } .recruiter-app .job-applicant-detail .candidate-pipeline ol { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.job-applicant-job-heading strong { display: block; font-size: 14px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+.job-applicant-job-heading small { display: block; margin-top: 4px; color: var(--recruiter-muted); font-size: 12px; }
+.job-applicant-job-icon { display: grid; flex: 0 0 40px; height: 40px; place-items: center; border: 1px solid var(--secondary-hover); border-radius: 12px; background: color-mix(in srgb, var(--secondary) 55%, var(--card)); color: var(--primary); }
+.job-applicant-job-fact { display: flex; align-items: center; gap: 8px; margin: 0 0 6px !important; color: var(--recruiter-muted); font-size: 13px; }
+.job-applicant-job-salary { margin: 0 0 16px !important; color: var(--recruiter-text); font-size: 13px; font-weight: 600; }
+.job-applicant-job-link { display: flex; min-height: 36px; align-items: center; justify-content: center; width: 100%; padding: 6px 10px; border: 1px solid var(--secondary-hover); border-radius: 12px; background: color-mix(in srgb, var(--secondary) 55%, var(--card)); color: var(--primary); font-size: 13px; font-weight: 500; }
+.job-applicant-file-row { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--recruiter-border); border-radius: 14px; background: var(--recruiter-bg); }
+.job-applicant-file-badge { display: grid; flex: 0 0 36px; height: 38px; place-items: center; border: 1px solid var(--secondary-hover); border-radius: 9px; background: var(--secondary); color: var(--primary); font-size: 10px; }
+.job-applicant-file-badge.is-pdf { background: var(--destructive-soft); border-color: color-mix(in srgb, var(--destructive) 20%, var(--card)); color: var(--destructive); }
+.job-applicant-file-name { flex: 1; min-width: 0; color: var(--recruiter-text); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.job-applicant-file-row > button { display: grid; flex: 0 0 24px; min-height: 32px; place-items: center; border-radius: 6px; color: var(--recruiter-muted); }
+.job-applicant-file-row > button:hover { color: var(--primary); background: var(--secondary); }
+.job-applicant-ai-panel .application-match-heading > .ui-button { margin-left: auto; min-height: 28px; padding-inline: 4px; font-size: 11px; font-weight: 400; color: var(--recruiter-muted); }
+.recruiter-app .job-applicant-detail .application-match-heading h2 { margin: 0; }
+.job-applicant-ai-summary { padding: 16px; border: 1px solid var(--secondary-hover); border-radius: 14px; background: color-mix(in srgb, var(--secondary) 35%, var(--card)); }
+.job-applicant-ai-summary-score { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.job-applicant-ai-summary-score > strong { color: var(--primary); font-size: 26px; font-weight: 600; line-height: 1.2; }
+.job-applicant-ai-summary-score > span { padding: 2px 7px; border-radius: 999px; background: var(--rank-gold-soft); color: var(--rank-gold); font-size: 11px; }
+.job-applicant-ai-summary > p { margin: 0; color: var(--recruiter-text); font-size: 13px; line-height: 1.7; white-space: pre-line; }
+.job-applicant-ai-summary > ul { display: flex; flex-wrap: wrap; gap: 5px; list-style: none; margin: 12px 0 0; padding: 0; }
+.job-applicant-ai-summary li { padding: 3px 7px; border-radius: 6px; font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; }
+.job-applicant-ai-summary .is-matched { background: var(--success-soft); color: var(--success-foreground); }
+.job-applicant-ai-summary .is-missing { background: var(--rank-gold-soft); color: var(--rank-gold); }
+.job-applicant-ai-summary > small { display: block; margin-top: 12px; color: var(--recruiter-muted); font-size: 11px; line-height: 1.6; }
+@media (min-width: 1051px) {
+    .recruiter-app .job-applicant-detail .candidate-personal-panel,
+    .recruiter-app .job-applicant-detail .candidate-detail-right { position: sticky; top: calc(var(--recruiter-header-height) + 16px); align-self: start; max-height: calc(100dvh - var(--recruiter-header-height) - 32px); overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: thin; scrollbar-gutter: auto; }
+    .recruiter-app .job-applicant-detail .candidate-detail-right { padding: 2px; margin: -2px; }
+}
+@media (max-width: 1200px) {
+    .job-applicant-timeline-heading { flex-wrap: wrap; gap: 6px; }
+    .job-applicant-timeline-period { margin-bottom: 4px; }
+    .job-applicant-stage-hint { display: none; }
+    .job-applicant-stage-controls > button { width: 100%; }
+}
+@media (max-width: 1050px) {
+    .recruiter-app .job-applicant-detail .candidate-detail-grid { grid-template-columns: 250px minmax(0, 1fr); }
+    .recruiter-app .job-applicant-detail .candidate-detail-right { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+    .recruiter-app .job-applicant-detail .candidate-detail-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .recruiter-app .job-applicant-detail .candidate-detail-panel { padding: 20px; }
+    .recruiter-app .job-applicant-detail .job-applicant-profile { padding: 0 20px; }
+    .recruiter-app .job-applicant-detail .candidate-pipeline ol { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .recruiter-app .job-applicant-detail .candidate-pipeline li { clip-path: none; border-radius: 8px; }
+    .job-applicant-stage-controls > button { width: 100%; }
+}
+@media (max-width: 640px) { .recruiter-app .job-applicant-detail .candidate-detail-right { grid-template-columns: minmax(0, 1fr); } }

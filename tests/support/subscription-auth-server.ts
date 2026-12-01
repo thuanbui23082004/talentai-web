@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 
 // Test-only upstream, never imported by production code. The subscription suite
 // exercises the actual BFF cookies/session/CSRF without consuming gateway limits.
-export async function startSubscriptionAuthServer(options: { profileStatus?: () => 200 | 429 | 503; retryAfter?: number; role?: 'CANDIDATE' | 'RECRUITER'; displayName?: string } = {}) {
+export async function startSubscriptionAuthServer(options: { profileStatus?: () => 200 | 429 | 503; retryAfter?: number; role?: 'CANDIDATE' | 'RECRUITER'; displayName?: string; onProfileRead?: () => void } = {}) {
     let email = 'checkout@example.test';
     const access = 'subscription-e2e-access';
     const user = () => ({ id: '00000000-0000-4000-8000-000000097001', email, displayName: options.displayName ?? 'Nhà tuyển dụng kiểm thử thanh toán', status: 'ACTIVE', roles: [options.role ?? 'RECRUITER'], createdAt: '2026-11-27T00:00:00Z' });
@@ -18,6 +18,7 @@ export async function startSubscriptionAuthServer(options: { profileStatus?: () 
             return send(201, { success: true, data: { user: user(), tokens } });
         }
         if (request.url === '/api/v1/auth/me') {
+            options.onProfileRead?.();
             const status = options.profileStatus?.() ?? 200;
             if (status !== 200) {
                 response.setHeader('Retry-After', String(options.retryAfter ?? 2));

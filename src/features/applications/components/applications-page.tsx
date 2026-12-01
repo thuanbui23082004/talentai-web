@@ -70,7 +70,7 @@ function ApplicationCard({ application }: { application: CandidateTracking }) {
     return (
         <article className="relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card transition-[border-color,box-shadow] before:absolute before:inset-y-5 before:left-0 before:w-1 before:rounded-r-full before:bg-primary/50 hover:border-primary/30 hover:shadow-float motion-reduce:transition-none">
             <div className="flex min-w-0 items-start gap-3 p-5">
-                <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/60 bg-card p-1.5 text-primary sm:size-16">
+                <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/60 bg-card text-primary sm:size-16">
                     {application.companyLogoUrl && !logoFailed ? (
                         <Image
                             src={application.companyLogoUrl}
@@ -78,7 +78,7 @@ function ApplicationCard({ application }: { application: CandidateTracking }) {
                             width={72}
                             height={72}
                             unoptimized
-                            className="max-h-full max-w-full object-contain"
+                            className="size-full object-cover"
                             onError={() => setLogoFailed(true)}
                         />
                     ) : (

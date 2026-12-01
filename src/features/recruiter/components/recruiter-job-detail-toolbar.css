@@ -14,8 +14,8 @@
 .detail-hero { position: relative; isolation: isolate; display: flex; align-items: center; gap: 22px; min-height: 142px; overflow: hidden; padding: 24px; border: 1px solid var(--secondary-hover); border-radius: 18px; background: linear-gradient(115deg, var(--secondary), color-mix(in srgb, var(--brand-bright) 25%, var(--card))); }
 .detail-hero::before, .detail-hero::after { content: ''; position: absolute; z-index: -1; right: -70px; bottom: -95px; width: 55%; height: 180px; border-radius: 50%; background: color-mix(in srgb, var(--brand-bright) 12%, transparent); transform: rotate(-15deg); }
 .detail-hero::after { right: 5%; bottom: -130px; width: 40%; background: color-mix(in srgb, var(--card) 22%, transparent); }
-.detail-hero-logo { display: grid; place-items: center; flex-shrink: 0; width: 80px; height: 80px; padding: 10px; border: 1px solid var(--card); border-radius: 17px; background: var(--card); box-shadow: var(--shadow-button); color: var(--brand-bright); }
-.detail-hero-logo img { width: 100%; height: 100%; object-fit: contain; }
+.detail-hero-logo { display: grid; place-items: center; flex-shrink: 0; width: 80px; height: 80px; padding: 0; overflow: hidden; border: 1px solid var(--card); border-radius: 17px; background: var(--card); box-shadow: var(--shadow-button); color: var(--brand-bright); }
+.detail-hero-logo img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .detail-hero-logo > svg { width: 43px; height: 43px; stroke-width: 1.5; }
 .detail-hero-content { flex: 1; min-width: 0; padding-right: 180px; }
 .detail-hero-content h2 { font-size: clamp(19px, 1.6vw, 25px); font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
@@ -85,6 +85,19 @@
 .detail-screening .ai-section-header { margin: 0; }
 .detail-screening .ai-section-header h2 { font-size: 14px; }
 
+@media (min-width: 1101px) {
+  .recruiter-job-detail-page .detail-sidebar {
+    position: sticky;
+    top: calc(var(--recruiter-header-height) + 16px);
+    align-self: start;
+    max-height: calc(100dvh - var(--recruiter-header-height) - 32px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    padding: 4px;
+    margin: -4px;
+  }
+}
+
 @media (min-width: 1550px) {
   .recruiter-app .jobs-page.recruiter-job-detail-page .detail-columns { grid-template-columns: minmax(0, 1fr) 360px; }
 }
@@ -109,7 +122,7 @@
   .detail-command-bar .job-management-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; }
   .recruiter-job-detail-page .detail-command-bar .job-management-buttons > :is(.ui-button, .job-edit-link, .detail-applicants-button) { min-width: 0; padding-inline: 8px; font-size: 12px; }
   .detail-hero { padding: 18px; gap: 13px; align-items: flex-start; min-height: 0; border-radius: 15px; }
-  .detail-hero-logo { width: 54px; height: 54px; padding: 6px; border-radius: 12px; }
+  .detail-hero-logo { width: 54px; height: 54px; padding: 0; border-radius: 12px; }
   .detail-hero-logo > svg { width: 30px; height: 30px; }
   .detail-hero-content h2 { font-size: 18px; }
   .detail-hero-content > p { font-size: 12px; }

@@ -1,4 +1,5 @@
 "use client";
+import { ActionFeedback } from '@/components/shared/action-feedback';
 
 import Link from "next/link";
 import { useState } from "react";
@@ -224,10 +225,9 @@ export function CheckoutDialog({
                 )}
                 {checkout.error && (
                     <div
-                        role="alert"
-                        className="mt-4 space-y-2 text-sm text-destructive"
+                        className="mt-4 space-y-2 text-sm"
                     >
-                        <p>{checkout.error}</p>
+                        <ActionFeedback variant="error" title={checkout.error} />
                         {readCheckoutAttempt()?.orderId && (
                             <Link
                                 className="inline-flex min-h-11 items-center underline"

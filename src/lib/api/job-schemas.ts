@@ -1,5 +1,11 @@
 import { z } from "zod";
 import { jobPostingRecordSchema } from "./job-posting-schemas";
+import { postingStatuses } from "@/lib/jobs/recruiter-filters";
+
+export const recruiterJobCountsSchema = z.object({
+    total: z.number().int().nonnegative(),
+    byStatus: z.record(z.enum(postingStatuses), z.number().int().nonnegative()),
+});
 
 export const workTypes = [
     "full_time",

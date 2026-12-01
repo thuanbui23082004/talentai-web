@@ -1,4 +1,5 @@
 "use client";
+import { CandidateAvatar } from '@/components/shared/candidate-avatar';
 import Link from "next/link";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
@@ -89,12 +90,6 @@ export function PipelineCard({
     onMove: (application: RecruiterApplication, stage: PipelineStage) => void;
 }) {
     const t = useTranslations("Pipeline");
-    const initials = application.candidate.fullName
-        .trim()
-        .split(/\s+/)
-        .slice(-2)
-        .map((word) => word[0])
-        .join("");
     const date = new Intl.DateTimeFormat("vi", {
         day: "2-digit",
         month: "short",
@@ -146,9 +141,7 @@ export function PipelineCard({
             }}
         >
             <div className="pipeline-card-header">
-                <span className="pipeline-avatar" aria-hidden="true">
-                    {initials}
-                </span>
+                <CandidateAvatar className="pipeline-avatar" name={application.candidate.fullName} src={application.candidate.avatarUrl} />
                 <div>
                     <Link
                         href={`/recruiter/candidates/${application.id}`}

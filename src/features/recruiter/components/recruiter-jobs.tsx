@@ -11,14 +11,10 @@ import {
     ChevronLeft,
     ChevronRight,
     Clock3,
-    CircleCheck,
-    ClipboardList,
     LayoutGrid,
     List,
     MapPin,
     Plus,
-    PauseCircle,
-    Play,
     Wallet,
 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -35,6 +31,7 @@ import {
 } from "@/lib/jobs/recruiter-filters";
 import "./recruiter-job-filters.css";
 import "./jobs-management-header.css";
+import { JobStatIllustration, type JobStatKind } from './job-stat-illustration';
 
 export function RecruiterJobs({
     status,
@@ -65,28 +62,24 @@ export function RecruiterJobs({
         {
             label: t("totalJobPosts"),
             value: counts.count(),
-            Icon: ClipboardList,
             tone: "total",
         },
         {
             label: postingStatusLabels.ACTIVE,
             value: counts.count("ACTIVE"),
-            Icon: Play,
             tone: "active",
         },
         {
             label: postingStatusLabels.PAUSED,
             value: counts.count("PAUSED"),
-            Icon: PauseCircle,
             tone: "paused",
         },
         {
             label: postingStatusLabels.CLOSED,
             value: counts.count("CLOSED"),
-            Icon: CircleCheck,
             tone: "closed",
         },
-    ];
+    ] satisfies { label: string; value: number | undefined; tone: JobStatKind }[];
 
     function navigate(nextStatus: PostingStatus | undefined, nextPage = 1) {
         setSearch("");
@@ -119,12 +112,12 @@ export function RecruiterJobs({
                 aria-busy={counts.isPending}
             >
                 <ul>
-                    {stats.map(({ label, value, Icon, tone }) => (
+                    {stats.map(({ label, value, tone }) => (
                         <li key={tone}>
                             <span
                                 className={`jobs-stat-icon jobs-stat-${tone}`}
                             >
-                                <Icon aria-hidden="true" />
+                                <JobStatIllustration kind={tone} />
                             </span>
                             <div>
                                 <p>{label}</p>
@@ -250,7 +243,7 @@ export function RecruiterJobs({
                                         aria-label={`${t("detail")}: ${job.title}`}
                                     >
                                         <div
-                                            className={`company-monogram monogram-${job.initials.toLowerCase()}`}
+                                            className={`company-monogram overflow-hidden monogram-${job.initials.toLowerCase()}`}
                                             aria-hidden="true"
                                         >
                                             {job.companyLogoUrl ? (
@@ -260,7 +253,7 @@ export function RecruiterJobs({
                                                     width={82}
                                                     height={82}
                                                     unoptimized
-                                                    className="max-h-full max-w-full object-contain"
+                                                    className="size-full object-cover"
                                                 />
                                             ) : (
                                                 <>

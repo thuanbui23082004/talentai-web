@@ -129,7 +129,7 @@ test('mobile form retains entered data after a failed save and can retry', async
   await page.screenshot({ path: info.outputPath('posting-mobile.png'), fullPage: true });
   await page.route('**/api/bff/recruiter/jobs', route => route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: { code: 'SERVICE_UNAVAILABLE' } }) }));
   await page.getByRole('button', { name: 'Lưu & tiếp tục', exact: true }).click();
-  await expect(page.locator('.submit-error')).toBeVisible();
+  await expect(page.locator('.ui-toast')).toBeVisible();
   await expect(page.locator('#job-title')).toHaveValue('Mobile posting test');
   await expect(page.locator('#job-city')).toContainText('Phường Mường Lay');
   await page.unroute('**/api/bff/recruiter/jobs');

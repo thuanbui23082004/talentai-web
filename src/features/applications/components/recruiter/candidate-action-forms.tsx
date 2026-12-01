@@ -24,6 +24,7 @@ import {
 } from "@/features/applications/schemas/candidate-detail-forms";
 import { useCandidateActions } from "@/features/applications/hooks/use-candidate-detail";
 import { CandidateRequestError } from "@/features/applications/errors";
+import { ActionFeedback } from '@/components/shared/action-feedback';
 
 function Field({
     label,
@@ -93,9 +94,7 @@ function FormError({ error }: { error: unknown }) {
             ? error.messageKey
             : "error";
     return (
-        <p role="alert" className="field-error candidate-action-error">
-            {t(key)}
-        </p>
+        <ActionFeedback variant="error" title={t(key)} />
     );
 }
 export function StatusForm({

@@ -3,12 +3,14 @@ import type { components } from "@/lib/api/generated/schema";
 import { emptyCandidateCareer } from "@/mocks/fixtures/candidate-profile";
 import { apiError } from "../responses";
 import { getMockMedia } from "../recruiter/account-company-handler";
+import { getRecruiterApplicationStore } from '../recruiter/application-store';
 
 type Entry = components["schemas"]["ProfileExperience"] | components["schemas"]["ProfileEducation"] | components["schemas"]["ProfileCertificate"];
 type Resource = "experience" | "education" | "certificates" | "skills" | "profile" | "avatar";
 type Career = { entries: Record<Exclude<Resource, "skills" | "profile" | "avatar">, Entry[]>; skills: string[]; profile: components["schemas"]["PersonalProfile"] };
 const shared = globalThis as typeof globalThis & { talentaiCandidateCareer?: Map<string, Career> };
 export function resetMockProfile() { delete shared.talentaiCandidateCareer; }
+export function getMockCandidateAvatar(userId: string) { return shared.talentaiCandidateCareer?.get(userId)?.profile.avatarUrl; }
 
 export async function mockProfileRequest(userId: string, resource: Resource, id: string | undefined, method: string, input: unknown, scenario: string | null, user: { fullName: string; email: string; phone?: string | null }, attachment = false) {
     await new Promise(resolve => setTimeout(resolve, scenario === "slow" ? 1500 : 200));
@@ -28,6 +30,9 @@ export async function mockProfileRequest(userId: string, resource: Resource, id:
             career.profile.avatarUrl = `/api/mock-media/${mediaId}`;
         } else if (method === "DELETE") career.profile.avatarUrl = null;
         if (previousUrl?.startsWith("/api/mock-media/")) getMockMedia().delete(previousUrl.split("/").at(-1)!);
+        for (const application of getRecruiterApplicationStore()) {
+            if (application.candidate.id === userId) application.candidate.avatarUrl = career.profile.avatarUrl ?? undefined;
+        }
         return json(career.profile);
     }
     if (resource === "profile") {

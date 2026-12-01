@@ -13,6 +13,7 @@ import { useAccount } from "../hooks/use-account";
 import { passwordInputSchema } from "../schemas/account";
 import { SettingsError } from "../errors";
 import { CandidateAvatarSettings } from "./candidate-avatar-settings";
+import { ActionFeedback } from '@/components/shared/action-feedback';
 
 type PasswordValues = z.infer<typeof passwordInputSchema>;
 
@@ -68,7 +69,7 @@ function PasswordSection() {
                 </div>)}
             </div>
             <p className="text-xs text-muted-foreground">Mật khẩu mới cần 8–100 ký tự, gồm chữ thường, chữ hoa và số.</p>
-            {requestError && <p role="alert" className="rounded-lg bg-destructive-soft p-3 text-sm text-destructive">{requestError}</p>}
+            {requestError && <ActionFeedback variant="error" title={requestError} />}
             <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
                 <Button type="submit" loading={form.formState.isSubmitting}><KeyRound className="size-4" /> Đổi mật khẩu</Button>
                 <Link href="/forgot-password" className="text-sm font-medium text-primary hover:underline">Quên mật khẩu hiện tại?</Link>

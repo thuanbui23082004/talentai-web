@@ -339,7 +339,7 @@ export function StatisticsDashboard() {
                         >
                             {activeJobs.length ? (
                                 <div className="dashboard-job-cards">
-                                    {activeJobs.slice(0, 3).map((job) => (
+                                    {activeJobs.slice(0, 2).map((job) => (
                                         <JobCard
                                             key={job.id}
                                             job={job}

@@ -4231,6 +4231,32 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+  /recruiter/jobs/counts:
+    get:
+      tags: [Recruiter Jobs]
+      operationId: getRecruiterJobCounts
+      summary: Tổng số tin và số tin theo trạng thái
+      description: BFF tổng hợp metadata từ các truy vấn trạng thái, xác thực một lần cho yêu cầu này. Không phải endpoint thống kê mới của Java.
+      security:
+      - cookieAuth: []
+      x-roles: [recruiter]
+      responses:
+        '200':
+          description: Số lượng tin thuộc doanh nghiệp của nhà tuyển dụng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecruiterJobCounts'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /recruiter/jobs:
     get:
       tags:
@@ -11240,6 +11266,22 @@ components:
           items:
             type: string
           description: Gợi ý nới rộng tiêu chí khi không có kết quả.
+    RecruiterJobCounts:
+      type: object
+      required: [total, byStatus]
+      properties:
+        total:
+          type: integer
+          minimum: 0
+        byStatus:
+          type: object
+          required: [DRAFT, ACTIVE, PAUSED, CLOSED, EXPIRED]
+          properties:
+            DRAFT: {type: integer, minimum: 0}
+            ACTIVE: {type: integer, minimum: 0}
+            PAUSED: {type: integer, minimum: 0}
+            CLOSED: {type: integer, minimum: 0}
+            EXPIRED: {type: integer, minimum: 0}
     RecruiterJobPage:
       type: object
       required:
@@ -11667,6 +11709,9 @@ components:
           $ref: '#/components/schemas/Id'
         applicantId:
           $ref: '#/components/schemas/Id'
+        avatarUrl:
+          type: string
+          description: URL ảnh đại diện do hồ sơ ứng tuyển cung cấp; vắng khi nguồn dữ liệu chưa có ảnh.
         resumeId:
           $ref: '#/components/schemas/Id'
         email:

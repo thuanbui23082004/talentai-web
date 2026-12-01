@@ -1,21 +1,21 @@
 "use client";
 
-import { useState } from "react";
 import { Copy, Share2 } from "lucide-react";
-import { Button } from "@/components/ui";
+import { Button, useToast } from "@/components/ui";
 
 export function JobShare({ title }: { title: string }) {
-    const [message, setMessage] = useState("");
+    const { toast } = useToast();
     const share = async () => {
         try {
             if (navigator.share)
                 await navigator.share({ title, url: window.location.href });
             else {
                 await navigator.clipboard.writeText(window.location.href);
-                setMessage("Đã sao chép liên kết.");
+                toast({ title: 'Đã sao chép liên kết.' });
             }
-        } catch {
-            setMessage("Bạn có thể sao chép địa chỉ trang để chia sẻ.");
+        } catch (error) {
+            if (error instanceof DOMException && error.name === 'AbortError') return;
+            toast({ title: 'Không thể chia sẻ liên kết. Vui lòng thử lại.', variant: 'error' });
         }
     };
     return (
@@ -33,20 +33,15 @@ export function JobShare({ title }: { title: string }) {
                         await navigator.clipboard.writeText(
                             window.location.href,
                         );
-                        setMessage("Đã sao chép liên kết.");
+                        toast({ title: 'Đã sao chép liên kết.' });
                     } catch {
-                        setMessage(
-                            "Bạn có thể sao chép địa chỉ trang để chia sẻ.",
-                        );
+                        toast({ title: 'Không thể sao chép liên kết. Vui lòng thử lại.', variant: 'error' });
                     }
                 }}
             >
                 <Copy className="size-4" />
                 Sao chép liên kết
             </Button>
-            <span role="status" className="text-xs text-muted-foreground">
-                {message}
-            </span>
         </div>
     );
 }

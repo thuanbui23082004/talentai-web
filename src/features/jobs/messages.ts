@@ -26,6 +26,8 @@ export const jobFormMessages = {
             "Cập nhật nội dung tin tuyển dụng rồi chọn Lưu thay đổi.",
         editGuide: "Hướng dẫn sửa tin",
         statusSaved: "Đã cập nhật trạng thái tin tuyển dụng.",
+        deleted: "Đã xóa tin tuyển dụng.",
+        changesSaved: "Đã lưu thay đổi tin tuyển dụng.",
         rounds: "Vòng tuyển dụng",
         noRounds: "Chưa thiết lập vòng tuyển dụng.",
         addRound: "Thêm vòng tuyển dụng",

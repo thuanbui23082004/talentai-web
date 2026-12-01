@@ -1,4 +1,5 @@
 "use client";
+import { CandidateAvatar } from '@/components/shared/candidate-avatar';
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ArrowRight, FileText, MapPin } from "lucide-react";
@@ -12,17 +13,9 @@ export function CandidateIdentity({
 }) {
     const t = useTranslations("Candidates");
     const candidate = application.candidate;
-    const initials = candidate.fullName
-        .trim()
-        .split(/\s+/)
-        .slice(-2)
-        .map((word) => word[0])
-        .join("");
     return (
         <div className="candidate-identity">
-            <span className="candidate-avatar" aria-hidden="true">
-                {initials}
-            </span>
+            <CandidateAvatar className="candidate-avatar" name={candidate.fullName} src={candidate.avatarUrl} />
             <div>
                 <h2>
                     <Link href={`/recruiter/candidates/${application.id}`}>

@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import type { components } from "@/lib/api/generated/schema";
-import { getAuthApiUrl } from "@/lib/env";
+import { getAuthApiUrl, getServerEnv } from "@/lib/env";
+import { withMockAccountProfile } from '../recruiter/account-store';
 import { apiError } from "../responses";
 import { authRetryAfter } from './service-error';
 import {
@@ -249,7 +250,9 @@ async function handleMe(backend: string, cookies: AuthCookies) {
     );
     if (!user) return unavailable();
 
-    return NextResponse.json(user, { headers: NO_STORE });
+    // Authentication and permissions always come from Java. Mock account edits
+    // must also appear in the canonical GET /me used after uploads and reloads.
+    return NextResponse.json(getServerEnv().DATA_MODE === 'mock' ? withMockAccountProfile(user) : user, { headers: NO_STORE });
 }
 
 /** POST /auth/refresh: đổi refresh token lấy cặp token mới và set lại cookie. */

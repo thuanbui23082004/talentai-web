@@ -1,5 +1,6 @@
 "use client";
 import { PageTitle, PageDescription } from "@/components/shared/page-heading";
+import { useToast } from '@/components/ui/toast';
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -182,7 +183,7 @@ function JobPipelineBoard({
     const mutation = useJobPipelineMove(jobId);
     const [dragging, setDragging] = useState<JobApplicant | null>(null);
     const [activeCv, setActiveCv] = useState<JobApplicant | null>(null);
-    const [notice, setNotice] = useState("");
+    const { toast } = useToast();
     const sensors = useSensors(
         useSensor(MouseSensor, {
             activationConstraint: {
@@ -205,7 +206,6 @@ function JobPipelineBoard({
             !JOB_APPLICANT_TRANSITIONS[item.status].includes(status)
         )
             return;
-        setNotice("");
         mutation.mutate(
             {
                 id: item.id,
@@ -216,9 +216,10 @@ function JobPipelineBoard({
             },
             {
                 onSuccess: (saved) =>
-                    setNotice(
-                        `Đã chuyển ${saved.fullName || "ứng viên"} sang “${JOB_APPLICANT_STATUS_LABELS[saved.status]}”.`,
-                    ),
+                    toast({ title: `Đã chuyển ${saved.fullName || "ứng viên"} sang “${JOB_APPLICANT_STATUS_LABELS[saved.status]}”.` }),
+                onError: (error) => toast({ variant: 'error', title: error instanceof ApiError && error.status === 409
+                    ? 'Hồ sơ đã thay đổi hoặc không thể chuyển sang bước này. Bảng đã được tải lại.'
+                    : 'Chưa xác nhận được cập nhật. Kiểm tra trạng thái trước khi thử lại.' }),
             },
         );
     }
@@ -285,30 +286,6 @@ function JobPipelineBoard({
                     Đang cập nhật trạng thái hồ sơ…
                 </p>
             )}
-            {notice && (
-                <p role="status" className="pipeline-notice">
-                    {notice}
-                </p>
-            )}
-            {mutation.isError && (
-                <Alert
-                    variant="error"
-                    title={
-                        mutation.error instanceof ApiError &&
-                        mutation.error.status === 409
-                            ? "Hồ sơ đã thay đổi hoặc không thể chuyển sang bước này. Bảng đã được tải lại."
-                            : "Chưa xác nhận được cập nhật. Kiểm tra trạng thái trước khi thử lại."
-                    }
-                >
-                    <Button
-                        variant="outline"
-                        disabled={query.isFetching}
-                        onClick={() => void query.refetch()}
-                    >
-                        Tải lại bảng
-                    </Button>
-                </Alert>
-            )}
             {!items.length && (
                 <p className="pipeline-notice">
                     Chưa có ứng viên ứng tuyển vào tin này.
@@ -328,7 +305,6 @@ function JobPipelineBoard({
                     setDragging(
                         items.find((item) => item.id === active.id) ?? null,
                     );
-                    setNotice("");
                 }}
                 onDragCancel={() => setDragging(null)}
                 onDragEnd={({ over }) => {

@@ -39,7 +39,7 @@ export function CandidateApplicationDetail({ id }: { id: string }) {
                 <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2 text-xs"><span className="rounded-full bg-emerald-400/20 px-2.5 py-1 font-medium text-emerald-100">Hồ sơ đang theo dõi</span><span className="text-white/65">Mã hồ sơ: {application.id}</span></div>
                     <div className="mt-4 flex items-center gap-4">
-                        <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1.5 text-primary shadow-sm">
+                        <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white text-primary shadow-sm">
                             {application.companyLogoUrl && application.companyLogoUrl !== failedLogoUrl ? (
                                 <Image
                                     src={application.companyLogoUrl}
@@ -47,7 +47,7 @@ export function CandidateApplicationDetail({ id }: { id: string }) {
                                     width={56}
                                     height={56}
                                     unoptimized
-                                    className="max-h-full max-w-full object-contain"
+                                    className="size-full object-cover"
                                     onError={() => setFailedLogoUrl(application.companyLogoUrl ?? null)}
                                 />
                             ) : (

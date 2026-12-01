@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useDraggable } from '@dnd-kit/core';
 import { CalendarDays, FileText, GripVertical } from 'lucide-react';
 import { Button, Select } from '@/components/ui';
+import { CandidateAvatar } from '@/components/shared/candidate-avatar';
 import { formatDate } from '@/lib/utils';
 import { JOB_APPLICANT_TRANSITIONS } from '@/lib/api/job-applicant-transitions';
 import { JOB_APPLICANT_STATUS_LABELS } from '../../job-applicant-messages';
@@ -32,7 +33,7 @@ export function JobPipelineCard({
   const name = item.fullName || 'Chưa cập nhật tên';
   return <article ref={setNodeRef} data-application-id={item.id} className={`pipeline-card job-pipeline-card ${isDragging ? 'pipeline-card-dragging' : ''}`}>
         <header className="pipeline-card-header">
-            <span className="pipeline-avatar" aria-hidden="true">{name.trim().split(/\s+/).slice(-2).map(word => word[0]).join('')}</span>
+            <CandidateAvatar className="pipeline-avatar" name={name} src={item.avatarUrl} />
             <div>
                 <Link className="pipeline-candidate-name" title={name} href={`/recruiter/candidates/${item.id}?from=job`}>{name}</Link>
                 <p title={item.email || undefined}>{item.email || 'Chưa cung cấp email'}</p>

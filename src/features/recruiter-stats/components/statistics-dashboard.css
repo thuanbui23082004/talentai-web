@@ -6,7 +6,7 @@
 .recruiter-app .dashboard-page-heading p { margin-top:6px; color:var(--recruiter-muted); font-size:var(--recruiter-font-compact); }
 .dashboard-today { display:inline-flex; align-items:center; gap:8px; flex-shrink:0; color:var(--recruiter-muted); font-size:var(--recruiter-font-caption); }
 .dashboard-today>span { width:6px; height:6px; border-radius:50%; background:var(--recruiter-success); }
-.recruiter-app .dashboard-figma-grid { display:grid; grid-template-columns:minmax(0,1fr) 264px; gap:20px; align-items:start; }
+.recruiter-app .dashboard-figma-grid { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:20px; align-items:start; }
 .dashboard-main-column,.dashboard-side-column { display:grid; gap:20px; min-width:0; }
 .dashboard-main-column>*,.dashboard-side-column>* { min-width:0; }
 .recruiter-app .stats-dashboard .recruiter-panel { border:1px solid var(--recruiter-border); border-radius:var(--recruiter-panel-radius); background:var(--recruiter-surface); box-shadow:0 2px 4px var(--recruiter-shadow); }
@@ -41,7 +41,7 @@
 .stats-filters [data-slot=select-trigger] { max-width:220px; }
 .stats-filters input { max-width:155px; }
 
-.dashboard-job-cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.dashboard-job-cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
 .dashboard-job-card { display:flex; flex-direction:column; min-width:0; padding:16px; transition:border-color 160ms ease,box-shadow 160ms ease; }
 .dashboard-job-card:hover { border-color:color-mix(in srgb,var(--recruiter-accent) 35%,var(--recruiter-border)); box-shadow:0 4px 14px var(--recruiter-shadow); }
 .dashboard-job-card-top { display:flex; align-items:center; justify-content:space-between; color:var(--recruiter-muted); margin-bottom:12px; }

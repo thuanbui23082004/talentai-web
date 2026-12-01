@@ -5,6 +5,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
 import { Button } from '@/components/ui/button';
+import { ActionFeedback } from '@/components/shared/action-feedback';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { CandidateRequestError } from '@/features/applications/errors';
@@ -29,7 +30,7 @@ export function PipelineMovePanel({ application, target, mutation, onCancel, onD
     <form noValidate onSubmit={form.handleSubmit(async values => { try { await mutation.mutateAsync({ application, values }); onDone(); } catch { /* The form retains the selection and shows the mapped error. */ } })}>
       {isFinalStage(target) && <><p>{t('finalHint')}</p><Controller control={form.control} name="confirmed" render={({ field }) => <label className="pipeline-confirmation"><Checkbox checked={field.value} onCheckedChange={field.onChange} disabled={mutation.isPending} />{t('confirmation')}</label>} />{form.formState.errors.confirmed && <p role="alert" className="pipeline-error">{t('confirmRequired')}</p>}</>}
       {form.formState.errors.to && <p role="alert" className="pipeline-error">{t('invalidMove')}</p>}
-      {mutation.isError && <p role="alert" className="pipeline-error">{t(errorKey)}</p>}
+      {mutation.isError && <ActionFeedback variant="error" title={t(errorKey)} />}
       <div className="pipeline-panel-buttons"><Button type="button" variant="outline" disabled={mutation.isPending} onClick={onCancel}>{t('cancel')}</Button><Button type="submit" disabled={mutation.isPending}>{t(mutation.isPending ? 'saving' : 'confirm')}</Button></div>
     </form>
   </section>;

@@ -6,6 +6,7 @@ import {
     companySchema,
     recruiterJobPageSchema,
     recruiterJobSchema,
+    recruiterJobCountsSchema,
 } from "@/lib/api/job-schemas";
 import { jobRequestError } from "@/features/jobs/errors";
 import type { JobInput, JobPostingInput } from "@/features/jobs/types";
@@ -18,7 +19,6 @@ async function csrf() {
     return z.object({ csrfToken: z.string() }).parse(result.data).csrfToken;
 }
 export async function getRecruiterJobOptions() {
-    await csrf();
     const [industries, locations, company] = await Promise.all([
         apiClient.GET("/catalog/{catalogType}", {
             params: {
@@ -74,7 +74,6 @@ export async function listRecruiterJobs(
     filters: RecruiterJobFilters = {},
     signal?: AbortSignal,
 ) {
-    await csrf();
     const result = await apiClient.GET("/recruiter/jobs", {
         params: { query: { pageSize: 100, ...filters } },
         signal,
@@ -83,10 +82,14 @@ export async function listRecruiterJobs(
         throw jobRequestError(result.error, result.response.status);
     return recruiterJobPageSchema.parse(result.data);
 }
+export async function getRecruiterJobCounts(signal?: AbortSignal) {
+    const result = await apiClient.GET('/recruiter/jobs/counts', { signal });
+    if (result.error) throw jobRequestError(result.error, result.response.status);
+    return recruiterJobCountsSchema.parse(result.data);
+}
 export async function getRecruiterJob(id: string) {
     if (!z.uuid().safeParse(id).success)
         throw jobRequestError({ error: { code: "NOT_FOUND" } }, 404);
-    await csrf();
     const result = await apiClient.GET("/recruiter/jobs/{jobId}", {
         params: { path: { jobId: id } },
     });

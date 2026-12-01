@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Clock3, CircleX, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useToast } from '@/components/ui/toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { FeedbackState } from '@/components/shared/feedback-state';
 import { formatDate, formatVND } from '@/lib/utils';
@@ -41,7 +42,7 @@ function ResolvedPaymentResultPage({ orderId: queryOrderId, checkout, result }: 
     const queryClient = useQueryClient();
     const [cancelOpen, setCancelOpen] = useState(false);
     const [cancelling, setCancelling] = useState(false);
-    const [cancelError, setCancelError] = useState<string>();
+    const { toast } = useToast();
     const cancelLock = useRef(false);
     const pending = isPendingPayment(order?.status);
     const exhausted = pending && (status.data?.attempt ?? 0) >= PAYMENT_MAX_CHECKS;
@@ -61,9 +62,8 @@ function ResolvedPaymentResultPage({ orderId: queryOrderId, checkout, result }: 
         if (!orderId || cancelLock.current) return;
         cancelLock.current = true;
         setCancelling(true);
-        setCancelError(undefined);
-        try { const cancelled = await paymentApi.cancel(orderId); if (cancelled.status === 'CANCELLED') finishCheckout(orderId); setCancelOpen(false); restart(); }
-        catch (error) { setCancelError(paymentErrorMessage(error)); restart(); }
+        try { const cancelled = await paymentApi.cancel(orderId); if (cancelled.status === 'CANCELLED') { finishCheckout(orderId); toast({ title: 'Đã hủy đơn thanh toán.' }); } setCancelOpen(false); restart(); }
+        catch (error) { toast({ title: paymentErrorMessage(error), variant: 'error' }); restart(); }
         finally { cancelLock.current = false; setCancelling(false); }
     }
 
@@ -87,13 +87,12 @@ function ResolvedPaymentResultPage({ orderId: queryOrderId, checkout, result }: 
         {paid && <section className="mt-6 space-y-3 rounded-xl bg-secondary/50 p-5 text-sm" aria-live="polite">
             {active ? <><h2 className="font-semibold text-primary">Gói đã được kích hoạt</h2><p>Bạn đang sử dụng {activation.query.data?.subscription.plan?.name}.</p>{activation.query.data?.subscription.expiresAt && <p>Hiệu lực đến {formatDate(activation.query.data.subscription.expiresAt)}</p>}</> : <><h2 className="font-semibold">Đang cập nhật gói của bạn</h2><p>Thanh toán đã thành công. Gói có thể cần thêm thời gian để kích hoạt; bạn không cần thanh toán lại.</p>{(activation.query.isError || (activation.query.data?.attempt ?? 0) >= ACTIVATION_MAX_CHECKS || !plan) && <><p>Chưa xác nhận được gói mới. Bạn có thể kiểm tra lại sau.</p><Button variant="outline" loading={activation.query.isFetching} onClick={() => { activation.restart(); void plans.refetch(); void detail.refetch(); }}>Kiểm tra kích hoạt gói</Button></>}</>}
         </section>}
-        {cancelError && <p role="alert" className="mt-3 text-sm text-destructive">{cancelError}</p>}
     </> : null;
 
     return <ServiceFrame active="pricing"><section className="mx-auto my-6 max-w-xl rounded-2xl border border-border bg-card p-5 shadow-sm sm:my-10 sm:p-8" aria-label="Kết quả thanh toán">
         {content}
         <Link className="mt-6 flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border px-4 text-sm font-semibold text-primary hover:bg-secondary" href="/recruiter/pricing"><ArrowLeft size={16} aria-hidden="true" />Quay lại bảng giá</Link>
     </section>
-    <Modal open={cancelOpen} onOpenChange={open => { if (!cancelling) setCancelOpen(open); }}><ModalContent title="Hủy đơn thanh toán?" description="Chỉ xác nhận hủy nếu bạn chưa chuyển tiền. Hệ thống sẽ kiểm tra đơn còn được phép hủy trước khi xử lý." footer={<><Button variant="outline" disabled={cancelling} onClick={() => setCancelOpen(false)}>Giữ đơn</Button><Button variant="destructive" loading={cancelling} onClick={() => void cancel()}>Xác nhận hủy đơn</Button></>}>{cancelError && <p role="alert" className="text-sm text-destructive">{cancelError}</p>}</ModalContent></Modal>
+    <Modal open={cancelOpen} onOpenChange={open => { if (!cancelling) setCancelOpen(open); }}><ModalContent title="Hủy đơn thanh toán?" description="Chỉ xác nhận hủy nếu bạn chưa chuyển tiền. Hệ thống sẽ kiểm tra đơn còn được phép hủy trước khi xử lý." footer={<><Button variant="outline" disabled={cancelling} onClick={() => setCancelOpen(false)}>Giữ đơn</Button><Button variant="destructive" loading={cancelling} onClick={() => void cancel()}>Xác nhận hủy đơn</Button></>}></ModalContent></Modal>
     </ServiceFrame>;
 }

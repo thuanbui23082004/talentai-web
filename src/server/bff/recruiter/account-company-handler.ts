@@ -6,15 +6,11 @@ import { getCatalogItems } from '@/server/bff/catalog-store';
 import { getMockCompanies, getRecruiterMockStore, type RecruiterContext } from '@/server/bff/recruiter/mock-store';
 import type { components } from '@/lib/api/generated/schema';
 import { getVerificationFiles } from '@/server/bff/company-verification-store';
+import { getMockAccounts } from './account-store';
+export { getMockAccounts } from './account-store';
 
-type User = components['schemas']['User'];
-type AccountRecord = { user: User };
 type Media = { ownerId: string; ownerRole?: 'candidate' | 'recruiter'; bytes: Uint8Array; type: string };
-const shared = globalThis as typeof globalThis & { talentaiAccounts?: Map<string, AccountRecord>; talentaiMedia?: Map<string, Media> };
-export function getMockAccounts() {
-  shared.talentaiAccounts ??= new Map();
-  return shared.talentaiAccounts;
-}
+const shared = globalThis as typeof globalThis & { talentaiMedia?: Map<string, Media> };
 export function getMockMedia() { return shared.talentaiMedia ??= new Map<string, Media>(); }
 const problem = (status: number, code: string) => NextResponse.json({ error: { code, message: code } }, { status });
 const response = (value: unknown, status = 200) => NextResponse.json(value, { status, headers: { 'Cache-Control': 'private, no-store' } });
@@ -47,6 +43,7 @@ export async function handleAccountCompany(request: NextRequest, path: string, s
     const parsed = accountPatchSchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) return problem(422, 'VALIDATION_FAILED');
     Object.assign(account.user, parsed.data);
+    account.overrides = { ...account.overrides, ...parsed.data };
     return response({ ...ownedUser, ...parsed.data });
   }
 
@@ -66,7 +63,7 @@ export async function handleAccountCompany(request: NextRequest, path: string, s
   }
   if (path.startsWith('recruiter/company/') && !company) return problem(404, 'NOT_FOUND');
   if (request.method === 'DELETE' && (path === 'me/avatar' || path === 'recruiter/company/logo')) {
-    if (path === 'me/avatar') { deleteMedia(account.user.avatarUrl); delete account.user.avatarUrl; }
+    if (path === 'me/avatar') { deleteMedia(account.user.avatarUrl); delete account.user.avatarUrl; account.overrides = { ...account.overrides, avatarUrl: undefined }; }
     else if (company) { deleteMedia(company.logoUrl); delete company.logoUrl; syncCompany(company); }
     return new NextResponse(null, { status: 204 });
   }
@@ -82,7 +79,7 @@ export async function handleAccountCompany(request: NextRequest, path: string, s
     const mediaId = randomUUID();
     const url = `/api/mock-media/${mediaId}`;
     getMockMedia().set(mediaId, { ownerId: id, type: parsed.data.type, bytes: new Uint8Array(await parsed.data.arrayBuffer()) });
-    if (path === 'me/avatar') { deleteMedia(account.user.avatarUrl); account.user.avatarUrl = url; return response({ ...ownedUser, avatarUrl: url }); }
+    if (path === 'me/avatar') { deleteMedia(account.user.avatarUrl); account.user.avatarUrl = url; account.overrides = { ...account.overrides, avatarUrl: url }; return response({ ...ownedUser, avatarUrl: url }); }
     if (company) { const key = path.endsWith('/cover') ? 'coverImageUrl' : 'logoUrl'; deleteMedia(company[key]); company[key] = url; syncCompany(company); return response(company); }
   }
   if (path === 'recruiter/company/verification-documents' && request.method === 'POST' && company) {

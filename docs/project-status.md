@@ -1,5 +1,55 @@
 ﻿# Trạng thái triển khai
 
+## Hiển thị ảnh ứng viên ở phía nhà tuyển dụng (2026-12-01)
+
+Các ô ảnh ứng viên dùng URL ảnh và fallback chữ viết tắt khi thiếu/tải lỗi.
+Contract BFF `JobApplicant` thêm `avatarUrl` tùy chọn, lấy từ `applicantSnapshot`
+khi upstream cung cấp; không gọi thêm API hồ sơ riêng cho từng ứng viên.
+Mock đồng bộ ảnh sau tải lên/xóa; media chỉ chia sẻ ảnh đại diện hiện tại với
+nhà tuyển dụng có hồ sơ ứng tuyển thuộc doanh nghiệp mình, không chia sẻ tệp
+đính kèm hoặc CV. Backend không trả URL ảnh thì giao diện vẫn dùng fallback.
+
+## Đồng bộ ảnh đại diện nhà tuyển dụng (2026-12-01)
+
+Trong mock mode, `GET /me` vẫn xác thực qua Java rồi gộp riêng các trường hồ sơ
+đã sửa trong workspace. Ảnh vừa tải lên/xóa không bị hồ sơ xác thực cũ ghi đè
+khi tải lại trang. Không lấy ID, email, quyền hoặc trạng thái từ dữ liệu ghi đè;
+real mode tiếp tục dùng phản hồi upstream. Upload thiếu URL ảnh hợp lệ bị coi là
+lỗi; các mutation tài khoản hủy lượt đọc cũ trước khi ghi cache mới.
+
+## Chia sẻ tin công khai và thông báo thao tác (2026-12-01)
+
+Nút chia sẻ trong chi tiết tin của nhà tuyển dụng chỉ sao chép `/jobs/{id}` khi
+tin đang tuyển, chưa hết hạn và endpoint công khai xác nhận còn hiển thị tại lúc
+bấm. Không sao chép URL quản lý; lỗi kiểm tra hoặc clipboard dùng toast có sẵn.
+
+Các kết quả thao tác quản lý tin, hồ sơ ứng viên, phỏng vấn, AI, công ty, thanh
+toán và thông báo dùng `useToast`/`ActionFeedback`, xuất hiện ở góc phải dưới.
+Validation theo trường và trạng thái tải dữ liệu có nút thử lại vẫn ở tại chỗ.
+Kiểm tra tập trung: 12 unit test chia sẻ và một ca Chromium trên bản production
+cho link công khai, tin bị gỡ, clipboard lỗi, tạm dừng và vị trí toast/bố cục.
+
+## Giảm request xác thực và thống kê tin tuyển dụng (2026-12-01)
+
+`GET /recruiter/jobs/counts` trả tổng số tin và số lượng theo 5 trạng thái. Giao
+diện dùng một query theo tài khoản, lưu kết quả 60 giây và dùng cùng prefix
+invalidation với danh sách tin để tự cập nhật sau tạo/sửa/xóa/chuyển trạng thái.
+Không lấy CSRF trước các GET danh sách, chi tiết và danh mục tin tuyển dụng.
+
+BFF thật xác thực một lần rồi tổng hợp 5 truy vấn metadata (`size=1`) từ API tin
+hiện có, không gọi lại API công ty cho từng số đếm. Đây là endpoint tổng hợp của
+BFF, chưa phải API thống kê duy nhất tại Java. Mock đếm từ workspace hiện tại,
+loại tin đã xóa và tin của doanh nghiệp khác; lỗi API không được đổi thành số 0.
+
+Xác minh `/auth/me` được memoize bằng React `cache` theo backend và access token
+trong cùng lượt render Server Component, giúp các guard dùng lại kết quả đã xác
+minh. Proxy và request BFF mới vẫn xác thực lại; không lưu danh tính/quyền xuyên
+request. Gộp các lần gọi đang chạy đồng thời vẫn được giữ nguyên.
+
+Kiểm tra: 52 unit test liên quan, contract lint và build đạt. Một ca Chromium trên
+bản production xác nhận tối đa 2 lần đọc profile cho proxy + render, quyền đổi ở
+request sau được kiểm tra lại, và chỉ một API counts khi mở trang/đổi bộ lọc.
+
 ## Chỉnh sửa hồ sơ công ty (2026-11-30)
 
 Trang thông tin công ty chọn một lĩnh vực hoạt động và nhập `companySize` bằng số

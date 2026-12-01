@@ -1,11 +1,13 @@
 import { z } from 'zod';
-import { recruiterJobFiltersSchema } from '@/lib/jobs/recruiter-filters';
+import { recruiterJobFiltersSchema, postingStatuses } from '@/lib/jobs/recruiter-filters';
 import { jobPostingInputSchema, jobPostingRecordSchema, postingCategorySchema, postingLocationSchema, postingSkillSchema } from '@/lib/api/job-posting-schemas';
 import { hasValidCsrf, isTrustedOrigin } from '../auth/cookies';
 import { readRequestIdentity } from '../auth/session';
 import { apiError } from '../responses';
 import { mapRecruiterPosting } from './job-posting-mapper';
 import { fromJobLocationIds, toJobLocationIds } from './job-location-ids';
+import { countRecruiterJobs } from './job-counts';
+import { AuthServiceError } from '../auth/service-error';
 
 const root = '/api/bff/recruiter/jobs';
 const reply = (data: unknown, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'private, no-store' } });
@@ -37,8 +39,8 @@ export async function handleRecruiterJobPostings(request: Request, baseUrl: stri
   const source = new URL(request.url);
   const suffix = source.pathname.slice(root.length);
   const match = /^\/([0-9a-f-]{36})(?:\/(publish|pause|reopen|close))?$/i.exec(suffix);
-  if (suffix && suffix !== '/options' && !match) return apiError(404, 'NOT_FOUND', 'Không tìm thấy chức năng tin tuyển dụng.');
-  const allowed = suffix === '/options' ? ['GET'] : match?.[2] ? ['POST'] : match ? ['GET', 'PUT', 'DELETE'] : ['GET', 'POST'];
+  if (suffix && suffix !== '/options' && suffix !== '/counts' && !match) return apiError(404, 'NOT_FOUND', 'Không tìm thấy chức năng tin tuyển dụng.');
+  const allowed = suffix === '/options' || suffix === '/counts' ? ['GET'] : match?.[2] ? ['POST'] : match ? ['GET', 'PUT', 'DELETE'] : ['GET', 'POST'];
   if (!allowed.includes(request.method)) return apiError(405, 'BAD_REQUEST', 'Phương thức không được hỗ trợ.');
   if (request.method !== 'GET' && (!isTrustedOrigin(request) || !hasValidCsrf(request))) return apiError(403, 'CSRF_TOKEN_INVALID', 'Phiên thao tác không hợp lệ.');
 
@@ -68,6 +70,17 @@ export async function handleRecruiterJobPostings(request: Request, baseUrl: stri
       throw unavailable();
     }
     const data = async (path: string) => envelope.parse(await (await call(path)).json()).data;
+    if (suffix === '/counts') {
+      if (source.search) return apiError(422, 'VALIDATION_FAILED', 'Thống kê không nhận bộ lọc phân trang.');
+      const counts = countRecruiterJobs([]);
+      const rows = await Promise.all(postingStatuses.map(async status => {
+        const params = new URLSearchParams({ page: '0', size: '1', status });
+        const page = z.object({ totalElements: z.number().int().nonnegative() }).parse(await data(`recruiter/jobs?${params}`));
+        return [status, page.totalElements] as const;
+      }));
+      for (const [status, total] of rows) { counts.byStatus[status] = total; counts.total += total; }
+      return reply(counts);
+    }
     const locations = async (parentId?: number) => z.array(postingLocationSchema).parse(await data(`job-locations${parentId ? `?parentId=${parentId}` : ''}`));
     async function currentCompany() {
       const response = await call('recruiter/company', 'GET', undefined, companyApiUrl);
@@ -151,6 +164,11 @@ export async function handleRecruiterJobPostings(request: Request, baseUrl: stri
     return request.method === 'DELETE' ? new Response(null, { status: 204, headers: { 'Cache-Control': 'private, no-store' } }) : reply(map(envelope.parse(await response.json()).data));
   } catch (error) {
     if (error instanceof Response) return error;
+    if (error instanceof AuthServiceError) {
+      const response = apiError(error.status, error.status === 429 ? 'RATE_LIMITED' : 'SERVICE_UNAVAILABLE', 'Chưa thể kiểm tra phiên đăng nhập. Vui lòng thử lại sau.');
+      response.headers.set('Retry-After', String(error.retryAfter));
+      return response;
+    }
     return unavailable();
   }
 }

@@ -3,13 +3,14 @@ import { PageTitle, PageDescription } from "@/components/shared/page-heading";
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import {
-  ArrowLeft, ArrowRight, BarChart3, BriefcaseBusiness, Building2, CalendarDays, Check, Clock3, Eye, FileText, Gift, GraduationCap, House, Layers3, MapPin,
+  ArrowLeft, ArrowRight, BarChart3, BriefcaseBusiness, Building2, CalendarDays, Clock3, Eye, FileText, Gift, GraduationCap, House, Layers3, MapPin,
   Pause, Play, Share2, UsersRound, UserRound, Wallet, X, Zap,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useToast } from '@/components/ui/toast';
 import { Modal, ModalContent } from '@/components/ui/modal';
 import type { RecruiterJobView } from '@/features/jobs';
 import { JobManagementActions, TextList } from '@/features/jobs';
@@ -17,6 +18,7 @@ import { postingStatusLabels } from '@/lib/jobs/recruiter-filters';
 import { RecruiterScreening } from '@/features/matching';
 import { useJobStatus } from '@/features/jobs';
 import { JobRequestError } from '@/features/jobs';
+import { getPublicJobSharePath, JobShareUnavailableError } from '@/features/jobs';
 import './recruiter-job-detail-toolbar.css';
 
 type Action = 'pause' | 'close' | 'reopen';
@@ -26,24 +28,33 @@ export function RecruiterJobDetail({ job }: { job: RecruiterJobView }) {
   const status = job.status;
   const mutation = useJobStatus(job.id);
   const formText = useTranslations('JobForm');
-  const [saved, setSaved] = useState(false);
+  const { toast } = useToast();
   const [confirmation, setConfirmation] = useState<Action | null>(null);
-  const [shareState, setShareState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const [sharing, setSharing] = useState(false);
+  const shareGuard = useRef(false);
 
   async function share() {
+    if (shareGuard.current) return;
+    shareGuard.current = true;
+    setSharing(true);
     try {
-      await navigator.clipboard.writeText(window.location.href);
-      setShareState('copied');
-    } catch {
-      setShareState('failed');
+      const path = await getPublicJobSharePath(job);
+      await navigator.clipboard.writeText(new URL(path, window.location.origin).href);
+      toast({ title: t('detailCopiedNotice') });
+    } catch (error) {
+      toast({ title: t(error instanceof JobShareUnavailableError ? 'detailShareUnavailable' : 'detailCopyFailed'), variant: 'error' });
+    } finally {
+      shareGuard.current = false;
+      setSharing(false);
     }
   }
 
   async function confirmAction() {
     if (!confirmation || mutation.isPending) return;
-    try { await mutation.mutateAsync(confirmation); setConfirmation(null); setSaved(true); } catch {}
+    try { await mutation.mutateAsync(confirmation); setConfirmation(null); toast({ title: formText('statusSaved') }); }
+    catch (error) { toast({ title: formText(`errors.${error instanceof JobRequestError ? error.messageKey : 'requestFailed'}`), variant: 'error' }); }
   }
-  function openConfirmation(action: Action) { mutation.reset(); setSaved(false); setConfirmation(action); }
+  function openConfirmation(action: Action) { mutation.reset(); setConfirmation(action); }
 
   const facts = [
     { label: t('detailExperience'), value: job.hasExperience ? job.experienceLabel ?? t('detailYears', { count: job.experience }) : '', Icon: GraduationCap },
@@ -90,16 +101,12 @@ export function RecruiterJobDetail({ job }: { job: RecruiterJobView }) {
               <X size={14} />{t('closeJob')}
             </Button>
           )}
-          <Button variant="outline" onClick={share}>
-            {shareState === 'copied' ? <Check size={14} /> : <Share2 size={14} />}
-            {t(shareState === 'copied' ? 'detailCopied' : 'detailShare')}
+          <Button variant="outline" loading={sharing} disabled={sharing || mutation.isPending} onClick={share}>
+            <Share2 size={14} />
+            {t('detailShare')}
           </Button>
         </JobManagementActions>
       </div>
-
-      {saved && <p className="detail-feedback" role="status">{formText('statusSaved')}</p>}
-      {shareState === 'copied' && <p className="detail-feedback" role="status">{t('detailCopiedNotice')}</p>}
-      {shareState === 'failed' && <p className="detail-feedback" role="alert">{t('detailCopyFailed')}</p>}
 
       <header className="detail-hero">
         <span className="detail-hero-logo">{job.companyLogoUrl && (/^https?:\/\//i.test(job.companyLogoUrl) || /^\/(?!\/)/.test(job.companyLogoUrl)) ? <Image src={job.companyLogoUrl} alt="" width={72} height={72} unoptimized /> : <Building2 aria-hidden="true" />}</span>
@@ -121,7 +128,6 @@ export function RecruiterJobDetail({ job }: { job: RecruiterJobView }) {
             </>}
           >
             <p className="rounded-xl bg-secondary/60 px-4 py-3 text-sm font-medium break-words">{job.title}</p>
-            {mutation.error && <p className="field-error mt-3" role="alert">{formText(`errors.${mutation.error instanceof JobRequestError ? mutation.error.messageKey : 'requestFailed'}`)}</p>}
           </ModalContent>
         </Modal>
       )}

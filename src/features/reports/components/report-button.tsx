@@ -4,6 +4,8 @@ import Link from "next/link";
 import { Flag } from "lucide-react";
 import { useSession } from "@/features/auth";
 import { Button } from "@/components/ui/button";
+import { useToast } from '@/components/ui/toast';
+import { ActionFeedback } from '@/components/shared/action-feedback';
 import { Modal, ModalContent } from "@/components/ui/modal";
 import { useCreateReport } from "../hooks/use-reports";
 import { ApiError } from "@/lib/api/errors";
@@ -17,6 +19,7 @@ export function ReportButton({ target, targetId, targetTitle }: { target: Report
     const [description, setDescription] = useState("");
     const [evidenceUrl, setEvidenceUrl] = useState("");
     const mutation = useCreateReport();
+    const { toast } = useToast();
     if (isPending) return <Button variant="outline" disabled><Flag size={16} /> Báo cáo vi phạm</Button>;
     if (!user) return <Link href="/login" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-4 text-sm"><Flag size={16} />Báo cáo vi phạm</Link>;
     async function submit(event: FormEvent<HTMLFormElement>) {
@@ -24,6 +27,7 @@ export function ReportButton({ target, targetId, targetTitle }: { target: Report
         try {
             await mutation.mutateAsync({ target, input: { targetId, targetTitle, reason, description: description.trim(), ...(evidenceUrl.trim() ? { evidenceUrl: evidenceUrl.trim() } : {}) } });
             setOpen(false); setDescription(""); setEvidenceUrl("");
+            toast({ title: 'Đã gửi báo cáo vi phạm.' });
         } catch { /* The mutation error is displayed in the form. */ }
     }
     return <>
@@ -41,7 +45,7 @@ export function ReportButton({ target, targetId, targetTitle }: { target: Report
                 <label className="block text-sm font-medium">Liên kết bằng chứng (không bắt buộc)
                     <input type="url" maxLength={2048} value={evidenceUrl} onChange={event => setEvidenceUrl(event.target.value)} className="mt-1 w-full rounded-lg border border-border bg-card p-3" placeholder="https://..." />
                 </label>
-                {mutation.isError && <p role="alert" className="text-sm text-destructive">{mutation.error instanceof ApiError && mutation.error.status === 409 ? "Báo cáo này đã được gửi và đang được xử lý." : "Không thể gửi báo cáo. Vui lòng thử lại."}</p>}
+                {mutation.isError && <ActionFeedback variant="error" title={mutation.error instanceof ApiError && mutation.error.status === 409 ? "Báo cáo này đã được gửi và đang được xử lý." : "Không thể gửi báo cáo. Vui lòng thử lại."} />}
                 <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setOpen(false)}>Hủy</Button><Button type="submit" disabled={mutation.isPending}>{mutation.isPending ? "Đang gửi…" : "Gửi báo cáo"}</Button></div>
             </form>
         </ModalContent></Modal>

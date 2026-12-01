@@ -7,6 +7,7 @@ import { getMockAccounts } from './account-company-handler';
 import { apiError } from '../responses';
 import { createSyntheticCvPdf } from './cv-document';
 import { JOB_APPLICANT_TRANSITIONS } from '@/lib/api/job-applicant-transitions';
+import { getMockCandidateAvatar } from '../candidate/mock-profile';
 
 type Applicant = components['schemas']['JobApplicant'];
 const mockState = globalThis as typeof globalThis & { jobApplicantUpdates?: Map<string, Pick<Applicant, 'status' | 'version'>> };
@@ -20,6 +21,7 @@ export function mockJobApplicants(user: components['schemas']['User'], jobId: st
     const items: components['schemas']['JobApplicant'][] = getRecruiterApplicationStore().filter(item => item.jobId === jobId && item.cvId).map(item => ({
         id: item.id, jobId: item.jobId, applicantId: item.candidate.id, resumeId: item.cvId!,
         fullName: item.candidate.fullName, headline: item.candidate.headline, jobTitle: item.jobTitle,
+        avatarUrl: getMockCandidateAvatar(item.candidate.id) === undefined ? item.candidate.avatarUrl : getMockCandidateAvatar(item.candidate.id) ?? undefined,
         email: item.profile?.email, resumeFileName: 'candidate-cv.pdf', resumeContentType: 'application/pdf',
         applicantSnapshot: {
             skills: item.profile?.skills?.map(skill => skill.name) ?? [],

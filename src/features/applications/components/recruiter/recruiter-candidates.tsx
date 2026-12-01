@@ -17,6 +17,7 @@ import {
     Users,
 } from "lucide-react";
 import { Alert, Button, Select } from "@/components/ui";
+import { CandidateAvatar } from '@/components/shared/candidate-avatar';
 import { useRecruiterJobs } from "@/features/jobs";
 import { ApiError } from "@/lib/api/errors";
 import { formatDate } from "@/lib/utils";
@@ -38,14 +39,7 @@ function ApplicantIdentity({ item }: { item: JobApplicant }) {
     const employment = item.employmentType && JOB_EMPLOYMENT_LABELS[item.employmentType];
     return (
         <div className="candidate-identity">
-            <span className="candidate-avatar" aria-hidden="true">
-                {name
-                    .trim()
-                    .split(/\s+/)
-                    .slice(-2)
-                    .map((word) => word[0])
-                    .join("")}
-            </span>
+            <CandidateAvatar className="candidate-avatar" name={name} src={item.avatarUrl} />
             <div>
                 <div className="job-applicant-name-row">
                     <h2>{name}</h2>

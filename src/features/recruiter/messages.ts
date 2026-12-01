@@ -194,9 +194,11 @@ export const recruiterMessages = {
         detailShare: "Chia sẻ",
         detailCopied: "Đã sao chép",
         detailCopiedNotice:
-            "Đã sao chép liên kết trang quản lý. Người nhận cần có quyền truy cập phù hợp.",
+            "Đã sao chép liên kết tin tuyển dụng công khai.",
+        detailShareUnavailable:
+            "Chỉ có thể chia sẻ tin đang tuyển và còn hiển thị công khai.",
         detailCopyFailed:
-            "Không thể sao chép liên kết. Bạn có thể sao chép địa chỉ từ thanh trình duyệt.",
+            "Chưa thể kiểm tra hoặc sao chép liên kết công khai. Vui lòng thử lại.",
         detailConfirmTitle: "Xác nhận thay đổi trạng thái",
         detailConfirmDescription:
             "Bạn có chắc muốn thay đổi trạng thái tin tuyển dụng này?",

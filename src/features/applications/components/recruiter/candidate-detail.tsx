@@ -1,5 +1,7 @@
 "use client";
 import { PageTitle } from "@/components/shared/page-heading";
+import { useToast } from '@/components/ui/toast';
+import { CandidateAvatar } from '@/components/shared/candidate-avatar';
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -70,9 +72,7 @@ function DetailContent({ application }: { application: CandidateDetail }) {
     const [action, setAction] = useState<
         "status" | "evaluation" | "interview" | null
     >(null);
-    const [notice, setNotice] = useState<
-        "saved" | "copied" | "copyFailed" | null
-    >(null);
+    const { toast } = useToast();
     const [now] = useState(() => Date.now());
     useEffect(() => {
         if (!action) return;
@@ -85,11 +85,6 @@ function DetailContent({ application }: { application: CandidateDetail }) {
     }, [action]);
     const profile = application.profile;
     const name = profile?.fullName ?? application.candidate.fullName;
-    const initials = name
-        .split(/\s+/)
-        .slice(-2)
-        .map((value) => value[0])
-        .join("");
     const disabled = ["withdrawn", "rejected", "hired"].includes(
         application.status,
     );
@@ -117,16 +112,16 @@ function DetailContent({ application }: { application: CandidateDetail }) {
         setAction((currentAction) =>
             currentAction === action ? null : currentAction,
         );
-        setNotice("saved");
+        toast({ title: t('saved') });
     }
     async function copyEmail() {
         try {
             if (profile?.email) {
                 await navigator.clipboard.writeText(profile.email);
-                setNotice("copied");
+                toast({ title: t('copied') });
             }
         } catch {
-            setNotice("copyFailed");
+            toast({ title: t('copyFailed'), variant: 'error' });
         }
     }
     const salary = job.data?.salary;
@@ -148,20 +143,10 @@ function DetailContent({ application }: { application: CandidateDetail }) {
                 <ArrowLeft size={16} />
                 {t("back")}
             </Link>
-            {notice && (
-                <p role="status" className="candidate-detail-notice">
-                    {t(notice)}
-                </p>
-            )}
             <div className="candidate-detail-grid">
                 <aside className="candidate-personal-panel candidate-detail-panel">
                     <div className="candidate-personal-intro">
-                        <span
-                            className="candidate-detail-avatar"
-                            aria-hidden="true"
-                        >
-                            {initials}
-                        </span>
+                        <CandidateAvatar className="candidate-detail-avatar" name={name} src={application.candidate.avatarUrl} />
                         <PageTitle>{name}</PageTitle>
                         <span
                             className={`candidate-status status-${application.status}`}

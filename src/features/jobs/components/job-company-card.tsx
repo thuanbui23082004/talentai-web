@@ -16,14 +16,14 @@ export function JobCompanyCard({ job }: { job: JobDetail }) {
         >
             <h2 className="text-base font-bold">Về công ty</h2>
             <div className="mt-5 flex items-center gap-3">
-                <div className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/50 bg-card p-2 text-center text-xs font-bold text-primary">
+                <div className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/50 bg-card text-center text-xs font-bold text-primary">
                     {job.company.logoUrl ? (
                         <Image
                             src={job.company.logoUrl}
                             alt={job.company.name}
                             fill
                             unoptimized
-                            className="object-contain p-2"
+                            className="object-cover"
                         />
                     ) : (
                         <span>{name}</span>

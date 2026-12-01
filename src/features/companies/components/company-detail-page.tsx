@@ -78,14 +78,14 @@ export function CompanyDetailPage({
                     />
                 </div>
                 <div className="relative flex flex-col gap-4 px-5 pt-4 pb-5 sm:flex-row sm:items-start sm:gap-6 sm:px-6 sm:pb-6">
-                    <div className="relative -mt-14 flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/60 bg-card p-3 text-center text-base font-extrabold text-primary shadow-card sm:-mt-16 sm:size-32 sm:text-xl">
+                    <div className="relative -mt-14 flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/60 bg-card text-center text-base font-extrabold text-primary shadow-card sm:-mt-16 sm:size-32 sm:text-xl">
                         {company.logoUrl ? (
                             <Image
                                 src={company.logoUrl}
                                 alt={company.name}
                                 fill
                                 unoptimized
-                                className="object-contain p-3"
+                                className="object-cover"
                             />
                         ) : (
                             company.name

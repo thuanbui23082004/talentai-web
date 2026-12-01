@@ -1,12 +1,14 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { ActionFeedback } from '@/components/shared/action-feedback';
 import { analysisPhase } from "@/features/cv-analysis";
 import { analysisErrorKeys, ScreeningError } from "@/features/matching/errors";
 import type { useRecruiterAnalysis } from "@/features/matching/hooks/use-recruiter-analysis";
 import "./recruiter-analysis.css";
-export function AnalysisError({ error }: { error: unknown }) {
+export function AnalysisError({ error, toast = false }: { error: unknown; toast?: boolean }) {
     const t = useTranslations("RecruiterAI");
+    if (error && toast) return <ActionFeedback variant="error" title={t(`errors.${error instanceof ScreeningError ? error.key : 'request'}`)} />;
     return error ? (
         <p className="ai-error" role="alert">
             {t(
@@ -24,7 +26,7 @@ export function AnalysisProgress({
     const { task, progress, start } = analysis;
     return (
         <>
-            <AnalysisError error={start.error} />
+            <AnalysisError error={start.error} toast />
             {task && (
                 <div
                     className={`ai-progress ai-progress-${task.status}`}
@@ -55,17 +57,13 @@ export function AnalysisProgress({
                             </Button>
                         </div>
                     ) : task.status === "failed" ? (
-                        <p className="ai-error" role="alert">
-                            {t(
+                        <ActionFeedback variant="error" title={t(
                                 `errors.${analysisErrorKeys[task.error?.code ?? "AI_ANALYSIS_FAILED"] ?? "analysisFailed"}`,
-                            )}
-                        </p>
+                            )} />
                     ) : task.status === "completed" ? (
-                        <p>
-                            {task.type === "screening" && task.result
+                        <ActionFeedback title={task.type === "screening" && task.result
                                 ? t("completeSummary", task.result)
-                                : t("completedMatch")}
-                        </p>
+                                : t("completedMatch")} />
                     ) : null}
                 </div>
             )}

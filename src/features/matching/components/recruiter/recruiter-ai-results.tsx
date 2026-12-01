@@ -23,6 +23,7 @@ import {
     UserRound,
 } from "lucide-react";
 import { Alert, Avatar, Button } from "@/components/ui";
+import { CandidateAvatar as ProfileAvatar } from '@/components/shared/candidate-avatar';
 import { ApplicantStatusActions } from "@/features/applications";
 import { useRecruiterJobs } from "@/features/jobs";
 import { AiMatchingUpgradeDialog, useAiMatchingAccess } from "@/features/recruiter-services";
@@ -36,16 +37,18 @@ import {
 } from "../../hooks/use-recruiter-results";
 import { MatchingCriteria } from "../candidate-matching-result";
 import { ApplicantProfileContent } from "./applicant-profile-content";
+import { RecruiterAiResultsSkeleton, MatchScoresSkeleton } from './recruiter-ai-results-skeleton';
 import "./recruiter-ai-results.css";
 type Applicant = components["schemas"]["JobApplicant"];
 type MatchDetails = components["schemas"]["RecruiterMatchDetails"];
 const scoreFormat = new Intl.NumberFormat("vi-VN", {
     maximumFractionDigits: 1,
 });
-function CandidateAvatar({ name }: { name?: string }) {
+function CandidateAvatar({ name, src }: { name?: string; src?: string }) {
     return (
-        <Avatar
+        <ProfileAvatar
             name={name || "Ứng viên"}
+            src={src}
             className="size-full text-base ring-4 ring-secondary/50"
         />
     );
@@ -211,7 +214,7 @@ function CandidateDetail({
             <header className="air-detail-header">
                 <div className="air-detail-profile-row">
                     <div className="air-detail-avatar">
-                        <CandidateAvatar name={applicant?.fullName} />
+                        <CandidateAvatar name={applicant?.fullName} src={applicant?.avatarUrl} />
                     </div>
                     <div className="air-detail-meta-group">
                         <h2 className="air-detail-name">
@@ -274,7 +277,7 @@ function CandidateDetail({
             <div className="air-tab-panel">
                 {activeTab === "ai" &&
                     (match.isPending ? (
-                        <p role="status">Đang tải kết quả AI…</p>
+                        <MatchScoresSkeleton />
                     ) : match.isError ? (
                         <Alert
                             variant="error"
@@ -337,6 +340,7 @@ export function RecruiterAiResults() {
     const [upgradeOpen, setUpgradeOpen] = useState(true);
     const params = useSearchParams();
     const jobId = params.get('jobId');
+    if (access.isPending) return <RecruiterAiResultsSkeleton jobId={jobId} />;
     if (access.allowed) return <AccessibleRecruiterAiResults />;
     return <div className="mx-auto max-w-xl py-8">
         <Link href={jobId ? `/recruiter/candidates?jobId=${encodeURIComponent(jobId)}` : '/recruiter/candidates'} className="mb-5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft size={16} aria-hidden="true" />Danh sách ứng viên</Link>
@@ -354,27 +358,6 @@ export function RecruiterAiResults() {
 
 function AccessibleRecruiterAiResults() {
     const rankingRef = useRef<HTMLElement>(null);
-    useEffect(() => {
-        const ranking = rankingRef.current;
-        if (!ranking) return;
-        let frame = 0;
-        function updateHeight() {
-            cancelAnimationFrame(frame);
-            frame = requestAnimationFrame(() => {
-                if (!ranking) return;
-                const availableHeight = window.innerHeight - ranking.getBoundingClientRect().top - 16;
-                ranking.style.setProperty('--air-ranking-height', `${Math.max(240, availableHeight)}px`);
-            });
-        }
-        updateHeight();
-        window.addEventListener('resize', updateHeight);
-        window.addEventListener('scroll', updateHeight, { passive: true });
-        return () => {
-            cancelAnimationFrame(frame);
-            window.removeEventListener('resize', updateHeight);
-            window.removeEventListener('scroll', updateHeight);
-        };
-    }, []);
     const queryClient = useQueryClient();
     const searchParams = useSearchParams();
     const jobs = useRecruiterJobs({ page: 1, pageSize: 100 });
@@ -401,12 +384,35 @@ function AccessibleRecruiterAiResults() {
         rankedItems.some((item) => item.applicationId === selectedApplicationId)
             ? selectedApplicationId
             : rankedItems[0]?.applicationId;
+    const initialLoading = jobs.isPending || (!!jobId && (rankings.isPending || applicants.isPending));
+    useEffect(() => {
+        const ranking = rankingRef.current;
+        if (!ranking) return;
+        let frame = 0;
+        function updateHeight() {
+            cancelAnimationFrame(frame);
+            frame = requestAnimationFrame(() => {
+                if (!ranking) return;
+                const availableHeight = window.innerHeight - ranking.getBoundingClientRect().top - 16;
+                ranking.style.setProperty('--air-ranking-height', `${Math.max(240, availableHeight)}px`);
+            });
+        }
+        updateHeight();
+        window.addEventListener('resize', updateHeight);
+        window.addEventListener('scroll', updateHeight, { passive: true });
+        return () => {
+            cancelAnimationFrame(frame);
+            window.removeEventListener('resize', updateHeight);
+            window.removeEventListener('scroll', updateHeight);
+        };
+    }, [initialLoading]);
     const totalPages = Math.max(1, Math.ceil((rankings.data?.total ?? 0) / 20));
     function refresh() {
         void queryClient.invalidateQueries({
             queryKey: recruiterMatchKeys.all,
         });
     }
+    if (initialLoading) return <RecruiterAiResultsSkeleton jobId={jobId} />;
     return (
         <div className="air-page-wrapper">
             <header className="air-page-heading"><PageTitle>Bảng xếp hạng AI</PageTitle><PageDescription>Đối sánh hồ sơ với yêu cầu tuyển dụng và xem gợi ý từ AI.</PageDescription></header>
@@ -617,6 +623,7 @@ function AccessibleRecruiterAiResults() {
                                             <span className="air-candidate-avatar">
                                                 <CandidateAvatar
                                                     name={applicant?.fullName}
+                                                    src={applicant?.avatarUrl}
                                                 />
                                             </span>
                                             <span className="air-candidate-info">

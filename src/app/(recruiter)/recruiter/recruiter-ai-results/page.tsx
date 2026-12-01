@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { RecruiterAiResults } from '@/features/matching';
+import { RecruiterAiResults, RecruiterAiResultsSkeleton } from '@/features/matching';
 
 export const metadata = {
   title: 'Kết quả AI Matching | TalentAI Tuyển dụng',
@@ -8,7 +8,7 @@ export const metadata = {
 
 export default function RecruiterAiResultsPage() {
   return (
-    <Suspense fallback={<div role="status" className="p-6 text-sm">Đang tải kết quả AI…</div>}>
+    <Suspense fallback={<RecruiterAiResultsSkeleton />}>
       <RecruiterAiResults />
     </Suspense>
   );

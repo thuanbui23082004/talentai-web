@@ -24,5 +24,6 @@ export { matchesLocationName } from './location-search';
 export { JobManagementActions } from './components/recruiter/job-management-actions';
 export { useJobStatus } from './hooks/use-create-job';
 export { JobRequestError } from './errors';
+export { getPublicJobSharePath, JobShareUnavailableError } from './services/job-sharing';
 export { LocationPicker } from './components/recruiter/location-picker';
 export { EditJobLoader } from './components/recruiter/edit-job-loader';

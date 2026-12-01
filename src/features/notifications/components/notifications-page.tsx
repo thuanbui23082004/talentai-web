@@ -5,7 +5,7 @@ import { CandidatePageTitle } from "@/components/layout/candidate/candidate-page
 
 import { useState } from "react";
 import { Bell, CheckCheck } from "lucide-react";
-import { Alert, Button, Pagination } from "@/components/ui";
+import { Button, Pagination, useToast } from "@/components/ui";
 import {
     useNotificationActions,
     useNotifications,
@@ -24,6 +24,7 @@ export function NotificationsPage({ selectedId }: { selectedId?: string }) {
     const query = useNotifications(filters);
     const count = useUnreadCount();
     const { readAll } = useNotificationActions();
+    const { toast } = useToast();
     return (
         <div className="candidate-page space-y-6">
             <div className="flex flex-wrap items-start justify-between gap-4">
@@ -40,17 +41,12 @@ export function NotificationsPage({ selectedId }: { selectedId?: string }) {
                     variant="outline"
                     disabled={!count.data || readAll.isPending}
                     loading={readAll.isPending}
-                    onClick={() => readAll.mutate()}
+                    onClick={() => readAll.mutate(undefined, { onSuccess: () => toast({ title: 'Đã đánh dấu tất cả thông báo là đã đọc.' }), onError: () => toast({ title: 'Chưa thể cập nhật thông báo. Vui lòng thử lại.', variant: 'error' }) })}
                 >
                     <CheckCheck />
                     Đánh dấu tất cả đã đọc
                 </Button>
             </div>
-            {readAll.isError && (
-                <Alert variant="error" title="Chưa thể cập nhật thông báo">
-                    Vui lòng thử đánh dấu tất cả đã đọc một lần nữa.
-                </Alert>
-            )}
             <section
                 aria-label="Danh sách thông báo"
                 className="overflow-hidden rounded-2xl border border-border bg-card shadow-card"

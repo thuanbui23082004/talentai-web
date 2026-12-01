@@ -32,6 +32,11 @@ export function formatMonthYear(value: string) {
     return `${value.slice(5)}/${value.slice(0, 4)}`;
 }
 
+export function formatProfilePeriod(start?: string, end?: string, current = false) {
+    const month = (value?: string) => formatMonthYear(value?.slice(0, 7) ?? '') || 'Chưa cập nhật';
+    return `${month(start)} – ${current ? 'Hiện tại' : month(end)}`;
+}
+
 export function formatDeadline(value?: string, now = new Date()) {
     if (!value) return "Chưa có hạn nộp";
     const deadline = Date.parse(`${value}T00:00:00Z`);

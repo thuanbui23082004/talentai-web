@@ -17,7 +17,7 @@ function network(data: unknown, status = 200, role = 'RECRUITER') {
 afterEach(() => vi.restoreAllMocks());
 
 it('loads the owned application through the detail API and strips storage metadata', async () => {
-    const fetch = network({ ...item, createdAt: item.appliedAt, applicantSnapshot: { fullName: item.fullName, headline: item.headline, email: item.email }, jobSnapshot: { title: item.jobTitle, employmentType: item.employmentType }, storageKey: 'private-storage' });
+    const fetch = network({ ...item, createdAt: item.appliedAt, applicantSnapshot: { avatarUrl: item.avatarUrl, fullName: item.fullName, headline: item.headline, email: item.email }, jobSnapshot: { title: item.jobTitle, employmentType: item.employmentType }, storageKey: 'private-storage' });
     const response = await handleJobApplicationDetail(request, item.id, 'detail', base);
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(item);

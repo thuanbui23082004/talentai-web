@@ -12,6 +12,7 @@ export const jobApplicantQuerySchema = z.object({
 
 const snapshot = z.object({ fullName: z.string().nullish(), headline: z.string().nullish(), title: z.string().nullish(), email: z.string().nullish(), phone: z.string().nullish(), employmentType: z.string().nullish() });
 const applicantSnapshot = snapshot.extend({
+    avatarUrl: z.string().nullish(),
     skills: z.array(z.string()).nullish(),
     yearsOfExperience: z.number().nullish(),
     educations: z.array(z.object({ id: z.string().nullish(), school: z.string().nullish(), degree: z.string().nullish(), fieldOfStudy: z.string().nullish(), description: z.string().nullish(), startDate: z.string().nullish(), endDate: z.string().nullish(), isStudying: z.boolean().nullish() })).nullish(),
