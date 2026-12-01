@@ -5,14 +5,11 @@ export { useAccount } from './hooks/use-account';
 export { useSettingsFeedback } from './hooks/use-settings-feedback';
 export { accountPatchSchema } from './schemas/account';
 export { imageFileSchema } from './schemas/account';
-export { passwordInputSchema } from './schemas/account';
 export { accountKey } from './hooks/use-account';
 export { settingsError } from './errors';
 export { settingsRequest } from './errors';
-export { SettingsErrorMessage } from './components/settings-shared';
 export { SettingsField } from './components/settings-shared';
 export { SettingsFrame } from './components/settings-shared';
-export { SettingsImage } from './components/settings-shared';
 export { SettingsLoadError } from './components/settings-shared';
 export { SettingsLoading } from './components/settings-shared';
 

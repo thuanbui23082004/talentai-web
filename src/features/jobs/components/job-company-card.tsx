@@ -23,7 +23,7 @@ export function JobCompanyCard({ job }: { job: JobDetail }) {
                             alt={job.company.name}
                             fill
                             unoptimized
-                            className="object-cover"
+                            className="object-contain"
                         />
                     ) : (
                         <span>{name}</span>

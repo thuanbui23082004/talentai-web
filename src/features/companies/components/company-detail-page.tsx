@@ -85,7 +85,7 @@ export function CompanyDetailPage({
                                 alt={company.name}
                                 fill
                                 unoptimized
-                                className="object-cover"
+                                className="object-contain"
                             />
                         ) : (
                             company.name

@@ -3,7 +3,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Sparkles } from "lucide-react";
 import { ApiError } from "@/lib/api/errors";
 import { Button, Alert, Select, Pagination } from "@/components/ui";
 import { LoadingState } from "@/components/shared/loading-state";

@@ -4,6 +4,8 @@ TalentAI Web là ứng dụng web tuyển dụng cho khách tìm việc, ứng v
 
 Ứng viên có thể tìm việc, xem chi tiết, quản lý hồ sơ và CV, nộp và theo dõi hồ sơ ứng tuyển. Nhà tuyển dụng quản lý công ty, tin tuyển dụng và ứng viên. Khu vực quản trị phục vụ quản lý hệ thống. Một số màn hình AI và nghiệp vụ đang phát triển; xem [trạng thái triển khai](docs/project-status.md) trước khi giới thiệu một chức năng là đã hoàn thiện.
 
+Chuẩn bị demo/review: bắt đầu từ [bản đồ code và các luồng chính](docs/code-review-guide.md).
+
 ## Công nghệ
 
 - Next.js App Router, React, TypeScript, Tailwind CSS và Base UI cho giao diện.
@@ -135,6 +137,7 @@ OpenAPI contract → ví dụ API → gen:api → mock/adapter BFF
 | `npm.cmd run dev` | Chạy ứng dụng ở chế độ phát triển. |
 | `npm.cmd run typecheck` | Kiểm tra kiểu TypeScript. |
 | `npm.cmd run lint` | Kiểm tra ESLint và ranh giới import. |
+| `npm.cmd run audit:source` | Kiểm kê file/dependency cần rà lại; không tự xóa. |
 | `npm.cmd run test` | Chạy Vitest. |
 | `npm.cmd run test:e2e` | Chạy Playwright. |
 | `npm.cmd run build` | Tạo production build. |

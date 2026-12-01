@@ -2,6 +2,9 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RecruiterAiResults } from '@/features/matching/components/recruiter/recruiter-ai-results';
+import { ToastProvider } from '@/components/ui/toast';
+
+const renderResults = () => renderToStaticMarkup(createElement(ToastProvider, null, createElement(RecruiterAiResults)));
 
 const access = vi.hoisted(() => ({ allowed: true }));
 vi.mock('@/features/recruiter-services', () => ({
@@ -27,7 +30,7 @@ vi.mock('@/features/matching/hooks/use-recruiter-results', () => ({
 describe('recruiter ranking view', () => {
     it('keeps rankings and applicant scores out of the page without AI access', () => {
         access.allowed = false;
-        const html = renderToStaticMarkup(createElement(RecruiterAiResults));
+        const html = renderResults();
         expect(html).toContain('Tính năng này cần gói hỗ trợ AI Matching.');
         expect(html).toContain('Danh sách ứng viên');
         expect(html).not.toContain('air-ranking-card');
@@ -35,7 +38,7 @@ describe('recruiter ranking view', () => {
         expect(html).not.toContain('Không tải được bảng xếp hạng');
     });
     it('fills the restored ranking and score layout with API data and shared criteria', () => {
-        const html = renderToStaticMarkup(createElement(RecruiterAiResults));
+        const html = renderResults();
         for (const value of ['air-job-card', 'air-ranking-card', 'air-detail-card', 'air-gauge-container', 'Nguyễn Test', 'test@example.test', '43,5%', 'React', 'Zustand', 'Nhận xét thật từ backend', 'Vai trò gần phù hợp', 'Frontend trong CV', 'Phát triển giao diện']) expect(html).toContain(value);
         expect(html).toContain('Chưa có nhận xét cho tiêu chí này.');
         expect(html).not.toContain('nguyenvanan@gmail.com');

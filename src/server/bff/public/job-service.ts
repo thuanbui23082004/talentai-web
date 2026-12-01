@@ -4,6 +4,8 @@ import { parseJobSearchParams } from "@/lib/jobs/validation";
 import { toJobLocationIds } from "../recruiter/job-location-ids";
 import { apiError } from "../responses";
 import { handleCompanyService } from "./company-service";
+import { readPublicResource } from './public-read';
+import { authRetryAfter } from '../auth/service-error';
 
 const experience = z.enum([
     "INTERN",
@@ -208,17 +210,17 @@ export async function handleJobService(
     target.search = query.toString();
     for (let attempt = 0; attempt < 3; attempt++) {
         try {
-            const upstream = await fetch(target, {
-                headers: { Accept: "application/json" },
-                cache: "no-store",
-                redirect: "error",
-                signal: AbortSignal.timeout(5000),
-            });
+            const upstream = await readPublicResource(target, path === 'jobs/categories' ? 300 : path === 'jobs' ? 10 : 0);
             if (upstream.status >= 500 && attempt < 2) {
                 await new Promise((resolve) => setTimeout(resolve, 250));
                 continue;
             }
             if (!upstream.ok) {
+                if (upstream.status === 429) {
+                    const response = apiError(429, 'RATE_LIMITED', 'Hệ thống đang nhận nhiều yêu cầu. Vui lòng thử lại sau.');
+                    response.headers.set('Retry-After', String(authRetryAfter(upstream.headers.get('Retry-After'), 60)));
+                    return response;
+                }
                 if (upstream.status === 404)
                     return apiError(
                         404,

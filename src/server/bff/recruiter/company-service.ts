@@ -5,6 +5,7 @@ import { normalizeLocation, provinceCity } from "@/lib/locations/vietnam";
 import { hasValidCsrf, isTrustedOrigin } from "../auth/cookies";
 import { readRequestIdentity } from "../auth/session";
 import { apiError } from "../responses";
+import { AuthServiceError, authRetryAfter } from '../auth/service-error';
 
 const catalogItem = z.object({ id: z.number().int().positive(), name: z.string() });
 const catalogResponse = z.object({ data: z.array(catalogItem) });
@@ -46,6 +47,11 @@ async function upstreamError(response: Response) {
     if (response.status === 409) return apiError(409, "CONFLICT", "Thông tin công ty bị trùng. Vui lòng kiểm tra lại.");
     if (response.status === 413) return apiError(413, "PAYLOAD_TOO_LARGE", "Ảnh vượt quá dung lượng cho phép.");
     if (response.status === 415) return apiError(415, "UNSUPPORTED_MEDIA_TYPE", "Định dạng ảnh không được hỗ trợ.");
+    if (response.status === 429) {
+        const limited = apiError(429, 'RATE_LIMITED', 'Hệ thống đang nhận nhiều yêu cầu. Vui lòng thử lại sau.');
+        limited.headers.set('Retry-After', String(authRetryAfter(response.headers.get('Retry-After'), 60)));
+        return limited;
+    }
     return apiError(503, "SERVICE_UNAVAILABLE", "Không thể kết nối dịch vụ công ty.");
 }
 
@@ -181,6 +187,7 @@ export async function handleRecruiterCompany(request: Request, baseUrl: string):
         });
         return response.ok ? reply(await mapCompany(await response.json()), request.method === "POST" ? 201 : 200) : upstreamError(response);
     } catch (error) {
+        if (error instanceof AuthServiceError) throw error;
         if (error instanceof Response) return error;
         return apiError(503, "SERVICE_UNAVAILABLE", "Không thể kết nối dịch vụ công ty. Vui lòng thử lại.");
     }

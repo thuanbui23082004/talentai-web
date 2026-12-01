@@ -8,7 +8,6 @@ import {
     BadgeCheck,
     BookOpen,
     BriefcaseBusiness,
-    CircleAlert,
     CirclePlus,
     GraduationCap,
     Pencil,

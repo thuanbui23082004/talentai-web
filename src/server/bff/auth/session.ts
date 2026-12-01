@@ -6,8 +6,8 @@ import { AuthServiceError, authRetryAfter } from './service-error';
 
 // Java is the authority. Never decode a browser-supplied JWT to trust its role.
 // Server Components can read cookies but must not rotate/write them.
-// React memoizes only within one Server Component render. Route handlers and
-// proxy requests still verify with Java; no identity survives into a new request.
+// React memoizes only within one Server Component render. Independent route
+// handlers still verify with Java; no identity survives into a new request.
 const readVerifiedProfile = cache(async (backend: string, access: string) => {
     const upstream = await callAuth(backend, "me", undefined, access);
     if ([401, 403].includes(upstream.status)) return null;

@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getRecruiterMockStore, getDeletedJobIds } from '@/server/bff/recruiter/mock-store';
 import { getRecruiterApplicationStore } from '@/server/bff/recruiter/application-store';
-import { statsQuerySchema, seriesQuerySchema } from '@/features/recruiter-stats';
-import { withinRange, buildFunnel, buildSeries } from '@/features/recruiter-stats';
+import { statsQuerySchema, seriesQuerySchema } from '@/features/recruiter-stats/schemas';
+import { withinRange, buildFunnel, buildSeries } from './statistics';
 const problem = (status: number, code: string) => NextResponse.json({ error: { code, message: code } }, { status });
 export function handleRecruiterStats(request: NextRequest, path: string, companyId?: string) {
   const match = /^recruiter\/stats\/(overview|funnel|timeseries)$/.exec(path);

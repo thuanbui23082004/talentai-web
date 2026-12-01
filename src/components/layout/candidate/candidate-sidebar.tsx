@@ -27,7 +27,7 @@ export function CandidateSidebar({
     const labelClass = collapsed ? "sr-only" : "";
     const link = ({ href, label, Icon }: { href: string; label: string; Icon: typeof UserRound }) => {
         const active = pathname === href || pathname.startsWith(`${href}/`);
-        return <Link
+        return <Link prefetch={false}
             key={href}
             href={href}
             title={collapsed ? label : undefined}

@@ -6,15 +6,13 @@ import type { ReactNode } from "react";
 import {
     ArrowRight,
     BriefcaseBusiness,
-    CircleHelp,
     Clock3,
     GraduationCap,
     MapPin,
-    Sparkles,
     UsersRound,
     Wallet,
 } from "lucide-react";
-import { Badge, Input } from "@/components/ui";
+import { Badge } from "@/components/ui";
 import { formatDate, formatSalaryRange } from "@/lib/utils";
 import { JobSearch } from "./job-search";
 import { JobCard } from "./job-card";

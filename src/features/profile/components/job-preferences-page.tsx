@@ -202,7 +202,7 @@ function JobPreferencesForm({
                                     triệu
                                 </span>
                             }
-                            className="[&_input]:pl-12 [&_input]:pr-16 [&_input]:text-base [&_input]:font-semibold [&_input]:tabular-nums"
+                            className="[&_input]:pl-10 [&_input]:pr-12 [&_input]:text-sm [&_input]:font-normal [&_input]:tabular-nums [&_input]:placeholder:text-xs [&_input]:placeholder:font-normal"
                         />
                     )}
                 />

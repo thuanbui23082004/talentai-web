@@ -6,3 +6,8 @@ export function sessionReturnPath(value?: string) {
             ? target.pathname + target.search : '/';
     } catch { return '/'; }
 }
+
+export function sessionRecoveryPath(returnTo: string | undefined, status: 429 | 503, retryAfter: number) {
+    const params = new URLSearchParams({ next: sessionReturnPath(returnTo), reason: status === 429 ? 'rate-limited' : 'unavailable', retryAfter: String(retryAfter) });
+    return `/session-unavailable?${params}`;
+}

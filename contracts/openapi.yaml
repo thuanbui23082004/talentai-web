@@ -2974,6 +2974,8 @@ paths:
       summary: Danh mục nhóm ngành tuyển dụng từ job-posting service
       security: []
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '200':
           description: Thành công
           content:
@@ -3194,6 +3196,8 @@ paths:
         schema:
           $ref: '#/components/schemas/Id'
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '200':
           description: Thành công
           content:
@@ -3216,6 +3220,8 @@ paths:
       summary: Danh mục ngành nghề và địa điểm để tìm công ty
       security: []
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '200':
           description: Thành công
           content:
@@ -3270,6 +3276,8 @@ paths:
       - $ref: '#/components/parameters/Page'
       - $ref: '#/components/parameters/PageSize'
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '200':
           description: Thành công
           content:
@@ -3295,6 +3303,8 @@ paths:
         schema:
           $ref: '#/components/schemas/Id'
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '200':
           description: Thành công
           content:

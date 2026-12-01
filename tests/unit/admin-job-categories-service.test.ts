@@ -34,7 +34,7 @@ describe('admin job positions BFF', () => {
   });
 
   it('sends null to remove an optional industry and maps delete conflicts', async () => {
-    const fetch = network('ADMIN', (url, init) => init?.method === 'DELETE'
+    const fetch = network('ADMIN', (_url, init) => init?.method === 'DELETE'
       ? Response.json({ message: 'private' }, { status: 409 })
       : Response.json({ data: { ...category, industryId: null, industryName: null } }));
     const updated = await handleAdminJobCategories(request('positions/7', 'PUT', { name: 'Kỹ sư phần mềm', description: '', isActive: false }), baseUrl);

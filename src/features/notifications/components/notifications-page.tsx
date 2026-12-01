@@ -4,7 +4,7 @@ import { PageDescription } from "@/components/shared/page-heading";
 import { CandidatePageTitle } from "@/components/layout/candidate/candidate-page-title";
 
 import { useState } from "react";
-import { Bell, CheckCheck } from "lucide-react";
+import { CheckCheck } from "lucide-react";
 import { Button, Pagination, useToast } from "@/components/ui";
 import {
     useNotificationActions,

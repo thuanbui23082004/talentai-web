@@ -1,7 +1,6 @@
-import type { z } from 'zod';
 import { apiClient, ensureApiSession } from '@/lib/api';
 import { candidateError, CandidateRequestError } from '@/features/applications';
-import { statsQuerySchema, seriesQuerySchema, overviewSchema, funnelSchema, timeseriesSchema, type StatsQuery } from '@/features/recruiter-stats/schemas';
+import { statsQuerySchema, seriesQuerySchema, overviewSchema, funnelSchema, timeseriesSchema, type StatsQuery, type SeriesQuery } from '../schemas';
 async function session<T>(action: () => Promise<T>): Promise<T> {
   try { await ensureApiSession(); return await action(); } catch (error) { throw error instanceof CandidateRequestError ? error : candidateError(error); }
 }
@@ -15,7 +14,7 @@ export const getFunnel = (query: StatsQuery, signal?: AbortSignal) => session(as
   if (result.error) throw candidateError(result.error, result.response.status);
   return funnelSchema.parse(result.data);
 });
-export const getTimeseries = (query: z.input<typeof seriesQuerySchema>, signal?: AbortSignal) => session(async () => {
+export const getTimeseries = (query: SeriesQuery, signal?: AbortSignal) => session(async () => {
   const result = await apiClient.GET('/recruiter/stats/timeseries', { params: { query: seriesQuerySchema.parse(query) }, signal });
   if (result.error) throw candidateError(result.error, result.response.status);
   return timeseriesSchema.parse(result.data);

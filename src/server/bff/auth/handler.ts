@@ -232,6 +232,9 @@ async function refreshTokens(backend: string, refreshToken: string) {
 
 /** GET /auth/csrf: cấp CSRF token cho trình duyệt (không chứng minh danh tính). */
 function handleCsrf(cookies: AuthCookies) {
+    // Cookie readiness only, not authentication. Expired access cookies are
+    // removed by the browser; the client can refresh before sending a write.
+    if (!cookies.access) return missingSession(cookies.refresh);
     const csrfToken = csrfTokenFor(cookies);
     return csrfToken
         ? NextResponse.json({ csrfToken }, { headers: NO_STORE })

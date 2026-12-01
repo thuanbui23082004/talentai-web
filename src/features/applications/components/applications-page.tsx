@@ -78,7 +78,7 @@ function ApplicationCard({ application }: { application: CandidateTracking }) {
                             width={72}
                             height={72}
                             unoptimized
-                            className="size-full object-cover"
+                            className="size-full object-contain"
                             onError={() => setLogoFailed(true)}
                         />
                     ) : (

@@ -9,6 +9,18 @@ import { csrfTokenFor } from '@/server/bff/auth/cookies';
 vi.mock('@/lib/env', () => ({ getAuthApiUrl: () => 'https://auth.test/api/v1' }));
 afterEach(() => vi.restoreAllMocks());
 
+it.each([
+    ['', 'UNAUTHENTICATED'],
+    ['refresh_token=refresh-only', 'SESSION_EXPIRED'],
+])('reports CSRF cookie readiness without contacting auth: %s', async (cookie, code) => {
+    const network = vi.spyOn(globalThis, 'fetch');
+    const response = await handleAuthRequest(new Request('https://web.test/api/bff/auth/csrf', { headers: { cookie } }));
+    expect(response.status).toBe(401);
+    expect((await response.json()).error.code).toBe(code);
+    expect(network).not.toHaveBeenCalled();
+    expect(response.headers.getSetCookie()).toEqual([]);
+});
+
 it('coalesces concurrent profile reads while giving every caller an independent response', async () => {
     let resolve!: (response: Response) => void;
     const network = vi.spyOn(globalThis, 'fetch').mockReturnValue(new Promise<Response>(done => { resolve = done; }));

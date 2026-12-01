@@ -3,6 +3,8 @@ import type { components } from "@/lib/api/generated/schema";
 import { parseCompanySearch } from "@/lib/companies/search";
 import { findProvinceByCity, normalizeLocation } from "@/lib/locations/vietnam";
 import { apiError } from "../responses";
+import { readPublicResource } from './public-read';
+import { authRetryAfter } from '../auth/service-error';
 
 const catalogItem = z.object({
     id: z.number().int().positive(),
@@ -92,7 +94,7 @@ function publicCompany(
 }
 
 class UpstreamFailure extends Error {
-    constructor(public status: number) {
+    constructor(public status: number, public retryAfter?: string | null) {
         super("Company service request failed");
     }
 }
@@ -117,12 +119,7 @@ export async function handleCompanyService(
         if (params) target.search = params.toString();
         for (let attempt = 0; attempt < 3; attempt++) {
             try {
-                const response = await fetch(target, {
-                    headers: { Accept: "application/json" },
-                    cache: "no-store",
-                    redirect: "error",
-                    signal: AbortSignal.timeout(5000),
-                });
+                const response = await readPublicResource(target, ['industries', 'locations'].includes(path) ? 300 : path === 'companies' ? 10 : 0);
                 if (!response.ok) {
                     if (response.status >= 500 && attempt < 2) {
                         await new Promise((resolve) =>
@@ -130,7 +127,7 @@ export async function handleCompanyService(
                         );
                         continue;
                     }
-                    throw new UpstreamFailure(response.status);
+                    throw new UpstreamFailure(response.status, response.headers.get('Retry-After'));
                 }
                 return await response.json();
             } catch (error) {
@@ -288,6 +285,11 @@ export async function handleCompanyService(
         return reply(result);
     } catch (error) {
         const status = error instanceof UpstreamFailure ? error.status : 503;
+        if (status === 429) {
+            const response = apiError(429, 'RATE_LIMITED', 'Hệ thống đang nhận nhiều yêu cầu. Vui lòng thử lại sau.');
+            response.headers.set('Retry-After', String(authRetryAfter(error instanceof UpstreamFailure ? error.retryAfter ?? null : null, 60)));
+            return response;
+        }
         if (status === 404)
             return apiError(404, "NOT_FOUND", "Không tìm thấy công ty.");
         if (status === 400 || status === 422)

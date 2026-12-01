@@ -14,6 +14,8 @@ export function CvDocument({ data, theme, background, design }: { data: CVData; 
     const projects = data.projects.filter(item => item.name.trim());
     return <article className={`cv-document cv-document-${design} ${background === "none" ? "" : "cv-document-tinted"}`} style={style}>
         <header className="cv-document-header">
+            {/* Raw image supports blob/data URLs in the DOM captured by html2pdf. */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- CV export captures this image directly. */}
             {data.basics.avatarUrl && <img src={data.basics.avatarUrl} alt="Ảnh đại diện" className="cv-document-avatar" />}
             <div><h1>{data.basics.fullName}</h1>{data.basics.title && <p className="cv-document-title">{data.basics.title}</p>}</div>
         </header>

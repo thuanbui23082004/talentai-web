@@ -17,7 +17,6 @@ import {
     RotateCcw,
     Star,
     Ticket,
-    Wallet,
     Zap,
 } from "lucide-react";
 import { useRouter } from "next/navigation";

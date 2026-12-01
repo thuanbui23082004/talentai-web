@@ -21,7 +21,7 @@ export function CandidateHeader({ user }: { user: AuthUser }) {
                 >
                     <Menu className="size-5" />
                 </ModalTrigger>
-                <Link
+                <Link prefetch={false}
                     href="/candidate/dashboard"
                     aria-label="TalentAI — Không gian ứng viên"
                 >
@@ -37,13 +37,13 @@ export function CandidateHeader({ user }: { user: AuthUser }) {
                             <ChevronDown className="size-3 group-open:rotate-180" />
                         </summary>
                         <div className="absolute top-full left-0 mt-1 w-56 rounded-xl border border-border bg-card p-2 text-foreground shadow-float">
-                            <Link
+                            <Link prefetch={false}
                                 href="/jobs"
                                 className="block rounded-lg px-3 py-3 hover:bg-secondary hover:text-primary"
                             >
                                 Tìm việc làm
                             </Link>
-                            <Link
+                            <Link prefetch={false}
                                 href="/candidate/applications"
                                 className="block rounded-lg px-3 py-3 hover:bg-secondary hover:text-primary"
                             >
@@ -57,13 +57,13 @@ export function CandidateHeader({ user }: { user: AuthUser }) {
                             <ChevronDown className="size-3 group-open:rotate-180" />
                         </summary>
                         <div className="absolute top-full left-0 mt-1 w-56 rounded-xl border border-border bg-card p-2 text-foreground shadow-float">
-                            <Link
+                            <Link prefetch={false}
                                 href="/candidate/cv"
                                 className="block rounded-lg px-3 py-3 hover:bg-secondary hover:text-primary"
                             >
                                 CV của tôi
                             </Link>
-                            <Link
+                            <Link prefetch={false}
                                 href="/candidate/matching"
                                 className="block rounded-lg px-3 py-3 hover:bg-secondary hover:text-primary"
                             >
@@ -71,19 +71,19 @@ export function CandidateHeader({ user }: { user: AuthUser }) {
                             </Link>
                         </div>
                     </NavigationDetails>
-                    <Link
+                    <Link prefetch={false}
                         href="/companies"
                         className="flex min-h-11 items-center hover:text-white/80"
                     >
                         Công ty
                     </Link>
-                    <Link
+                    <Link prefetch={false}
                         href="/#news"
                         className="flex min-h-11 items-center hover:text-white/80"
                     >
                         Cẩm nang nghề nghiệp
                     </Link>
-                    <Link
+                    <Link prefetch={false}
                         href="/#companies"
                         className="hidden min-h-11 items-center hover:text-white/80 xl:flex"
                     >

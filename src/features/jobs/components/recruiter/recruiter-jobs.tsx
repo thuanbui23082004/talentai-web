@@ -19,12 +19,10 @@ import {
 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-    useRecruiterJobs,
-    useRecruiterJobCounts,
-    toRecruiterJobView,
-    JobDataState,
-} from "@/features/jobs";
+import { useRecruiterJobs } from '../../hooks/use-create-job';
+import { useRecruiterJobCounts } from '../../hooks/use-recruiter-job-counts';
+import { toRecruiterJobView } from '../../job-view';
+import { JobDataState } from './job-data-state';
 import {
     postingStatusLabels,
     type PostingStatus,
@@ -253,7 +251,7 @@ export function RecruiterJobs({
                                                     width={82}
                                                     height={82}
                                                     unoptimized
-                                                    className="size-full object-cover"
+                                                    className="size-full object-contain"
                                                 />
                                             ) : (
                                                 <>

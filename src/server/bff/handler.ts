@@ -46,6 +46,7 @@ import { handleAdminJobCategories, isAdminJobCategoriesRequest } from "./admin/j
 import { handleAdminCompanyVerification, isAdminCompanyVerificationRequest } from "./admin/company-verification-service";
 import { handleAdminDashboard, isAdminDashboardRequest } from "./admin/dashboard-service";
 import { handleSubscriptionPlans } from "./recruiter/subscription-plans";
+import { AuthServiceError } from './auth/service-error';
 import { handleCurrentSubscription, handleSubscriptionOrder, isSubscriptionOrderRequest } from "./recruiter/subscription-checkout";
 
 export async function handleBffRequest(request: Request): Promise<Response> {
@@ -231,6 +232,11 @@ export async function handleBffRequest(request: Request): Promise<Response> {
             ? await handleMockRequest(request)
             : await proxyRequest(request, gatewayApiUrl);
     } catch (error) {
+        if (error instanceof AuthServiceError) {
+            const response = apiError(error.status, error.status === 429 ? 'RATE_LIMITED' : 'SERVICE_UNAVAILABLE', 'Dịch vụ xác thực tạm gián đoạn. Vui lòng thử lại sau.');
+            response.headers.set('Retry-After', String(error.retryAfter));
+            return response;
+        }
         console.error("BFF request failed", {
             path: new URL(request.url).pathname,
             method: request.method,

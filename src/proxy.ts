@@ -1,17 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { handleAuthRequest } from '@/server/bff/auth/handler';
-import { readServerSession } from '@/server/bff/auth/session';
 import { getServerEnv } from '@/lib/env';
 import { AuthServiceError, authRetryAfter } from '@/server/bff/auth/service-error';
 
-// Renew cookies before Server Components run. Role guards still verify the user.
+// Restore a missing access cookie before rendering. Only the server guard/BFF
+// verifies identity; cookie presence here never authorizes access to a page.
 export async function proxy(request: NextRequest) {
+  // Navigation context only; never use a forwarded header as proof of identity.
+  request.headers.set('x-talentai-return-path', request.nextUrl.pathname + request.nextUrl.search);
   // Admin mock uses its own session; stale real auth cookies must not block /admin/login.
   if (request.nextUrl.pathname.startsWith('/admin/') && getServerEnv().DATA_MODE === 'mock')
-    return NextResponse.next();
-  if (!request.cookies.has('refresh_token') && !request.cookies.has('access_token')) return NextResponse.next();
+    return NextResponse.next({ request: { headers: request.headers } });
+  if (request.cookies.get('access_token')?.value || !request.cookies.get('refresh_token')?.value)
+    return NextResponse.next({ request: { headers: request.headers } });
   try {
-    if (await readServerSession(request.headers.get('cookie'))) return NextResponse.next();
     const refreshUrl = new URL('/api/bff/auth/refresh', request.url);
     const renewed = await handleAuthRequest(new Request(refreshUrl, {
       method: 'POST',

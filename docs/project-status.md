@@ -1,5 +1,29 @@
 ﻿# Trạng thái triển khai
 
+## Dọn source và chuẩn bị review (2026-12-01)
+
+Về lỗi 429/503 và React #441: xem [chẩn đoán gateway](gateway-rate-limits.md).
+Gateway thật đã xác nhận quota IP 100/phút bị cạn; BFF giữ đúng 429/Retry-After,
+giảm prefetch và đọc công khai trùng, guard xử lý gián đoạn trong lúc render.
+Frontend không tự thay hạn mức hoặc khởi động lại gateway backend.
+
+Đã bỏ `/auth/me` ở proxy và bỏ `/me` chuẩn bị trước mỗi mutation phía client.
+Proxy chỉ refresh khi thiếu access cookie. Guard/BFF vẫn xác thực thật và kiểm
+tra quyền; không dùng cookie/CSRF như bằng chứng danh tính. GET CSRF báo thiếu
+access cookie để client refresh trước khi ghi; request ghi không tự phát lại.
+Production E2E đo request render `/recruiter/jobs` chỉ có 1 lần gọi `/auth/me`;
+token giả vẫn bị guard/BFF từ chối, refresh khi thiếu access cookie vẫn hoạt động.
+
+Đã bỏ component/helper cũ không còn vào luồng chạy, gom màn quản lý/chi tiết tin
+về `features/jobs/components/recruiter`, tách query thống kê khỏi UI và chuyển
+thuật toán thống kê mock về BFF. Gỡ 8 dependency không dùng, bật kiểm tra biến/import
+thừa bằng TypeScript. Xem [bản đồ code để review](code-review-guide.md) và chạy
+`npm run audit:source` để kiểm kê lại; công cụ không tự xóa file.
+
+Thống kê recruiter có contract, service frontend và BFF mock; chưa có adapter
+backend thật được nghiệm thu. Luồng ứng viên cũ còn nơi dùng nên giữ tương thích
+song song với luồng `job-applications` mới.
+
 ## Hiển thị ảnh ứng viên ở phía nhà tuyển dụng (2026-12-01)
 
 Các ô ảnh ứng viên dùng URL ảnh và fallback chữ viết tắt khi thiếu/tải lỗi.

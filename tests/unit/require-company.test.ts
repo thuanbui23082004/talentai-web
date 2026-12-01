@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { handleBffRequest } from "@/server/bff/handler";
 import { requireCompany } from "@/server/bff/recruiter/require-company";
 
-vi.mock("next/headers", () => ({ cookies: async () => ({ toString: () => "access_token=test-session" }) }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ toString: () => "access_token=test-session" }), headers: async () => new Headers({ 'x-talentai-return-path': '/recruiter/jobs?status=ACTIVE&page=2' }) }));
 vi.mock("next/navigation", () => ({ redirect: (url: string) => { throw new Error(`redirect:${url}`); } }));
 vi.mock("@/server/bff/handler", () => ({ handleBffRequest: vi.fn() }));
 
@@ -28,8 +28,12 @@ describe("recruiter company access", () => {
         await expect(requireCompany()).rejects.toThrow("redirect:/login?role=recruiter");
     });
 
-    it.each([403, 500, 503])("blocks access on lookup failure %s without treating it as a missing company", async status => {
+    it.each([403])("blocks access on lookup failure %s without treating it as a missing company", async status => {
         lookup.mockResolvedValue(new Response(null, { status }));
         await expect(requireCompany()).rejects.toThrow("Không thể kiểm tra hồ sơ doanh nghiệp");
+    });
+    it.each([429, 500, 503])('opens controlled recovery on %s instead of crashing server rendering', async status => {
+        lookup.mockResolvedValue(new Response(null, { status, headers: { 'Retry-After': '23' } }));
+        await expect(requireCompany()).rejects.toThrow(`redirect:/session-unavailable?next=%2Frecruiter%2Fjobs%3Fstatus%3DACTIVE%26page%3D2&reason=${status === 429 ? 'rate-limited' : 'unavailable'}&retryAfter=23`);
     });
 });

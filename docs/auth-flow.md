@@ -76,6 +76,8 @@ HttpOnly; refresh đổi token thì CSRF cũng đổi. Không có CSRF/session s
 
 GET /auth/csrf chỉ cấp phương tiện bảo vệ request trình duyệt, không phải
 bằng chứng đã đăng nhập. Java vẫn xác thực JWT khi gọi endpoint được bảo vệ.
+Thiếu access cookie trả 401 để client refresh trước khi gửi thao tác ghi;
+không gọi `/me` riêng ở bước chuẩn bị thao tác.
 Request thay đổi dữ liệu được kiểm tra Origin/Fetch Metadata; logout/đổi mật
 khẩu và mutation nghiệp vụ còn yêu cầu X-CSRF-Token.
 
@@ -83,6 +85,10 @@ khẩu và mutation nghiệp vụ còn yêu cầu X-CSRF-Token.
 
 - Login: Java trả user/tokens → BFF đặt cookie → JSON user/expiresInSeconds/CSRF.
 - /me và guard: gọi Java /auth/me bằng Bearer JWT, không tin JWT decode cục bộ.
+- Proxy không gọi `/auth/me`; chỉ khôi phục access cookie bị thiếu bằng refresh.
+  Một lượt render chia sẻ kết quả kiểm tra giữa các guard, còn mỗi request BFF
+  độc lập vẫn xác thực/quyết định quyền tại ranh giới API. Không cache danh tính
+  đã xác thực giữa các request.
 - Refresh: chuyển refresh cookie tới Java → cập nhật cả hai cookie và CSRF.
   Chỉ gom request HTTP đang chạy cùng refresh token trong một process; không
   cache token sau khi call kết thúc. Java vẫn quyết định rotation/rejection.

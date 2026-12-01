@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ApiError } from "./errors";
+import { retryAfterSeconds } from './retry-after';
 
 export const SESSION_EXPIRED_EVENT = "talentai:session-expired";
 const publicAuthPaths = new Set([
@@ -11,7 +12,6 @@ const publicAuthPaths = new Set([
     "/auth/reset-password",
     "/auth/refresh",
     "/auth/logout",
-    "/auth/csrf",
 ]);
 
 export function createSessionFetch({
@@ -28,6 +28,7 @@ export function createSessionFetch({
 } = {}) {
     let pendingRefresh: Promise<boolean> | undefined;
     let generation = 0;
+    let profileCooldown: { until: number; response: Response } | undefined;
 
     function authRequest(path: string, method = "GET") {
         return network(`${baseUrl}${path}`, {
@@ -36,6 +37,14 @@ export function createSessionFetch({
             cache: "no-store",
             headers: { Accept: "application/json" },
         });
+    }
+
+    function profileCooldownResponse() {
+        if (!profileCooldown || profileCooldown.until <= Date.now()) return;
+        const cached = profileCooldown.response.clone();
+        const headers = new Headers(cached.headers);
+        headers.set('Retry-After', String(Math.ceil((profileCooldown.until - Date.now()) / 1000)));
+        return new Response(cached.body, { status: cached.status, statusText: cached.statusText, headers });
     }
 
     function refresh() {
@@ -75,6 +84,7 @@ export function createSessionFetch({
                     "SERVICE_UNAVAILABLE",
                 );
             generation++;
+            profileCooldown = undefined;
             return true;
         })().finally(() => {
             pendingRefresh = undefined;
@@ -83,16 +93,23 @@ export function createSessionFetch({
     }
 
     async function read(request: Request, path: string) {
+        const cooldown = path === '/me' ? profileCooldownResponse() : undefined;
+        if (cooldown) return cooldown;
         const startedAt = generation;
         const retry = request.clone();
         const response = await network(request);
+        if (path === '/me') {
+            profileCooldown = response.status === 429
+                ? { until: Date.now() + retryAfterSeconds(response.headers.get('Retry-After'), 60) * 1000, response: response.clone() }
+                : undefined;
+        }
         if (response.status !== 401) return response;
-        if (path === "/me") {
+        if (path === "/me" || path === '/auth/csrf') {
             const error = await response
                 .clone()
                 .json()
                 .catch(() => null);
-            // /me distinguishes visitors without a refresh cookie from expired access tokens.
+            // These endpoints distinguish anonymous visitors from expired access cookies.
             if (error?.error?.code === "UNAUTHENTICATED") return response;
         }
         // A slower concurrent request may return 401 after another request already refreshed.
@@ -113,28 +130,37 @@ export function createSessionFetch({
         )
             return network(request);
         const path = url.pathname.slice(base.pathname.length);
-        if (publicAuthPaths.has(path)) return network(request);
+        if (publicAuthPaths.has(path)) {
+            const response = await network(request);
+            if (response.ok && ['/auth/login', '/auth/register', '/auth/logout', '/auth/refresh'].includes(path)) profileCooldown = undefined;
+            return response;
+        }
         if (request.method === "GET" || request.method === "HEAD")
             return read(request, path);
 
-        // Authenticate before sending any business write, including multipart uploads.
-        const session = await read(
-            new Request(`${base.href}/me`, {
+        const cooldown = profileCooldownResponse();
+        if (cooldown) return cooldown;
+        if (pendingRefresh) await pendingRefresh;
+        // Prepare CSRF/refresh only. The BFF authenticates and authorizes the
+        // actual write; a separate GET /me here repeated that same verification.
+        const csrf = await read(
+            new Request(`${base.href}/auth/csrf`, {
                 credentials: "same-origin",
                 cache: "no-store",
                 signal: request.signal,
             }),
-            "/me",
+            '/auth/csrf',
         );
-        if (!session.ok) return session;
-        if (pendingRefresh) await pendingRefresh;
-        const csrf = await authRequest("/auth/csrf");
         if (!csrf.ok) return csrf;
         const token = z
             .object({ csrfToken: z.string().min(1) })
             .parse(await csrf.json()).csrfToken;
         request.headers.set("X-CSRF-Token", token);
-        return network(request); // POST/PUT/PATCH/DELETE are sent exactly once.
+        const response = await network(request); // Writes are sent exactly once.
+        // Restore cookies for the next action if access was revoked/expired early.
+        // Never replay a write automatically, even after a successful refresh.
+        if (response.status === 401) await refresh();
+        return response;
     };
 
     return { fetch: authenticatedFetch, refresh };

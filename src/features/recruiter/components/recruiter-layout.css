@@ -399,6 +399,7 @@
         display: flex;
         flex-basis: 128px;
         width: 128px;
+        margin-right: 0;
     }
     .recruiter-app .sidebar-toggle-desktop {
         display: none;

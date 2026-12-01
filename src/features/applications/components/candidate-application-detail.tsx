@@ -47,7 +47,7 @@ export function CandidateApplicationDetail({ id }: { id: string }) {
                                     width={56}
                                     height={56}
                                     unoptimized
-                                    className="size-full object-cover"
+                                    className="size-full object-contain"
                                     onError={() => setFailedLogoUrl(application.companyLogoUrl ?? null)}
                                 />
                             ) : (

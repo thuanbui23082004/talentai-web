@@ -1,10 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import { BellRing, ChevronDown, MessagesSquare } from "lucide-react";
+import { BellRing, MessagesSquare } from "lucide-react";
 import { useSession } from "@/features/auth";
 import { NotificationPopover } from "@/features/notifications";
-import { NavigationDetails } from "@/components/shared/navigation-details";
 import { AvailabilityButton } from "@/components/shared/availability-button";
 
 const actionClass =
