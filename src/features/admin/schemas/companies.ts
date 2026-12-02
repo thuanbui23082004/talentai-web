@@ -10,7 +10,7 @@ export const managedCompanySchema = z.object({
   industries: z.array(z.object({ id: z.string(), name: z.string() })).optional(),
   owner: z.object({ id: z.uuid().optional(), fullName: z.string().optional(), email: z.string().optional() }).optional(), jobCount: z.number().int().nonnegative().optional(),
   rejectionReason: z.string().optional(), verifiedAt: z.iso.datetime().optional(), verificationDocuments: z.array(companyDocumentSchema).optional(),
-  availableActions: z.array(z.enum(companyActions)).optional(), supportsModerationNotes: z.boolean().optional(),
+  availableActions: z.array(z.enum(companyActions)).optional(), supportsModerationNotes: z.boolean().optional(), historyAvailable: z.boolean().optional(), jobCountAvailable: z.boolean().optional(),
   history: z.array(z.object({ action: z.string(), at: z.iso.datetime(), reason: z.string().optional(), actorName: z.string().optional() })).optional(),
 });
 export const companyPageSchema = z.object({ items: z.array(managedCompanySchema), meta: z.object({ page: z.number().int().positive(), pageSize: z.number().int().positive(), totalItems: z.number().int().nonnegative(), totalPages: z.number().int().nonnegative() }) });

@@ -37,7 +37,7 @@ export async function handleAdminJobCategories(request: Request, baseUrl: string
   const source = new URL(request.url);
   const industryList = source.pathname.endsWith('/industries');
   const itemId = source.pathname.match(/\/positions\/([^/]+)$/)?.[1];
-  if (!(['GET', 'POST'].includes(request.method) && !itemId || ['PUT', 'DELETE'].includes(request.method) && !!itemId) || (industryList && request.method !== 'GET'))
+  if (!(['GET', 'POST'].includes(request.method) && !itemId || ['GET', 'PUT', 'DELETE'].includes(request.method) && !!itemId) || (industryList && request.method !== 'GET'))
     return apiError(405, 'BAD_REQUEST', 'Phương thức không được hỗ trợ.');
   if (request.method !== 'GET' && (!isTrustedOrigin(request) || !hasValidCsrf(request)))
     return apiError(403, 'CSRF_TOKEN_INVALID', 'Phiên thao tác không hợp lệ.');
@@ -59,7 +59,7 @@ export async function handleAdminJobCategories(request: Request, baseUrl: string
       if (!Number.isInteger(page) || page < 1 || !Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100) return upstreamError(422);
       return reply(catalogPageSchema.parse({ items: rows.slice((page - 1) * pageSize, page * pageSize), meta: { page, pageSize, totalItems: rows.length, totalPages: Math.ceil(rows.length / pageSize) } }));
     }
-    if (itemId && !/^[1-9]\d*$/.test(itemId)) return upstreamError(422);
+    if (itemId && (!/^[1-9]\d*$/.test(itemId) || !Number.isSafeInteger(Number(itemId)))) return upstreamError(422);
     if (request.method === 'GET' && !itemId) {
       const page = Number(source.searchParams.get('page') ?? 1), pageSize = Number(source.searchParams.get('pageSize') ?? 20);
       if (!Number.isInteger(page) || page < 1 || !Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100) return upstreamError(422);
@@ -74,6 +74,13 @@ export async function handleAdminJobCategories(request: Request, baseUrl: string
       return reply(catalogPageSchema.parse({ items: data.items.map(mapItem), meta: { page: data.page + 1, pageSize: data.size, totalItems: data.totalElements, totalPages: data.totalPages } }));
     }
     const path = `admin/job-categories${itemId ? `/${itemId}` : ''}`;
+    if (request.method === 'GET' && itemId) {
+      if (source.search) return upstreamError(422);
+      const upstream = await call(path);
+      if (!upstream.ok) return upstreamError(upstream.status);
+      const mapped = mapItem(upstreamSingle.parse(await upstream.json()).data);
+      return mapped.id === itemId ? reply(mapped) : upstreamError(503);
+    }
     if (request.method === 'DELETE') {
       const upstream = await call(path, 'DELETE');
       return upstream.ok ? new Response(null, { status: 204 }) : upstreamError(upstream.status);

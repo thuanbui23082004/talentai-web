@@ -1,0 +1,21 @@
+{
+  "scope": "gateway-readiness",
+  "checkedAt": "2026-12-01T12:00:00Z",
+  "services": [
+    {
+      "id": "gateway",
+      "name": "API Gateway",
+      "status": "UP",
+      "checkedAt": "2026-12-01T12:00:00Z",
+      "responseTimeMs": 12,
+      "source": "gateway-liveness"
+    },
+    {
+      "id": "redis",
+      "name": "Redis (qua Gateway)",
+      "status": "UP",
+      "checkedAt": "2026-12-01T12:00:00Z",
+      "source": "gateway-readiness"
+    }
+  ]
+}

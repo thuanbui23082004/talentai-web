@@ -41,7 +41,7 @@ test('list filters multiple states and paginates without exposing deleted jobs',
 test('approve, hide, lock and delete update shared records and audit atomically', async () => {
   const count = getAdminActivity().length;
   const before = await call('admin/stats/overview'); const open = (await before.json()).jobs.byStatus.open;
-  expect((await call(`admin/jobs/${target}/approve`, 'POST', { note: 'Đã kiểm duyệt nội dung' })).status).toBe(200);
+  expect((await call(`admin/jobs/${target}/approve`, 'POST', {})).status).toBe(200);
   const overview = await call('admin/stats/overview'); expect((await overview.json()).jobs.byStatus.open).toBe(open + 1);
   expect((await call(`admin/jobs/${target}/approve`, 'POST', { note: 'Lặp lại' })).status).toBe(409);
   expect(getAdminActivity()).toHaveLength(count + 1);
@@ -49,7 +49,11 @@ test('approve, hide, lock and delete update shared records and audit atomically'
   expect((await call(`admin/jobs/${target}/lock`, 'POST', { reason: 'Vi phạm nội dung mẫu' })).status).toBe(200);
   expect(getRecruiterMockStore().jobs.find(job => job.id === target)?.status).toBe('locked');
   expect((await call(`admin/jobs/${target}?reason=Tin-vi-pham-mau`, 'DELETE')).status).toBe(204);
-  expect((await call(`admin/jobs/${target}`)).status).toBe(404);
+  const retained = await call(`admin/jobs/${target}`);
+  expect(retained.status).toBe(200);
+  expect(await retained.json()).toMatchObject({ isDeleted: true, availableActions: [] });
+  const included = await call('admin/jobs?includeDeleted=true&pageSize=100');
+  expect((await included.json()).items.some((row: { id: string; isDeleted?: boolean }) => row.id === target && row.isDeleted)).toBe(true);
   expect(adminJobs().some(job => job.id === target)).toBe(false);
   expect(getAdminActivity()[0]).toMatchObject({ action: 'job.delete', targetId: target, actorId: mockAdmin.id });
   expect(jobHistories().get(target)).toHaveLength(4);

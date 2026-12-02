@@ -54,3 +54,27 @@ describe('real admin dashboard', () => {
     expect(fetch.mock.calls.filter(([url]) => String(url).startsWith(base))).toHaveLength(0);
   });
 });
+
+it('fills existing user/job cards from admin page totals without summing overlapping roles',async()=>{
+  const fetch=network();const old=fetch.getMockImplementation()!;
+  fetch.mockImplementation(async(url,init)=>{
+    const u=new URL(String(url));
+    if (u.pathname === '/api/v1/jobs') return new Response(null,{status:401});
+    const count=u.pathname.endsWith('/admin/users')?(u.searchParams.get('role')==='CANDIDATE'?8:u.searchParams.get('role')==='RECRUITER'?5:10):u.pathname.endsWith('/admin/jobs')?(u.searchParams.get('status')==='ACTIVE'?7:u.searchParams.has('status')?3:17):undefined;
+    if(count!==undefined)return Response.json({success:true,code:200,data:{items:[],page:0,size:1,totalElements:count,totalPages:count}});
+    return old(url,init);
+  });
+  const response=await handleAdminDashboard(request('stats/overview'),base);
+  expect(response.status).toBe(200);expect(await response.json()).toMatchObject({users:{total:10,candidates:8,recruiters:5},jobs:{total:17,byStatus:{pending_review:3,open:7}}});
+});
+it('older gateway 404 does not remove working company/public-job cards or fabricate zero counts',async()=>{
+  const fetch=network();const old=fetch.getMockImplementation()!;
+  fetch.mockImplementation(async(url,init)=>/\/admin\/(users|jobs)\?/.test(String(url))?new Response(null,{status:404}):old(url,init));
+  const response=await handleAdminDashboard(request('stats/overview'),base);const body=await response.json();
+  expect(response.status).toBe(200);expect(body.users).toBeUndefined();expect(body.jobs.total).toBeUndefined();expect(body.companies.total).toBe(50);
+});
+it('admin count authorization errors cannot be hidden as missing statistics',async()=>{
+  const fetch=network();const old=fetch.getMockImplementation()!;
+  fetch.mockImplementation(async(url,init)=>String(url).includes('/admin/users?')?new Response(null,{status:403}):old(url,init));
+  expect((await handleAdminDashboard(request('stats/overview'),base)).status).toBe(403);
+});

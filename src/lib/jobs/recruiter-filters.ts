@@ -2,6 +2,9 @@ import { z } from "zod";
 
 export const postingStatuses = [
     "DRAFT",
+    "PENDING_REVIEW",
+    "REJECTED",
+    "HIDDEN",
     "ACTIVE",
     "PAUSED",
     "CLOSED",
@@ -21,6 +24,9 @@ export type RecruiterJobFilters = Partial<
 
 export const postingStatusLabels: Record<PostingStatus, string> = {
     DRAFT: "Bản nháp",
+    PENDING_REVIEW: "Chờ duyệt",
+    REJECTED: "Đã từ chối",
+    HIDDEN: "Đã ẩn",
     ACTIVE: "Đang tuyển",
     PAUSED: "Tạm dừng",
     CLOSED: "Đã đóng",

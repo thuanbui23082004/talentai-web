@@ -30,6 +30,7 @@ export async function handleAdminCatalog(request: NextRequest, path: string, ses
     const rows = request.headers.get('x-mock-scenario') === 'empty' ? [] : getCatalogItems(type).filter(row => (!needle || row.name.toLocaleLowerCase('vi').includes(needle)) && (!raw.parentId || row.parentId === raw.parentId) && (!raw.industryId || row.industryId === raw.industryId) && (!raw.isActive || String(row.isActive) === raw.isActive));
     return NextResponse.json({ items: rows.slice((page - 1) * pageSize, page * pageSize).map(row => ({ ...row, usageCount: catalogUsage(row) })), meta: { page, pageSize, totalItems: rows.length, totalPages: Math.ceil(rows.length / pageSize) } });
   }
+  if (request.method === 'GET' && item) return NextResponse.json({ ...item, usageCount: catalogUsage(item) });
   if (request.headers.get('X-CSRF-Token') !== session.csrf) return problem(403, 'CSRF_TOKEN_INVALID');
   if (request.method === 'DELETE' && item) {
     if (catalogUsage(item)) return problem(409, 'CATALOG_ITEM_IN_USE');

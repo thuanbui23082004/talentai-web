@@ -1,6 +1,7 @@
 import type { JobAction, ManagedJob } from '@/features/admin/schemas/jobs';
 export function canModerateJob(status: ManagedJob['status'], action: JobAction) {
   if (action === 'approve' || action === 'reject') return status === 'pending_review';
+  if (action === 'unhide') return status === 'hidden';
   if (action === 'hide') return status === 'open';
   if (action === 'lock') return status !== 'locked';
   return true;

@@ -115,7 +115,7 @@ export const jobPostingRecordSchema = z.preprocess(
             jobPostId: z.uuid(),
             companyId: z.uuid(),
             version: z.number().int().nonnegative(),
-            status: z.enum(["DRAFT", "ACTIVE", "PAUSED", "CLOSED", "EXPIRED"]),
+            status: z.enum(["DRAFT", "PENDING_REVIEW", "ACTIVE", "REJECTED", "PAUSED", "CLOSED", "EXPIRED", "HIDDEN"]),
             createdAt: z.string().optional(),
             updatedAt: z.string().optional(),
             publishedAt: z.string().optional(),

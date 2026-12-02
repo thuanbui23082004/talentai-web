@@ -18,7 +18,7 @@ async function confirmAction(page: Page, name: string, reason: string) {
 test('company list, document preview/download, verification, suspension and restoration', async ({ page }, info) => {
   await page.goto('/admin/companies'); await expect(page).toHaveURL(/\/admin\/login$/);
   await login(page);
-  const before = Number(await page.locator('.admin-card').nth(2).locator('strong').innerText());
+  const before = Number(await page.locator('.admin-tasks .admin-task').filter({ hasText: 'Doanh nghiệp chờ xác minh' }).locator('strong').innerText());
   await page.getByRole('button', { name: 'Tài khoản', exact: true }).click();
   await page.getByRole('tab', { name: 'Doanh nghiệp', exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/companies$/);
@@ -60,7 +60,7 @@ test('company list, document preview/download, verification, suspension and rest
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   await page.evaluate(() => window.scrollTo(0, 0)); await page.screenshot({ path: info.outputPath('companies-mobile.png'), fullPage: true });
   await page.goto('/admin/dashboard');
-  await expect(page.locator('.admin-card').nth(2).locator('strong')).toHaveText(String(before - 1));
+  await expect(page.locator('.admin-tasks .admin-task').filter({ hasText: 'Doanh nghiệp chờ xác minh' }).locator('strong')).toHaveText(String(before - 1));
   await expect(page.locator('.admin-activity tbody tr').first()).toContainText('Khôi phục doanh nghiệp');
 });
 test('empty search, API retry, document failure and rejection with preserved reason', async ({ page }) => {

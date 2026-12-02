@@ -16,7 +16,7 @@ async function act(page: Page, action: string, reason: string) {
 }
 test('job filters, approval, hiding, locking, deletion and audit on desktop/mobile', async ({ page }, info) => {
   await page.goto('/admin/jobs'); await expect(page).toHaveURL(/\/admin\/login$/);
-  await login(page); const before = Number(await page.locator('.admin-card').nth(3).locator('strong').innerText());
+  await login(page); const before = Number(await page.locator('.admin-card').filter({ hasText: 'Tin đang đăng' }).locator('strong').innerText());
   await page.getByRole('button', { name: 'Nội dung', exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/jobs$/); await expect(page.locator('.admin-jobs-table')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Nội dung', exact: true })).toHaveClass(/active/);
@@ -35,7 +35,7 @@ test('job filters, approval, hiding, locking, deletion and audit on desktop/mobi
   await page.getByLabel('Ghi chú / lý do xử lý', { exact: true }).fill('Đã kiểm duyệt nội dung mẫu'); await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
   await page.evaluate(() => window.scrollTo(0, 0)); await page.screenshot({ path: info.outputPath('job-confirm-desktop.png'), fullPage: true });
   await page.getByRole('button', { name: 'Xác nhận', exact: true }).click(); await expect(page.locator('.admin-users-heading .admin-badge')).toHaveText('Đang đăng');
-  await page.goto('/admin/dashboard'); await expect(page.locator('.admin-card').nth(3).locator('strong')).toHaveText(String(before + 1));
+  await page.goto('/admin/dashboard'); await expect(page.locator('.admin-card').filter({ hasText: 'Tin đang đăng' }).locator('strong')).toHaveText(String(before + 1));
   await page.goto(`/admin/jobs/${target}`); await act(page, 'Ẩn tin', 'Cần kiểm tra lại tin mẫu');
   await expect(page.locator('.admin-users-heading .admin-badge')).toHaveText('Đã ẩn');
   await act(page, 'Khóa tin', 'Tin mẫu vi phạm nội dung'); await expect(page.locator('.admin-users-heading .admin-badge')).toHaveText('Đã khóa');

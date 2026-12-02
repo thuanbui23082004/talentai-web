@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { handleAdminDashboard, isAdminDashboardRequest } from '@/server/bff/admin/dashboard-service';
 import { handleAdminCatalogService } from '@/server/bff/admin/catalog-service';
@@ -77,16 +77,17 @@ describe('existing audit detail panel uses the real detail API', () => {
   });
 });
 
-describe('existing location table reads backend locations without enabling CRUD', () => {
+describe('location table reads the Admin location API', () => {
+  beforeEach(() => vi.stubEnv('ADMIN_CATALOG_DATA_MODE', 'real'));
   it('maps names/IDs and applies search and pagination', async () => {
-    network(url => { expect(url).toBe(base + '/locations'); return Response.json({ data: [
+    network(url => { expect(url).toBe(base + '/admin/locations'); return Response.json({ code: 200, data: [
       { id: 1, name: 'Hà Nội', region: 'North' }, { id: 2, name: 'Đà Nẵng' }, { id: 3, name: 'Hà Nam' },
     ] }); });
     const response = await handleAdminCatalogService(request('catalog/locations?q=Hà&page=2&pageSize=1'), base);
     expect(await response.json()).toMatchObject({ items: [{ id: '3', name: 'Hà Nam', type: 'locations' }], meta: { totalItems: 2, totalPages: 2, page: 2 } });
   });
   it('returns real empty data, never illustrative locations', async () => {
-    network(() => Response.json({ data: [] }));
+    network(() => Response.json({ code: 200, data: [] }));
     expect(await (await handleAdminCatalogService(request('catalog/locations'), base)).json()).toMatchObject({ items: [], meta: { totalItems: 0 } });
   });
   it('denies non-admin location reads and writes without CSRF', async () => {

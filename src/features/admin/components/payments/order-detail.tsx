@@ -26,8 +26,8 @@ export function OrderDetail({ orderId, close }: { orderId: string; close: () => 
     try {
       const result = await mutation.mutateAsync(input);
       setAction(null);
-      setNotice(input.kind === 'cancel' ? 'Backend xác nhận đơn đã hủy.' : 'status' in result && result.status === 'COMPLETED'
-        ? 'Backend xác nhận đã hoàn tiền.' : 'status' in result && result.status === 'MANUAL_REQUIRED'
+      setNotice(input.kind === 'cancel' ? 'Đã hủy đơn hàng.' : 'status' in result && result.status === 'COMPLETED'
+        ? 'Đã hoàn tiền.' : 'status' in result && result.status === 'MANUAL_REQUIRED'
         ? 'Đã tiếp nhận yêu cầu. Cần chuyển khoản hoàn tiền và xác nhận riêng sau khi có chứng từ.' : 'Đã tiếp nhận yêu cầu; việc hoàn tiền chưa được xác nhận hoàn tất.');
     } catch { /* The dialog shows only controlled error messages. */ }
   }
@@ -68,9 +68,9 @@ function OrderConfirmation({ kind, order, busy, error, submit, refunds }: { kind
     try { await submit(kind === 'cancel' ? { kind } : kind === 'refund' && refund.success ? { kind, input: refund.data } : { kind: 'manual', input: manualRefundInputSchema.parse({ providerRefundId: reference, note }) }); }
     finally { sending.current = false; }
   }
-  return <ModalContent title={title} description="Kiểm tra đơn hàng và xác nhận nghiệp vụ trước khi gửi tới backend."><form className="admin-content-form" onSubmit={send}>
+  return <ModalContent title={title} description="Kiểm tra thông tin đơn hàng trước khi xác nhận."><form className="admin-content-form" onSubmit={send}>
     <p>Đơn <strong>{order.orderCode}</strong> · {orderLabels[order.status]}</p><p>{kind === 'cancel' ? 'Giá trị đơn' : 'Hoàn toàn bộ'}: <strong>{order.currency === 'VND' ? formatVND(order.amount) : `${order.amount} ${order.currency}`}</strong> · {order.provider || '—'}</p>
-    {kind === 'cancel' ? <p>Chỉ hủy đơn chưa thanh toán. Thao tác này không phải hoàn tiền; backend hiện không nhận lý do hủy từ biểu mẫu.</p> : kind === 'refund' ? <label>Lý do hoàn tiền<Textarea value={reason} onChange={event => { setReason(event.target.value); setInvalid(false); }} maxLength={500} aria-invalid={invalid && !refund.success} required disabled={busy} /></label> : <>
+    {kind === 'cancel' ? <p>Chỉ hủy đơn chưa thanh toán. Thao tác này không thực hiện hoàn tiền.</p> : kind === 'refund' ? <label>Lý do hoàn tiền<Textarea value={reason} onChange={event => { setReason(event.target.value); setInvalid(false); }} maxLength={500} aria-invalid={invalid && !refund.success} required disabled={busy} /></label> : <>
       <p>Lịch sử yêu cầu: {refunds || 'Chưa có yêu cầu được ghi nhận.'}</p><p>Thao tác này ghi nhận tiền đã chuyển, không thực hiện chuyển khoản giúp bạn.</p>
       <label>Mã giao dịch hoàn tiền<Input value={reference} onChange={event => { setReference(event.target.value); setInvalid(false); }} maxLength={150} required disabled={busy} /></label>
       <label>Ghi chú đối soát<Textarea value={note} onChange={event => setNote(event.target.value)} maxLength={500} disabled={busy} /></label>

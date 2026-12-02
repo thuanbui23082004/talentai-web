@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { GatewayHealthPanel } from './gateway-health-panel';
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations, useFormatter } from 'next-intl';
@@ -33,6 +34,7 @@ export function AdminMonitoring() {
   function change(key: keyof typeof initialFilters, value: string) { setFilters(previous => ({ ...previous, [key]: value })); setPage(1); setSelectedId(null); setNotice(false); mutation.reset(); }
   const selected = selectedLog && 'message' in selectedLog ? selectedLog : undefined;
   return <div className="admin-users-page admin-monitoring-page"><div className="admin-users-heading"><div><h1>{t('title')}</h1><p>{t('subtitle')}</p></div><Button variant="outline" disabled={logs.isFetching || anomalies.isFetching || mutation.isPending} onClick={() => { mutation.reset(); void logs.refetch(); void anomalies.refetch(); }}><RefreshCw size={16} />{t('refresh')}</Button></div>
+    <GatewayHealthPanel />
     <div><div className="admin-report-summary">{summaries.map(([key, value]) => <div key={key}><span>{t(key)}</span><strong>{value === undefined || (key === 'errorCount' || key === 'warnCount' ? logs.error : anomalies.error) ? '—' : f.number(value)}</strong></div>)}</div><p className="admin-content-muted">{t('summaryHint')}</p></div>
     <div className="admin-section-tabs" role="group" aria-label={t('title')}>{(['systemLogs', 'anomalies'] as const).map(key => <Button key={key} variant="ghost" className={section === key ? 'selected' : ''} aria-pressed={section === key} disabled={mutation.isPending} onClick={() => { setSection(key); clear(); }}>{t(key)}</Button>)}</div>
     <div className="admin-user-filters"><label className="admin-user-search">{t('search')}<Input type="search" value={filters.search} placeholder={t(section === 'systemLogs' ? 'searchLogs' : 'searchAnomalies')} disabled={mutation.isPending} onChange={event => change('search', event.target.value)} /></label>

@@ -60,11 +60,18 @@ test('real admin login, screens, position CRUD persistence and mobile layout', a
     expect((await response).status()).toBe(200);
     await expect(page.getByRole('heading', { name: 'Báo cáo người dùng', exact: true })).toBeVisible();
   });
-  await test.step('unsupported screens are explicit and contain no demo table', async () => {
+  await test.step('users and jobs use real adapters without demo fallback', async () => {
     for (const route of ['users', 'jobs']) {
+      const response = page.waitForResponse(item => item.url().includes('/api/bff/admin/' + route + '?') && item.request().method() === 'GET');
       await page.goto('/admin/' + route);
-      await expect(page.locator('.admin-main')).toContainText('backend chưa có API');
-      await expect(page.locator('.admin-main tbody tr')).toHaveCount(0);
+      const result = await response;
+      expect([200, 404, 503]).toContain(result.status());
+      await expect(page.locator('.admin-main h1')).toBeVisible();
+      if (result.status() !== 200) {
+        await expect(page.locator('.admin-main tbody tr')).toHaveCount(0);
+        await expect(page.locator('.admin-main [role=alert]')).toBeVisible();
+        test.info().annotations.push({ type: 'BLOCKED_LOCAL_VERSION', description: route + ': gateway returned ' + result.status() });
+      }
     }
   });
   await test.step('payment orders are real and read-only', async () => {

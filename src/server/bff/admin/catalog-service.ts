@@ -1,3 +1,4 @@
+import { handleAdminLocations } from './locations-service';
 import { getBackendTimeoutMs } from '@/lib/env';
 import { z } from 'zod';
 import { catalogInputSchema, catalogItemSchema, catalogPageSchema } from '@/features/admin/schemas/content';
@@ -22,19 +23,27 @@ export async function handleAdminCatalogService(request: Request, baseUrl: strin
   const source = new URL(request.url), match = matchPath.exec(source.pathname);
   if (!match) return failure(404);
   const [, type, itemId] = match;
-  if (!(itemId ? ['PUT', 'DELETE'].includes(request.method) : ['GET', 'POST'].includes(request.method))) return apiError(405, 'BAD_REQUEST', 'Phương thức không được hỗ trợ.');
+  if (type === 'locations') return handleAdminLocations(request, baseUrl, itemId);
+  if (!(itemId ? ['GET', 'PUT', 'DELETE'].includes(request.method) : ['GET', 'POST'].includes(request.method))) return apiError(405, 'BAD_REQUEST', 'Phương thức không được hỗ trợ.');
   if (request.method !== 'GET' && (!isTrustedOrigin(request) || !hasValidCsrf(request))) return apiError(403, 'CSRF_TOKEN_INVALID', 'Phiên thao tác không hợp lệ.');
   try {
     const identity = await readRequestIdentity(request);
     if (!identity) return failure(401);
     if (identity.user.role !== 'admin') return failure(403);
-    if (type === 'locations' && request.method !== 'GET') return apiError(503, 'SERVICE_UNAVAILABLE', 'Backend chưa có API quản trị địa điểm.');
     if (itemId && (!/^[1-9]\d*$/.test(itemId) || !Number.isSafeInteger(Number(itemId)))) return failure(422);
     const call = (path: string, method = 'GET', body?: unknown) => fetch(`${baseUrl.replace(/\/$/, '')}/${path}`, {
       method, headers: { Accept: 'application/json', Authorization: `Bearer ${identity.access}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }), cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(getBackendTimeoutMs(8000)),
     });
     const path = `${type === 'industries' ? 'admin/industries' : 'skills'}${itemId ? `/${itemId}` : ''}`;
+    if (request.method === 'GET' && itemId) {
+      if (source.search) return failure(422);
+      const upstream = await call(path);
+      if (!upstream.ok) return failure(upstream.status);
+      const body = await upstream.json();
+      const mapped = type === 'industries' ? mapIndustry(z.object({ data: industry }).parse(body).data) : mapSkill(z.object({ data: skill }).parse(body).data);
+      return mapped.id === itemId ? reply(mapped) : failure(503);
+    }
     if (request.method === 'GET') {
       const page = Number(source.searchParams.get('page') ?? 1), pageSize = Number(source.searchParams.get('pageSize') ?? 20);
       const active = source.searchParams.get('isActive');
@@ -42,14 +51,6 @@ export async function handleAdminCatalogService(request: Request, baseUrl: strin
       if (active === 'false') return failure(422);
       const q = source.searchParams.get('q')?.trim() ?? '';
       if (q.length > (type === 'skills' ? 100 : 150)) return failure(422);
-      if (type === 'locations') {
-        const upstream = await call('locations');
-        if (!upstream.ok) return failure(upstream.status);
-        const rows = z.object({ data: z.array(z.object({ id, name: z.string() })) }).parse(await upstream.json()).data
-          .filter(item => item.name.toLocaleLowerCase('vi').includes(q.toLocaleLowerCase('vi')))
-          .map(item => catalogItemSchema.parse({ id: String(item.id), type: 'locations', name: item.name, isActive: true }));
-        return reply(catalogPageSchema.parse({ items: rows.slice((page - 1) * pageSize, page * pageSize), meta: { page, pageSize, totalItems: rows.length, totalPages: Math.ceil(rows.length / pageSize) } }));
-      }
       const upstream = await call(type === 'skills' ? `skills?${new URLSearchParams({ q, page: String(page - 1), size: String(pageSize) })}` : path);
       if (!upstream.ok) return failure(upstream.status);
       if (type === 'skills') {
@@ -67,7 +68,7 @@ export async function handleAdminCatalogService(request: Request, baseUrl: strin
     if (!parsed.success) return failure(422);
     const value = parsed.data;
     // These services do not persist status, parent/industry links or aliases. Never acknowledge a dropped edit.
-    if (!value.isActive || value.parentId || value.industryId || value.aliases?.length || type === 'skills' && (value.name.length > 100 || value.description)) return failure(422);
+    if (value.name.length > 150 || value.region || !value.isActive || value.parentId || value.industryId || value.aliases?.length || type === 'skills' && (value.name.length > 100 || value.description)) return failure(422);
     const upstream = await call(path, request.method, type === 'industries' ? { name: value.name, description: value.description ?? '' } : { skillName: value.name });
     if (!upstream.ok) return failure(upstream.status);
     const body = await upstream.json();

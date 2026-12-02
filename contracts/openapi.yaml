@@ -3947,7 +3947,7 @@ paths:
         in: query
         schema:
           type: string
-          enum: [DRAFT, ACTIVE, PAUSED, CLOSED, EXPIRED]
+          enum: [DRAFT, PENDING_REVIEW, ACTIVE, REJECTED, PAUSED, CLOSED, EXPIRED, HIDDEN]
       - name: q
         in: query
         schema:
@@ -6233,7 +6233,7 @@ paths:
       - Admin Users
       operationId: adminListUsers
       summary: Danh sách tài khoản
-      description: '**Quyền:** Quản trị viên.'
+      description: '**Quyền:** Quản trị viên. Real BFF maps page/pageSize to zero-based page/size; no mock fallback.'
       security:
       - cookieAuth: []
       x-roles:
@@ -6243,6 +6243,8 @@ paths:
         in: query
         schema:
           type: string
+          minLength: 2
+          maxLength: 100
         description: Tên hoặc email
       - name: role
         in: query
@@ -6288,7 +6290,9 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '500':
           $ref: '#/components/responses/InternalError'
-        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
   /admin/users/{userId}:
     get:
       tags:
@@ -6363,10 +6367,8 @@ paths:
       - Admin Users
       operationId: adminLockUser
       summary: Khóa tài khoản / xử lý vi phạm
-      description: |-
-        Ghi nhận lý do và loại vi phạm; thu hồi phiên của người dùng.
-
-        **Quyền:** Quản trị viên.
+      description: Admin lock; forwards reason only, revokes sessions in Auth. Backend rejects locking self/admin/already
+        disabled accounts.
       security:
       - cookieAuth: []
         csrfToken: []
@@ -6401,7 +6403,10 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '500':
           $ref: '#/components/responses/InternalError'
-        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /admin/users/{userId}/unlock:
     post:
       tags:
@@ -6425,7 +6430,15 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/NoteRequest'
+              type: object
+              additionalProperties: false
+              required:
+              - note
+              properties:
+                note:
+                  type: string
+                  minLength: 5
+                  maxLength: 500
       responses:
         '200':
           description: Thành công
@@ -6443,7 +6456,10 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '500':
           $ref: '#/components/responses/InternalError'
-        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /admin/users/{userId}/role:
     put:
       tags:
@@ -6451,7 +6467,7 @@ paths:
       operationId: adminUpdateUserRole
       summary: Phân quyền người dùng
       description: |-
-        Mọi thay đổi quyền được ghi vào nhật ký và có thể sinh cảnh báo bất thường.
+        Cập nhật tập vai trò cùng lý do (5–500 ký tự). Backend lưu lịch sử, thu hồi phiên, kiểm tra Admin cuối cùng, tự hạ quyền và doanh nghiệp đang sở hữu.
 
         **Quyền:** Quản trị viên.
       security:
@@ -6495,7 +6511,8 @@ paths:
       - Admin Users
       operationId: adminListUserActivity
       summary: Lịch sử hoạt động của người dùng
-      description: '**Quyền:** Quản trị viên.'
+      description: Returns only persisted account moderation events (LOCK, UNLOCK, ROLE_UPDATE), with backend pagination.
+        No general login/activity feed.
       security:
       - cookieAuth: []
       x-roles:
@@ -6506,16 +6523,6 @@ paths:
         required: true
         schema:
           $ref: '#/components/schemas/Id'
-      - name: from
-        in: query
-        schema:
-          type: string
-          format: date
-      - name: to
-        in: query
-        schema:
-          type: string
-          format: date
       - $ref: '#/components/parameters/Page'
       - $ref: '#/components/parameters/PageSize'
       responses:
@@ -6535,7 +6542,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '500':
           $ref: '#/components/responses/InternalError'
-        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /admin/companies:
     get:
       tags:
@@ -6868,10 +6876,8 @@ paths:
       - Admin Companies
       operationId: adminSuspendCompany
       summary: Đình chỉ doanh nghiệp vi phạm
-      description: |-
-        Ẩn các tin đang tuyển của doanh nghiệp.
-
-        **Quyền:** Quản trị viên.
+      description: Sets company status to SUSPENDED independently of verification status. ADMIN required; reason 5-500
+        characters.
       security:
       - cookieAuth: []
         csrfToken: []
@@ -6888,7 +6894,15 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ReasonRequest'
+              type: object
+              additionalProperties: false
+              required:
+              - reason
+              properties:
+                reason:
+                  type: string
+                  minLength: 5
+                  maxLength: 500
       responses:
         '200':
           description: Thành công
@@ -6906,7 +6920,10 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '500':
           $ref: '#/components/responses/InternalError'
-        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /admin/companies/{companyId}/restore:
     post:
       tags:
@@ -6930,7 +6947,15 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/NoteRequest'
+              type: object
+              additionalProperties: false
+              required:
+              - note
+              properties:
+                note:
+                  type: string
+                  minLength: 5
+                  maxLength: 500
       responses:
         '200':
           description: Thành công
@@ -6948,19 +6973,26 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '500':
           $ref: '#/components/responses/InternalError'
-        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /admin/jobs:
     get:
       tags:
       - Admin Jobs
       operationId: adminListJobs
       summary: Danh sách tin tuyển dụng
-      description: '**Quyền:** Quản trị viên.'
+      description: '**Quyền:** Quản trị viên. Real BFF maps page/pageSize to zero-based page/size; no mock fallback.'
       security:
       - cookieAuth: []
       x-roles:
       - admin
       parameters:
+      - name: includeDeleted
+        in: query
+        description: Gồm tin đã xóa mềm; chỉ đọc, không khôi phục hay xóa vật lý.
+        schema: { type: boolean, default: false }
       - name: q
         in: query
         schema:
@@ -6970,7 +7002,18 @@ paths:
         schema:
           type: array
           items:
-            $ref: '#/components/schemas/JobStatus'
+            type: string
+            enum:
+            - draft
+            - pending_review
+            - rejected
+            - open
+            - paused
+            - closed
+            - hidden
+            - locked
+            - expired
+          maxItems: 1
       - name: companyId
         in: query
         schema:
@@ -7002,7 +7045,9 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '500':
           $ref: '#/components/responses/InternalError'
-        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
   /admin/jobs/{jobId}:
     get:
       tags:
@@ -7077,13 +7122,7 @@ paths:
       - Admin Jobs
       operationId: adminApproveJob
       summary: Duyệt tin
-      description: |-
-        Chuyển `pending_review` sang `open`.
-
-        **Quyền:** Quản trị viên.
-
-        **Lỗi nghiệp vụ:**
-        - `409 INVALID_STATUS_TRANSITION`: Tin không ở trạng thái chờ duyệt.
+      description: PENDING_REVIEW to ACTIVE (open). Optional note, up to 500 characters. ADMIN required.
       security:
       - cookieAuth: []
         csrfToken: []
@@ -7100,7 +7139,12 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/NoteRequest'
+              type: object
+              additionalProperties: false
+              properties:
+                note:
+                  type: string
+                  maxLength: 500
       responses:
         '200':
           description: Thành công
@@ -7120,18 +7164,20 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '500':
           $ref: '#/components/responses/InternalError'
-        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /admin/jobs/{jobId}/reject:
     post:
       tags:
       - Admin Jobs
       operationId: adminRejectJob
       summary: Từ chối tin
-      description: |-
-        **Quyền:** Quản trị viên.
+      description: '**Quyền:** Quản trị viên.
+
 
         **Lỗi nghiệp vụ:**
-        - `409 INVALID_STATUS_TRANSITION`: Tin không ở trạng thái chờ duyệt.
+
+        - `409 INVALID_STATUS_TRANSITION`: Tin không ở trạng thái chờ duyệt.'
       security:
       - cookieAuth: []
         csrfToken: []
@@ -7148,7 +7194,15 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ReasonRequest'
+              type: object
+              additionalProperties: false
+              required:
+              - reason
+              properties:
+                reason:
+                  type: string
+                  minLength: 5
+                  maxLength: 500
       responses:
         '200':
           description: Thành công
@@ -7168,7 +7222,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '500':
           $ref: '#/components/responses/InternalError'
-        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /admin/jobs/{jobId}/hide:
     post:
       tags:
@@ -7192,7 +7247,15 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ReasonRequest'
+              type: object
+              additionalProperties: false
+              required:
+              - reason
+              properties:
+                reason:
+                  type: string
+                  minLength: 5
+                  maxLength: 500
       responses:
         '200':
           description: Thành công
@@ -7210,14 +7273,18 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '500':
           $ref: '#/components/responses/InternalError'
-        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /admin/jobs/{jobId}/lock:
     post:
       tags:
       - Admin Jobs
       operationId: adminLockJob
       summary: Khóa tin vi phạm
-      description: '**Quyền:** Quản trị viên.'
+      description: Real backend maps this existing UI action to hide (HIDDEN); no distinct permanent lock status.
+        ADMIN required.
       security:
       - cookieAuth: []
         csrfToken: []
@@ -7234,7 +7301,15 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ReasonRequest'
+              type: object
+              additionalProperties: false
+              required:
+              - reason
+              properties:
+                reason:
+                  type: string
+                  minLength: 5
+                  maxLength: 500
       responses:
         '200':
           description: Thành công
@@ -7252,14 +7327,17 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '500':
           $ref: '#/components/responses/InternalError'
-        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /admin/jobs/{jobId}/restore:
     post:
       tags:
       - Admin Jobs
       operationId: adminRestoreJob
-      summary: Khôi phục tin bị ẩn/khóa
-      description: '**Quyền:** Quản trị viên.'
+      summary: Mở ẩn tin HIDDEN về PAUSED
+      description: Mở ẩn chỉ áp dụng cho tin HIDDEN chưa xóa mềm. Tin chuyển về PAUSED, không tự đăng công khai. Quyền ADMIN.
       security:
       - cookieAuth: []
         csrfToken: []
@@ -7276,7 +7354,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/NoteRequest'
+              type: object
+              additionalProperties: false
+              required: [note]
+              properties:
+                note:
+                  type: string
+                  minLength: 5
+                  maxLength: 500
       responses:
         '200':
           description: Thành công
@@ -7396,6 +7481,7 @@ paths:
           $ref: '#/components/responses/InternalError'
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /admin/catalog/{catalogType}/{itemId}:
+    get: {"tags": ["Admin"], "operationId": "adminGetCatalogItem", "summary": "Chi tiết danh mục; địa điểm Company được tra ID từ danh sách tham chiếu.", "security": [{"cookieAuth": []}], "responses": {"200": {"description": "Dữ liệu thật theo phạm vi nguồn đã xác minh.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CatalogItem"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}, "404": {"description": "Không tìm thấy danh mục."}, "422": {"$ref": "#/components/responses/ValidationError"}}, "parameters": [{"in": "path", "name": "catalogType", "required": true, "schema": {"$ref": "#/components/schemas/CatalogType"}}, {"in": "path", "name": "itemId", "required": true, "schema": {"type": "string"}}]}
     put:
       tags:
       - Admin Catalog
@@ -8010,6 +8096,133 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /admin/monitoring/health:
+    {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "adminGetHealthSnapshot",
+        "summary": "Trạng thái Gateway và Redis được Gateway kiểm tra; không đại diện toàn bộ microservice.",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dữ liệu thật theo phạm vi nguồn đã xác minh.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminHealthSnapshot"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    }
+  /admin/catalog/administrative-locations:
+    {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "adminGetAdministrativeLocations",
+        "summary": "Địa giới hành chính Jobs, chỉ đọc; ID tách biệt địa điểm Company.",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dữ liệu thật theo phạm vi nguồn đã xác minh.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAdministrativeLocations"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "parentId",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          }
+        ]
+      }
+    }
+  /admin/stats/breakdown:
+    {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "adminGetStatusBreakdown",
+        "summary": "Thống kê theo trạng thái từ totalElements của các API Admin và thống kê Payment.",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dữ liệu thật theo phạm vi nguồn đã xác minh.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminStatusBreakdown"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    }
   /admin/stats/overview:
     get:
       tags:
@@ -8235,6 +8448,92 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
+  /admin/jobs/{jobId}/soft-delete:
+    post:
+      tags:
+      - Admin Jobs
+      operationId: adminSoftDeleteJob
+      summary: Xóa mềm tin vi phạm, giữ dữ liệu làm bằng chứng
+      description: '**Quyền:** Quản trị viên.'
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      x-roles:
+      - admin
+      parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      responses:
+        '204':
+          description: Đã xóa.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - reason
+              properties:
+                reason:
+                  type: string
+                  minLength: 5
+                  maxLength: 500
+
+  /admin/notifications:
+    post:
+      tags:
+      - Admin
+      operationId: createAdminNotification
+      summary: Admin yêu cầu tạo một thông báo trong ứng dụng cho một tài khoản
+      description: ADMIN, phiên và CSRF/Origin bắt buộc.201 chỉ xác nhận tiếp nhận,
+        không bảo đảm lưu/giao/đọc. Không gửi hàng loạt hoặc email/push.
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminNotificationInput'
+      responses:
+        '201':
+          description: API tiếp nhận; việc lưu và giao chưa được xác nhận
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminNotificationReceipt'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
 components:
   securitySchemes:
     cookieAuth:
@@ -8648,6 +8947,8 @@ components:
       - recruiter_new_application
       - payment_completed
       - payment_failed
+      - subscription_activated
+      - subscription_expired
       - subscription_expiring
       - auth_otp_requested
       - password_changed
@@ -10902,10 +11203,13 @@ components:
           type: string
           enum:
             - DRAFT
+            - PENDING_REVIEW
             - ACTIVE
+            - REJECTED
             - PAUSED
             - CLOSED
             - EXPIRED
+            - HIDDEN
         createdAt:
           type: string
           format: date-time
@@ -11619,7 +11923,11 @@ components:
         name:
           type: string
           minLength: 1
-          maxLength: 150
+          maxLength: 255
+        region:
+          type: string
+          maxLength: 100
+          description: Vùng của địa điểm Company; chỉ dùng với catalogType locations.
         description:
           type: string
           maxLength: 1000
@@ -11644,6 +11952,9 @@ components:
       - name
       - isActive
       properties:
+        region:
+          type: string
+          description: Vùng địa lý Company trả về, không phải cấp cha của Jobs.
         id:
           type: string
         type:
@@ -12841,10 +13152,312 @@ components:
                 type: integer
         averageTimeToHireDays:
           type: number
+    AdminHealthSnapshot:
+      {
+        "type": "object",
+        "required": [
+          "scope",
+          "checkedAt",
+          "services"
+        ],
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "gateway-readiness"
+            ]
+          },
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "status",
+                "checkedAt",
+                "source"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "enum": [
+                    "gateway",
+                    "redis"
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "UP",
+                    "DOWN",
+                    "UNKNOWN",
+                    "UNAVAILABLE"
+                  ]
+                },
+                "checkedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "responseTimeMs": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "gateway-liveness",
+                    "gateway-readiness"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    AdminAdministrativeLocation:
+      {
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "type"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "PROVINCE",
+              "WARD"
+            ]
+          },
+          "parentId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          }
+        }
+      }
+    AdminAdministrativeLocations:
+      {
+        "type": "object",
+        "required": [
+          "source",
+          "items"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "jobs-administrative-locations"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminAdministrativeLocation"
+            }
+          }
+        }
+      }
+    AdminStatusBreakdown:
+      {
+        "type": "object",
+        "description": "Snapshot toàn thời gian. Mỗi nhóm có thể không khả dụng độc lập; roles có thể chồng lấn, không cộng để suy ra tổng. Không thống kê ứng tuyển từ số tin.",
+        "required": [
+          "collectedAt",
+          "unavailableSections"
+        ],
+        "properties": {
+          "collectedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "unavailableSections": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "users",
+                "companies",
+                "jobs",
+                "industries",
+                "finance"
+              ]
+            }
+          },
+          "users": {
+            "type": "object",
+            "required": [
+              "total",
+              "candidates",
+              "recruiters",
+              "admins",
+              "active",
+              "locked",
+              "disabled"
+            ],
+            "properties": {
+              "total": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "candidates": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "recruiters": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "admins": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "active": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "locked": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "disabled": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "companies": {
+            "type": "object",
+            "required": [
+              "total",
+              "verified",
+              "pending",
+              "rejected",
+              "unverified",
+              "suspended"
+            ],
+            "properties": {
+              "total": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "verified": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "pending": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "rejected": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "unverified": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "suspended": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "jobs": {
+            "type": "object",
+            "required": [
+              "total",
+              "includingDeleted",
+              "softDeleted",
+              "byStatus"
+            ],
+            "properties": {
+              "total": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "includingDeleted": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "softDeleted": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "byStatus": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "industries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "companyCount": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "finance": {
+            "$ref": "#/components/schemas/AdminOrderStatistics"
+          }
+        }
+      }
     SystemMetrics:
       type: object
-      description: 'Chỉ số hoạt động hệ thống (mục tiêu: uptime >= 99.0%/tháng, lỗi < 0.1%, 2.000 người dùng đồng thời).'
+      description: Snapshot nguồn đo thực tế. Khi source=gateway, chỉ phản ánh Gateway kể từ lần khởi động; lỗi là HTTP5xx, không có p95/CPU/RAM nếu nguồn không trả.
       properties:
+        source:
+          type: string
+          enum: [gateway]
+        scope:
+          type: string
+          enum: [process-lifetime]
+        requestCount:
+          type: integer
+          minimum: 0
+        serverErrorCount:
+          type: integer
+          minimum: 0
+        averageLatencyMs:
+          type: number
+          minimum: 0
         uptimePercent:
           type: number
         apiErrorRate:
@@ -12907,6 +13520,13 @@ components:
             format: date-time
           violationCount:
             type: integer
+          roles:
+            type: array
+            items:
+              $ref: '#/components/schemas/Role'
+          canUnlock:
+            type: boolean
+            description: True only when the backend identifies an administrator lock.
     AdminUserPage:
       type: object
       required:
@@ -12939,19 +13559,14 @@ components:
               $ref: '#/components/schemas/Violation'
     LockUserRequest:
       type: object
+      additionalProperties: false
       required:
       - reason
       properties:
         reason:
           type: string
-          maxLength: 1000
-        violationType:
-          type: string
-          description: Loại vi phạm (nếu xử lý tài khoản vi phạm).
-        lockedUntil:
-          type: string
-          format: date-time
-          description: Vắng = khóa vô thời hạn tới khi mở khóa.
+          minLength: 5
+          maxLength: 500
     NoteRequest:
       type: object
       properties:
@@ -12968,11 +13583,20 @@ components:
           maxLength: 1000
     UpdateRoleRequest:
       type: object
-      required:
-      - role
+      additionalProperties: false
+      required: [roles, reason]
       properties:
-        role:
-          $ref: '#/components/schemas/Role'
+        roles:
+          type: array
+          minItems: 1
+          maxItems: 3
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/Role'
+        reason:
+          type: string
+          minLength: 5
+          maxLength: 500
     AdminCompany:
       allOf:
       - $ref: '#/components/schemas/Company'
@@ -12983,6 +13607,12 @@ components:
             items:
               type: string
               enum: [verify, reject, suspend, restore]
+          historyAvailable:
+            type: boolean
+            description: Whether persisted company audit history was loaded successfully.
+          jobCountAvailable:
+            type: boolean
+            description: Whether the real Admin jobs total was loaded successfully.
           supportsModerationNotes:
             type: boolean
           owner:
@@ -13068,14 +13698,167 @@ components:
             items:
               $ref: '#/components/schemas/ModerationEntry'
     AdminJob:
-      allOf:
-      - $ref: '#/components/schemas/RecruiterJob'
-      - type: object
-        properties:
-          history:
-            type: array
-            items:
-              $ref: '#/components/schemas/ModerationEntry'
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        title:
+          type: string
+        company:
+          type: object
+          required: [id, name]
+          properties:
+            id:
+              type: string
+              pattern: '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+              description: Canonical Java UUID, including legacy version and variant values.
+            name:
+              type: string
+            logoUrl:
+              type: string
+          additionalProperties: true
+        location:
+          $ref: '#/components/schemas/JobLocation'
+        salary:
+          $ref: '#/components/schemas/SalaryRange'
+        workType:
+          $ref: '#/components/schemas/WorkType'
+        experienceLevel:
+          $ref: '#/components/schemas/PublicJobExperienceLevel'
+        jobType:
+          $ref: '#/components/schemas/PublicJobType'
+        workMode:
+          $ref: '#/components/schemas/PublicJobWorkMode'
+        level:
+          type: string
+          enum:
+          - intern
+          - fresher
+          - junior
+          - middle
+          - senior
+          - lead
+          - manager
+          - director
+          - expert
+        industry:
+          $ref: '#/components/schemas/CatalogRef'
+        minExperienceYears:
+          type: number
+        skills:
+          type: array
+          items:
+            type: string
+          description: Các kỹ năng chính.
+        status:
+          type: string
+          enum:
+          - draft
+          - pending_review
+          - rejected
+          - open
+          - paused
+          - closed
+          - hidden
+          - locked
+          - expired
+        postedAt:
+          type: string
+          format: date-time
+        applicationDeadline:
+          type: string
+          format: date
+        matchScore:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: Chỉ có khi ứng viên đăng nhập và đã có kết quả đối sánh với CV mặc định.
+        isSaved:
+          type: boolean
+          description: Chỉ có khi ứng viên đăng nhập.
+        hasApplied:
+          type: boolean
+          description: Chỉ có khi ứng viên đăng nhập.
+        position:
+          $ref: '#/components/schemas/CatalogRef'
+        description:
+          type: string
+        requirements:
+          type: string
+        benefits:
+          type: string
+        educationLevel:
+          $ref: '#/components/schemas/EducationLevel'
+        maxExperienceYears:
+          type: number
+        headcount:
+          type: integer
+        requiredSkills:
+          type: array
+          items:
+            $ref: '#/components/schemas/JobSkill'
+        hiringRounds:
+          type: array
+          items:
+            type: string
+        viewCount:
+          type: integer
+        myApplication:
+          type: object
+          description: Chỉ khi ứng viên đã ứng tuyển.
+          required:
+          - id
+          - status
+          properties:
+            id:
+              $ref: '#/components/schemas/Id'
+            status:
+              $ref: '#/components/schemas/ApplicationStatus'
+        posting:
+          $ref: '#/components/schemas/JobPostingRecord'
+        moderation:
+          $ref: '#/components/schemas/ModerationInfo'
+        stats:
+          $ref: '#/components/schemas/JobStats'
+        analysisStatus:
+          type: string
+          enum:
+          - none
+          - pending
+          - completed
+          - failed
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModerationEntry'
+        isDeleted:
+          type: boolean
+          description: Backend soft-delete flag; deleted jobs are read-only.
+        availableActions:
+          type: array
+          items:
+            type: string
+            enum:
+            - approve
+            - reject
+            - hide
+            - lock
+            - unhide
+            - delete
+      required:
+      - id
+      - title
+      - company
+      - location
+      - status
+      - description
+      - requirements
     AdminJobPage:
       type: object
       required:
@@ -13098,6 +13881,12 @@ components:
       description: Nhật ký hoạt động người dùng / thao tác quan trọng (đăng nhập, đổi thông tin, phân quyền, xóa dữ liệu).
         Lưu tối thiểu 12 tháng. Không chứa mật khẩu hay token.
       properties:
+        stateChange:
+          type: object
+          description: Chỉ mã trạng thái được BFF cho phép, không trả snapshot hoặc metadata thô.
+          properties:
+            before: { type: string, maxLength: 32 }
+            after: { type: string, maxLength: 32 }
         id:
           $ref: '#/components/schemas/Id'
         occurredAt:
@@ -13277,3 +14066,88 @@ components:
             - ok
             - degraded
             - down
+
+    AdminNotificationInput:
+      type: object
+      additionalProperties: false
+      required:
+      - recipientId
+      - type
+      - channel
+      - title
+      - body
+      properties:
+        recipientId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: &id001
+          - application_submitted
+          - application_status_changed
+          - recruiter_new_application
+          - application_withdrawn
+          - interview_invited
+          - interview_updated
+          - interview_cancelled
+          - interview_response
+          - interview_result
+          - job_recommended
+          - job_moderated
+          - payment_completed
+          - payment_failed
+          - subscription_activated
+          - subscription_expiring
+          - subscription_expired
+          - auth_otp_requested
+          - password_changed
+          - account_locked
+          - company_verification
+          - report_update
+          - system
+        channel:
+          type: string
+          enum:
+          - in_app
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        body:
+          type: string
+          minLength: 1
+          maxLength: 10000
+    AdminNotificationReceipt:
+      type: object
+      required:
+      - id
+      - recipientId
+      - type
+      - createdAt
+      - outcome
+      - persistence
+      - delivery
+      properties:
+        id:
+          type: string
+        recipientId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: *id001
+        createdAt:
+          type: string
+          format: date-time
+        outcome:
+          type: string
+          enum:
+          - accepted
+        persistence:
+          type: string
+          enum:
+          - unverified
+        delivery:
+          type: string
+          enum:
+          - unverified

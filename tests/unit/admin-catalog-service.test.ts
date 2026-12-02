@@ -27,12 +27,11 @@ test('maps skill pages and only sends the persisted skill name', async () => {
   expect(created.status).toBe(201);
   expect(JSON.parse(String(fetch.mock.calls.at(-1)?.[1]?.body))).toEqual({ skillName: 'Kỹ năng mới' });
 });
-test('refuses silently dropped fields, unsafe IDs and location mutations', async () => {
+test('refuses silently dropped fields and unsafe IDs', async () => {
   const fetch = network(() => { throw new Error('Should not write'); });
   for (const body of [{ name: 'X', isActive: false }, { name: 'X', isActive: true, aliases: ['alias'] }, { name: 'X', isActive: true, industryId: '12' }])
     expect((await handleAdminCatalogService(request('skills', 'POST', body), base)).status).toBe(422);
   expect((await handleAdminCatalogService(request('industries/9007199254740993', 'DELETE'), base)).status).toBe(422);
-  expect((await handleAdminCatalogService(request('locations', 'POST', { name: 'X', isActive: true }), base)).status).toBe(503);
   expect(fetch.mock.calls.every(([url]) => String(url).endsWith('/auth/me'))).toBe(true);
 });
 test('maps backend conflict and strips private upstream errors', async () => {

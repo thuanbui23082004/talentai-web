@@ -1,3 +1,4 @@
+import { getBackendTimeoutMs } from '@/lib/env';
 import { z } from "zod";
 import type { components } from "@/lib/api/generated/schema";
 import { parseJobSearchParams } from "@/lib/jobs/validation";
@@ -211,7 +212,7 @@ export async function handleJobService(
                 headers: { Accept: "application/json" },
                 cache: "no-store",
                 redirect: "error",
-                signal: AbortSignal.timeout(5000),
+                signal: AbortSignal.timeout(getBackendTimeoutMs(5000)),
             });
             if (upstream.status >= 500 && attempt < 2) {
                 await new Promise((resolve) => setTimeout(resolve, 250));

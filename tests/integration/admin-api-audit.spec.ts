@@ -53,19 +53,21 @@ test('existing admin panels consume real audit/location/statistics APIs and lega
       const response = page.waitForResponse(item => item.url().includes('/api/bff/admin/catalog/locations?'));
       await page.getByRole('button', { name: 'Địa điểm', exact: true }).click();
       expect((await response).status()).toBe(200);
-      await expect(page.locator('.admin-users-table tbody tr').first()).toBeVisible();
+      await expect(page.locator('.admin-catalog-table tbody tr').first()).toBeVisible();
       await expect(page.getByRole('button', { name: 'Thêm danh mục', exact: true })).toBeDisabled();
-      const buttons = page.locator('.admin-users-table button');
+      const buttons = page.locator('.admin-catalog-table').getByRole('button', { name: /^(Chỉnh sửa|Xóa)$/ });
       expect(await buttons.count()).toBeGreaterThan(0);
       for (const button of await buttons.all()) await expect(button).toBeDisabled();
-      await page.getByRole('searchbox').fill('AUDIT_NO_MATCH_20261129');
-      await expect(page.locator('.admin-users-table tbody tr')).toHaveCount(0);
-      await page.getByRole('searchbox').fill('');
-      await expect(page.locator('.admin-users-table tbody tr').first()).toBeVisible();
+      await page.getByRole('searchbox', { name: 'Tìm kiếm', exact: true }).fill('AUDIT_NO_MATCH_20261129');
+      await expect(page.locator('.admin-catalog-table tbody tr')).toHaveCount(0);
+      await page.getByRole('searchbox', { name: 'Tìm kiếm', exact: true }).fill('');
+      await expect(page.locator('.admin-catalog-table tbody tr').first()).toBeVisible();
       await page.screenshot({ path: info.outputPath('locations-real.png'), fullPage: true });
     });
     await test.step('partial statistics renders available totals and real day/week/month chart', async () => {
+      const overviewResponse = page.waitForResponse(item => new URL(item.url()).pathname === '/api/bff/admin/stats/overview', { timeout: 90_000 });
       await page.goto('/admin/statistics');
+      expect((await overviewResponse).status()).toBe(200);
       await expect(page.locator('.admin-statistics-snapshot')).toBeVisible();
       await expect(page.locator('#statistics-metric')).toHaveValue('new_companies');
       await expect(page.locator('#statistics-metric option')).toHaveCount(1);
@@ -75,7 +77,7 @@ test('existing admin panels consume real audit/location/statistics APIs and lega
         await page.locator('#statistics-interval').selectOption(interval);
         expect((await response).status()).toBe(200);
       }
-      await expect(page.locator('.admin-main')).toContainText('Phần thống kê này chưa có dữ liệu từ backend.');
+      await expect(page.locator('#statistics-applications, #statistics-industries, #statistics-recruitment')).toHaveCount(0);
       await page.screenshot({ path: info.outputPath('statistics-partial-real.png'), fullPage: true });
     });
     await test.step('existing direct payment-detail URL reads the requested real order', async () => {

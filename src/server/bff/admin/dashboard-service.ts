@@ -13,14 +13,21 @@ const reportPage = z.object({ code: z.number(), data: z.object({ totalElements: 
 const jobPage = z.object({ data: z.object({ totalElements: nonnegative }) });
 const paymentStats = z.object({ totalRevenue: z.number().nonnegative() });
 const auditRecord = z.object({ id: z.uuid(), actorRole: z.string().nullish(), action: z.string(),
-  description: z.string().nullish(), actorId: z.uuid().nullish(), resourceType: z.string().nullish(), resourceId: z.string().nullish(), createdAt: z.iso.datetime({ offset: true }) });
+  description: z.string().nullish(), actorId: z.uuid().nullish(), resourceType: z.string().nullish(), resourceId: z.string().nullish(), createdAt: z.iso.datetime({ offset: true }), oldValue: z.string().nullish(), newValue: z.string().nullish() });
 const auditPage = z.object({ code: z.number(), data: z.object({ content: z.array(auditRecord), totalElements: nonnegative, totalPages: nonnegative }) });
 const auditDetailPath = /^activity-logs\/([^/]+)$/;
+export function normalizeAdminAuditAction(resource: string | null | undefined, action: string) {
+  if (action.includes('.')) return action;
+  const prefix: Record<string, string> = { COMPANY: 'company', INDUSTRY: 'catalog', USER_REPORT: 'report', COMPANY_DOCUMENT: 'document' };
+  return prefix[resource ?? ''] ? `${prefix[resource ?? '']}.${action.toLowerCase()}` : action;
+}
+const auditStates = new Set(['ACTIVE', 'SUSPENDED', 'UNVERIFIED', 'PENDING', 'VERIFIED', 'REJECTED', 'RESOLVED', 'DISMISSED', 'INVESTIGATING']);
 function mapAudit(log: z.infer<typeof auditRecord>) {
   const targets: Record<string, string> = { INDUSTRY: 'catalog', USER_REPORT: 'report', COMPANY_DOCUMENT: 'document' };
   return { id: log.id, actorRole: 'admin' as const, actorId: log.actorId ?? undefined,
-    action: log.action, targetType: log.resourceType ? targets[log.resourceType] ?? log.resourceType.toLowerCase() : undefined,
+    action: normalizeAdminAuditAction(log.resourceType, log.action), targetType: log.resourceType ? targets[log.resourceType] ?? log.resourceType.toLowerCase() : undefined,
     targetId: log.resourceId ?? undefined, description: log.description ?? undefined,
+    ...((auditStates.has(log.oldValue ?? '') || auditStates.has(log.newValue ?? '')) ? { stateChange: { ...(auditStates.has(log.oldValue ?? '') ? { before: log.oldValue } : {}), ...(auditStates.has(log.newValue ?? '') ? { after: log.newValue } : {}) } } : {}),
     metadata: log.description ? { note: log.description } : undefined, occurredAt: log.createdAt, result: 'success' as const };
 }
 function companyBucket(day: string, interval: string) {
@@ -70,17 +77,45 @@ export async function handleAdminDashboard(request: Request, baseUrl: string): P
       return Response.json(mapAudit(log), { headers: { 'Cache-Control': 'private, no-store' } });
     }
     async function companies(path = 'admin/companies?page=0&size=100') { return (await read(path, companyPage)).data; }
+    // New admin list APIs supply counts for existing cards. Older local gateways
+    // may not expose them yet; absent/error counts stay absent, never become zero/mock.
+    const countPage = z.object({ items: z.array(z.unknown()), page: nonnegative, size: z.number().int().positive(), totalElements: nonnegative, totalPages: nonnegative });
+    async function optionalCounts(kind: 'users' | 'jobs') {
+      try {
+        if (kind === 'users') {
+          const schema = z.object({ success: z.literal(true), data: countPage });
+          const total = (await read('admin/users?page=0&size=1', schema)).data.totalElements;
+          const [candidates, recruiters] = await Promise.all(['CANDIDATE', 'RECRUITER'].map(async role => (await read(`admin/users?page=0&size=1&role=${role}`, schema)).data.totalElements));
+          return { total, candidates, recruiters };
+        }
+        const schema = z.object({ code: z.literal(200), data: countPage });
+        const total = (await read('admin/jobs?page=0&size=1', schema)).data.totalElements;
+        const [pending, open] = await Promise.all(['PENDING_REVIEW', 'ACTIVE'].map(async status => (await read(`admin/jobs?page=0&size=1&status=${status}`, schema)).data.totalElements));
+        return { total, pending, open };
+      } catch (failure) {
+        if (failure instanceof Response && [401, 403].includes(failure.status)) throw failure;
+        return null;
+      }
+    }
+    async function optional<T>(operation: Promise<T>): Promise<T | null> {
+      try { return await operation; } catch (error) {
+        if (error instanceof Response && [401, 403].includes(error.status)) throw error;
+        return null;
+      }
+    }
     if (route === 'stats/overview') {
-      const [pending, totalCompanies, verified, reports, jobs, revenue] = await Promise.all([
-        companies('admin/companies?verificationStatus=PENDING&page=0&size=1'),
-        companies('admin/companies?page=0&size=1'),
-        companies('admin/companies?verificationStatus=VERIFIED&page=0&size=1'),
-        read('admin/reports?status=PENDING&page=0&size=1', reportPage),
-        read('jobs?sort=publishedAt,desc&page=0&size=1', jobPage),
-        read('admin/orders/statistics', paymentStats).catch(() => null),
+      const [pending, totalCompanies, verified, reports, revenue, users, adminJobs] = await Promise.all([
+        optional(companies('admin/companies?verificationStatus=PENDING&page=0&size=1')),
+        optional(companies('admin/companies?page=0&size=1')),
+        optional(companies('admin/companies?verificationStatus=VERIFIED&page=0&size=1')),
+        optional(read('admin/reports?status=PENDING&page=0&size=1', reportPage)),
+        optional(read('admin/orders/statistics', paymentStats)),
+        optionalCounts('users'), optionalCounts('jobs'),
       ]);
-      return Response.json({ availableMetrics: ['new_companies'], companies: { total: totalCompanies.totalElements, pending: pending.totalElements, verified: verified.totalElements },
-        jobs: { byStatus: { open: jobs.data.totalElements } }, reports: { open: reports.data.totalElements },
+      const openJobs = adminJobs && 'open' in adminJobs ? adminJobs.open : (await optional(read('jobs?sort=publishedAt,desc&page=0&size=1', jobPage)))?.data.totalElements;
+      return Response.json({ availableMetrics: ['new_companies'], ...((totalCompanies || pending || verified) ? { companies: { ...(totalCompanies ? { total: totalCompanies.totalElements } : {}), ...(pending ? { pending: pending.totalElements } : {}), ...(verified ? { verified: verified.totalElements } : {}) } } : {}),
+        ...(users ? { users } : {}),
+        jobs: { ...(adminJobs ? { total: adminJobs.total } : {}), byStatus: { ...(openJobs === undefined ? {} : { open: openJobs }), ...(adminJobs && 'pending' in adminJobs ? { pending_review: adminJobs.pending } : {}) } }, ...(reports ? { reports: { open: reports.data.totalElements } } : {}),
         ...(revenue ? { revenue: { total: revenue.totalRevenue } } : {}) },
       { headers: { 'Cache-Control': 'private, no-store' } });
     }
@@ -91,8 +126,11 @@ export async function handleAdminDashboard(request: Request, baseUrl: string): P
       const counts = new Map<string, number>();
       for (let page = 0; page < 100; page++) {
         const result = await companies(`admin/companies?page=${page}&size=100`);
+        if (result.totalElements > 1000) throw apiError(503, 'SERVICE_UNAVAILABLE', 'Nguồn chưa có API tổng hợp; dữ liệu vượt giới hạn thống kê an toàn.');
         for (const item of result.content) {
-          const day = item.createdAt.slice(0, 10);
+          const created = new Date(item.createdAt);
+          if (!Number.isFinite(created.getTime())) throw new Error('Invalid source timestamp');
+          const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(created);
           if (date.safeParse(day).success && (!from || day >= from) && (!to || day <= to)) {
             const bucket = companyBucket(day, interval);
             counts.set(bucket, (counts.get(bucket) ?? 0) + 1);
@@ -118,7 +156,7 @@ export async function handleAdminDashboard(request: Request, baseUrl: string): P
       const query = new URLSearchParams({ size: '100' });
       if (userId) query.set('actorId', userId);
       const action = source.searchParams.get('action');
-      if (action) query.set('action', action);
+      if (action) query.set('action', action.includes('.') ? action.slice(action.lastIndexOf('.')+1).toUpperCase() : action);
       const target = source.searchParams.get('targetType');
       const resourceTypes: Record<string, string> = { company: 'COMPANY', catalog: 'INDUSTRY', report: 'USER_REPORT', document: 'COMPANY_DOCUMENT' };
       if (target && resourceTypes[target]) query.set('resourceType', resourceTypes[target]);
@@ -133,7 +171,7 @@ export async function handleAdminDashboard(request: Request, baseUrl: string): P
           const targetType = log.resourceType === 'INDUSTRY' ? 'catalog' : log.resourceType === 'USER_REPORT' ? 'report' : log.resourceType === 'COMPANY_DOCUMENT' ? 'document' : log.resourceType?.toLowerCase();
           if (target && targetType !== target) continue;
           items.push({ id: log.id, actorRole: 'admin', actorId: log.actorId ?? undefined, targetType, targetId: log.resourceId ?? undefined,
-            action: log.action, description: log.description ?? undefined, metadata: log.description ? { note: log.description } : undefined,
+            action: normalizeAdminAuditAction(log.resourceType, log.action), description: log.description ?? undefined, metadata: log.description ? { note: log.description } : undefined,
             occurredAt: log.createdAt, result: 'success' });
         }
         if (page + 1 >= data.totalPages) break;

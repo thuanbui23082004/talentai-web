@@ -14,14 +14,14 @@ function network(role = 'ADMIN') {
 function real() { vi.stubEnv('DATA_MODE', 'mock'); vi.stubEnv('ADMIN_DATA_MODE', 'real'); vi.stubEnv('ADMIN_CATALOG_DATA_MODE', 'real'); vi.stubEnv('COMPANY_DATA_MODE', 'real'); }
 const request = (path: string, method = 'GET') => new Request(`http://localhost/api/bff/admin/${path}`, { method, headers: { cookie: 'access_token=admin-test', 'X-CSRF-Token': csrfTokenFor({ access: 'admin-test' }) } });
 
-test('reports unsupported users/jobs honestly while keeping supported areas real', () => {
+test('reports real users/jobs adapters while keeping unsupported controls explicit', () => {
   real();
   const result = adminIntegration();
-  expect(result.areas.find(item => item.area === 'users')?.state).toBe('unavailable');
-  expect(result.areas.find(item => item.area === 'jobs')?.state).toBe('unavailable');
+  expect(result.areas.find(item => item.area === 'users')?.state).toBe('real');
+  expect(result.areas.find(item => item.area === 'jobs')?.state).toBe('real');
   expect(result.areas.find(item => item.area === 'companies')?.state).toBe('real');
   expect(result.catalog.find(item => item.type === 'skills')).toMatchObject({ writable: true, status: false, description: false });
-  expect(result.catalog.find(item => item.type === 'locations')?.writable).toBe(false);
+  expect(result.catalog.find(item => item.type === 'locations')).toMatchObject({ writable: true, status: false, description: false });
 });
 test('real admin configuration never falls through to mock users/jobs or unknown mutations', async () => {
   real(); const fetch = network();
@@ -30,15 +30,16 @@ test('real admin configuration never falls through to mock users/jobs or unknown
     expect(result.status).toBe(503);
     expect((await result.json()).error.code).toBe('SERVICE_UNAVAILABLE');
   }
-  expect((await handleBffRequest(request('jobs/10000000-0000-4000-8000-000000000001/approve', 'POST'))).status).toBe(503);
-  expect(fetch.mock.calls.every(([url]) => String(url).endsWith('/auth/me'))).toBe(true);
+  expect((await handleBffRequest(request('jobs/10000000-0000-4000-8000-000000000001/approve', 'POST'))).status).toBe(422);
+  expect(fetch.mock.calls.some(([url]) => String(url).includes('/admin/users'))).toBe(true);
+  expect(fetch.mock.calls.some(([url]) => String(url).includes('/admin/jobs'))).toBe(true);
 });
 test('integration and unavailable routes verify real identity, role and CSRF', async () => {
   real(); network('CANDIDATE');
   expect((await handleBffRequest(request('integration'))).status).toBe(403);
   expect((await handleBffRequest(request('users'))).status).toBe(403);
   expect((await handleBffRequest(new Request('http://localhost/api/bff/admin/users'))).status).toBe(401);
-  expect((await handleBffRequest(new Request('http://localhost/api/bff/admin/users/a/lock', { method: 'POST' }))).status).toBe(403);
+  expect((await handleBffRequest(new Request('http://localhost/api/bff/admin/users/a/lock', { method: 'POST' }))).status).toBe(422);
 });
 test('mock areas are explicitly identified as illustrative', () => {
   vi.stubEnv('DATA_MODE', 'mock'); vi.stubEnv('ADMIN_DATA_MODE', 'mock'); vi.stubEnv('COMPANY_DATA_MODE', 'mock'); vi.stubEnv('ADMIN_CATALOG_DATA_MODE', 'mock');

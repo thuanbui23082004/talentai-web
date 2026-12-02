@@ -30,7 +30,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const content = integration.isPending ? <div className="admin-skeleton" aria-busy="true"><span /><span /></div>
     : integration.isError ? <div className="admin-state" role="alert">Không thể kiểm tra khả năng tích hợp. Vui lòng tải lại trang.</div>
     : area === 'payments' && integration.data?.orders === 'real'
-    ? <AdminOrders /> : unavailable ? <div className="admin-state" role="status">{support.message}</div> : children;
+    ? <AdminOrders /> : unavailable ? <div className="admin-state" role="status">Chức năng hiện chưa khả dụng.</div> : children;
   const accountRoute = pathname.startsWith('/admin/users') || pathname.startsWith('/admin/companies');
   const contentTab = ['jobs', 'catalog', 'reports'].find(key => pathname.startsWith(`/admin/${key}`));
   const jobsRoute = Boolean(contentTab);
@@ -75,7 +75,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <div className="admin-sidebar-bottom"><Button variant="ghost" className="admin-nav" onClick={logout} disabled={busy}><span className="admin-nav-icon"><LogOut size={20} /></span><span>{t('logout')}</span></Button>{error && <p role="alert" className="admin-error">{t('errors.generic')}</p>}</div>
       </aside>
       <main className="admin-main">
-        {support && <p role="status" className="admin-user-notice">{support.message}</p>}
+        {support?.state === 'mock' && <p role="status" className="admin-user-notice">Dữ liệu minh họa. Thay đổi trong bản xem trước không được lưu.</p>}
         {integration.isError && <p role="alert" className="admin-error">Không thể xác định trạng thái tích hợp. Vui lòng tải lại trang.</p>}
         {group === 'dashboard' && content}
         {group !== 'dashboard' && <section className="admin-group-page">{!realContent && <div className="admin-heading"><h1>{t(group)}</h1></div>}

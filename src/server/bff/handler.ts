@@ -1,3 +1,9 @@
+import { handleAdminNotificationCreate } from './admin/notifications-service';
+import { handleAdminObservability, isAdminObservabilityRequest } from './admin/observability-service';
+import { handleAdminStatusBreakdown } from './admin/status-breakdown-service';
+import { handleAdminAdministrativeLocations } from './admin/administrative-locations-service';
+import { isAdminUsersRequest, handleAdminUsersService } from './admin/users-service';
+import { isAdminJobsRequest, handleAdminJobsService } from './admin/jobs-service';
 import { NextRequest } from "next/server";
 import { handleAdminTaxLookup, isAdminTaxLookupRequest } from "./admin/tax-lookup-service";
 import { handleAdminIntegration, handleUnavailableAdmin } from "./admin/integration-service";
@@ -51,8 +57,16 @@ import { handleAdminDashboard, isAdminDashboardRequest } from "./admin/dashboard
 
 export async function handleBffRequest(request: Request): Promise<Response> {
     try {
+        if (new URL(request.url).pathname === "/api/bff/admin/notifications")
+            return handleAdminNotificationCreate(request, getGatewayApiUrl(getServerEnv().BACKEND_API_URL));
         if (new URL(request.url).pathname === "/api/bff/cv" && request.method === "POST")
             return handleCvTemplateDraft(request);
+        if (isAdminObservabilityRequest(request) && (getServerEnv().ADMIN_DATA_MODE ?? getServerEnv().DATA_MODE) === 'real')
+            return handleAdminObservability(request, getGatewayApiUrl(getServerEnv().BACKEND_API_URL));
+        if (new URL(request.url).pathname === '/api/bff/admin/stats/breakdown' && (getServerEnv().ADMIN_DATA_MODE ?? getServerEnv().DATA_MODE) === 'real')
+            return handleAdminStatusBreakdown(request, getGatewayApiUrl(getServerEnv().BACKEND_API_URL));
+        if (new URL(request.url).pathname === '/api/bff/admin/catalog/administrative-locations' && (getServerEnv().ADMIN_CATALOG_DATA_MODE ?? getServerEnv().DATA_MODE) === 'real')
+            return handleAdminAdministrativeLocations(request, getGatewayApiUrl(getServerEnv().BACKEND_API_URL));
         if (isAdminTaxLookupRequest(request) && (getServerEnv().COMPANY_DATA_MODE ?? getServerEnv().DATA_MODE) === "real")
             return handleAdminTaxLookup(request, getGatewayApiUrl(getServerEnv().BACKEND_API_URL));
         if (isAdminViolationReportRequest(request) && (getServerEnv().COMPANY_DATA_MODE ?? getServerEnv().DATA_MODE) === "real")
@@ -65,6 +79,10 @@ export async function handleBffRequest(request: Request): Promise<Response> {
             return handleAdminCompanyVerification(request, getGatewayApiUrl(getServerEnv().BACKEND_API_URL));
         if (isAdminDashboardRequest(request) && (getServerEnv().COMPANY_DATA_MODE ?? getServerEnv().DATA_MODE) === "real")
             return handleAdminDashboard(request, getGatewayApiUrl(getServerEnv().BACKEND_API_URL));
+        if (isAdminUsersRequest(request) && (getServerEnv().ADMIN_DATA_MODE ?? getServerEnv().DATA_MODE) === 'real')
+            return handleAdminUsersService(request, getGatewayApiUrl(getServerEnv().BACKEND_API_URL));
+        if (isAdminJobsRequest(request) && (getServerEnv().ADMIN_DATA_MODE ?? getServerEnv().DATA_MODE) === 'real')
+            return handleAdminJobsService(request, getGatewayApiUrl(getServerEnv().BACKEND_API_URL));
         const adminPath = new URL(request.url).pathname.replace(
             "/api/bff/",
             "",

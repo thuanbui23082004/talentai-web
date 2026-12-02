@@ -51,3 +51,6 @@ certificates
 /tmp/
 *.log
 ~$*
+
+# Local UI handoff bundles; source and contracts are shared directly.
+/artifacts/*.zip

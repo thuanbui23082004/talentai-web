@@ -2888,7 +2888,7 @@ export interface paths {
         };
         /**
          * Danh sách tài khoản
-         * @description **Quyền:** Quản trị viên.
+         * @description **Quyền:** Quản trị viên. Real BFF maps page/pageSize to zero-based page/size; no mock fallback.
          */
         get: operations["adminListUsers"];
         put?: never;
@@ -2934,9 +2934,7 @@ export interface paths {
         put?: never;
         /**
          * Khóa tài khoản / xử lý vi phạm
-         * @description Ghi nhận lý do và loại vi phạm; thu hồi phiên của người dùng.
-         *
-         *     **Quyền:** Quản trị viên.
+         * @description Admin lock; forwards reason only, revokes sessions in Auth. Backend rejects locking self/admin/already disabled accounts.
          */
         post: operations["adminLockUser"];
         delete?: never;
@@ -2975,7 +2973,7 @@ export interface paths {
         get?: never;
         /**
          * Phân quyền người dùng
-         * @description Mọi thay đổi quyền được ghi vào nhật ký và có thể sinh cảnh báo bất thường.
+         * @description Cập nhật tập vai trò cùng lý do (5–500 ký tự). Backend lưu lịch sử, thu hồi phiên, kiểm tra Admin cuối cùng, tự hạ quyền và doanh nghiệp đang sở hữu.
          *
          *     **Quyền:** Quản trị viên.
          */
@@ -2996,7 +2994,7 @@ export interface paths {
         };
         /**
          * Lịch sử hoạt động của người dùng
-         * @description **Quyền:** Quản trị viên.
+         * @description Returns only persisted account moderation events (LOCK, UNLOCK, ROLE_UPDATE), with backend pagination. No general login/activity feed.
          */
         get: operations["adminListUserActivity"];
         put?: never;
@@ -3192,9 +3190,7 @@ export interface paths {
         put?: never;
         /**
          * Đình chỉ doanh nghiệp vi phạm
-         * @description Ẩn các tin đang tuyển của doanh nghiệp.
-         *
-         *     **Quyền:** Quản trị viên.
+         * @description Sets company status to SUSPENDED independently of verification status. ADMIN required; reason 5-500 characters.
          */
         post: operations["adminSuspendCompany"];
         delete?: never;
@@ -3232,7 +3228,7 @@ export interface paths {
         };
         /**
          * Danh sách tin tuyển dụng
-         * @description **Quyền:** Quản trị viên.
+         * @description **Quyền:** Quản trị viên. Real BFF maps page/pageSize to zero-based page/size; no mock fallback.
          */
         get: operations["adminListJobs"];
         put?: never;
@@ -3278,12 +3274,7 @@ export interface paths {
         put?: never;
         /**
          * Duyệt tin
-         * @description Chuyển `pending_review` sang `open`.
-         *
-         *     **Quyền:** Quản trị viên.
-         *
-         *     **Lỗi nghiệp vụ:**
-         *     - `409 INVALID_STATUS_TRANSITION`: Tin không ở trạng thái chờ duyệt.
+         * @description PENDING_REVIEW to ACTIVE (open). Optional note, up to 500 characters. ADMIN required.
          */
         post: operations["adminApproveJob"];
         delete?: never;
@@ -3346,7 +3337,7 @@ export interface paths {
         put?: never;
         /**
          * Khóa tin vi phạm
-         * @description **Quyền:** Quản trị viên.
+         * @description Real backend maps this existing UI action to hide (HIDDEN); no distinct permanent lock status. ADMIN required.
          */
         post: operations["adminLockJob"];
         delete?: never;
@@ -3365,8 +3356,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Khôi phục tin bị ẩn/khóa
-         * @description **Quyền:** Quản trị viên.
+         * Mở ẩn tin HIDDEN về PAUSED
+         * @description Mở ẩn chỉ áp dụng cho tin HIDDEN chưa xóa mềm. Tin chuyển về PAUSED, không tự đăng công khai. Quyền ADMIN.
          */
         post: operations["adminRestoreJob"];
         delete?: never;
@@ -3409,7 +3400,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Chi tiết danh mục; địa điểm Company được tra ID từ danh sách tham chiếu. */
+        get: operations["adminGetCatalogItem"];
         /**
          * Sửa mục danh mục
          * @description **Quyền:** Quản trị viên.
@@ -3668,6 +3660,57 @@ export interface paths {
         patch: operations["adminUpdateAnomaly"];
         trace?: never;
     };
+    "/admin/monitoring/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trạng thái Gateway và Redis được Gateway kiểm tra; không đại diện toàn bộ microservice. */
+        get: operations["adminGetHealthSnapshot"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/catalog/administrative-locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Địa giới hành chính Jobs, chỉ đọc; ID tách biệt địa điểm Company. */
+        get: operations["adminGetAdministrativeLocations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/stats/breakdown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Thống kê theo trạng thái từ totalElements của các API Admin và thống kê Payment. */
+        get: operations["adminGetStatusBreakdown"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/stats/overview": {
         parameters: {
             query?: never;
@@ -3784,6 +3827,46 @@ export interface paths {
         get: operations["getHealth"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/jobs/{jobId}/soft-delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Xóa mềm tin vi phạm, giữ dữ liệu làm bằng chứng
+         * @description **Quyền:** Quản trị viên.
+         */
+        post: operations["adminSoftDeleteJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin yêu cầu tạo một thông báo trong ứng dụng cho một tài khoản
+         * @description ADMIN, phiên và CSRF/Origin bắt buộc.201 chỉ xác nhận tiếp nhận, không bảo đảm lưu/giao/đọc. Không gửi hàng loạt hoặc email/push.
+         */
+        post: operations["createAdminNotification"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3938,7 +4021,7 @@ export interface components {
         /** @enum {string} */
         ReportTargetType: "job" | "company" | "user" | "application" | "system";
         /** @enum {string} */
-        NotificationType: "recruiter_new_application" | "payment_completed" | "payment_failed" | "subscription_expiring" | "auth_otp_requested" | "password_changed" | "application_submitted" | "application_status_changed" | "application_withdrawn" | "interview_invited" | "interview_updated" | "interview_cancelled" | "interview_response" | "interview_result" | "job_recommended" | "job_moderated" | "company_verification" | "account_locked" | "report_update" | "ai_task_completed" | "system";
+        NotificationType: "recruiter_new_application" | "payment_completed" | "payment_failed" | "subscription_activated" | "subscription_expired" | "subscription_expiring" | "auth_otp_requested" | "password_changed" | "application_submitted" | "application_status_changed" | "application_withdrawn" | "interview_invited" | "interview_updated" | "interview_cancelled" | "interview_response" | "interview_result" | "job_recommended" | "job_moderated" | "company_verification" | "account_locked" | "report_update" | "ai_task_completed" | "system";
         /** @enum {string} */
         Gender: "male" | "female" | "other";
         /**
@@ -4983,7 +5066,7 @@ export interface components {
             /** Format: date-time */
             deadline?: string;
             /** @enum {string} */
-            status: "DRAFT" | "ACTIVE" | "PAUSED" | "CLOSED" | "EXPIRED";
+            status: "DRAFT" | "PENDING_REVIEW" | "ACTIVE" | "REJECTED" | "PAUSED" | "CLOSED" | "EXPIRED" | "HIDDEN";
             /** Format: date-time */
             createdAt?: string;
             /** Format: date-time */
@@ -5318,6 +5401,8 @@ export interface components {
         };
         CatalogItemInput: {
             name: string;
+            /** @description Vùng của địa điểm Company; chỉ dùng với catalogType locations. */
+            region?: string;
             description?: string;
             /** @description Catalog identifier (UUID in mock data; numeric string for backend job positions). */
             parentId?: string;
@@ -5329,6 +5414,8 @@ export interface components {
             isActive: boolean;
         };
         CatalogItem: {
+            /** @description Vùng địa lý Company trả về, không phải cấp cha của Jobs. */
+            region?: string;
             id: string;
             type?: components["schemas"]["CatalogType"];
             name: string;
@@ -5895,8 +5982,83 @@ export interface components {
             }[];
             averageTimeToHireDays?: number;
         };
-        /** @description Chỉ số hoạt động hệ thống (mục tiêu: uptime >= 99.0%/tháng, lỗi < 0.1%, 2.000 người dùng đồng thời). */
+        AdminHealthSnapshot: {
+            /** @enum {string} */
+            scope: "gateway-readiness";
+            /** Format: date-time */
+            checkedAt: string;
+            services: {
+                /** @enum {string} */
+                id: "gateway" | "redis";
+                name: string;
+                /** @enum {string} */
+                status: "UP" | "DOWN" | "UNKNOWN" | "UNAVAILABLE";
+                /** Format: date-time */
+                checkedAt: string;
+                responseTimeMs?: number;
+                /** @enum {string} */
+                source: "gateway-liveness" | "gateway-readiness";
+            }[];
+        };
+        AdminAdministrativeLocation: {
+            id: string;
+            code: string;
+            name: string;
+            /** @enum {string} */
+            type: "PROVINCE" | "WARD";
+            parentId?: string;
+        };
+        AdminAdministrativeLocations: {
+            /** @enum {string} */
+            source: "jobs-administrative-locations";
+            items: components["schemas"]["AdminAdministrativeLocation"][];
+        };
+        /** @description Snapshot toàn thời gian. Mỗi nhóm có thể không khả dụng độc lập; roles có thể chồng lấn, không cộng để suy ra tổng. Không thống kê ứng tuyển từ số tin. */
+        AdminStatusBreakdown: {
+            /** Format: date-time */
+            collectedAt: string;
+            unavailableSections: ("users" | "companies" | "jobs" | "industries" | "finance")[];
+            users?: {
+                total: number;
+                candidates: number;
+                recruiters: number;
+                admins: number;
+                active: number;
+                locked: number;
+                disabled: number;
+            };
+            companies?: {
+                total: number;
+                verified: number;
+                pending: number;
+                rejected: number;
+                unverified: number;
+                suspended: number;
+            };
+            jobs?: {
+                total: number;
+                includingDeleted: number;
+                softDeleted: number;
+                byStatus: {
+                    [key: string]: number;
+                };
+            };
+            industries?: {
+                id: string;
+                name: string;
+                companyCount?: number;
+            }[];
+            finance?: components["schemas"]["AdminOrderStatistics"];
+        };
+        /** @description Snapshot nguồn đo thực tế. Khi source=gateway, chỉ phản ánh Gateway kể từ lần khởi động; lỗi là HTTP5xx, không có p95/CPU/RAM nếu nguồn không trả. */
         SystemMetrics: {
+            /** @enum {string} */
+            source?: "gateway";
+            /** @enum {string} */
+            scope?: "process-lifetime";
+            requestCount?: number;
+            serverErrorCount?: number;
+            averageLatencyMs?: number;
             uptimePercent?: number;
             apiErrorRate?: number;
             p95LatencyMs?: number;
@@ -5928,6 +6090,9 @@ export interface components {
             /** Format: date-time */
             lockedUntil?: string;
             violationCount?: number;
+            roles?: components["schemas"]["Role"][];
+            /** @description True only when the backend identifies an administrator lock. */
+            canUnlock?: boolean;
         };
         AdminUserPage: {
             items: components["schemas"]["AdminUser"][];
@@ -5943,13 +6108,6 @@ export interface components {
         };
         LockUserRequest: {
             reason: string;
-            /** @description Loại vi phạm (nếu xử lý tài khoản vi phạm). */
-            violationType?: string;
-            /**
-             * Format: date-time
-             * @description Vắng = khóa vô thời hạn tới khi mở khóa.
-             */
-            lockedUntil?: string;
         };
         NoteRequest: {
             note?: string;
@@ -5958,10 +6116,15 @@ export interface components {
             reason: string;
         };
         UpdateRoleRequest: {
-            role: components["schemas"]["Role"];
+            roles: components["schemas"]["Role"][];
+            reason: string;
         };
         AdminCompany: components["schemas"]["Company"] & {
             availableActions?: ("verify" | "reject" | "suspend" | "restore")[];
+            /** @description Whether persisted company audit history was loaded successfully. */
+            historyAvailable?: boolean;
+            /** @description Whether the real Admin jobs total was loaded successfully. */
+            jobCountAvailable?: boolean;
             supportsModerationNotes?: boolean;
             owner?: {
                 id?: components["schemas"]["Id"];
@@ -6008,8 +6171,69 @@ export interface components {
         AdminCompanyDetail: components["schemas"]["AdminCompany"] & {
             history?: components["schemas"]["ModerationEntry"][];
         };
-        AdminJob: components["schemas"]["RecruiterJob"] & {
+        AdminJob: {
+            id: components["schemas"]["Id"];
+            title: string;
+            company: {
+                /** @description Canonical Java UUID, including legacy version and variant values. */
+                id: string;
+                name: string;
+                logoUrl?: string;
+            } & {
+                [key: string]: unknown;
+            };
+            location: components["schemas"]["JobLocation"];
+            salary?: components["schemas"]["SalaryRange"];
+            workType?: components["schemas"]["WorkType"];
+            experienceLevel?: components["schemas"]["PublicJobExperienceLevel"];
+            jobType?: components["schemas"]["PublicJobType"];
+            workMode?: components["schemas"]["PublicJobWorkMode"];
+            /** @enum {string} */
+            level?: "intern" | "fresher" | "junior" | "middle" | "senior" | "lead" | "manager" | "director" | "expert";
+            industry?: components["schemas"]["CatalogRef"];
+            minExperienceYears?: number;
+            /** @description Các kỹ năng chính. */
+            skills?: string[];
+            /** @enum {string} */
+            status: "draft" | "pending_review" | "rejected" | "open" | "paused" | "closed" | "hidden" | "locked" | "expired";
+            /** Format: date-time */
+            postedAt?: string;
+            /** Format: date */
+            applicationDeadline?: string;
+            /** @description Chỉ có khi ứng viên đăng nhập và đã có kết quả đối sánh với CV mặc định. */
+            matchScore?: number;
+            /** @description Chỉ có khi ứng viên đăng nhập. */
+            isSaved?: boolean;
+            /** @description Chỉ có khi ứng viên đăng nhập. */
+            hasApplied?: boolean;
+            position?: components["schemas"]["CatalogRef"];
+            description: string;
+            requirements: string;
+            benefits?: string;
+            educationLevel?: components["schemas"]["EducationLevel"];
+            maxExperienceYears?: number;
+            headcount?: number;
+            requiredSkills?: components["schemas"]["JobSkill"][];
+            hiringRounds?: string[];
+            viewCount?: number;
+            /** @description Chỉ khi ứng viên đã ứng tuyển. */
+            myApplication?: {
+                id: components["schemas"]["Id"];
+                status: components["schemas"]["ApplicationStatus"];
+            };
+            posting?: components["schemas"]["JobPostingRecord"];
+            moderation?: components["schemas"]["ModerationInfo"];
+            stats?: components["schemas"]["JobStats"];
+            /** @enum {string} */
+            analysisStatus?: "none" | "pending" | "completed" | "failed";
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
             history?: components["schemas"]["ModerationEntry"][];
+            /** @description Backend soft-delete flag; deleted jobs are read-only. */
+            isDeleted?: boolean;
+            availableActions?: ("approve" | "reject" | "hide" | "lock" | "unhide" | "delete")[];
         };
         AdminJobPage: {
             items: components["schemas"]["AdminJob"][];
@@ -6017,6 +6241,11 @@ export interface components {
         };
         /** @description Nhật ký hoạt động người dùng / thao tác quan trọng (đăng nhập, đổi thông tin, phân quyền, xóa dữ liệu). Lưu tối thiểu 12 tháng. Không chứa mật khẩu hay token. */
         ActivityLog: {
+            /** @description Chỉ mã trạng thái được BFF cho phép, không trả snapshot hoặc metadata thô. */
+            stateChange?: {
+                before?: string;
+                after?: string;
+            };
             id: components["schemas"]["Id"];
             /** Format: date-time */
             occurredAt: string;
@@ -6092,6 +6321,31 @@ export interface components {
             dependencies?: {
                 [key: string]: "ok" | "degraded" | "down";
             };
+        };
+        AdminNotificationInput: {
+            /** Format: uuid */
+            recipientId: string;
+            /** @enum {string} */
+            type: "application_submitted" | "application_status_changed" | "recruiter_new_application" | "application_withdrawn" | "interview_invited" | "interview_updated" | "interview_cancelled" | "interview_response" | "interview_result" | "job_recommended" | "job_moderated" | "payment_completed" | "payment_failed" | "subscription_activated" | "subscription_expiring" | "subscription_expired" | "auth_otp_requested" | "password_changed" | "account_locked" | "company_verification" | "report_update" | "system";
+            /** @enum {string} */
+            channel: "in_app";
+            title: string;
+            body: string;
+        };
+        AdminNotificationReceipt: {
+            id: string;
+            /** Format: uuid */
+            recipientId: string;
+            /** @enum {string} */
+            type: "application_submitted" | "application_status_changed" | "recruiter_new_application" | "application_withdrawn" | "interview_invited" | "interview_updated" | "interview_cancelled" | "interview_response" | "interview_result" | "job_recommended" | "job_moderated" | "payment_completed" | "payment_failed" | "subscription_activated" | "subscription_expiring" | "subscription_expired" | "auth_otp_requested" | "password_changed" | "account_locked" | "company_verification" | "report_update" | "system";
+            /** Format: date-time */
+            createdAt: string;
+            /** @enum {string} */
+            outcome: "accepted";
+            /** @enum {string} */
+            persistence: "unverified";
+            /** @enum {string} */
+            delivery: "unverified";
         };
     };
     responses: {
@@ -9235,7 +9489,7 @@ export interface operations {
     listMyJobs: {
         parameters: {
             query?: {
-                status?: "DRAFT" | "ACTIVE" | "PAUSED" | "CLOSED" | "EXPIRED";
+                status?: "DRAFT" | "PENDING_REVIEW" | "ACTIVE" | "REJECTED" | "PAUSED" | "CLOSED" | "EXPIRED" | "HIDDEN";
                 q?: string;
                 sort?: "newest" | "oldest" | "applications_desc" | "deadline";
                 /** @description Trang (từ 1). */
@@ -11072,6 +11326,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
@@ -11088,7 +11343,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["NoteRequest"];
+                "application/json": {
+                    note: string;
+                };
             };
         };
         responses: {
@@ -11104,6 +11361,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
@@ -11144,8 +11402,6 @@ export interface operations {
     adminListUserActivity: {
         parameters: {
             query?: {
-                from?: string;
-                to?: string;
                 /** @description Trang (từ 1). */
                 page?: components["parameters"]["Page"];
                 /** @description Số phần tử mỗi trang. */
@@ -11449,7 +11705,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReasonRequest"];
+                "application/json": {
+                    reason: string;
+                };
             };
         };
         responses: {
@@ -11465,6 +11723,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
@@ -11481,7 +11740,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["NoteRequest"];
+                "application/json": {
+                    note: string;
+                };
             };
         };
         responses: {
@@ -11497,6 +11758,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
@@ -11505,8 +11767,10 @@ export interface operations {
     adminListJobs: {
         parameters: {
             query?: {
+                /** @description Gồm tin đã xóa mềm; chỉ đọc, không khôi phục hay xóa vật lý. */
+                includeDeleted?: boolean;
                 q?: string;
-                status?: components["schemas"]["JobStatus"][];
+                status?: ("draft" | "pending_review" | "rejected" | "open" | "paused" | "closed" | "hidden" | "locked" | "expired")[];
                 companyId?: string;
                 sort?: "newest" | "oldest" | "reports_desc";
                 /** @description Trang (từ 1). */
@@ -11602,7 +11866,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["NoteRequest"];
+                "application/json": {
+                    note?: string;
+                };
             };
         };
         responses: {
@@ -11635,7 +11901,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReasonRequest"];
+                "application/json": {
+                    reason: string;
+                };
             };
         };
         responses: {
@@ -11668,7 +11936,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReasonRequest"];
+                "application/json": {
+                    reason: string;
+                };
             };
         };
         responses: {
@@ -11684,6 +11954,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
@@ -11700,7 +11971,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReasonRequest"];
+                "application/json": {
+                    reason: string;
+                };
             };
         };
         responses: {
@@ -11716,6 +11989,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
@@ -11732,7 +12006,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["NoteRequest"];
+                "application/json": {
+                    note: string;
+                };
             };
         };
         responses: {
@@ -11820,6 +12096,40 @@ export interface operations {
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    adminGetCatalogItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                catalogType: components["schemas"]["CatalogType"];
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dữ liệu thật theo phạm vi nguồn đã xác minh. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogItem"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description Không tìm thấy danh mục. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: components["responses"]["ValidationError"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };
@@ -12279,6 +12589,80 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    adminGetHealthSnapshot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dữ liệu thật theo phạm vi nguồn đã xác minh. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminHealthSnapshot"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    adminGetAdministrativeLocations: {
+        parameters: {
+            query?: {
+                parentId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dữ liệu thật theo phạm vi nguồn đã xác minh. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAdministrativeLocations"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    adminGetStatusBreakdown: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dữ liệu thật theo phạm vi nguồn đã xác minh. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminStatusBreakdown"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     adminGetOverview: {
         parameters: {
             query?: {
@@ -12438,6 +12822,69 @@ export interface operations {
             };
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
+        };
+    };
+    adminSoftDeleteJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jobId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Đã xóa. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createAdminNotification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminNotificationInput"];
+            };
+        };
+        responses: {
+            /** @description API tiếp nhận; việc lưu và giao chưa được xác nhận */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminNotificationReceipt"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
 }

@@ -1,0 +1,10 @@
+{
+  "collectedAt": "2026-12-01T12:00:00Z",
+  "unavailableSections": [
+    "users",
+    "companies",
+    "jobs",
+    "industries",
+    "finance"
+  ]
+}

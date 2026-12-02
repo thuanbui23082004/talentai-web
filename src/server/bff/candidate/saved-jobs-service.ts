@@ -1,3 +1,4 @@
+import { getBackendTimeoutMs } from '@/lib/env';
 import { z } from "zod";
 import type { components } from "@/lib/api/generated/schema";
 import { hasValidCsrf, isTrustedOrigin } from "../auth/cookies";
@@ -66,7 +67,7 @@ export async function handleSavedJobs(request: Request, baseUrl: string, company
         let response: Response | undefined;
         for (let attempt = 0; attempt < (request.method === "GET" ? 3 : 1); attempt++) {
             try {
-                response = await fetch(target, { ...init, signal: AbortSignal.timeout(5000) });
+                response = await fetch(target, { ...init, signal: AbortSignal.timeout(getBackendTimeoutMs(5000)) });
                 if (response.status < 500) break;
             } catch {
                 response = undefined;

@@ -148,13 +148,21 @@ describe('recruiter job posting backend', () => {
     expect((await response.json()).items[0].id).toBe(id);
   });
 
-  it.each(['DRAFT', 'ACTIVE', 'PAUSED', 'CLOSED', 'EXPIRED'])('forwards status %s and pagination to the backend', async status => {
+  it.each(['DRAFT', 'PENDING_REVIEW', 'ACTIVE', 'REJECTED', 'PAUSED', 'CLOSED', 'EXPIRED', 'HIDDEN'])('forwards status %s and pagination to the backend', async status => {
     const fetch = network();
     const response = await handle(request('GET', `?status=${status}&page=2&pageSize=8`));
     expect(response.status).toBe(200);
     const call = fetch.mock.calls.find(([url]) => String(url).includes('/recruiter/jobs?'));
     const params = new URL(String(call?.[0])).searchParams;
     expect(Object.fromEntries(params)).toEqual({ status, page: '1', size: '8', sort: 'createdAt,desc' });
+  });
+
+  it.each([['PENDING_REVIEW','pending_review'],['REJECTED','rejected'],['HIDDEN','hidden']])('preserves moderated recruiter status %s', async (status, expected) => {
+    network(url => url.includes('/recruiter/jobs?') ? json(page([{ ...record, status }])) : undefined);
+    const response = await handle(request('GET', '?page=1&pageSize=20'));
+    expect(response.status).toBe(200);
+    const result = await response.json();
+    expect(result.items[0]).toMatchObject({status:expected,posting:{status}});
   });
 
   it('rejects an unknown status before querying job postings', async () => {

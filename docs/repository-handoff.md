@@ -29,11 +29,9 @@ database hoặc file môi trường. Xem thêm `BE_TALENT_AI/REPOSITORY-HANDOFF.
 | `test-results/`, `playwright-report/`, `*.log`, `tmp/` | Kết quả/screenshot/log tạm; không phải source |
 | `next-env.d.ts`, `tsconfig.tsbuildinfo` | File Next/TS sinh, đang ignore |
 
-## Các file có thể lưu riêng nhưng chưa tự xóa
+## Gói bàn giao cũ và tài liệu cần giữ
 
-- `artifacts/talentai-recruiter-ui.zip` là gói bàn giao cũ, không dùng khi chạy
-  Next.js. Đã tracked từ trước; nếu nhóm thống nhất bỏ, cần bỏ theo dõi bằng một
-  commit riêng. Thêm `.gitignore` không tự gỡ file đã tracked.
+- Gói `artifacts/talentai-recruiter-ui.zip` và hai file mô tả gói cũ đã được lưu riêng ngoài repository ngày 03/12/2026; không dùng để chạy Next.js. Chia sẻ source hiện tại qua Git thay vì ZIP snapshot cũ. Thay đổi xóa ba file đã tracked cần được đưa vào commit của người dùng. ZIP sinh lại trong `artifacts/` đã được ignore.
 - `reviews/` là lịch sử review của nhóm; có thể hợp nhất phần kết luận vào docs
   trong công việc riêng. Không xóa để tránh mất bằng chứng/ghi chú.
 - `.agent/`, `.agents/` và `AGENTS.md` đã tracked, dùng làm hướng dẫn công cụ.
@@ -99,3 +97,19 @@ Người dùng đã yêu cầu commit/push trực tiếp phần Admin đã kiể
 `feat/admin-interface`. Không tự merge vào main. Xem mục 2026-11-30 trong
 `docs/project-status.md` về phạm vi và kết quả kiểm tra trước push.
 Các nhắc nhở thu hồi secret cũ vẫn áp dụng; không đưa file env thật vào Git.
+
+## Dọn file tạm trước khi chia sẻ Git — 03/12/2026
+
+- Source, BFF, hook/schema/adapter, contract và generated API types, toàn bộ test và fixture nghiệp vụ được giữ nguyên. Kiểm tra import TypeScript: cả 15 file source mới chưa tracked đều có nơi tham chiếu; không xóa vì nhầm là file rác. Các module thông báo dùng chung/BFF còn được code và test sử dụng dù đã gỡ màn hình Admin.
+- Xóa cache `.next-e2e` không có server sử dụng (873,14 MiB). Chuyển 94 mục, khoảng 204,53 MiB, ra ngoài hai repo: ảnh/log/test-results, source snapshot, script điều tra/merge cũ, Swagger JSON tải về, output báo cáo tạm, kết quả unit-test-demo và ba file gói ZIP tuyển dụng cũ. Đây là lưu trữ local có thể khôi phục, không xóa bản sao dữ liệu. Giữ lịch sử `reviews/`, source của unit-test-demo và Java test chưa tracked.
+- Nơi lưu riêng: `E:/PBL_Backend/TalentAI-local-archive/repo-cleanup-20261203/`; giữ cấu trúc `BE/` và `FE/`, có manifest thao tác. Một số bản sao private chứa cấu hình/tài khoản/dump, không đưa thư mục này lên Git. Bằng chứng cũ trỏ `tmp/<tên-lượt>` đã lưu theo cùng đường dẫn tương đối trong archive, trừ các thư mục runtime giữ tại chỗ.
+- Các thư mục Backend `tmp/admin-runtime-20261201`, `tmp/admin-location-20261202`, `tmp/admin-notification-20261202`, `tmp/admin-complete-20261201` còn phục vụ Compose/build context/fixture/log và khôi phục môi trường, được bảo toàn. Không xóa toàn bộ tmp. Thư mục `tmp/repo-cleanup-20261202` là manifest/kiểm tra của lượt này, đã ignore. `.next` đang phục vụ Frontend và `node_modules`/JAR/cache Maven được giữ.
+- Hash bảo toàn 4.131 file private/runtime/index (bỏ qua log có thể tăng khi server chạy); toàn bộ source/contract/test của cả hai repo giữ nguyên. `.env`, `.env.admin.local`, `.env.admin-test.local`, Frontend `.env.local` không đổi và vẫn Git ignore; `.env.example` giữ để nhóm cấu hình. Git index không bị stage/reset. Kiểm tra literal private không phát hiện giá trị mới được đưa vào file chia sẻ so với HEAD; các literal mặc định/test đã có trong HEAD không bị tự thay đổi. Đây không phải quét toàn bộ lịch sử Git.
+- Typecheck, lint, contract lint và 83 file / 712 unit test PASS sau dọn. Lint còn 10 cảnh báo cũ; contract lint còn 4 cảnh báo cũ. Browser thật local: đăng nhập Admin, 5 API đọc (users, companies, jobs, industries, orders) và Dashboard desktop/mobile PASS; không ghi nghiệp vụ hoặc fallback mock. Không build lại vì source/contract không đổi; `.next` hiện tại được giữ, Frontend3100/Gateway8000 HTTP200.
+- Không chỉnh nghiệp vụ Backend/Candidate/Recruiter, không chạy migration, không xóa database hoặc Docker volume, không commit/push/pull/merge hoặc chuyển branch.
+
+### Chuẩn bị commit/push
+
+Frontend cần đưa source/BFF, contract + examples + generated types, test, docs Admin, script chuyển môi trường và thay đổi `.gitignore` cùng ba file artifact đã xóa vào review. Backend còn sửa wiring Notification, test Java mới và `unit-test-demo/` của các lượt trước; đó là công việc thật, nên review/commit theo nhóm phù hợp, không bỏ chỉ vì đang untracked.
+
+Ở từng repo, dùng `git status --short`, `git diff --stat`, `git diff --check`, `git ls-files --others --exclude-standard` để kiểm tra trước khi stage. `pull` lấy code về, `push` đưa commit lên remote. Chưa chạy lệnh nào trong hai việc đó ở lượt dọn này. Không dùng force-add `.env*`, `tmp`, archive, log hoặc output build. Máy khác tự cấu hình từ template; không copy database test/private env lên Git.

@@ -10,7 +10,7 @@ export function JobState({ pending, error, retry }: { pending: boolean; error: u
   if (error) return <div className="admin-state" role="alert">{error instanceof ApiError && [401, 403].includes(error.status ?? 0) ? <><p>{a('sessionExpired')}</p><Link href="/admin/login">{a('backLogin')}</Link></> : <><p>{t(error instanceof ApiError && error.status === 404 ? 'notFound' : 'failed')}</p><Button variant="outline" onClick={retry}>{t('retry')}</Button></>}</div>;
   return null;
 }
-export function AdminJobBadge({ status }: { status: ManagedJob['status'] }) {
+export function AdminJobBadge({ status, deleted }: { status: ManagedJob['status']; deleted?: boolean }) {
   const t = useTranslations('AdminJobs');
-  return <span className={`admin-badge${status === 'rejected' || status === 'locked' ? ' failed' : ''}`}>{t(`statuses.${status}`)}</span>;
+  return <span className={`admin-badge${status === 'rejected' || status === 'locked' ? ' failed' : ''}`}>{deleted ? t('deleted') : t(`statuses.${status}`)}</span>;
 }
