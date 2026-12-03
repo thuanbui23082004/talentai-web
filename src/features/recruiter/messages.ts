@@ -6,6 +6,8 @@ export const recruiterMessages = {
             "Chưa có tin ở trạng thái này. Chọn trạng thái khác hoặc tạo tin mới.",
         pageOf: "Trang {page} / {total}",
         accountMenu: "Menu tài khoản",
+        verificationLoading: "Đang kiểm tra xác thực…",
+        verificationLoadFailed: "Chưa tải được xác thực",
         logout: "Đăng xuất",
         searchResults: "Kết quả tìm kiếm",
         closeSearch: "Đóng kết quả tìm kiếm",

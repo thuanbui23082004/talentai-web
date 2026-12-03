@@ -37,6 +37,27 @@ test('company edit round trip, inline errors and image retry preserve unsaved fi
     await page.goto('/recruiter/company');
     const form = page.locator('.settings-company-main');
     await expect(page.locator('#company-size')).toHaveValue('650');
+    for (const width of [1280, 1600, 1920, 375]) {
+        await page.setViewportSize({ width, height: 1000 });
+        const layout = await form.evaluate(element => {
+            const basics = element.querySelector('.company-basics-grid')!.getBoundingClientRect();
+            const editor = element.querySelector('.settings-editor')!.getBoundingClientRect();
+            const fields = [...element.querySelectorAll('.company-basics-grid .settings-field')].map(field => {
+                const label = field.querySelector('label')!.getBoundingClientRect();
+                const control = field.querySelector('input:not([type="hidden"]), [data-slot="select-trigger"]')!.getBoundingClientRect();
+                return { labelBottom: label.bottom, controlTop: control.top, controlWidth: control.width, fieldWidth: field.getBoundingClientRect().width };
+            });
+            return { basicsWidth: basics.width, editorWidth: editor.width, fields, fitsViewport: document.documentElement.scrollWidth <= innerWidth };
+        });
+        expect(layout.fitsViewport).toBe(true);
+        expect(layout.editorWidth).toBeGreaterThan(layout.basicsWidth * 0.95);
+        for (const field of layout.fields) {
+            expect(field.controlTop).toBeGreaterThanOrEqual(field.labelBottom);
+            expect(field.controlWidth).toBeGreaterThan(field.fieldWidth * 0.95);
+        }
+        await page.screenshot({ path: info.outputPath(`company-form-${width}.png`), fullPage: true });
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
     await page.locator('#company-size').fill('780');
     await page.locator('#company-website').fill('');
     await page.locator('#company-industry').click();

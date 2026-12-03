@@ -18,7 +18,7 @@ function avatarError(error: unknown) {
     return "Chưa thể cập nhật ảnh đại diện. Vui lòng thử lại.";
 }
 
-export function CandidateAvatarSettings({ userId, fullName }: { userId: string; fullName: string }) {
+export function CandidateAvatarSettings({ userId, fullName, fallbackSrc }: { userId: string; fullName: string; fallbackSrc?: string }) {
     const profile = usePersonalProfile(userId);
     const actions = useCandidateAvatarActions(userId);
     const input = useRef<HTMLInputElement>(null);
@@ -44,7 +44,7 @@ export function CandidateAvatarSettings({ userId, fullName }: { userId: string; 
 
     return <section aria-labelledby="avatar-heading" aria-busy={busy || profile.isPending} className="rounded-2xl border border-border bg-card p-5 shadow-card sm:p-6">
         <div className="flex items-start gap-4 sm:items-center">
-            <Avatar name={fullName} src={profile.data?.avatarUrl ?? undefined} size="lg" className="size-20 text-2xl ring-0" />
+            <Avatar name={fullName} src={profile.data?.avatarUrl || fallbackSrc} size="lg" className="size-20 text-2xl ring-0" />
             <div className="min-w-0 flex-1">
                 <h2 id="avatar-heading" className="text-base font-semibold">Ảnh đại diện</h2>
                 <p id="avatar-hint" className="mt-1 text-xs leading-5 text-muted-foreground">JPG, PNG hoặc WebP. Tối đa 5 MB.</p>

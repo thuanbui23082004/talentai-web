@@ -9,11 +9,13 @@ import {
     ContactRound,
     Gem,
     LogOut,
+    ShieldAlert,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { NavigationDetails } from "@/components/shared/navigation-details";
 import { useAccount } from "@/features/account";
 import { LogoutButton } from "@/features/auth";
+import { useCompany } from "@/features/company";
 import { useCurrentSubscription } from "@/features/recruiter-services";
 import { formatDate } from "@/lib/utils";
 
@@ -46,6 +48,26 @@ export function RecruiterAccountMenu() {
         : current.isError
           ? "Chưa tải được gói"
           : (activePlan?.name ?? inactiveLabel);
+    const planCode = subscription?.plan?.code?.trim().toUpperCase();
+    const isStarterPlan = planCode === "FREE";
+    const showPlanName = Boolean(
+        activePlan && (planCode === "PRO" || planCode === "PREMIUM"),
+    );
+    const company = useCompany(isStarterPlan && !current.isError);
+    let headerLabel: string | undefined = planLabel;
+    if (!current.isPending && !current.isError) {
+        if (isStarterPlan) {
+            headerLabel = company.isPending
+                ? t("verificationLoading")
+                : company.isError
+                  ? t("verificationLoadFailed")
+                  : company.data?.verificationStatus === "verified"
+                    ? undefined
+                    : settings("companyStatuses.unverified");
+        } else if (activePlan && !showPlanName) {
+            headerLabel = undefined;
+        }
+    }
 
     return (
         <NavigationDetails className="recruiter-account-menu group relative">
@@ -72,13 +94,19 @@ export function RecruiterAccountMenu() {
                 </span>
                 <span id={summaryId} className="account-summary">
                     <strong>{name}</strong>
-                    <small
-                        className="account-plan"
-                        data-active={Boolean(activePlan && !current.isError)}
-                    >
-                        <Gem size={12} aria-hidden="true" />
-                        <span>{planLabel}</span>
-                    </small>
+                    {headerLabel && (
+                        <small
+                            className="account-plan"
+                            data-active={showPlanName && !current.isError}
+                        >
+                            {isStarterPlan && !current.isError ? (
+                                <ShieldAlert size={12} aria-hidden="true" />
+                            ) : (
+                                <Gem size={12} aria-hidden="true" />
+                            )}
+                            <span>{headerLabel}</span>
+                        </small>
+                    )}
                 </span>
                 <ChevronDown
                     size={14}

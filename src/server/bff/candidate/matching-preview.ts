@@ -70,7 +70,7 @@ export async function handleMatchingPreview(request: Request, baseUrl?: string):
     });
     const upstream = await fetch(target, {
       method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json", Authorization: `Bearer ${identity.access}` },
-      body: JSON.stringify(parsed.data), cache: "no-store", redirect: "error", signal: AbortSignal.timeout(90000),
+      body: JSON.stringify(parsed.data), cache: "no-store", redirect: "error", signal: AbortSignal.timeout(300000),
     });
     const upstreamBody: unknown = await upstream.clone().json().catch(() => null);
     console.info("[matching-preview] BE response", {

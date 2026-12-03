@@ -119,10 +119,10 @@ test('AI entry offers an upgrade for Free without loading scores or blocking app
 
 test('account menu shows the active plan and makes it accessible on mobile', async ({ page }, info) => {
     test.setTimeout(120000);
-    await page.route('**/api/bff/subscriptions/me', route => route.fulfill({ json: { status: 'ACTIVE', plan: { code: 'BASIC', name: 'Gói Tiêu Chuẩn (Basic)' }, expiresAt: '2026-12-27T00:00:00Z' } }));
+    await page.route('**/api/bff/subscriptions/me', route => route.fulfill({ json: { status: 'ACTIVE', plan: { code: 'PRO', name: 'Gói Nâng Cao (Pro)' }, expiresAt: '2026-12-27T00:00:00Z' } }));
     await page.goto('/recruiter/pricing');
     const menu = page.locator('.recruiter-account-menu');
-    await expect(menu.locator('summary')).toContainText('Gói Tiêu Chuẩn (Basic)');
+    await expect(menu.locator('summary')).toContainText('Gói Nâng Cao (Pro)');
     await menu.locator('summary').click();
     await expect(menu.getByRole('link', { name: 'Quản lý gói' })).toBeVisible();
     await expect(menu).toContainText('Hiệu lực đến 27/12/2026');
@@ -130,7 +130,7 @@ test('account menu shows the active plan and makes it accessible on mobile', asy
     await page.keyboard.press('Escape');
     await page.setViewportSize({ width: 375, height: 812 });
     await menu.locator('summary').click();
-    await expect(menu.getByRole('status')).toHaveText('Gói Tiêu Chuẩn (Basic)');
+    await expect(menu.getByRole('status')).toHaveText('Gói Nâng Cao (Pro)');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.screenshot({ path: info.outputPath('account-plan-mobile.png') });
     await page.route('**/api/bff/subscriptions/me', route => route.fulfill({ status: 503, json: { error: { code: 'SERVICE_UNAVAILABLE', message: 'Unavailable' } } }));

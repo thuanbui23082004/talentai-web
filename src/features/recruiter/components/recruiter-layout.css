@@ -454,31 +454,4 @@
         grid-template-columns: minmax(0, 1fr) 320px;
         gap: 32px;
     }
-    .recruiter-app .recruiter-main .settings-company-main {
-        max-width: none;
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        column-gap: 32px;
-        align-items: start;
-    }
-    .recruiter-app .recruiter-main .settings-company-main .settings-field {
-        grid-template-columns: 160px minmax(0, 1fr);
-        gap: 16px;
-    }
-    .recruiter-app
-        .recruiter-main
-        .settings-company-main
-        .settings-field:has(#company-industry),
-    .recruiter-app
-        .recruiter-main
-        .settings-company-main
-        > .settings-form-buttons,
-    .recruiter-app .recruiter-main .settings-company-main > [role="alert"],
-    .recruiter-app .recruiter-main .settings-company-main > [role="status"],
-    .recruiter-app
-        .recruiter-main
-        .settings-company-main
-        > .settings-catalog-error {
-        grid-column: 1 / -1;
-    }
 }

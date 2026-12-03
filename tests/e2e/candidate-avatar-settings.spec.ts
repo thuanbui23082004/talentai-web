@@ -35,6 +35,11 @@ test("candidate changes and removes an avatar from account settings", async ({ p
         await feedback("Đã xóa ảnh đại diện.");
     }
     await expect(section.getByRole("button", { name: "Xóa ảnh" })).toBeDisabled();
+    await expect(section.locator("img")).toHaveAttribute("src", socialAvatarUrl);
+    await page.goto("/candidate/profile");
+    const personalInfo = page.getByRole("region", { name: "Thông tin cá nhân", exact: true });
+    await expect(personalInfo.locator("img")).toHaveAttribute("src", socialAvatarUrl);
+    await page.goto("/candidate/settings");
     let writes = 0;
     page.on("request", request => { if (request.url().endsWith("/candidate/avatar") && request.method() === "POST") writes++; });
     await input.setInputFiles({ name: "avatar.svg", mimeType: "image/svg+xml", buffer: Buffer.from("<svg/>") });
@@ -74,6 +79,9 @@ test("candidate changes and removes an avatar from account settings", async ({ p
     const url = await preview.getAttribute("src");
     const menu = page.locator('summary[aria-label="Tài khoản Nguyễn Văn An"]');
     await expect(menu.locator("img")).toHaveAttribute("src", url!);
+    await page.goto("/candidate/profile");
+    await expect(personalInfo.locator("img")).toHaveAttribute("src", url!);
+    await page.goto("/candidate/settings");
 
     await page.route("**/api/bff/candidate/avatar", route => route.fulfill({ status: 503, json: { error: { code: "SERVICE_UNAVAILABLE", message: "private storage error" } } }));
     await input.setInputFiles(file);
@@ -101,11 +109,13 @@ test("candidate changes and removes an avatar from account settings", async ({ p
     }
     await section.getByRole("button", { name: "Xóa ảnh" }).click();
     await feedback("Đã xóa ảnh đại diện.");
-    await expect(section.locator("img")).toHaveCount(0);
+    await expect(section.locator("img")).toHaveAttribute("src", socialAvatarUrl);
     await expect(menu.locator("img")).toHaveAttribute("src", socialAvatarUrl);
     await page.reload();
     await expect(section.getByRole("button", { name: "Xóa ảnh" })).toBeDisabled();
-    await expect(section.locator("img")).toHaveCount(0);
+    await expect(section.locator("img")).toHaveAttribute("src", socialAvatarUrl);
+    await page.goto("/candidate/profile");
+    await expect(personalInfo.locator("img")).toHaveAttribute("src", socialAvatarUrl);
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/");
     await expect(homeAccount).toBeVisible();
@@ -114,4 +124,7 @@ test("candidate changes and removes an avatar from account settings", async ({ p
     await page.reload();
     await expect(homeAccount).toBeVisible();
     await expect(homeAccount.locator("img")).toHaveCount(0);
+    await page.goto("/candidate/settings");
+    await expect(section.getByRole("button", { name: "Thay đổi ảnh" })).toBeEnabled();
+    await expect(section.locator("img")).toHaveCount(0);
 });

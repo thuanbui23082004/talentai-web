@@ -23,13 +23,13 @@ test('admin and recruiter keep separate identities in the same browser', async (
   await page.goto('/recruiter/account');
   await expect(page.locator('#account-email')).toHaveValue('recruiter@example.test', { timeout: 20000 });
 });
-test('admin login, dashboard filters, mobile and logout', async ({ page }, info) => {
+test('admin login, all-time dashboard, mobile and logout', async ({ page }, info) => {
   await page.goto('/admin/dashboard');
-  await expect(page).toHaveURL(/\/admin\/login$/);
+  await expect(page).toHaveURL(/\/admin\/login$/, { timeout: 30000 });
   await page.getByLabel('Email', { exact: true }).fill('admin@example.test');
   await page.getByLabel('Mật khẩu', { exact: true }).fill('wrong');
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
-  await expect(page.locator('.admin-error-box')).toContainText('Email hoặc mật khẩu không đúng');
+  await expect(page.getByRole('alert').filter({ hasText: 'Email hoặc mật khẩu không đúng' })).toBeVisible();
   await page.screenshot({ path: info.outputPath('admin-login-desktop.png'), fullPage: true });
   await login(page);
   await expect(page.locator('.admin-card').first()).toContainText('1.284');
@@ -45,20 +45,11 @@ test('admin login, dashboard filters, mobile and logout', async ({ page }, info)
   // Keep framework developer controls out of product screenshots and mobile clicks.
   await page.addStyleTag({ content: 'nextjs-portal { display: none !important; }' });
   await page.screenshot({ path: info.outputPath('admin-dashboard-desktop.png'), fullPage: true });
-  await page.getByRole('button', { name: 'Khoảng thời gian', exact: true }).click();
-  await page.getByLabel('Từ ngày', { exact: true }).fill('2026-11-02');
-  await page.getByLabel('Đến ngày', { exact: true }).fill('2026-11-02');
-  await page.getByRole('button', { name: 'Áp dụng', exact: true }).click();
-  await expect(page.locator('.admin-card').first()).toContainText('58');
+  await expect(page.locator('#admin-date-filters')).toHaveCount(0);
+  await expect(page.locator('.admin-heading-actions button')).toHaveCount(1);
   await page.getByLabel('Chỉ số thống kê').selectOption('applications');
   await page.getByText('Xem bảng số liệu', { exact: true }).click();
   await expect(page.locator('.admin-chart-table tbody')).toContainText('115');
-  await page.getByLabel('Từ ngày', { exact: true }).fill('2099-01-01');
-  await expect(page.getByRole('button', { name: 'Áp dụng', exact: true })).toBeDisabled();
-  await page.getByLabel('Đến ngày', { exact: true }).fill('2099-01-31');
-  await page.getByRole('button', { name: 'Áp dụng', exact: true }).click();
-  await expect(page.getByText('Chưa có dữ liệu trong khoảng thời gian đã chọn.', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Toàn bộ thời gian', exact: true }).click();
   await expect(page.locator('.admin-chart-canvas')).toBeVisible();
   await page.setViewportSize({ width: 360, height: 800 });
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);

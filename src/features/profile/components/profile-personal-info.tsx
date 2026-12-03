@@ -55,7 +55,7 @@ export function ProfilePersonalInfo({ user }: { user: AuthUser }) {
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
                 <Avatar
                     name={personal.name || user.fullName}
-                    src={personal.avatarUrl || undefined}
+                    src={personal.avatarUrl || user.avatarUrl}
                     className="size-20 shrink-0 text-xl ring-4 ring-secondary"
                 />
                 <div className="min-w-0 flex-1">

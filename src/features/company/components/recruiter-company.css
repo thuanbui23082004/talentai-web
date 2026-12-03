@@ -44,7 +44,7 @@
 .company-editor-card section > h2 > svg { color: var(--primary); stroke-width: 2.2; flex-shrink: 0; }
 .company-basics-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px 18px; }
 .company-basics-grid > .settings-field:last-child { grid-column: 1 / -1; }
-.settings-company-page .settings-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin-bottom: 0; }
+.settings-company-page .company-editor-card .settings-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin-bottom: 0; }
 .settings-company-page .settings-field > label { display: flex; align-items: center; gap: 7px; padding: 0; font-size: var(--recruiter-font-compact); font-weight: 500; line-height: 1.6; color: var(--foreground); }
 .settings-company-page .settings-field > label > svg { color: var(--primary); stroke-width: 2.2; flex-shrink: 0; }
 .settings-company-page .settings-field > label[data-required=true]::after { margin-left: -4px; }
