@@ -2672,6 +2672,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notifications/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Nhận tín hiệu cập nhật thông báo realtime
+         * @description Endpoint BFF dùng cookie HttpOnly để xác thực rồi kết nối STOMP tới backend. Mỗi SSE data là JSON NotificationChangeEvent. Nhận tín hiệu sau khi kết nối và khi có thông báo mới; client tải lại danh sách và số chưa đọc qua REST. Stream không chứa access token hoặc nội dung thông báo. Kết nối có thời hạn; client kết nối lại để xác thực phiên mới. Thông báo luôn dùng backend thật, độc lập DATA_MODE. Không có endpoint SSE tương ứng ở notification-service.
+         */
+        get: operations["streamNotificationChanges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notifications/unread-count": {
         parameters: {
             query?: never;
@@ -6148,6 +6168,10 @@ export interface components {
             isRead: boolean;
             /** Format: date-time */
             createdAt: string;
+        };
+        NotificationChangeEvent: {
+            /** @enum {string} */
+            type: "notifications.changed";
         };
         NotificationPage: {
             items: components["schemas"]["Notification"][];
@@ -11328,6 +11352,42 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+        };
+    };
+    streamNotificationChanges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Luồng SSE; schema mô tả JSON trong mỗi data frame, comment heartbeat giữ kết nối. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "notifications.changed"
+                     *     }
+                     */
+                    "text/event-stream": components["schemas"]["NotificationChangeEvent"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description Không thể xác thực phiên hoặc kết nối notification-service. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
         };
     };
     getUnreadCount: {

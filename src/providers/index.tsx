@@ -6,12 +6,14 @@ import { ThemeProvider } from "./theme-provider";
 import { SessionProvider } from "./session-provider";
 import { ToastProvider } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { NotificationRealtime } from "@/features/notifications";
 
 export function Providers({ children }: { children: React.ReactNode }) {
     return (
         <ThemeProvider>
             <QueryProvider>
                 <SessionProvider>
+                    <NotificationRealtime />
                     <TooltipProvider delay={300}>
                         <ToastProvider>{children}</ToastProvider>
                     </TooltipProvider>

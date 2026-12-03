@@ -5789,6 +5789,44 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '500':
           $ref: '#/components/responses/InternalError'
+  /notifications/stream:
+    get:
+      tags:
+      - Notifications
+      operationId: streamNotificationChanges
+      summary: Nhận tín hiệu cập nhật thông báo realtime
+      description: >-
+        Endpoint BFF dùng cookie HttpOnly để xác thực rồi kết nối STOMP tới backend.
+        Mỗi SSE data là JSON NotificationChangeEvent. Nhận tín hiệu sau khi kết nối
+        và khi có thông báo mới; client tải lại danh sách và số chưa đọc qua REST.
+        Stream không chứa access token hoặc nội dung thông báo. Kết nối có thời hạn;
+        client kết nối lại để xác thực phiên mới. Thông báo luôn dùng backend thật,
+        độc lập DATA_MODE. Không có endpoint SSE tương ứng ở notification-service.
+      security:
+      - cookieAuth: []
+      x-roles:
+      - candidate
+      - recruiter
+      - admin
+      responses:
+        '200':
+          description: Luồng SSE; schema mô tả JSON trong mỗi data frame, comment heartbeat giữ kết nối.
+          content:
+            text/event-stream:
+              schema:
+                $ref: '#/components/schemas/NotificationChangeEvent'
+              example:
+                type: notifications.changed
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          description: Không thể xác thực phiên hoặc kết nối notification-service.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
   /notifications/unread-count:
     get:
       tags:
@@ -13204,6 +13242,16 @@ components:
         createdAt:
           type: string
           format: date-time
+    NotificationChangeEvent:
+      type: object
+      additionalProperties: false
+      required:
+      - type
+      properties:
+        type:
+          type: string
+          enum:
+          - notifications.changed
     NotificationPage:
       type: object
       required:

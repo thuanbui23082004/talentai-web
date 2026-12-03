@@ -1,5 +1,13 @@
 # Trạng thái triển khai
 
+## Thông báo realtime qua BFF (2026-12-03)
+
+- Nối STOMP `/ws/notifications` và queue cá nhân `/user/queue/notifications` qua BFF; browser nhận tín hiệu SSE tại `/api/bff/notifications/stream`, không nhận bearer token.
+- Mount một kết nối cho mỗi tab đã đăng nhập. Có heartbeat, reconnect/backoff, xác thực lại mỗi 60 giây, cleanup khi đổi phiên và polling REST dự phòng 30 giây khi mất stream.
+- Sự kiện chỉ invalidate cache theo userId; danh sách và số chưa đọc vẫn dùng REST hiện có. Thông báo luôn dùng backend thật, kể cả `DATA_MODE=mock`.
+- Contract, ví dụ payload và generated types đi kèm. Các file test mới của luồng socket đã được bỏ theo yêu cầu để dễ review. Chi tiết file và cách chạy/review: [notification-realtime.md](notification-realtime.md).
+- Kiểm tra local trước khi bỏ file test mới: 871 unit test FE, 3 test STOMP/wiring BE, typecheck/lint/build pass. Tài khoản kiểm thử thật nhận SSE 200, tín hiệu khởi đầu và heartbeat qua BFF; đóng stream và đăng xuất thành công.
+
 ## Tích hợp nhánh admin vào main (2026-12-03)
 
 Ghép `origin/feat/admin-interface` (`73c0a0c`) với `main` (`69f8b23`), giữ các
