@@ -12,6 +12,7 @@ import { canModerateCompany } from '@/features/admin/company-rules';
 import { CompanyState, CompanyBadge } from '@/features/admin/components/companies/companies-shared';
 import { CompanyDocuments } from '@/features/admin/components/companies/company-documents';
 import { CompanyModerationForm } from '@/features/admin/components/companies/company-moderation-form';
+import { CompanyBusinessLookups } from '@/features/admin/components/companies/company-business-lookups';
 import { CompanyTaxLookup } from '@/features/admin/components/companies/company-tax-lookup';
 function documentsReady(company: ManagedCompany) {
   const files = company.verificationDocuments ?? [];
@@ -30,10 +31,12 @@ export function AdminCompanyDetail({ companyId }: { companyId: string }) {
       {company.description && <section className="admin-user-info"><h2>{t('description')}</h2><p className="admin-company-description">{company.description}</p></section>}
       {company.owner && <section className="admin-user-info"><h2>{t('owner')}</h2><dl className="admin-user-fields"><div><dt>{t('ownerName')}</dt><dd>{company.owner.fullName || t('noValue')}</dd></div><div><dt>{t('ownerEmail')}</dt><dd>{company.owner.email || t('noValue')}</dd></div></dl></section>}
       {company.supportsModerationNotes === false && <CompanyTaxLookup company={company} />}
+      <CompanyBusinessLookups key={company.id + '-business-lookups'} company={company} />
+      {company.jobCountAvailable === false && <p role="status" className="admin-content-muted">Chưa tải được số tin của doanh nghiệp. <Button variant="ghost" onClick={() => void query.refetch()}>Tải lại</Button></p>}
       <CompanyDocuments key={company.id} company={company} />
       {!action && <div className="admin-access-buttons">{companyActions.filter(value => canModerateCompany(company.verificationStatus, value) && (!company.availableActions || company.availableActions.includes(value))).map(value => <Button key={value} variant={value === 'reject' || value === 'suspend' ? 'destructive' : 'default'} disabled={value === 'verify' && !documentsReady(company)} onClick={() => { setSuccess(false); setAction(value); }}>{t(value)}</Button>)}</div>}
       {action && <CompanyModerationForm key={`${company.id}-${action}`} company={company} action={action} close={() => setAction(null)} saved={() => setSuccess(true)} />}
-      {company.supportsModerationNotes !== false && <section className="admin-user-info"><h2>{t('history')}</h2>{company.history?.length ? <ol className="admin-user-history">{company.history.map((entry, i) => <li key={`${entry.at}-${i}`}><ShieldCheck size={18} /><div><strong>{t(companyActions.includes(entry.action as CompanyAction) ? entry.action : 'otherAction')}</strong><p>{t('actor')}: {entry.actorName || t('noValue')}</p>{entry.reason && <p className="admin-history-reason">{t('note')}: {entry.reason}</p>}<time dateTime={entry.at}>{date(entry.at)}</time></div></li>)}</ol> : <p className="admin-user-history-empty">{t('noHistory')}</p>}</section>}
+      <section className="admin-user-info"><h2>{t('history')}</h2>{company.historyAvailable === false ? <div role="alert" className="admin-error">Không thể tải lịch sử xử lý. <Button variant="outline" onClick={() => void query.refetch()}>Thử lại</Button></div> : company.history?.length ? <ol className="admin-user-history">{company.history.map((entry, i) => <li key={`${entry.at}-${i}`}><ShieldCheck size={18} /><div><strong>{t(companyActions.includes(entry.action as CompanyAction) ? entry.action : 'otherAction')}</strong><p>{t('actor')}: {entry.actorName || t('noValue')}</p>{entry.reason && <p className="admin-history-reason">{t('note')}: {entry.reason}</p>}<time dateTime={entry.at}>{date(entry.at)}</time></div></li>)}</ol> : <p className="admin-user-history-empty">{t('noHistory')}</p>}</section>
     </>}
   </div>;
 }

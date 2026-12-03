@@ -5,14 +5,14 @@ import { mockAdminJobs } from '@/mocks/fixtures/admin-jobs';
 import { jobStatuses } from '@/lib/api/job-schemas';
 const shared = globalThis as typeof globalThis & { talentaiJobHistory?: Map<string, components['schemas']['ModerationEntry'][]> };
 export function jobHistories() { return shared.talentaiJobHistory ??= new Map(); }
-export function adminJobs() {
+export function adminJobs(includeDeleted = false) {
   adminCompanies();
   const jobs = getRecruiterMockStore().jobs;
   for (const fixture of mockAdminJobs) if (!jobs.some(job => job.id === fixture.id) && !getDeletedJobIds().has(fixture.id)) jobs.push(structuredClone(fixture));
-  return jobs.filter(job => !getDeletedJobIds().has(job.id));
+  return includeDeleted ? jobs.map(job => getDeletedJobIds().has(job.id) ? { ...job, isDeleted: true, availableActions: [] } : job) : jobs.filter(job => !getDeletedJobIds().has(job.id));
 }
 export function adminJobDetail(id: string): components['schemas']['AdminJob'] | undefined {
-  const job = adminJobs().find(item => item.id === id); if (!job) return;
+  const job = adminJobs(true).find(item => item.id === id); if (!job) return;
   const company = getMockCompanies().get(job.company.id);
   return { ...job, company: company ? { id: company.id, name: company.name, logoUrl: company.logoUrl, isVerified: company.verificationStatus === 'verified' } : job.company, history: jobHistories().get(id) ?? [] };
 }

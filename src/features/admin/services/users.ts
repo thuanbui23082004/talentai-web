@@ -1,11 +1,11 @@
 import { z } from 'zod';
 import { apiClient, ApiError } from '@/lib/api';
 import { adminWorkspaceHeaders } from '@/lib/api/workspace';
-import { managedUserSchema, userPageSchema, reasonSchema } from '@/features/admin/schemas/users';
+import { managedUserSchema, userPageSchema, userRolesInputSchema, moderationInputSchema as reasonSchema } from '@/features/admin/schemas/users';
 import { logsSchema } from '@/features/admin/schemas';
 
 export async function getManagedUsers(signal?: AbortSignal) {
-  // Fetch contract pages without q: search text can contain an email and must stay off URLs.
+  // Compatibility helper; the existing list screen uses getManagedUsersPage for server-side filters.
   const users = [];
   let page = 1, pages = 1;
   do {
@@ -23,9 +23,15 @@ export async function getManagedUser(userId: string, signal?: AbortSignal) {
   return managedUserSchema.parse(result.data);
 }
 export async function getUserActivity(userId: string, signal?: AbortSignal) {
-  const result = await apiClient.GET('/admin/users/{userId}/activity', { params: { path: { userId }, query: { page: 1, pageSize: 100 } }, signal });
-  if (result.error) throw new ApiError('ADMIN_USER_HISTORY_FAILED', result.response.status, result.error);
-  return logsSchema.parse(result.data);
+  const items: z.infer<typeof logsSchema>['items'] = [];
+  for (let page = 1; page <= 100; page++) {
+    const result = await apiClient.GET('/admin/users/{userId}/activity', { params: { path: { userId }, query: { page, pageSize: 100 } }, signal });
+    if (result.error) throw new ApiError('ADMIN_USER_HISTORY_FAILED', result.response.status, result.error);
+    const data = logsSchema.extend({ meta: z.object({ totalPages: z.number().int().nonnegative() }).optional() }).parse(result.data);
+    items.push(...data.items);
+    if (!data.meta || page >= data.meta.totalPages) return { items };
+  }
+  throw new ApiError('ADMIN_USER_HISTORY_FAILED', 503);
 }
 export async function changeUserAccess(userId: string, action: 'lock' | 'unlock', input: z.infer<typeof reasonSchema>) {
   const { reason } = reasonSchema.parse(input);
@@ -37,5 +43,22 @@ export async function changeUserAccess(userId: string, action: 'lock' | 'unlock'
     ? await apiClient.POST('/admin/users/{userId}/lock', { ...options, body: { reason } })
     : await apiClient.POST('/admin/users/{userId}/unlock', { ...options, body: { note: reason } });
   if (result.error) throw new ApiError('ADMIN_USER_UPDATE_FAILED', result.response.status, result.error);
+  return managedUserSchema.parse(result.data);
+}
+
+export type UserListFilters = { q?: string; role?: 'candidate'|'recruiter'|'admin'; status?: 'active'|'locked'; page: number; pageSize: number };
+export async function getManagedUsersPage(filters: UserListFilters, signal?: AbortSignal) {
+  const result = await apiClient.GET('/admin/users', { params: { query: { ...filters, sort: 'newest' } }, signal });
+  if (result.error) throw new ApiError('ADMIN_USERS_FAILED', result.response.status, result.error);
+  return userPageSchema.parse(result.data);
+}
+
+export async function updateUserRoles(userId: string, input: z.infer<typeof userRolesInputSchema>) {
+  const body = userRolesInputSchema.parse(input);
+  const csrf = await apiClient.GET('/auth/csrf', { headers: adminWorkspaceHeaders });
+  if (csrf.error) throw new ApiError('ADMIN_SESSION_FAILED', csrf.response.status, csrf.error);
+  const token = z.object({ csrfToken: z.string() }).parse(csrf.data).csrfToken;
+  const result = await apiClient.PUT('/admin/users/{userId}/role', { params: { path: { userId } }, headers: { ...adminWorkspaceHeaders, 'X-CSRF-Token': token }, body });
+  if (result.error) throw new ApiError('ADMIN_ROLE_UPDATE_FAILED', result.response.status, result.error);
   return managedUserSchema.parse(result.data);
 }

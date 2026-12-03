@@ -1,3 +1,4 @@
+import { getBackendTimeoutMs } from '@/lib/env';
 import { z } from 'zod';
 import { hasValidCsrf, isTrustedOrigin } from '@/server/bff/auth/cookies';
 import { readRequestIdentity } from '@/server/bff/auth/session';
@@ -5,7 +6,7 @@ import { apiError } from '@/server/bff/responses';
 
 const id = z.uuid();
 const company = z.object({
-  id, name: z.string(), verificationStatus: z.enum(['UNVERIFIED', 'PENDING', 'VERIFIED', 'REJECTED']),
+  id, name: z.string(), status: z.enum(['ACTIVE','SUSPENDED']).optional(), suspendedAt: z.string().nullish(), verificationStatus: z.enum(['UNVERIFIED', 'PENDING', 'VERIFIED', 'REJECTED']),
   createdAt: z.string(), updatedAt: z.string().nullish(), taxCode: z.string().nullish(),
   description: z.string().nullish(), address: z.string().nullish(), contactEmail: z.string().nullish(),
   contactPhone: z.string().nullish(), website: z.string().nullish(), companySize: z.number().nullish(),
@@ -28,13 +29,13 @@ const error = (status: number) => apiError(status === 400 ? 422 : [401, 403, 404
 
 function mapCompany(raw: z.infer<typeof company>, files?: z.infer<typeof document>[]) {
   return {
-    id: raw.id, name: raw.name, verificationStatus: raw.verificationStatus.toLowerCase(), createdAt: raw.createdAt,
+    id: raw.id, name: raw.name, verificationStatus: raw.status === 'SUSPENDED' ? 'suspended' : raw.verificationStatus.toLowerCase(), createdAt: raw.createdAt,
     updatedAt: raw.updatedAt ?? undefined, taxCode: raw.taxCode ?? undefined, description: raw.description ?? undefined,
     address: raw.address ?? undefined, city: raw.location?.name, contactEmail: raw.contactEmail ?? undefined,
     contactPhone: raw.contactPhone ?? undefined, website: raw.website ?? undefined,
     size: raw.companySize ? String(raw.companySize) : undefined,
     industries: raw.industry ? [{ id: String(raw.industry.id), name: raw.industry.name }] : undefined,
-    availableActions: raw.verificationStatus === 'PENDING' ? ['verify', 'reject'] : [],
+    availableActions: raw.status === 'SUSPENDED' ? ['restore'] : [...(raw.verificationStatus === 'PENDING' ? ['verify', 'reject'] : []), ...(raw.status === 'ACTIVE' ? ['suspend'] : [])],
     supportsModerationNotes: false,
     verificationDocuments: files?.map(file => ({ id: file.id, fileName: file.fileName, documentType: file.documentType,
       mimeType: file.mimeType, sizeBytes: file.fileSize, status: file.status.toLowerCase(),
@@ -56,7 +57,7 @@ export async function handleAdminCompanyVerification(request: Request, baseUrl: 
     if (identity.user.role !== 'admin') return error(403);
     const call = (path: string, method = 'GET', body?: unknown) => fetch(`${baseUrl.replace(/\/$/, '')}/${path}`, {
       method, headers: { Accept: 'application/json', Authorization: `Bearer ${identity.access}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }), cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(8000),
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }), cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(getBackendTimeoutMs(8000)),
     });
     async function list(pageNumber: number, size: number) {
       const upstream = await call(`admin/companies?page=${pageNumber}&size=${size}`);
@@ -84,7 +85,31 @@ export async function handleAdminCompanyVerification(request: Request, baseUrl: 
       return reply({ items: result.content.map(item => mapCompany(item)), meta: { page: result.page + 1, pageSize: result.size, totalItems: result.totalElements, totalPages: result.totalPages } });
     }
     if (!companyId) return error(404);
-    if (request.method === 'GET' && !action) return reply(mapCompany(await findCompany(companyId), await getDocuments(companyId)));
+    async function details(target: string, confirmed?: z.infer<typeof company>) {
+      const [record, files] = await Promise.all([confirmed ? Promise.resolve(confirmed) : findCompany(target), getDocuments(target)]);
+      const optional = async <T,>(load: () => Promise<T>) => { try { return await load(); } catch (failure) { if (failure instanceof Response && [401,403].includes(failure.status)) throw failure; return undefined; } };
+      const [count, history] = await Promise.all([
+        optional(async () => {
+          const response = await call(`admin/jobs?companyId=${encodeURIComponent(target)}&page=0&size=1`);
+          if (!response.ok) throw error(response.status);
+          return z.object({ data: z.object({ totalElements: z.number().int().nonnegative() }) }).parse(await response.json()).data.totalElements;
+        }),
+        optional(async () => {
+          const rows: Array<{action: string; at: string; reason?: string; actorName?: string}> = [];
+          const entry = z.object({ resourceId: z.string(), action: z.string(), description: z.string().nullish(), actorId: z.string().nullish(), createdAt: z.iso.datetime({offset:true}) });
+          for (let index=0; index<100; index++) {
+            const response = await call(`admin/audit-logs?resourceType=COMPANY&page=${index}&size=100`);
+            if (!response.ok) throw error(response.status);
+            const data = z.object({ data: z.object({ content: z.array(entry), totalPages: z.number().int().nonnegative() }) }).parse(await response.json()).data;
+            rows.push(...data.content.filter(item => item.resourceId === target).map(item => ({action:item.action.toLowerCase(), at:item.createdAt, reason:item.description ?? undefined, actorName:item.actorId ?? undefined})));
+            if (index+1 >= data.totalPages) return rows.sort((a,b)=>b.at.localeCompare(a.at));
+          }
+          throw error(503);
+        }),
+      ]);
+      return {...mapCompany(record,files), jobCount: count, jobCountAvailable: count !== undefined, history, historyAvailable: history !== undefined};
+    }
+    if (request.method === 'GET' && !action) return reply(await details(companyId));
     if (request.method === 'GET' && action === 'tax-lookup') {
       const found = await findCompany(companyId);
       if (!found.taxCode || !/^\d{10}(?:-?\d{3})?$/.test(found.taxCode)) return error(422);
@@ -100,7 +125,7 @@ export async function handleAdminCompanyVerification(request: Request, baseUrl: 
       const upstream = await fetch(url, { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(10000) });
       if (!upstream.ok) return error(upstream.status);
       const contentType = upstream.headers.get('content-type')?.split(';')[0];
-      if (!['application/pdf', 'image/png', 'image/jpeg'].includes(contentType ?? '')) return error(503);
+      if (!['application/pdf', 'image/png', 'image/jpeg', 'image/webp'].includes(contentType ?? '')) return error(503);
       const bytes = await upstream.arrayBuffer();
       if (bytes.byteLength > 10 * 1024 * 1024) return error(503);
       return new Response(bytes, { headers: { 'Content-Type': contentType!, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' } });
@@ -112,7 +137,19 @@ export async function handleAdminCompanyVerification(request: Request, baseUrl: 
       if (!parsed.success || parsed.data.status === 'rejected' && !parsed.data.rejectionReason) return error(422);
       const upstream = await call(`admin/documents/${documentId}/verification`, 'PATCH', { status: parsed.data.status.toUpperCase(), rejectionReason: parsed.data.rejectionReason });
       if (!upstream.ok) return error(upstream.status);
-      return reply(mapCompany(await findCompany(companyId), await getDocuments(companyId)));
+      return reply(await details(companyId));
+    }
+    if (request.method === 'POST' && (action === 'suspend' || action === 'restore')) {
+      if (source.search) return error(422);
+      const schema = action === 'suspend' ? z.object({reason:z.string().trim().min(5).max(500)}).strict() : z.object({note:z.string().trim().min(5).max(500)}).strict();
+      const input = schema.safeParse(await request.json().catch(()=>null));
+      if (!input.success) return error(422);
+      const reason = 'reason' in input.data ? input.data.reason : input.data.note;
+      const upstream = await call(`admin/companies/${companyId}/${action}`, 'PATCH', {reason});
+      if (!upstream.ok) return error(upstream.status);
+      const result = z.object({data:company}).parse(await upstream.json()).data;
+      if (result.id !== companyId || result.status !== (action === 'suspend' ? 'SUSPENDED' : 'ACTIVE')) return error(503);
+      return reply(await details(companyId, result));
     }
     if (request.method === 'POST' && (action === 'verify' || action === 'reject')) {
       const found = await findCompany(companyId);

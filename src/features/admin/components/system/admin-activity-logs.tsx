@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ApiError } from '@/lib/api';
 import { adminKeys } from '@/features/admin/query-keys';
-import { getAdminActivityLogs } from '@/features/admin/services/activity-logs';
+import { getAdminActivityLog, getAdminActivityLogs } from '@/features/admin/services/activity-logs';
 import { activityFiltersSchema, type ActivityFilters, type ActivityLog } from '@/features/admin/schemas/activity-logs';
 import { emptyActivityFilters, filterActivityLogs, activityActionKey, activityTargetLink } from '@/features/admin/activity-rules';
 
@@ -22,7 +22,8 @@ export function AdminActivityLogs() {
   const pages = Math.max(1, Math.ceil(rows.length / 10)), current = Math.min(page, pages), selected = rows.find(row => row.id === selectedId);
   const actors = [...new Map(logs.filter(log => log.actorId).map(log => [log.actorId!, { id: log.actorId!, name: log.actorName || t('unspecified') }])).values()].sort((x, y) => x.name.localeCompare(y.name, 'vi'));
   const actions = [...new Set(logs.map(log => log.action))].sort();
-  useEffect(() => { if (selectedId) detail.current?.focus(); }, [selectedId]);
+  const selectedLog = useQuery({ queryKey: adminKeys.activityLog(selectedId ?? ''), queryFn: ({ signal }) => getAdminActivityLog(selectedId!, signal), enabled: !!selectedId, retry: false });
+  useEffect(() => { if (selectedId) detail.current?.focus(); }, [selectedId, selectedLog.data]);
   function update<K extends keyof ActivityFilters>(key: K, value: ActivityFilters[K]) { setFilters(previous => ({ ...previous, [key]: value })); setPage(1); setSelectedId(null); }
   function clear() { setFilters(emptyActivityFilters); setPage(1); setSelectedId(null); }
   function close() { setSelectedId(null); trigger.current?.focus(); }
@@ -38,7 +39,11 @@ export function AdminActivityLogs() {
     {query.isPending && <div className="admin-skeleton" aria-busy="true" aria-label={t('loading')}><span /><span /><span /></div>}
     {query.error && <div className="admin-state" role="alert">{query.error instanceof ApiError && [401, 403].includes(query.error.status ?? 0) ? <><p>{t('session')}</p><Link className="admin-text-link" href="/admin/login">{t('login')}</Link></> : <><p>{t('failed')}</p><Button variant="outline" onClick={() => void query.refetch()}>{t('retry')}</Button></>}</div>}
     {!query.isPending && !query.error && valid && <>
-      {selected && <ActivityDetail log={selected} panelRef={detail} close={close} />}
+      {selected && <section aria-live="polite">
+        {selectedLog.isPending && <div className="admin-skeleton" aria-busy="true" aria-label={t('loading')}><span /><span /></div>}
+        {selectedLog.isError && <div className="admin-state" role="alert"><p>{t('failed')}</p><Button variant="outline" onClick={() => void selectedLog.refetch()}>{t('retry')}</Button><Button variant="ghost" onClick={close}>{t('close')}</Button></div>}
+        {selectedLog.data && !selectedLog.isError && <ActivityDetail log={selectedLog.data} panelRef={detail} close={close} />}
+      </section>}
       {rows.length ? <div className="admin-table-scroll"><table className="admin-users-table admin-activity-table"><thead><tr>{['time', 'actor', 'action', 'target', 'result', 'actions'].map(key => <th key={key} scope="col">{t(key)}</th>)}</tr></thead><tbody>{rows.slice((current - 1) * 10, current * 10).map(log => <tr key={log.id}><td>{f.dateTime(new Date(log.occurredAt), { dateStyle: 'short', timeStyle: 'short' })}</td><td>{log.actorName || t('unspecified')}</td><td>{a(`actions.${activityActionKey(log.action)}`)}</td><td>{log.targetType ? t(targets.includes(log.targetType) ? log.targetType : 'otherTarget') : t('unspecified')}<small className="admin-content-aliases admin-activity-id">{log.metadata?.orderCode || log.targetId || t('unspecified')}</small></td><td><span className={`admin-badge${log.result === 'failure' ? ' failed' : ''}`}>{t(log.result)}</span></td><td><Button variant="ghost" aria-expanded={selectedId === log.id} aria-controls={selectedId === log.id ? 'activity-detail' : undefined} onClick={event => { trigger.current = event.currentTarget; setSelectedId(log.id); }}>{t('view')}</Button></td></tr>)}</tbody></table></div> : <div className="admin-state"><p>{t('empty')}</p><p>{t('emptyHint')}</p></div>}
       <div className="admin-user-pagination"><span>{t('count', { count: rows.length })}</span><Button variant="outline" disabled={current <= 1} onClick={() => { setPage(current - 1); setSelectedId(null); }}>{t('previous')}</Button><span>{t('page', { page: current, pages })}</span><Button variant="outline" disabled={current >= pages} onClick={() => { setPage(current + 1); setSelectedId(null); }}>{t('next')}</Button></div>
     </>}
@@ -50,6 +55,7 @@ function ActivityDetail({ log, panelRef, close }: { log: ActivityLog; panelRef: 
   return <section ref={panelRef} id="activity-detail" tabIndex={-1} className="admin-access-panel admin-activity-detail" aria-labelledby="activity-detail-title" onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); close(); } }}><div className="admin-users-heading"><h2 id="activity-detail-title">{t('detail')}</h2><Button variant="ghost" size="icon" aria-label={t('close')} onClick={close}><X size={18} /></Button></div>
     <dl className="admin-user-fields">{[['logId', log.id], ['time', f.dateTime(new Date(log.occurredAt), { dateStyle: 'medium', timeStyle: 'short' })], ['actor', log.actorName || t('unspecified')], ['actorId', log.actorId || t('unspecified')], ['action', a(`actions.${activityActionKey(log.action)}`)], ['result', t(log.result)], ['target', log.targetType ? t(targets.includes(log.targetType) ? log.targetType : 'otherTarget') : t('unspecified')], ['targetId', log.targetId || t('unspecified')]].map(([key, value]) => <div key={key}><dt>{t(key)}</dt><dd>{value}</dd></div>)}</dl>
     <div><h3>{t('reason')}</h3><p className="admin-content-text">{reason || t('noReason')}</p></div>
+    {log.stateChange && <div><h3>Thay đổi trạng thái được ghi nhận</h3><dl className="admin-user-fields"><div><dt>Trước</dt><dd>{log.stateChange.before ?? t('unspecified')}</dd></div><div><dt>Sau</dt><dd>{log.stateChange.after ?? t('unspecified')}</dd></div></dl><p className="admin-content-muted">Chỉ hiển thị mã trạng thái được xác minh; không phải toàn bộ dữ liệu trước/sau.</p></div>}
     {log.metadata?.orderCode && <p>{t('orderCode')}: {log.metadata.orderCode}</p>}
     {log.metadata?.outcome && ['verified', 'needs_follow_up'].includes(log.metadata.outcome) && <p>{t('outcome')}: {t(log.metadata.outcome)}</p>}
     {log.metadata?.catalogType && ['industries', 'positions', 'skills', 'locations'].includes(log.metadata.catalogType) && <p>{t('catalogType')}: {t(log.metadata.catalogType)}</p>}

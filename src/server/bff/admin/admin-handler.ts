@@ -121,7 +121,7 @@ export async function handleAdminRequest(
     if (companiesResponse) return companiesResponse;
     const jobsResponse = await handleAdminJobs(request, path, session);
     if (jobsResponse) return jobsResponse;
-    if (path === "admin/activity-logs") return handleAdminActivity(request);
+    if (path === "admin/activity-logs" || /^admin\/activity-logs\/[^/]+$/.test(path)) return handleAdminActivity(request);
     if (request.method !== "GET") return problem(405, "METHOD_NOT_ALLOWED");
     const raw = Object.fromEntries(request.nextUrl.searchParams);
     const parsed = periodSchema.safeParse({

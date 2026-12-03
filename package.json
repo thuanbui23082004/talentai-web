@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:admin-real": "playwright test --config playwright.admin-real.config.ts",
     "contract:lint": "redocly lint contracts/openapi.yaml",
     "gen:api": "openapi-typescript contracts/openapi.yaml -o src/lib/api/generated/schema.d.ts",
     "mock": "prism mock contracts/openapi.yaml -p 4010 --dynamic"

@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api/client";
+import { managedJobSchema } from '@/features/admin';
 import { toApiError } from "@/lib/api/errors";
 import type { components } from "@/lib/api/generated/schema";
 
@@ -16,9 +17,9 @@ export async function getAdminReport(id: string, signal?: AbortSignal) {
     return result.data;
 }
 export async function getReportedJob(id: string, signal?: AbortSignal) {
-    const result = await apiClient.GET("/jobs/{jobId}", { params: { path: { jobId: id } }, signal });
+    const result = await apiClient.GET("/admin/jobs/{jobId}", { params: { path: { jobId: id } }, signal });
     if (!result.data || result.error) throw toApiError(result.response.status, result.error);
-    return result.data;
+    return managedJobSchema.parse(result.data);
 }
 export async function updateAdminReport(id: string, input: AdminReportUpdate) {
     const csrf = await apiClient.GET("/auth/csrf");

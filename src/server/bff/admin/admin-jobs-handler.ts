@@ -5,15 +5,15 @@ import { adminJobs, adminJobDetail, jobHistories } from '@/server/bff/admin/admi
 import { getDeletedJobIds, getMockCompanies, type MockSession } from '@/server/bff/recruiter/mock-store';
 import { getAdminActivity } from '@/server/bff/admin/admin-users-store';
 import { mockAdmin } from '@/mocks/fixtures/admin';
-import { jobStatuses, jobReasonSchema, deleteJobReasonSchema, type JobAction } from '@/features/admin/schemas/jobs';
+import { jobStatuses, moderationInputSchema, approvalInputSchema, deleteJobReasonSchema, type JobAction } from '@/features/admin/schemas/jobs';
 import { canModerateJob } from '@/features/admin/job-rules';
 const problem = (status: number, code: string) => NextResponse.json({ error: { code, message: code } }, { status });
 const response = (data: unknown) => NextResponse.json(data, { headers: { 'Cache-Control': 'private, no-store' } });
-const querySchema = z.object({ q: z.string().optional(), status: z.array(z.enum(jobStatuses)), companyId: z.uuid().optional(), sort: z.enum(['newest', 'oldest', 'reports_desc']).default('newest'), page: z.coerce.number().int().min(1).default(1), pageSize: z.coerce.number().int().min(1).max(100).default(20) });
+const querySchema = z.object({ includeDeleted: z.enum(['true', 'false']).optional(), q: z.string().optional(), status: z.array(z.enum(jobStatuses)), companyId: z.uuid().optional(), sort: z.enum(['newest', 'oldest', 'reports_desc']).default('newest'), page: z.coerce.number().int().min(1).default(1), pageSize: z.coerce.number().int().min(1).max(100).default(20) });
 export async function handleAdminJobs(request: NextRequest, path: string, session: MockSession) {
-  const match = /^admin\/jobs(?:\/([\w-]+)(?:\/(approve|reject|hide|lock))?)?$/.exec(path);
+  const match = /^admin\/jobs(?:\/([\w-]+)(?:\/(approve|reject|hide|lock|restore|soft-delete))?)?$/.exec(path);
   if (!match) return;
-  const jobs = adminJobs(); const job = match[1] ? jobs.find(item => item.id === match[1]) : undefined;
+  const jobs = adminJobs(request.method === 'GET' && (!!match[1] || request.nextUrl.searchParams.get('includeDeleted') === 'true')); const job = match[1] ? jobs.find(item => item.id === match[1]) : undefined;
   if (match[1] && (!z.uuid().safeParse(match[1]).success || !job)) return problem(404, 'NOT_FOUND');
   if (request.method === 'GET') {
     if (match[2]) return problem(405, 'METHOD_NOT_ALLOWED');
@@ -25,12 +25,14 @@ export async function handleAdminJobs(request: NextRequest, path: string, sessio
     rows.sort((a, b) => q.sort === 'oldest' ? (a.createdAt ?? '').localeCompare(b.createdAt ?? '') : (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
     return response({ items: rows.slice((q.page - 1) * q.pageSize, q.page * q.pageSize).map(item => adminJobDetail(item.id)), meta: { page: q.page, pageSize: q.pageSize, totalItems: rows.length, totalPages: Math.ceil(rows.length / q.pageSize) } });
   }
-  const deleting = request.method === 'DELETE' && !match[2];
+  const softDelete = request.method === 'POST' && match[2] === 'soft-delete';
+  const deleting = softDelete || request.method === 'DELETE' && !match[2];
   if (!job || (!deleting && (request.method !== 'POST' || !match[2]))) return problem(405, 'METHOD_NOT_ALLOWED');
   if (request.headers.get('X-CSRF-Token') !== session.csrf) return problem(403, 'CSRF_TOKEN_INVALID');
-  const action = (deleting ? 'delete' : match[2]) as JobAction;
-  const raw: unknown = deleting ? { reason: request.nextUrl.searchParams.get('reason') } : await request.json().catch(() => null);
-  const parsed = deleting ? deleteJobReasonSchema.safeParse(raw) : action === 'approve' ? z.object({ note: jobReasonSchema.shape.reason }).transform(value => ({ reason: value.note })).safeParse(raw) : jobReasonSchema.safeParse(raw);
+  const action = (deleting ? 'delete' : match[2] === 'restore' ? 'unhide' : match[2]) as JobAction;
+  const raw: unknown = deleting && !softDelete ? { reason: request.nextUrl.searchParams.get('reason') } : await request.json().catch(() => null);
+  const normalized = action === 'unhide' ? { reason: z.object({ note: z.string() }).safeParse(raw).data?.note } : raw;
+  const parsed = deleting ? (softDelete ? moderationInputSchema : deleteJobReasonSchema).safeParse(raw) : action === 'approve' ? z.object({ note: approvalInputSchema.shape.reason.optional() }).transform(value => ({ reason: value.note ?? '' })).safeParse(raw) : moderationInputSchema.safeParse(normalized);
   if (!parsed.success) return problem(422, 'VALIDATION_FAILED');
   if (!canModerateJob(job.status, action)) return problem(action === 'approve' || action === 'reject' ? 409 : 422, action === 'approve' || action === 'reject' ? 'INVALID_STATUS_TRANSITION' : 'VALIDATION_FAILED');
   if (action === 'approve' && getMockCompanies().get(job.company.id)?.verificationStatus !== 'verified') return problem(422, 'VALIDATION_FAILED');
@@ -39,7 +41,7 @@ export async function handleAdminJobs(request: NextRequest, path: string, sessio
   history.unshift({ action, reason, at: now, actorName: mockAdmin.fullName }); jobHistories().set(job.id, history);
   if (deleting) getDeletedJobIds().add(job.id);
   else {
-    job.status = action === 'approve' ? 'open' : action === 'reject' ? 'rejected' : action === 'hide' ? 'hidden' : 'locked';
+    job.status = action === 'approve' ? 'open' : action === 'reject' ? 'rejected' : action === 'unhide' ? 'paused' : action === 'hide' ? 'hidden' : 'locked';
     job.updatedAt = now; job.moderation = { status: action === 'approve' ? 'approved' : action === 'reject' ? 'rejected' : job.moderation?.status ?? 'none', reason, reviewedAt: now };
   }
   getAdminActivity().unshift({ id: randomUUID(), actorId: session.userId ?? mockAdmin.id, actorName: mockAdmin.fullName, actorRole: 'admin', action: `job.${action}`, targetType: 'job', targetId: job.id, occurredAt: now, result: 'success', metadata: { reason } });

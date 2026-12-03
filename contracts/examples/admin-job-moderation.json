@@ -1,0 +1,22 @@
+{
+  "id": "10000000-0000-4000-8000-000000000010",
+  "title": "Tin kiểm thử chờ duyệt",
+  "company": {
+    "id": "10000000-0000-4000-8000-000000000020",
+    "name": "Doanh nghiệp kiểm thử"
+  },
+  "location": {
+    "city": "Hà Nội"
+  },
+  "status": "pending_review",
+  "description": "Nội dung kiểm thử",
+  "requirements": "Yêu cầu kiểm thử",
+  "isDeleted": false,
+  "availableActions": [
+    "approve",
+    "reject",
+    "hide",
+    "lock",
+    "delete"
+  ]
+}

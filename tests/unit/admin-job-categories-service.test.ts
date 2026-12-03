@@ -55,4 +55,11 @@ describe('admin job positions BFF', () => {
     expect((await handleAdminJobCategories(noCsrf, baseUrl)).status).toBe(403);
     expect((await handleAdminJobCategories(request('positions/bad', 'DELETE'), baseUrl)).status).toBe(422);
   });
+  it('reads item detail from the Admin endpoint now exposed in the BFF contract', async () => {
+    const fetch = network('ADMIN', () => Response.json({ data: category }));
+    const response = await handleAdminJobCategories(request('positions/7'), baseUrl);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ id: '7', name: category.categoryName, isActive: true });
+    expect(String(fetch.mock.calls.at(-1)?.[0])).toBe(baseUrl + '/admin/job-categories/7');
+  });
 });

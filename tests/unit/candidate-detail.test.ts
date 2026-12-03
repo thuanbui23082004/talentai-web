@@ -63,12 +63,14 @@ describe('candidate detail mock mutations', () => {
     expect(summary).not.toHaveProperty('profile');
   });
   it('saves manual evaluation without modifying the AI score', async () => {
+    const originalScore = mockCandidateDetails[0].matching?.score;
+    expect(originalScore).toBeTypeOf('number');
     const authorization = auth();
     const response = await request(`recruiter/applications/${applicationId}/evaluation`, authorization, 'PUT', { rating: 4, classification: 'potential', note: 'Cần trao đổi thêm về dự án.' });
     expect(response.status).toBe(200);
     const detail = candidateDetailSchema.parse(await (await request(`recruiter/applications/${applicationId}`, authorization)).json());
     expect(detail.evaluation?.rating).toBe(4);
-    expect(detail.matching?.score).toBe(mockCandidateDetails[0].matching?.score);
+    expect(detail.matching?.score).toBe(originalScore);
   });
   it('creates one interview for a repeated idempotency key and rejects overlaps', async () => {
     const authorization = auth();

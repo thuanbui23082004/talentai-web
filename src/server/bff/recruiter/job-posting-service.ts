@@ -1,3 +1,4 @@
+import { getBackendTimeoutMs } from '@/lib/env';
 import { z } from 'zod';
 import { recruiterJobFiltersSchema, postingStatuses } from '@/lib/jobs/recruiter-filters';
 import { jobPostingInputSchema, jobPostingRecordSchema, postingCategorySchema, postingLocationSchema, postingSkillSchema } from '@/lib/api/job-posting-schemas';
@@ -56,7 +57,7 @@ export async function handleRecruiterJobPostings(request: Request, baseUrl: stri
         try {
           const response = await fetch(`${base.replace(/\/$/, '')}/${path}`, {
             method, headers: { Accept: 'application/json', Authorization: `Bearer ${accessToken}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
-            ...(body === undefined ? {} : { body: JSON.stringify(body) }), cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(5000),
+            ...(body === undefined ? {} : { body: JSON.stringify(body) }), cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(getBackendTimeoutMs(5000)),
           });
           if (response.status >= 500 && method === 'GET' && attempt < 2) { await new Promise(resolve => setTimeout(resolve, 1000)); continue; }
           if (!response.ok) throw await upstreamError(response);

@@ -1,3 +1,4 @@
+import { getBackendTimeoutMs } from '@/lib/env';
 import { z } from "zod";
 import { createHash } from 'node:crypto';
 import { snapshotResponse, restoreResponse, type ResponseSnapshot } from '../response-snapshot';
@@ -79,7 +80,7 @@ export async function callAuth(
         cache: "no-store",
         redirect: "error",
         // Password reset waits for synchronous SMTP delivery in auth-service.
-        signal: AbortSignal.timeout(path === "forgot-password" ? 30000 : 5000),
+        signal: AbortSignal.timeout(getBackendTimeoutMs(path === "forgot-password" ? 30000 : 5000)),
     });
     if (path !== 'me' || body !== undefined || !access) return send();
     const key = createHash('sha256').update(`${backend}\0${access}`).digest('hex');

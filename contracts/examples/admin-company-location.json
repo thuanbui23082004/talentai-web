@@ -1,0 +1,15 @@
+{
+  "input": {
+    "name": "Địa điểm demo",
+    "region": "Miền Trung",
+    "isActive": true
+  },
+  "detail": {
+    "id": "35",
+    "type": "locations",
+    "name": "Địa điểm demo",
+    "region": "Miền Trung",
+    "isActive": true,
+    "usageCount": 0
+  }
+}

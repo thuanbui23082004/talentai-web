@@ -1,0 +1,7 @@
+{
+  "roles": [
+    "candidate",
+    "recruiter"
+  ],
+  "reason": "Kiểm thử phân quyền trên tài khoản local riêng."
+}

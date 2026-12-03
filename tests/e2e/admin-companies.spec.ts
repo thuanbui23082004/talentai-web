@@ -13,12 +13,12 @@ async function confirmAction(page: Page, name: string, reason: string) {
   await page.getByLabel('Ghi chú / lý do xử lý', { exact: true }).fill(reason);
   await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
   await page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('Đã cập nhật trạng thái doanh nghiệp');
+  await expect(page.getByRole('status').filter({ hasText: 'Đã cập nhật trạng thái doanh nghiệp' })).toBeVisible();
 }
 test('company list, document preview/download, verification, suspension and restoration', async ({ page }, info) => {
-  await page.goto('/admin/companies'); await expect(page).toHaveURL(/\/admin\/login$/);
+  await page.goto('/admin/companies'); await expect(page).toHaveURL(/\/admin\/login$/, { timeout: 30000 });
   await login(page);
-  const before = Number(await page.locator('.admin-card').nth(2).locator('strong').innerText());
+  const before = Number(await page.locator('.admin-tasks .admin-task').filter({ hasText: 'Doanh nghiệp chờ xác minh' }).locator('strong').innerText());
   await page.getByRole('button', { name: 'Tài khoản', exact: true }).click();
   await page.getByRole('tab', { name: 'Doanh nghiệp', exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/companies$/);
@@ -60,7 +60,7 @@ test('company list, document preview/download, verification, suspension and rest
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   await page.evaluate(() => window.scrollTo(0, 0)); await page.screenshot({ path: info.outputPath('companies-mobile.png'), fullPage: true });
   await page.goto('/admin/dashboard');
-  await expect(page.locator('.admin-card').nth(2).locator('strong')).toHaveText(String(before - 1));
+  await expect(page.locator('.admin-tasks .admin-task').filter({ hasText: 'Doanh nghiệp chờ xác minh' }).locator('strong')).toHaveText(String(before - 1));
   await expect(page.locator('.admin-activity tbody tr').first()).toContainText('Khôi phục doanh nghiệp');
 });
 test('empty search, API retry, document failure and rejection with preserved reason', async ({ page }) => {

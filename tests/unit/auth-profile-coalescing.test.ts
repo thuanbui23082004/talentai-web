@@ -6,7 +6,10 @@ import { sessionReturnPath } from '@/lib/auth/recovery';
 import { handleAuthRequest } from '@/server/bff/auth/handler';
 import { csrfTokenFor } from '@/server/bff/auth/cookies';
 
-vi.mock('@/lib/env', () => ({ getAuthApiUrl: () => 'https://auth.test/api/v1' }));
+vi.mock('@/lib/env', async importOriginal => ({
+    ...await importOriginal<typeof import('@/lib/env')>(),
+    getAuthApiUrl: () => 'https://auth.test/api/v1',
+}));
 afterEach(() => vi.restoreAllMocks());
 
 it.each([

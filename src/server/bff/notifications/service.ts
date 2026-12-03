@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { backendNotificationTypeSchema } from "@/features/admin/schemas/notifications";
 import type { components } from "@/lib/api/generated/schema";
 import { hasValidCsrf, isTrustedOrigin } from "../auth/cookies";
 import { readRequestIdentity } from "../auth/session";
@@ -7,17 +8,10 @@ import { apiError } from "../responses";
 type Notification = components["schemas"]["Notification"];
 
 const route = "/api/bff/notifications";
-const notificationType = z.enum([
-    "application_submitted", "application_status_changed", "application_withdrawn",
-    "interview_invited", "interview_updated", "interview_cancelled",
-    "interview_response", "interview_result", "job_recommended",
-    "recruiter_new_application", "company_verification", "job_moderated",
-    "payment_completed", "payment_failed", "subscription_expiring",
-    "auth_otp_requested", "password_changed", "account_locked",
-    "report_update", "ai_task_completed", "system",
-]);
+const notificationType = backendNotificationTypeSchema.or(z.literal("ai_task_completed"));
 const upstreamNotification = z.object({
     id: z.string().min(1),
+    recipientId: z.string().optional(),
     type: notificationType,
     subject: z.string(),
     body: z.string().nullish(),
@@ -78,6 +72,7 @@ export async function handleNotifications(request: Request, baseUrl: string): Pr
     const source = new URL(request.url);
     const path = source.pathname;
     const readId = /^\/api\/bff\/notifications\/([^/]+)\/read$/.exec(path)?.[1];
+    if (readId && !/^[A-Za-z0-9_-]{1,128}$/.test(readId)) return apiError(422, "VALIDATION_FAILED", "Mã thông báo không hợp lệ.");
     const isList = path === route && request.method === "GET";
     const isCount = path === `${route}/unread-count` && request.method === "GET";
     const isRead = !!readId && request.method === "PATCH";
@@ -98,7 +93,7 @@ export async function handleNotifications(request: Request, baseUrl: string): Pr
     try {
         const identity = await readRequestIdentity(request);
         if (!identity) return apiError(401, "UNAUTHENTICATED", "Vui lòng đăng nhập.");
-        if (identity.user.role !== "candidate" && identity.user.role !== "recruiter")
+        if (identity.user.role !== "candidate" && identity.user.role !== "recruiter" && identity.user.role !== "admin")
             return apiError(403, "FORBIDDEN", "Bạn không có quyền xem thông báo.");
 
         const target = new URL(`${baseUrl.replace(/\/$/, "")}/notifications${path.slice(route.length)}`);
@@ -127,10 +122,12 @@ export async function handleNotifications(request: Request, baseUrl: string): Pr
         }
         if (isRead) {
             const item = upstreamItem.parse(body).data;
+            if (identity.user.role === "admin" && item.recipientId !== identity.user.id) throw new Error("Notification ownership mismatch");
             if (item.id !== readId) throw new Error("Unexpected notification ID");
             return Response.json(mapNotification(item), { headers });
         }
         const page = upstreamList.parse(body).data;
+        if (identity.user.role === "admin" && page.items.some(item => item.recipientId !== identity.user.id)) throw new Error("Notification ownership mismatch");
         if (!query?.success || page.currentPage !== query.data.page - 1)
             throw new Error("Unexpected notification page");
         return Response.json({

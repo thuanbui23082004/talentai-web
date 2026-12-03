@@ -22,6 +22,8 @@ export const NOTIFICATION_LABELS: Record<Notification["type"], string> = {
     report_update: "Cập nhật báo cáo",
     ai_task_completed: "Hoàn tất phân tích CV",
     system: "Thông báo hệ thống",
+    subscription_activated: "Gói dịch vụ đã kích hoạt",
+    subscription_expired: "Gói dịch vụ đã hết hạn",
 };
 
 export function getNotificationLabel(type: Notification["type"], role: "candidate" | "recruiter") {

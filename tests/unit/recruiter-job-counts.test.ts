@@ -33,7 +33,7 @@ it('counts only owned, non-deleted jobs and reflects subsequent job changes', as
     const owned: components['schemas']['RecruiterJob'] = { ...structuredClone(mockJobs[0]), posting: undefined, status: 'open', company: { id: mockRecruiterAccount.companyId!, name: 'Owned company' } };
     store.jobs = [owned, { ...owned, id: '00000000-0000-4000-8000-000000009991', company: { id: '00000000-0000-4000-8000-000000009990', name: 'Other company' } }, { ...owned, id: '00000000-0000-4000-8000-000000009992' }];
     getDeletedJobIds().add(store.jobs[2].id);
-    expect(await (await read()).json()).toEqual({ total: 1, byStatus: { DRAFT: 0, ACTIVE: 1, PAUSED: 0, CLOSED: 0, EXPIRED: 0 } });
+    expect(await (await read()).json()).toEqual({ total: 1, byStatus: { DRAFT: 0, PENDING_REVIEW: 0, REJECTED: 0, HIDDEN: 0, ACTIVE: 1, PAUSED: 0, CLOSED: 0, EXPIRED: 0 } });
     owned.status = 'paused';
     expect((await (await read()).json()).byStatus).toMatchObject({ ACTIVE: 0, PAUSED: 1 });
 });

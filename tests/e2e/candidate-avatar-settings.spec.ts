@@ -5,11 +5,16 @@ import { settingsPngBase64 } from "@/mocks/fixtures/settings-files";
 test.skip(process.env.SUBSCRIPTION_E2E_AUTH_STUB !== "1", "Requires the isolated auth upstream.");
 test.setTimeout(120000);
 let closeAuth: (() => Promise<void>) | undefined;
-test.beforeAll(async () => { closeAuth = await startSubscriptionAuthServer({ role: "CANDIDATE", displayName: "Nguyễn Văn An" }); });
+const socialAvatarUrl = "https://avatars.example.test/social-avatar.png";
+test.beforeAll(async () => { closeAuth = await startSubscriptionAuthServer({ role: "CANDIDATE", displayName: "Nguyễn Văn An", avatarUrl: socialAvatarUrl }); });
 test.afterAll(async () => { await closeAuth?.(); });
 
 test("candidate changes and removes an avatar from account settings", async ({ page }, info) => {
-    const socialAvatarUrl = "/social-avatar.png";
+    const feedback = async (text: string) => {
+        const toast = page.locator('.ui-toast').filter({ hasText: text });
+        await expect(toast).toBeVisible();
+        await toast.getByRole('button', { name: 'Đóng thông báo', exact: true }).click();
+    };
     let hasSocialAvatar = true;
     await page.route("**/social-avatar.png", route => route.fulfill({ contentType: "image/png", body: Buffer.from(settingsPngBase64, "base64") }));
     await page.route("**/api/bff/me", async route => {
@@ -27,15 +32,15 @@ test("candidate changes and removes an avatar from account settings", async ({ p
     await expect(section.getByRole("button", { name: "Thay đổi ảnh" })).toBeEnabled();
     if (await section.getByRole("button", { name: "Xóa ảnh" }).isEnabled()) {
         await section.getByRole("button", { name: "Xóa ảnh" }).click();
-        await expect(section.getByRole("status")).toContainText("Đã xóa ảnh đại diện.");
+        await feedback("Đã xóa ảnh đại diện.");
     }
     await expect(section.getByRole("button", { name: "Xóa ảnh" })).toBeDisabled();
     let writes = 0;
     page.on("request", request => { if (request.url().endsWith("/candidate/avatar") && request.method() === "POST") writes++; });
     await input.setInputFiles({ name: "avatar.svg", mimeType: "image/svg+xml", buffer: Buffer.from("<svg/>") });
-    await expect(section.getByRole("alert")).toContainText("JPG, PNG hoặc WebP");
+    await feedback("JPG, PNG hoặc WebP");
     await input.setInputFiles({ name: "large.png", mimeType: "image/png", buffer: Buffer.alloc(5 * 1024 * 1024 + 1) });
-    await expect(section.getByRole("alert")).toContainText("tối đa 5 MB");
+    await feedback("tối đa 5 MB");
     expect(writes).toBe(0);
 
     const png = await page.evaluate(() => {
@@ -60,7 +65,7 @@ test("candidate changes and removes an avatar from account settings", async ({ p
         await route.continue();
     });
     await input.setInputFiles(file);
-    await expect(section.getByRole("status")).toContainText("Đã cập nhật ảnh đại diện.");
+    await feedback("Đã cập nhật ảnh đại diện.");
     expect(sentSize).toBeLessThan(file.buffer.length);
     expect(sentType).toBe("image/webp");
     await page.unroute("**/api/bff/candidate/avatar");
@@ -72,11 +77,11 @@ test("candidate changes and removes an avatar from account settings", async ({ p
 
     await page.route("**/api/bff/candidate/avatar", route => route.fulfill({ status: 503, json: { error: { code: "SERVICE_UNAVAILABLE", message: "private storage error" } } }));
     await input.setInputFiles(file);
-    await expect(section.getByRole("alert")).toContainText("Chưa xác nhận được kết quả");
+    await feedback("Chưa xác nhận được kết quả");
     await expect(preview).toHaveAttribute("src", url!);
     await page.unroute("**/api/bff/candidate/avatar");
     await section.getByRole("button", { name: "Kiểm tra ảnh đã lưu" }).click();
-    await expect(section.getByRole("status")).toContainText("Đã tải lại ảnh hiện tại");
+    await feedback("Đã tải lại ảnh hiện tại");
     await page.reload();
     await expect(preview).toHaveAttribute("src", url!);
 
@@ -95,12 +100,13 @@ test("candidate changes and removes an avatar from account settings", async ({ p
         await page.screenshot({ path: info.outputPath(`avatar-settings-${width}.png`), fullPage: true });
     }
     await section.getByRole("button", { name: "Xóa ảnh" }).click();
-    await expect(section.getByRole("status")).toContainText("Đã xóa ảnh đại diện.");
+    await feedback("Đã xóa ảnh đại diện.");
     await expect(section.locator("img")).toHaveCount(0);
     await expect(menu.locator("img")).toHaveAttribute("src", socialAvatarUrl);
     await page.reload();
     await expect(section.getByRole("button", { name: "Xóa ảnh" })).toBeDisabled();
     await expect(section.locator("img")).toHaveCount(0);
+    await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/");
     await expect(homeAccount).toBeVisible();
     await expect(homeAccount.locator("img")).toHaveAttribute("src", socialAvatarUrl);

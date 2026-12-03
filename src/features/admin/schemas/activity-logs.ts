@@ -2,6 +2,7 @@ import { z } from 'zod';
 export const activityLogSchema = z.object({
   id: z.uuid(), occurredAt: z.iso.datetime({ offset: true }), action: z.string(), result: z.enum(['success', 'failure']),
   actorId: z.uuid().optional(), actorName: z.string().optional(), actorRole: z.enum(['admin', 'candidate', 'recruiter']).optional(),
+  stateChange: z.object({ before: z.string().max(32).optional(), after: z.string().max(32).optional() }).optional(),
   targetType: z.string().optional(), targetId: z.string().optional(),
   // Only known display fields are retained. Never dump arbitrary metadata (tokens, CV content, etc.).
   metadata: z.object({ reason: z.string().optional(), note: z.string().optional(), outcome: z.string().optional(), status: z.string().optional(), catalogType: z.string().optional(), orderCode: z.string().optional(), reportId: z.string().optional() }).optional(),

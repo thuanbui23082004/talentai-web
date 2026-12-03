@@ -6,12 +6,12 @@ import { getMockAccounts } from '@/server/bff/recruiter/account-company-handler'
 import { getRecruiterMockStore, type MockSession } from '@/server/bff/recruiter/mock-store';
 import { mockAdmin } from '@/mocks/fixtures/admin';
 import { mockRecruiterAccount } from '@/mocks/fixtures/recruiter-account';
-import { reasonSchema } from '@/features/admin/schemas/users';
+import { reasonSchema, userRolesInputSchema } from '@/features/admin/schemas/users';
 const problem = (status: number, code: string) => NextResponse.json({ error: { code, message: code } }, { status });
 const response = (data: unknown) => NextResponse.json(data, { headers: { 'Cache-Control': 'private, no-store' } });
 const querySchema = z.object({ q: z.string().optional(), role: z.enum(['candidate', 'recruiter', 'admin']).optional(), status: z.enum(['active', 'locked']).optional(), createdFrom: z.iso.date().optional(), createdTo: z.iso.date().optional(), sort: z.enum(['newest', 'oldest', 'name']).default('newest'), page: z.coerce.number().int().min(1).default(1), pageSize: z.coerce.number().int().min(1).max(100).default(20), from: z.iso.date().optional(), to: z.iso.date().optional() }).refine(q => !q.createdFrom || !q.createdTo || q.createdFrom <= q.createdTo);
 export async function handleAdminUsers(request: NextRequest, path: string, session: MockSession) {
-  const match = /^admin\/users(?:\/([\w-]+)(?:\/(lock|unlock|activity))?)?$/.exec(path);
+  const match = /^admin\/users(?:\/([\w-]+)(?:\/(lock|unlock|activity|role))?)?$/.exec(path);
   if (!match) return;
   const users = getAdminUsers();
   const user = match[1] ? users.get(match[1]) : undefined;
@@ -31,6 +31,19 @@ export async function handleAdminUsers(request: NextRequest, path: string, sessi
     if (match[2] === 'activity') return page(getAdminActivity().filter(log => (log.targetId === user?.id || log.actorId === user?.id) && (!q.from || log.occurredAt.slice(0, 10) >= q.from) && (!q.to || log.occurredAt.slice(0, 10) <= q.to)));
     if (!match[2]) return response(user);
     return problem(405, 'METHOD_NOT_ALLOWED');
+  }
+  if (match[2] === 'role' && request.method === 'PUT' && user) {
+    if (request.headers.get('X-CSRF-Token') !== session.csrf) return problem(403, 'CSRF_TOKEN_INVALID');
+    const input = userRolesInputSchema.safeParse(await request.json().catch(() => null));
+    if (!input.success) return problem(422, 'VALIDATION_FAILED');
+    if (user.id === session.userId && !input.data.roles.includes('admin')) return problem(422, 'SELF_DEMOTE_FORBIDDEN');
+    if ((user.roles ?? [user.role]).includes('admin') && !input.data.roles.includes('admin') && [...users.values()].filter(item => item.id !== user.id && item.status === 'active' && (item.roles ?? [item.role]).includes('admin')).length === 0) return problem(409, 'LAST_ADMIN_FORBIDDEN');
+    if ([...(user.roles ?? [user.role])].sort().join(',') === [...input.data.roles].sort().join(',')) return problem(409, 'ROLES_UNCHANGED');
+    user.roles = input.data.roles;
+    user.role = input.data.roles.includes('admin') ? 'admin' : input.data.roles.includes('recruiter') ? 'recruiter' : 'candidate';
+    const account = getMockAccounts().get(user.id); if (account) account.user.role = user.role;
+    getAdminActivity().unshift({ id: randomUUID(), actorId: session.userId ?? mockAdmin.id, actorName: mockAdmin.fullName, actorRole: 'admin', action: 'user.roles', targetId: user.id, targetType: 'user', occurredAt: new Date().toISOString(), result: 'success', metadata: { reason: input.data.reason } });
+    return response(user);
   }
   if (request.method !== 'POST' || !user || !['lock', 'unlock'].includes(match[2])) return problem(405, 'METHOD_NOT_ALLOWED');
   if (request.headers.get('X-CSRF-Token') !== session.csrf) return problem(403, 'CSRF_TOKEN_INVALID');

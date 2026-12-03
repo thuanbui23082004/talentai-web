@@ -9,19 +9,33 @@ test.setTimeout(60000);
 let authCookies: Awaited<ReturnType<APIRequestContext['storageState']>>['cookies'] = [];
 let closeAuthServer: (() => Promise<void>) | undefined;
 let authProfileStatus: 200 | 429 | 503 = 200;
-test.beforeAll(async ({ request }) => {
-    if (process.env.SUBSCRIPTION_E2E_AUTH_STUB === '1') closeAuthServer = await startSubscriptionAuthServer({ profileStatus: () => authProfileStatus, retryAfter: 3 });
-    // One isolated account per suite avoids repeatedly registering for every case.
+const isolatedAuth = process.env.SUBSCRIPTION_E2E_AUTH_STUB === '1';
+const authOptions = { userId: undefined as string | undefined, profileStatus: () => authProfileStatus, retryAfter: 3 };
+
+async function registerAccount(request: APIRequestContext) {
     const registration = await request.post('/api/bff/auth/register', { data: { fullName: 'Nhà tuyển dụng kiểm thử thanh toán', email: `checkout-${crypto.randomUUID()}@example.com`, password: 'TalentAI123!', role: 'recruiter', acceptedPrivacyPolicy: true } });
     expect(registration.status(), 'Requires the project auth gateway to register an isolated test account').toBe(201);
     const session = await registration.json();
     const catalogs = await (await request.get('/api/bff/recruiter/company/catalogs')).json();
     const company = await request.post('/api/bff/recruiter/company', { headers: { 'X-CSRF-Token': session.csrfToken }, data: { name: 'Công ty kiểm thử thanh toán', industryIds: [catalogs.industries[0].id], city: 'Đà Nẵng', description: 'Doanh nghiệp kiểm thử thanh toán gói dịch vụ.', taxCode: '0123456789' } });
     expect(company.status()).toBe(201);
-    authCookies = (await request.storageState()).cookies;
+    return (await request.storageState()).cookies;
+}
+
+test.beforeAll(async ({ request }) => {
+    if (isolatedAuth) closeAuthServer = await startSubscriptionAuthServer(authOptions);
+    else authCookies = await registerAccount(request);
 });
 test.afterAll(async () => { await closeAuthServer?.(); });
-test.beforeEach(async ({ context }) => { authProfileStatus = 200; await context.addCookies(authCookies); });
+test.beforeEach(async ({ context, request }) => {
+    authProfileStatus = 200;
+    if (isolatedAuth) {
+        // Isolate paid plans and pending orders for every mocked identity.
+        authOptions.userId = crypto.randomUUID();
+        authCookies = await registerAccount(request);
+    }
+    await context.addCookies(authCookies);
+});
 test.afterEach(() => { authProfileStatus = 200; });
 
 test('auth 429 renders recovery, keeps the login and retries the exact filtered page', async ({ page, context }, info) => {
@@ -30,14 +44,18 @@ test('auth 429 renders recovery, keeps the login and retries the exact filtered 
     const original = '/recruiter/payment-history?status=CREATED';
     const before = (await context.cookies()).filter(cookie => ['access_token', 'refresh_token'].includes(cookie.name));
     authProfileStatus = 429;
+    const limited = await page.request.get('/api/bff/me');
+    expect(limited.status()).toBe(429);
+    expect(limited.headers()['retry-after']).toBe('3');
     const response = await page.goto(original);
-    // App Router renders the rewritten recovery document with 200. The auth
-    // API remains 429; the document retains its cooldown and no-store headers.
+    // The server guard redirects to recovery with the original page in `next`. The BFF keeps
+    // the machine-readable 429 and Retry-After; streamed HTML uses status 200.
     expect(response?.status()).toBe(200);
-    expect(response?.headers()['retry-after']).toBe('3');
     expect(response?.headers()['cache-control']).toContain('no-store');
     await expect(page.getByRole('heading', { name: 'Vui lòng chờ một chút', exact: true })).toBeVisible();
-    await expect(page).toHaveURL(`http://127.0.0.1:3100${original}`);
+    await expect(page).toHaveURL(/\/session-unavailable\?/);
+    expect(new URL(page.url()).searchParams.get('next')).toBe(original);
+    expect(new URL(page.url()).searchParams.get('reason')).toBe('rate-limited');
     const retry = page.getByRole('button', { name: 'Thử lại', exact: true });
     await expect(retry).toBeDisabled();
     await page.screenshot({ path: info.outputPath('auth-rate-limit-desktop.png') });
@@ -265,8 +283,10 @@ test('recovers an ambiguous creation error with the same key and resolves the pr
     await page.goto('/recruiter/pricing');
     await page.getByRole('button', { name: 'Đăng ký Gói Nâng Cao (Pro)', exact: true }).click();
     await page.getByRole('button', { name: 'Xác nhận và thanh toán', exact: true }).click();
-    await expect(page.getByRole('dialog').getByRole('alert')).toContainText('Chưa thể xác nhận');
-    await page.getByRole('button', { name: 'Tiếp tục đăng ký trước', exact: true }).click();
+    const notice = page.locator('.ui-toast').filter({ hasText: 'Chưa thể xác nhận' });
+    await expect(notice).toBeVisible();
+    await notice.getByRole('button', { name: 'Đóng thông báo', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Tiếp tục đăng ký trước', exact: true }).click();
     await expect(page).toHaveURL(/\/billing\/result\?orderId=/, { timeout: 20000 });
     expect(keys).toHaveLength(2);
     expect(new Set(keys).size).toBe(1);
@@ -381,9 +401,9 @@ test('pending checkout explains the previous plan and resumes it without asking 
     await page.evaluate(({ key, orderId }) => sessionStorage.setItem('talentai:subscription-checkout', JSON.stringify({ key, planId: '4a7f01c8-8924-42b7-a38f-9a489d81d290', method: 'BANK', orderId })), { key, orderId });
     await page.setViewportSize({ width: 375, height: 812 });
     await openCheckout();
-    await expect(page.getByRole('button', { name: 'Xem giao dịch trước', exact: true })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Xem giao dịch trước', exact: true })).toBeVisible();
     await page.screenshot({ path: info.outputPath('checkout-recovery-mobile.png') });
-    await page.getByRole('button', { name: 'Xem giao dịch trước', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Xem giao dịch trước', exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`orderId=${orderId}`));
     expect(creates).toBe(1);
 });

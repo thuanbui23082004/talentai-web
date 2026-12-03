@@ -9,6 +9,12 @@ const querySchema = z.object({
 // Called only after the common admin authorization guard. This endpoint is read-only.
 export function handleAdminActivity(request: NextRequest) {
   if (request.method !== 'GET') return NextResponse.json({ error: { code: 'METHOD_NOT_ALLOWED', message: 'METHOD_NOT_ALLOWED' } }, { status: 405 });
+  const logId = /^\/api\/bff\/admin\/activity-logs\/([^/]+)$/.exec(request.nextUrl.pathname)?.[1];
+  if (logId) {
+    if (!z.uuid().safeParse(logId).success || request.nextUrl.search) return NextResponse.json({ error: { code: 'VALIDATION_FAILED' } }, { status: 422 });
+    const log = request.headers.get('x-mock-scenario') === 'empty' ? undefined : getAdminActivity().find(row => row.id === logId && row.actorRole === 'admin');
+    return log ? NextResponse.json(log, { headers: { 'Cache-Control': 'private, no-store' } }) : NextResponse.json({ error: { code: 'NOT_FOUND' } }, { status: 404 });
+  }
   const parsed = querySchema.safeParse(Object.fromEntries(request.nextUrl.searchParams));
   if (!parsed.success) return NextResponse.json({ error: { code: 'VALIDATION_FAILED', message: 'VALIDATION_FAILED' } }, { status: 422 });
   const q = parsed.data;
