@@ -521,6 +521,8 @@ export function CreateJobForm({ job }: { job?: RecruiterJob }) {
                                             <MultiSelect
                                                 id="job-skillIds"
                                                 label={t("skills")}
+                                                searchable
+                                                searchPlaceholder={t("searchSkills")}
                                                 value={field.value}
                                                 onValueChange={field.onChange}
                                                 maxSelections={100}

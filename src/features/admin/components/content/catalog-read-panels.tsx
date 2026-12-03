@@ -10,6 +10,7 @@ import { type CatalogType } from '@/features/admin/schemas/content';
 import { type AdministrativeLocation } from '@/features/admin/schemas/expansion';
 import { useAdminIntegration } from '@/features/admin/hooks/use-admin-integration';
 import { ContentState, ContentPagination } from './content-shared';
+import { AdminDetailDialog } from '../admin-detail-dialog';
 
 export function AdministrativeLocationPanel() {
   const [parent, setParent] = useState<AdministrativeLocation | null>(null), [search, setSearch] = useState(''), [page, setPage] = useState(1);
@@ -33,7 +34,7 @@ export function CatalogDetailPanel({ type, id, onClose }: { type: CatalogType; i
   const capability = integration.data?.catalog.find(row => row.type === type);
   const query = useQuery({ queryKey: adminKeys.catalogItem(type, id), queryFn: ({ signal }) => getCatalogItem(type, id, signal), retry: false });
   const item = query.data;
-  return <section className="admin-access-panel admin-catalog-read-detail" aria-label="Chi tiết danh mục"><div className="admin-users-heading"><h2>Chi tiết danh mục</h2><Button variant="ghost" onClick={onClose}>Đóng chi tiết</Button></div>
+  return <AdminDetailDialog title="Chi tiết danh mục" onClose={onClose} bodyClassName="admin-catalog-read-detail">
     <ContentState pending={query.isPending} error={query.error} retry={query.refetch} />
     {item && !query.error && <dl className="admin-user-fields"><div><dt>Mã</dt><dd>{item.id}</dd></div><div><dt>Tên</dt><dd>{item.name}</dd></div>
       {item.description !== undefined && <div><dt>Mô tả</dt><dd>{item.description || 'Chưa cung cấp'}</dd></div>}
@@ -42,5 +43,5 @@ export function CatalogDetailPanel({ type, id, onClose }: { type: CatalogType; i
       {capability?.status && <div><dt>Trạng thái</dt><dd>{t(item.isActive ? 'active' : 'inactive')}</dd></div>}
       {item.usageCount !== undefined && <div><dt>{type === 'industries' ? 'Doanh nghiệp liên kết' : 'Lượt sử dụng'}</dt><dd>{item.usageCount}</dd></div>}
     </dl>}
-  </section>;
+  </AdminDetailDialog>;
 }

@@ -122,6 +122,7 @@ export const jobFormMessages = {
         clearFormat: "Xóa định dạng",
         characters: "{count} ký tự",
         skills: "Yêu cầu kỹ năng",
+        searchSkills: "Tìm kiếm kỹ năng",
         education: "Yêu cầu bằng cấp",
         probation: "Thời gian thử việc",
         gender: "Yêu cầu giới tính",

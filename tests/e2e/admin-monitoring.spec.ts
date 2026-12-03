@@ -15,7 +15,8 @@ test('system log filters, details, error recovery and mobile layout', async ({ p
   await page.getByLabel('Mức nhật ký', { exact: true }).selectOption('fatal');
   await expect(page.locator('.admin-monitoring-table tbody tr')).toHaveCount(2);
   await page.getByRole('button', { name: 'Xem chi tiết', exact: true }).first().click();
-  await expect(page.getByRole('region', { name: 'Chi tiết nhật ký hệ thống' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Chi tiết nhật ký hệ thống' })).toBeVisible();
+  await page.keyboard.press('Escape');
   await page.getByLabel('Từ ngày', { exact: true }).fill('2026-11-07');
   await page.getByLabel('Đến ngày', { exact: true }).fill('2026-10-01');
   await expect(page.locator('.admin-main [role=alert]:visible')).toContainText('Ngày kết thúc');
@@ -40,7 +41,7 @@ test('anomaly review requires note and confirmation, retries and persists with a
   await page.getByRole('button', { name: 'Hoạt động bất thường', exact: true }).click();
   await page.getByLabel('Trạng thái', { exact: true }).filter({ visible: true }).selectOption('open');
   await page.getByRole('button', { name: 'Xem chi tiết', exact: true }).first().click();
-  const detail = page.getByRole('region', { name: 'Chi tiết hoạt động bất thường', exact: true });
+  const detail = page.getByRole('dialog', { name: 'Chi tiết hoạt động bất thường', exact: true });
   await detail.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
   await expect(detail.getByRole('alert')).toContainText('Vui lòng nhập ghi chú');
   const note = 'Đã kiểm tra bối cảnh hoạt động trong phiên kiểm thử.';

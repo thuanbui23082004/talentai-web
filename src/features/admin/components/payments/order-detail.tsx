@@ -13,6 +13,7 @@ import { useOrderAction, type OrderAction } from '@/features/admin/hooks/use-ord
 import { canCancelOrder, canRequestRefund, orderError, orderLabels, refundLabels, transactionLabels } from '@/features/admin/order-messages';
 import { refundInputSchema, manualRefundInputSchema, type AdminOrder } from '@/features/admin/schemas/orders';
 import { formatVND } from '@/lib/utils';
+import { AdminDetailDialog } from '../admin-detail-dialog';
 
 export function OrderDetail({ orderId, close }: { orderId: string; close: () => void }) {
   const detail = useQuery({ queryKey: adminKeys.order(orderId), queryFn: ({ signal }) => getAdminOrder(orderId, signal), retry: false });
@@ -31,7 +32,7 @@ export function OrderDetail({ orderId, close }: { orderId: string; close: () => 
         ? 'Đã tiếp nhận yêu cầu. Cần chuyển khoản hoàn tiền và xác nhận riêng sau khi có chứng từ.' : 'Đã tiếp nhận yêu cầu; việc hoàn tiền chưa được xác nhận hoàn tất.');
     } catch { /* The dialog shows only controlled error messages. */ }
   }
-  return <section className="admin-access-panel" aria-label="Chi tiết đơn hàng"><div className="admin-users-heading"><h2>Chi tiết đơn hàng</h2><Button variant="outline" disabled={mutation.isPending} onClick={close}>Đóng chi tiết</Button></div>
+  return <AdminDetailDialog title="Chi tiết đơn hàng" onClose={close} busy={mutation.isPending}>
     <ContentState pending={detail.isPending} error={detail.error} retry={detail.refetch} />
     {notice && <p role="status" className="admin-user-notice">{notice}</p>}
     {order && !detail.error && <><dl className="admin-user-fields">{[['Mã đơn', order.orderCode], ['Mã người mua', order.userId], ['Loại sản phẩm', order.itemType], ['Mã sản phẩm', order.itemId], ['Mô tả', order.description || '—'], ['Cổng thanh toán', order.provider || '—'], ['Trạng thái', orderLabels[order.status]], ['Số tiền', order.currency === 'VND' ? formatVND(order.amount) : `${order.amount} ${order.currency}`], ['Ngày tạo', new Date(order.createdAt).toLocaleString('vi-VN')]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
@@ -50,7 +51,7 @@ export function OrderDetail({ orderId, close }: { orderId: string; close: () => 
         {action && <OrderConfirmation key={action} kind={action} order={order} busy={mutation.isPending} error={mutation.error} submit={submit} refunds={refunds.data?.map(item => `${item.id}: ${refundLabels[item.status]}`).join('; ')} />}
       </Modal>
     </>}
-  </section>;
+  </AdminDetailDialog>;
 }
 
 function OrderConfirmation({ kind, order, busy, error, submit, refunds }: { kind: OrderAction['kind']; order: AdminOrder; busy: boolean; error: unknown; submit: (input: OrderAction) => Promise<void>; refunds?: string }) {

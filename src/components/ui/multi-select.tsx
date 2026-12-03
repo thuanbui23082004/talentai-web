@@ -4,6 +4,7 @@ import { Select as Primitive } from "@base-ui/react/select";
 import { Check, ChevronDown, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { SelectOption } from "./select";
+import { SearchableMultiSelect } from "./searchable-multi-select";
 
 export type MultiSelectProps = {
     options: SelectOption[];
@@ -11,6 +12,8 @@ export type MultiSelectProps = {
     onValueChange: (value: string[]) => void;
     label: string;
     placeholder?: string;
+    searchable?: boolean;
+    searchPlaceholder?: string;
     name?: string;
     disabled?: boolean;
     maxSelections?: number;
@@ -25,6 +28,8 @@ export function MultiSelect({
     onValueChange,
     label,
     placeholder = "Chọn một hoặc nhiều giá trị",
+    searchable = false,
+    searchPlaceholder,
     className,
     id,
     maxSelections,
@@ -34,7 +39,21 @@ export function MultiSelect({
 }: MultiSelectProps) {
     return (
         <div className={cn("space-y-2", className)}>
-            <Primitive.Root
+            {searchable ? (
+                <SearchableMultiSelect
+                    {...props}
+                    options={options}
+                    value={value}
+                    onValueChange={onValueChange}
+                    label={label}
+                    placeholder={placeholder}
+                    searchPlaceholder={searchPlaceholder}
+                    id={id}
+                    maxSelections={maxSelections}
+                    aria-describedby={describedBy}
+                    aria-invalid={invalid}
+                />
+            ) : <Primitive.Root
                 {...props}
                 multiple
                 items={options}
@@ -87,7 +106,7 @@ export function MultiSelect({
                         </Primitive.Popup>
                     </Primitive.Positioner>
                 </Primitive.Portal>
-            </Primitive.Root>
+            </Primitive.Root>}
             {value.length > 0 && (
                 <ul
                     className="flex flex-wrap gap-1.5"
