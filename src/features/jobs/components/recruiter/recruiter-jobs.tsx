@@ -21,7 +21,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useRecruiterJobs } from '../../hooks/use-create-job';
 import { useRecruiterJobCounts } from '../../hooks/use-recruiter-job-counts';
-import { toRecruiterJobView } from '../../job-view';
+import { toRecruiterJobView } from '../../utils/job-view';
 import { JobDataState } from './job-data-state';
 import {
     postingStatusLabels,

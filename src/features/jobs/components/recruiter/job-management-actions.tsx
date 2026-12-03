@@ -8,8 +8,8 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Modal, ModalContent } from '@/components/ui/modal';
 import { useToast } from '@/components/ui/toast';
 import { useJobManagement } from '@/features/jobs/hooks/use-create-job';
-import { JobRequestError } from '@/features/jobs/errors';
-import type { RecruiterJobView } from '@/features/jobs/job-view';
+import { JobRequestError } from '@/features/jobs/services/errors';
+import type { RecruiterJobView } from '@/features/jobs/utils/job-view';
 import type { RecruiterJob } from '../../types';
 import './create-job.css';
 

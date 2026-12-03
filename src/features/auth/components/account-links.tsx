@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Avatar } from "@/components/ui/avatar";
+import { CandidateAvatar } from "@/features/profile";
 import { useSession } from "../hooks/use-session";
 
 export function AccountLinks() {
@@ -30,7 +31,11 @@ export function AccountLinks() {
             className="flex min-h-11 max-w-52 items-center gap-2 rounded-lg px-2 text-left transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
             <span aria-hidden="true">
-                <Avatar name={user.fullName} src={user.avatarUrl} size="sm" />
+                {user.role === "candidate" ? (
+                    <CandidateAvatar userId={user.id} name={user.fullName} fallbackSrc={user.avatarUrl} />
+                ) : (
+                    <Avatar name={user.fullName} src={user.avatarUrl} size="sm" />
+                )}
             </span>
             <span className="min-w-0">
                 <span className="block truncate text-xs font-semibold">

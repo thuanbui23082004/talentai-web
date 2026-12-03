@@ -4,7 +4,7 @@ import { getAuthStore, issueSession, resetMockAuth, type MockSession } from "../
 import { resetMockSavedJobs } from "@/server/bff/candidate/mock-saved-jobs";
 import { mockJobs } from "@/mocks/fixtures/jobs";
 import { createMockSavedJobs } from "@/mocks/fixtures/saved-jobs";
-import { filterSavedJobs, savedJobStatus } from "@/features/jobs/saved-jobs-presentation";
+import { filterSavedJobs, savedJobStatus } from "@/features/jobs/utils/saved-jobs-presentation";
 import example from "../../contracts/examples/saved-jobs.json";
 
 describe("saved jobs BFF", () => {

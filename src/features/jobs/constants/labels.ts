@@ -1,4 +1,4 @@
-import type { Job } from "./types";
+import type { Job } from "../types";
 
 export const EXPERIENCE_LABELS = { INTERN: "Thực tập sinh", FRESHER: "Mới tốt nghiệp", JUNIOR: "Junior", MIDDLE: "Middle", SENIOR: "Senior", EXPERT: "Chuyên gia" } as const;
 export const WORK_MODE_LABELS = { ONSITE: "Tại văn phòng", HYBRID: "Kết hợp", REMOTE: "Từ xa" } as const;

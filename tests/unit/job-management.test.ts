@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { NextRequest } from 'next/server';
 import { createJobSchema, jobToFormValues, toJobInput, toUpdatedJobInput } from '@/features/jobs/schemas/create-job';
-import { canChangeJobStatus } from '@/features/jobs/job-status';
+import { canChangeJobStatus } from '@/features/jobs/utils/job-status';
 import { recruiterJobSchema } from '@/lib/api/job-schemas';
 import { mockEditableJob } from '@/mocks/fixtures/editable-job';
 import { recruiterCompany } from '@/mocks/fixtures/recruiter-company';

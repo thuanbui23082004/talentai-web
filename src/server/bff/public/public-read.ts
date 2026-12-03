@@ -1,4 +1,6 @@
-const pendingReads = new Map<string, Promise<Response>>();
+import { snapshotResponse, restoreResponse, type ResponseSnapshot } from '../response-snapshot';
+
+const pendingReads = new Map<string, Promise<ResponseSnapshot>>();
 
 // Public GETs only: no cookies or Authorization. Private/session reads never use
 // this cache. Detail requests remain fresh for closed-job and share checks.
@@ -15,10 +17,9 @@ export async function readPublicResource(target: URL, revalidateSeconds = 0) {
                 redirect: 'error',
                 signal: AbortSignal.timeout(5000),
             });
-            await response.clone().arrayBuffer();
-            return response;
+            return snapshotResponse(response);
         })().finally(() => pendingReads.delete(key));
         pendingReads.set(key, pending);
     }
-    return (await pending).clone();
+    return restoreResponse(await pending);
 }

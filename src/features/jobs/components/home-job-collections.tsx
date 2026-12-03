@@ -14,7 +14,7 @@ import { LoadingState } from "@/components/shared/loading-state";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FeedbackState } from "@/components/shared/feedback-state";
 import { useJobs } from "../hooks/use-jobs";
-import { JOB_LOCATIONS } from "../search-options";
+import { JOB_LOCATIONS } from "../constants/search-options";
 import type { Job, JobSearchResponse } from "../types";
 import { JobCard } from "./job-card";
 

@@ -36,7 +36,7 @@ import {
     savedJobStatus,
     type SavedJobSort,
     type SavedJobTab,
-} from "../saved-jobs-presentation";
+} from "../utils/saved-jobs-presentation";
 import type { SavedJob } from "../types";
 import { JobCard } from "./job-card";
 

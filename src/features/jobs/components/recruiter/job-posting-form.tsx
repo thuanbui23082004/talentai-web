@@ -47,8 +47,8 @@ import {
     toJobPostingInput,
     type JobPostingFormValues,
 } from "../../schemas/job-posting-form";
-import { JOB_SEARCH_FILTERS } from "../../search-options";
-import { JobRequestError } from "../../errors";
+import { JOB_SEARCH_FILTERS } from "../../constants/search-options";
+import { JobRequestError } from "../../services/errors";
 import { useToast } from '@/components/ui/toast';
 import type { RecruiterJob } from "../../types";
 import { JobFormSection } from "./job-form-section";

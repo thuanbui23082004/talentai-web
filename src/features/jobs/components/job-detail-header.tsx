@@ -1,4 +1,4 @@
-import { experienceLabel } from "../labels";
+import { experienceLabel } from "../constants/labels";
 import { CalendarDays, Clock3, MapPin, Send } from "lucide-react";
 import { SaveJobButton } from "./save-job-button";
 import { ApplicationButton } from "@/features/applications";

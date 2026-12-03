@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toRecruiterJobView } from '@/features/jobs/job-view';
+import { toRecruiterJobView } from '@/features/jobs/utils/job-view';
 import { mockEditableJob } from '@/mocks/fixtures/editable-job';
 
 describe('recruiter job detail data availability', () => {

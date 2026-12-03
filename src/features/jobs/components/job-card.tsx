@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { formatDeadline, formatSalaryRange } from "@/lib/utils";
 import type { Job } from "../types";
-import { WORK_TYPE_LABELS, WORK_MODE_LABELS, experienceLabel } from "../labels";
+import { WORK_TYPE_LABELS, WORK_MODE_LABELS, experienceLabel } from "../constants/labels";
 import { JobHoverPreview } from "./job-hover-preview";
 import { SaveJobButton } from "./save-job-button";
 

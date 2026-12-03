@@ -4,8 +4,8 @@ import { csrfTokenFor } from '@/server/bff/auth/cookies';
 import { jobPostingDefaults, toJobPostingInput, jobPostingFormSchema } from '@/features/jobs/schemas/job-posting-form';
 import { mapRecruiterPosting } from '@/server/bff/recruiter/job-posting-mapper';
 import { jobPostingRecordSchema } from '@/lib/api/job-posting-schemas';
-import { jobRequestError } from '@/features/jobs/errors';
-import { jobFormMessages } from '@/features/jobs/messages';
+import { jobRequestError } from '@/features/jobs/services/errors';
+import { jobFormMessages } from '@/features/jobs/constants/messages';
 import input from '../../contracts/examples/job-posting-input.json';
 
 const base = 'http://job.test/api/v1';

@@ -3,7 +3,7 @@ import { PageTitle, PageDescription } from "@/components/shared/page-heading";
 
 import { FileCheck2, Lightbulb } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { toRecruiterJobView } from '../../job-view';
+import { toRecruiterJobView } from '../../utils/job-view';
 import type { RecruiterJob } from '../../types';
 import { JobManagementActions } from './job-management-actions';
 import './create-job.css';

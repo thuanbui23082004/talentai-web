@@ -6,7 +6,7 @@ import { Alert, Button } from "@/components/ui";
 import { JobSearchBar } from "@/components/shared/job-search-bar";
 import { JobLocationMultiPicker, decodeJobLocations, encodeJobLocations } from "@/components/shared/job-location-multi-picker";
 import { findProvinceByCity } from "@/lib/locations/vietnam";
-import { JOB_LOCATIONS, JOB_SEARCH_FILTERS } from "../search-options";
+import { JOB_LOCATIONS, JOB_SEARCH_FILTERS } from "../constants/search-options";
 import { useJobCategories } from "../hooks/use-jobs";
 import type { JobFilters } from "../types";
 

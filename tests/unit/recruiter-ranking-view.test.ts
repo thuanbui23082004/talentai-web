@@ -4,7 +4,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RecruiterAiResults } from '@/features/matching/components/recruiter/recruiter-ai-results';
 import { ToastProvider } from '@/components/ui/toast';
 
-const renderResults = () => renderToStaticMarkup(createElement(ToastProvider, null, createElement(RecruiterAiResults)));
+function renderResults() {
+    // ApplicantStatusActions uses the actual toast context, just like the app.
+    return renderToStaticMarkup(createElement(ToastProvider, null, createElement(RecruiterAiResults)));
+}
 
 const access = vi.hoisted(() => ({ allowed: true }));
 vi.mock('@/features/recruiter-services', () => ({

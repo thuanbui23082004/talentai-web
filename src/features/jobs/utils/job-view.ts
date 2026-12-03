@@ -1,5 +1,5 @@
 import type { RecruiterJob } from '@/features/jobs/types';
-import { JOB_SEARCH_FILTERS } from './search-options';
+import { JOB_SEARCH_FILTERS } from '../constants/search-options';
 export function toRecruiterJobView(job: RecruiterJob) {
   const date = (value?: string) => value ? new Intl.DateTimeFormat('vi', { dateStyle: 'medium', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(value)) : '—';
   const money = (value?: number) => value === undefined ? '' : new Intl.NumberFormat('vi', { style: 'currency', currency: job.salary?.currency ?? 'VND', maximumFractionDigits: 0 }).format(value);

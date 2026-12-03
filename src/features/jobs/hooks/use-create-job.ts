@@ -21,7 +21,7 @@ export function useSaveJob(id?: string) {
 export function useCreateJob() { return useSaveJob(); }
 export function useJobStatus(id: string) {
   const client = useQueryClient();
-  return useMutation({ mutationFn: (action: import('@/features/jobs/job-status').JobStatusAction) => changeRecruiterJobStatus(id, action, client.getQueryData<RecruiterJob>(recruiterJobKeys.detail(id))?.posting?.version), retry: false, onSuccess: async job => {
+  return useMutation({ mutationFn: (action: import('@/features/jobs/utils/job-status').JobStatusAction) => changeRecruiterJobStatus(id, action, client.getQueryData<RecruiterJob>(recruiterJobKeys.detail(id))?.posting?.version), retry: false, onSuccess: async job => {
     client.setQueryData(recruiterJobKeys.detail(id), job);
     await Promise.all([client.invalidateQueries({ queryKey: recruiterJobKeys.lists() }), client.invalidateQueries({ queryKey: ['recruiter-stats'] })]);
   } });

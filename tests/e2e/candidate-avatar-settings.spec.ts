@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { startSubscriptionAuthServer } from "../support/subscription-auth-server";
+import { settingsPngBase64 } from "@/mocks/fixtures/settings-files";
 
 test.skip(process.env.SUBSCRIPTION_E2E_AUTH_STUB !== "1", "Requires the isolated auth upstream.");
 test.setTimeout(120000);
@@ -8,6 +9,14 @@ test.beforeAll(async () => { closeAuth = await startSubscriptionAuthServer({ rol
 test.afterAll(async () => { await closeAuth?.(); });
 
 test("candidate changes and removes an avatar from account settings", async ({ page }, info) => {
+    const socialAvatarUrl = "/social-avatar.png";
+    let hasSocialAvatar = true;
+    await page.route("**/social-avatar.png", route => route.fulfill({ contentType: "image/png", body: Buffer.from(settingsPngBase64, "base64") }));
+    await page.route("**/api/bff/me", async route => {
+        const response = await route.fetch();
+        const user = await response.json();
+        await route.fulfill({ response, json: { ...user, avatarUrl: hasSocialAvatar ? socialAvatarUrl : undefined } });
+    });
     const registered = await page.request.post("/api/bff/auth/register", {
         data: { fullName: "Nguyễn Văn An", email: `avatar-${crypto.randomUUID()}@example.test`, password: "TalentAI123!", role: "candidate", acceptedPrivacyPolicy: true },
     });
@@ -71,6 +80,15 @@ test("candidate changes and removes an avatar from account settings", async ({ p
     await page.reload();
     await expect(preview).toHaveAttribute("src", url!);
 
+    // The public header must use the saved profile image, including after reload.
+    await page.goto("/");
+    const homeAccount = page.getByRole("link", { name: "Tài khoản của Nguyễn Văn An", exact: true });
+    await expect(homeAccount.locator("img")).toHaveAttribute("src", url!);
+    await page.reload();
+    await expect(homeAccount.locator("img")).toHaveAttribute("src", url!);
+    await page.goto("/candidate/settings");
+    await expect(preview).toHaveAttribute("src", url!);
+
     for (const width of [1280, 375]) {
         await page.setViewportSize({ width, height: 900 });
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -79,8 +97,15 @@ test("candidate changes and removes an avatar from account settings", async ({ p
     await section.getByRole("button", { name: "Xóa ảnh" }).click();
     await expect(section.getByRole("status")).toContainText("Đã xóa ảnh đại diện.");
     await expect(section.locator("img")).toHaveCount(0);
-    await expect(menu.locator("img")).toHaveCount(0);
+    await expect(menu.locator("img")).toHaveAttribute("src", socialAvatarUrl);
     await page.reload();
     await expect(section.getByRole("button", { name: "Xóa ảnh" })).toBeDisabled();
     await expect(section.locator("img")).toHaveCount(0);
+    await page.goto("/");
+    await expect(homeAccount).toBeVisible();
+    await expect(homeAccount.locator("img")).toHaveAttribute("src", socialAvatarUrl);
+    hasSocialAvatar = false;
+    await page.reload();
+    await expect(homeAccount).toBeVisible();
+    await expect(homeAccount.locator("img")).toHaveCount(0);
 });

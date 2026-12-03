@@ -8,7 +8,7 @@ import {
     recruiterJobSchema,
     recruiterJobCountsSchema,
 } from "@/lib/api/job-schemas";
-import { jobRequestError } from "@/features/jobs/errors";
+import { jobRequestError } from "@/features/jobs/services/errors";
 import type { JobInput, JobPostingInput } from "@/features/jobs/types";
 import { postingOptionsSchema } from "@/lib/api/job-posting-schemas";
 
@@ -138,7 +138,7 @@ export async function publishRecruiterJob(id: string, version?: number) {
 }
 export async function changeRecruiterJobStatus(
     id: string,
-    action: import("@/features/jobs/job-status").JobStatusAction,
+    action: import("@/features/jobs/utils/job-status").JobStatusAction,
     version?: number,
 ) {
     const endpoints = {

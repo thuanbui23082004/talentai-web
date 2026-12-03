@@ -14,7 +14,7 @@ import { Badge, Button } from "@/components/ui";
 import { ApplicationDialog } from "@/features/applications";
 import { CandidateAction } from "@/features/auth";
 import { formatDate, formatDeadline, formatSalaryRange } from "@/lib/utils";
-import { JOB_LEVEL_LABELS, WORK_TYPE_LABELS, experienceLabel } from "../labels";
+import { JOB_LEVEL_LABELS, WORK_TYPE_LABELS, experienceLabel } from "../constants/labels";
 import type { Job } from "../types";
 import { getJobDetail } from "../services/jobs";
 import { TextList } from "./job-text-list";

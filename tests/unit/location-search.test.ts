@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchesLocationName } from '@/features/jobs/location-search';
+import { matchesLocationName } from '@/features/jobs/utils/location-search';
 import { recruiterLocations } from '@/mocks/fixtures/recruiter-catalog';
 
 describe('location search', () => {

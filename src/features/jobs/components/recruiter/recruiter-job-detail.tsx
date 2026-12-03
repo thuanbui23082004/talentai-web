@@ -12,13 +12,13 @@ import {
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
 import { Modal, ModalContent } from '@/components/ui/modal';
-import type { RecruiterJobView } from '../../job-view';
+import type { RecruiterJobView } from '../../utils/job-view';
 import { JobManagementActions } from './job-management-actions';
 import { TextList } from '../job-text-list';
 import { postingStatusLabels } from '@/lib/jobs/recruiter-filters';
 import { RecruiterScreening } from '@/features/matching';
 import { useJobStatus } from '../../hooks/use-create-job';
-import { JobRequestError } from '../../errors';
+import { JobRequestError } from '../../services/errors';
 import { getPublicJobSharePath, JobShareUnavailableError } from '../../services/job-sharing';
 import './recruiter-job-detail-toolbar.css';
 

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { createHash } from 'node:crypto';
+import { snapshotResponse, restoreResponse, type ResponseSnapshot } from '../response-snapshot';
 import type { components } from "@/lib/api/generated/schema";
 
 export const userSchema = z.object({
@@ -57,7 +58,7 @@ export function mapUser(
 
 // Share only work that is still running, scoped to the backend and access token.
 // Settled responses are never cached, so revocations and role changes stay fresh.
-const pendingProfiles = new Map<string, Promise<Response>>();
+const pendingProfiles = new Map<string, Promise<ResponseSnapshot>>();
 
 export async function callAuth(
     backend: string,
@@ -86,12 +87,9 @@ export async function callAuth(
     if (!pending) {
         pending = (async () => {
             const response = await send();
-            // Keep coalescing until the body has arrived; each caller then gets
-            // its own readable response, including errors such as 401 and 429.
-            await response.clone().arrayBuffer();
-            return response;
+            return snapshotResponse(response);
         })().finally(() => pendingProfiles.delete(key));
         pendingProfiles.set(key, pending);
     }
-    return (await pending).clone();
+    return restoreResponse(await pending);
 }

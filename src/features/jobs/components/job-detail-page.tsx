@@ -18,7 +18,7 @@ import { JobSearch } from "./job-search";
 import { JobCard } from "./job-card";
 import { TextList } from "./job-text-list";
 import { JobShare } from "./job-share";
-import { JOB_LEVEL_LABELS, WORK_TYPE_LABELS, experienceLabel } from "../labels";
+import { JOB_LEVEL_LABELS, WORK_TYPE_LABELS, experienceLabel } from "../constants/labels";
 import type { Job, JobDetail } from "../types";
 import banner from "../../../../public/images/banner/banner3.png";
 

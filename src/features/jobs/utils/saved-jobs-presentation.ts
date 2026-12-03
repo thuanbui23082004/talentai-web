@@ -1,5 +1,5 @@
 import { todayCalendarValue } from "@/lib/calendar";
-import type { Job, SavedJob } from "./types";
+import type { Job, SavedJob } from "../types";
 
 export type SavedJobTab = "all" | "open" | "expiring" | "closed";
 export type SavedJobSort = "newest" | "oldest" | "deadline";

@@ -1,6 +1,6 @@
 import { ApiError } from '@/lib/api/errors';
 import { formatDeadline } from '@/lib/utils';
-import type { RecruiterJobView } from '../job-view';
+import type { RecruiterJobView } from '../utils/job-view';
 import { getJobDetail } from './jobs';
 
 export class JobShareUnavailableError extends Error {}

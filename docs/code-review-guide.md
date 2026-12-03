@@ -41,6 +41,23 @@ Server Component có thể lấy dữ liệu ban đầu qua helper server. Quy�
 
 Trong feature lớn, đọc theo `components/ → hooks/ → services/ → schemas/`. Helper nhỏ như `calendar.ts`, `query-keys.ts`, `messages.ts`, `errors.ts` có thể nằm ở gốc feature. Không tạo thư mục/file rỗng để đủ mẫu. Feature khác được import qua `index.ts`; nội bộ nên import trực tiếp file để tránh vòng phụ thuộc qua index của chính mình.
 
+Feature `jobs` nhóm các file hỗ trợ theo trách nhiệm để thư mục gốc dễ đọc:
+
+```text
+src/features/jobs/
+├── components/   Giao diện, gồm components/recruiter/ cho nhà tuyển dụng
+├── hooks/        React hooks và quản lý query/mutation
+├── schemas/      Schema validation và chuyển dữ liệu form
+├── services/     Gọi API, xử lý lỗi API và chia sẻ tin
+├── constants/    Nhãn, thông báo và lựa chọn bộ lọc
+├── utils/        Hàm xử lý trạng thái, tìm địa điểm và dữ liệu hiển thị
+├── index.ts      Public API của feature
+├── types.ts      Kiểu dữ liệu lấy từ API contract
+└── query-keys.ts Khóa cache dùng chung trong feature
+```
+
+Đây là kiến trúc chia theo feature, bên trong nhóm theo trách nhiệm. `constants/` và `utils/` chỉ tạo khi có nội dung cần nhóm; không bắt buộc thêm vào mọi feature. Helper chỉ phục vụ `jobs` vẫn nằm trong `jobs`, không chuyển lên `src/lib/` chỉ vì có nhiều component cùng dùng. Khi chuyển file nội bộ, cập nhật import và giữ tên export qua `index.ts` để các feature khác không phải phụ thuộc đường dẫn bên trong.
+
 ## Bản đồ feature
 
 | Feature | Phạm vi |

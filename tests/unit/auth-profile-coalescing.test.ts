@@ -30,8 +30,9 @@ it('coalesces concurrent profile reads while giving every caller an independent 
     resolve(Response.json({ id: 'verified-user' }));
     const [one, two] = await Promise.all([first, second]);
     expect(one).not.toBe(two);
-    expect(await one.json()).toEqual({ id: 'verified-user' });
-    expect(await two.json()).toEqual({ id: 'verified-user' });
+    one.headers.set('X-Caller', 'one');
+    expect(two.headers.has('X-Caller')).toBe(false);
+    expect(await Promise.all([one.json(), two.json()])).toEqual([{ id: 'verified-user' }, { id: 'verified-user' }]);
     network.mockResolvedValue(Response.json({ id: 'changed-or-revoked-user' }));
     expect(await (await callAuth('https://auth.test/api/v1', 'me', undefined, 'same-token')).json()).toEqual({ id: 'changed-or-revoked-user' });
     expect(network).toHaveBeenCalledTimes(2);
@@ -60,7 +61,7 @@ it('releases failed work so a later request can recover', async () => {
 });
 
 it('preserves auth rate limits without marking the session expired', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ error: {} }, { status: 429, headers: { 'Retry-After': '25' } }));
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ error: {} }, { status: 429, headers: { 'Retry-After': '25' } }));
     await expect(readServerSession('access_token=rate-limited')).rejects.toMatchObject({ status: 429, retryAfter: 25 });
     await expect(readServerSession('access_token=rate-limited')).rejects.toBeInstanceOf(AuthServiceError);
 });
