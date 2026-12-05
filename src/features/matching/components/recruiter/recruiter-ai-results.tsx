@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 import { Alert, Avatar, Button } from "@/components/ui";
 import { CandidateAvatar as ProfileAvatar } from '@/components/shared/candidate-avatar';
-import { ApplicantStatusActions } from "@/features/applications";
+import { ApplicantStatusActions, JobApplicantCvDialog, recruiterCandidateMessages } from "@/features/applications";
 import { useRecruiterJobs } from "@/features/jobs";
 import { AiMatchingUpgradeDialog, useAiMatchingAccess } from "@/features/recruiter-services";
 import { formatDate } from "@/lib/utils";
@@ -201,6 +201,7 @@ function CandidateDetail({
 }) {
     const match = useApplicationMatch(applicationId);
     const [activeTab, setActiveTab] = useState("ai");
+    const [viewCv, setViewCv] = useState(false);
     const snapshot = applicant?.applicantSnapshot;
     const queryClient = useQueryClient();
     const tabs = [
@@ -244,6 +245,15 @@ function CandidateDetail({
                     </div>
                 </div>
                 <div className="air-detail-header-tools">
+                <Button
+                    variant="outline"
+                    disabled={!applicant}
+                    onClick={() => setViewCv(true)}
+                    aria-label={`Xem CV của ${applicant?.fullName || "ứng viên"}`}
+                >
+                    <FileText size={16} aria-hidden="true" />
+                    {recruiterCandidateMessages.Candidates.viewCv}
+                </Button>
                 {applicant && <ApplicantStatusActions
                     compact
                     applicant={applicant}
@@ -255,7 +265,7 @@ function CandidateDetail({
                     className="air-btn-view-cv"
                     aria-label="Xem hồ sơ ứng viên"
                 >
-                    <FileText size={16} aria-hidden="true" />
+                    <UserRound size={16} aria-hidden="true" />
                     Xem hồ sơ
                 </Link>
                 </div>
@@ -332,6 +342,12 @@ function CandidateDetail({
                     sau khi xem đầy đủ hồ sơ.
                 </p>
             </div>
+            {viewCv && applicant && (
+                <JobApplicantCvDialog
+                    item={applicant}
+                    onClose={() => setViewCv(false)}
+                />
+            )}
         </section>
     );
 }

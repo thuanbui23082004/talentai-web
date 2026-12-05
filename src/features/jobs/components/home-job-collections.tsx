@@ -188,7 +188,7 @@ export function HomeJobCollections({
         <div className="space-y-12 sm:space-y-16">
             <Collection
                 id="featured-jobs"
-                title="Việc làm nổi bật"
+                title="Việc làm mới nhất"
                 jobs={(featured.length ? featured : (data?.items ?? [])).slice(
                     0,
                     6,

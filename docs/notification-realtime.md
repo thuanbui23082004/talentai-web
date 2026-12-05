@@ -19,7 +19,9 @@ Notification Service → Redis fanout → /user/queue/notifications
 | `src/app/api/bff/notifications/stream/route.ts` | Ghép route Node.js với BFF. Không chứa logic nghiệp vụ. |
 | `src/lib/api/event-stream.ts` | Đọc SSE theo chunk, hỗ trợ UTF-8/CRLF, giới hạn kích thước frame và hủy reader. |
 | `src/features/notifications/services/notification-stream.ts` | Nhận stream qua API client hiện có, xử lý tín hiệu và reconnect có backoff. |
-| `src/features/notifications/hooks/use-notification-realtime.ts` | Gộp sự kiện trong 150 ms, invalidate cache theo userId, polling dự phòng 30 giây khi stream mất kết nối, cleanup khi đổi phiên. |
+| `src/features/notifications/hooks/use-notification-realtime.ts` | Gộp sự kiện trong 150 ms, invalidate cache theo userId, đối soát REST mỗi 30 giây khi tab hiển thị, phát phản hồi khi có ID thông báo mới, cleanup khi đổi phiên. |
+| `src/features/notifications/attention-store.ts` | Trạng thái hiệu ứng ngắn, dùng chung cho chuông desktop/mobile và tự dọn sau 2,4 giây. |
+| `src/features/notifications/components/notification-bell.css` | Lắc chuông, vòng sáng và nhấn badge với số vòng hữu hạn; hỗ trợ reduced motion. |
 | `src/features/notifications/components/notification-realtime.tsx` | Mount hook một lần dưới SessionProvider và QueryProvider trong `src/providers/index.tsx`. |
 
 ## Xác thực và vòng đời
@@ -31,7 +33,9 @@ Notification Service → Redis fanout → /user/queue/notifications
 - Mỗi tab đã đăng nhập có một stream, độc lập số chuông desktop/mobile. Đăng xuất, đổi user hoặc unmount sẽ abort request và dọn timer. Các query key luôn có userId.
 - STOMP không tự reconnect bằng token cũ. Khi socket đóng, HTTP stream đóng; service browser mở request mới qua API client có sẵn cơ chế refresh cookie.
 - Browser reconnect với backoff 1, 2, 4… tối đa 30 giây. Lỗi 401/403 sau xử lý của API client dừng reconnect. Kết nối BFF xoay vòng sau 60 giây để xác thực phiên lại.
-- Heartbeat STOMP 10 giây; heartbeat SSE 15 giây. Khi stream không sẵn sàng, hook dùng REST mỗi 30 giây. Lỗi stream không vô hiệu hóa thao tác đọc/đánh dấu đã đọc.
+- Heartbeat STOMP 10 giây; heartbeat SSE 15 giây. Hook đối soát REST mỗi 30 giây khi tab hiển thị, kể cả lúc stream kết nối, để khôi phục sự kiện bị lỡ. Lỗi stream không vô hiệu hóa thao tác đọc/đánh dấu đã đọc.
+- Sau ứng tuyển thành công, FE invalidate thêm cache thông báo của đúng user. Badge tải lại khi mount, lấy lại focus và mở chuông; luôn hiển thị số backend xác nhận.
+- Một query lấy thông báo mới nhất giúp phân biệt lần tải đầu/reconnect với thông báo mới. Khi ID mới chưa đọc xuất hiện, hiện toast và hiệu ứng chuông ngắn. Không lắc lại vì đánh dấu đã đọc hoặc reconnect với cùng ID. Hiệu ứng dùng transform/opacity, không đổi bố cục và tắt khi người dùng chọn giảm chuyển động.
 - Thông báo luôn dùng backend thật, kể cả `DATA_MODE=mock`, theo luồng thông báo hiện có. Ví dụ payload trong contract chỉ mô tả protocol; không phát thông báo giả cho người dùng.
 
 ## Cấu hình chạy
@@ -56,3 +60,5 @@ npm.cmd run lint
 ```
 
 Khi kiểm tra tích hợp, mở Network trên một trang đã đăng nhập: `/api/bff/notifications/stream` trả `text/event-stream`, có tín hiệu khởi đầu và heartbeat. Tạo thông báo cho tài khoản kiểm thử ở backend để kiểm tra badge/list cập nhật; đăng xuất để xác nhận stream đóng. Mất mạng rồi kết nối lại phải tải lại REST để khôi phục phần bị lỡ.
+
+Phản hồi chuông đã kiểm tra trên build production bằng response mô phỏng chỉ trong browser: badge 1 → 2, hiện toast và lắc chuông, tự dừng hiệu ứng, không nhắc lại khi reconnect cùng ID; reduced motion tắt lắc nhưng vẫn cập nhật badge/toast. Không tạo ứng tuyển hay thông báo thật trong lượt kiểm tra UI này; không thêm file test vào diff.

@@ -13,9 +13,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
         <ThemeProvider>
             <QueryProvider>
                 <SessionProvider>
-                    <NotificationRealtime />
                     <TooltipProvider delay={300}>
-                        <ToastProvider>{children}</ToastProvider>
+                        <ToastProvider>
+                            <NotificationRealtime />
+                            {children}
+                        </ToastProvider>
                     </TooltipProvider>
                 </SessionProvider>
             </QueryProvider>

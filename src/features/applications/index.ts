@@ -11,6 +11,7 @@ export { recruiterCandidateMessages } from './messages';
 export { CandidateDetailPage } from './components/recruiter/candidate-detail';
 export { JobApplicantDetail } from './components/recruiter/job-applicant-detail';
 export { ApplicantStatusActions } from './components/recruiter/applicant-status-actions';
+export { JobApplicantCvDialog } from './components/recruiter/job-applicant-cv-dialog';
 export { candidateDetailMessages } from './candidate-detail-messages';
 export { RecruiterPipeline } from './components/recruiter/recruiter-pipeline';
 export { CandidateRequestError } from './errors';

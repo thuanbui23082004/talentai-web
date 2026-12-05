@@ -54,9 +54,9 @@
 .air-page-btn:disabled { opacity: .35; cursor: default; }
 
 .air-detail-card { grid-column: 2; grid-row: 2; overflow: hidden; }
-.air-detail-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px; }
-.air-detail-profile-row { display: flex; align-items: center; gap: 14px; min-width: 0; flex: 1; }
-.air-detail-header-tools { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; max-width: 480px; }
+.air-detail-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding: 20px; }
+.air-detail-profile-row { display: flex; align-items: center; gap: 14px; min-width: 0; flex: 1 1 280px; }
+.air-detail-header-tools { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; min-width: 0; max-width: 100%; }
 .air-detail-header-tools > .space-y-3 { min-width: 0; }
 .air-detail-header-tools .ui-button { padding-inline: 10px; }
 .air-detail-header-tools .air-btn-view-cv { min-height: 36px; padding: 7px 10px; font-size: 12px; }
