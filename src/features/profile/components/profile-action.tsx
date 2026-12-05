@@ -29,13 +29,11 @@ export function ProfileAction({
     children,
     className,
     entry,
-    initialDegree,
 }: {
     section: ProfileEditorSection;
     children: ReactNode;
     className?: string;
     entry?: ProfileDraftEntry;
-    initialDegree?: string;
 }) {
     const [open, setOpen] = useState(false);
     const {
@@ -55,7 +53,7 @@ export function ProfileAction({
         previous?.values ??
         (section === "personal"
             ? personalDefaults
-            : { ...emptyProfileDraft(section), degree: initialDegree ?? "" });
+            : emptyProfileDraft(section));
     const blocked = isCareerSection(section)
         ? isPending || isError
         : ["personal", "introduction"].includes(section) &&

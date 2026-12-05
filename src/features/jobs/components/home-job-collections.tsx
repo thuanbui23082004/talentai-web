@@ -15,23 +15,33 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { FeedbackState } from "@/components/shared/feedback-state";
 import { useJobs } from "../hooks/use-jobs";
 import { JOB_LOCATIONS } from "../constants/search-options";
-import type { Job, JobSearchResponse } from "../types";
+import { homeJobMessages } from "../constants/messages";
+import type { JobSearchResponse } from "../types";
 import { JobCard } from "./job-card";
 
 function Collection({
     id,
     title,
-    jobs,
+    hotOnly,
+    initialJobs,
 }: {
     id: string;
     title: string;
-    jobs: Job[];
+    hotOnly?: boolean;
+    initialJobs?: JobSearchResponse;
 }) {
     const [city, setCity] = useState("");
     const tabsRef = useRef<HTMLDivElement>(null);
-    const visible = city
-        ? jobs.filter((job) => job.location.city === city)
-        : jobs;
+    const { data, isPending, isPlaceholderData, isError, refetch } = useJobs(
+        { pageSize: 6, hotOnly, city: city || undefined },
+        city ? undefined : initialJobs,
+    );
+    const jobs = data?.items ?? [];
+    const emptyTitle = hotOnly ? homeJobMessages.emptyHot : homeJobMessages.empty;
+    const searchParams = new URLSearchParams();
+    if (hotOnly) searchParams.set("hotOnly", "true");
+    if (city) searchParams.set("city", city);
+    const moreHref = searchParams.size ? `/jobs?${searchParams}` : "/jobs";
     return (
         <section id={id} aria-label={title} className="scroll-mt-8">
             <div className="mb-5 flex items-center justify-between gap-3">
@@ -40,11 +50,7 @@ function Collection({
                     {title}
                 </h2>
                 <Link
-                    href={
-                        city
-                            ? `/jobs?city=${encodeURIComponent(city)}`
-                            : "/jobs"
-                    }
+                    href={moreHref}
                     className="inline-flex min-h-11 shrink-0 items-center gap-1 text-xs font-medium text-primary"
                 >
                     Xem thêm
@@ -123,21 +129,33 @@ function Collection({
                     </Button>
                 </div>
             </div>
-            {visible.length ? (
+            {isPending || isPlaceholderData ? (
+                <LoadingState title={homeJobMessages.loading} />
+            ) : isError ? (
+                <FeedbackState
+                    kind="error"
+                    title={homeJobMessages.error}
+                    action={
+                        <Button variant="outline" onClick={() => void refetch()}>
+                            {homeJobMessages.retry}
+                        </Button>
+                    }
+                />
+            ) : jobs.length ? (
                 <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-                    {visible.map((job) => (
+                    {jobs.map((job) => (
                         <JobCard key={job.id} job={job} />
                     ))}
                 </div>
             ) : (
                 <EmptyState
-                    title="Chưa có việc làm tại địa điểm này"
-                    description="Chọn Tất cả hoặc thử một địa điểm khác."
-                    action={
+                    title={city ? homeJobMessages.emptyCity : emptyTitle}
+                    description={city ? homeJobMessages.chooseCity : homeJobMessages.comeBack}
+                    action={city ? (
                         <Button variant="outline" onClick={() => setCity("")}>
-                            Xóa lọc địa điểm
+                            {homeJobMessages.clearCity}
                         </Button>
-                    }
+                    ) : undefined}
                 />
             )}
         </section>
@@ -145,59 +163,24 @@ function Collection({
 }
 
 export function HomeJobCollections({
-    featuredIds,
-    urgentIds,
     initialJobs,
+    initialHotJobs,
 }: {
-    featuredIds: string[];
-    urgentIds: string[];
     initialJobs?: JobSearchResponse;
+    initialHotJobs?: JobSearchResponse;
 }) {
-    const { data, isPending, isError, refetch } = useJobs(
-        { pageSize: 20 },
-        initialJobs,
-    );
-    if (isPending)
-        return (
-            <LoadingState
-                title="Đang tải việc làm"
-                description="Các vị trí nổi bật và cơ hội tuyển dụng mới sẽ xuất hiện tại đây."
-            />
-        );
-    if (isError)
-        return (
-            <FeedbackState
-                kind="error"
-                title="Chưa thể tải việc làm"
-                description="TalentAI đang gặp một chút gián đoạn. Bạn có thể thử tải lại các cơ hội mới."
-                action={
-                    <Button variant="outline" onClick={() => void refetch()}>
-                        Thử lại
-                    </Button>
-                }
-            />
-        );
-    const select = (ids: string[]) =>
-        ids
-            .map((id) => data?.items.find((job) => job.id === id))
-            .filter((job): job is Job => !!job);
-    // Unknown IDs from a real backend fall back to its current open jobs.
-    const featured = select(featuredIds);
-    const urgent = select(urgentIds);
     return (
         <div className="space-y-12 sm:space-y-16">
             <Collection
                 id="featured-jobs"
-                title="Việc làm mới nhất"
-                jobs={(featured.length ? featured : (data?.items ?? [])).slice(
-                    0,
-                    6,
-                )}
+                title={homeJobMessages.latest}
+                initialJobs={initialJobs}
             />
             <Collection
-                id="urgent-jobs"
-                title="Việc làm tuyển gấp"
-                jobs={urgent}
+                id="hot-jobs"
+                title={homeJobMessages.hot}
+                hotOnly
+                initialJobs={initialHotJobs}
             />
         </div>
     );

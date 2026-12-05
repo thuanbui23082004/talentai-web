@@ -177,7 +177,9 @@
   .ui-option { @apply relative flex cursor-pointer items-center gap-2 rounded-lg py-2.5 pr-9 pl-3 text-sm outline-none data-highlighted:bg-secondary data-highlighted:text-primary data-disabled:cursor-not-allowed data-disabled:opacity-40; }
   .ui-section-heading { @apply text-xl font-bold tracking-tight sm:text-2xl; }
   .hero-surface { background: radial-gradient(ellipse at 90% 65%, rgb(124 58 237 / 13%), transparent 45%), radial-gradient(ellipse at 10% 80%, rgb(124 58 237 / 10%), transparent 40%), linear-gradient(180deg, #fff, #fdfbff); }
-  .ui-toast { @apply relative flex gap-3 rounded-xl border border-border bg-card p-4 shadow-float transition duration-200 data-ending:translate-x-8 data-ending:opacity-0 data-limited:hidden; }
+  .ui-toast { @apply relative flex gap-3 rounded-xl border border-border bg-card p-4 text-foreground shadow-float transition duration-200 data-ending:translate-x-8 data-ending:opacity-0 data-limited:hidden; }
+  .ui-toast[data-type="error"] { @apply border-destructive/20 bg-destructive-soft text-destructive; }
+  .ui-toast[data-type="success"] { @apply border-success/20 bg-success-soft text-success-foreground; }
   .home-hero { background: radial-gradient(ellipse at 100% 70%, rgb(101 37 197 / 19%), transparent 36%), linear-gradient(180deg, #fff 5%, transparent 45%, #fff 95%), repeating-linear-gradient(90deg, #faf7ff 0 52px, #fff 52px 104px); }
   .home-gradient { background: linear-gradient(115deg, var(--brand-deep), var(--brand-bright)); }
   .home-cv-surface { background: linear-gradient(110deg, var(--brand-deep), var(--primary), #9876cb); }

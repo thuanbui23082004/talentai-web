@@ -81,6 +81,8 @@ export function JobSearch({
                         params.set("pageSize", String(initialFilters.pageSize));
                     if (initialFilters.companyId)
                         params.set("companyId", initialFilters.companyId);
+                    if (initialFilters.hotOnly)
+                        params.set("hotOnly", "true");
                     if (query) params.set("q", query);
                     const selectedLocations = decodeJobLocations(location);
                     if (selectedLocations.provinceCodes.length) params.set("provinceCodes", selectedLocations.provinceCodes.join(","));

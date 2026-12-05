@@ -15,14 +15,11 @@ import {
     Sparkles,
     UserRound,
 } from "lucide-react";
-import { Alert, Badge, Button, Select } from "@/components/ui";
+import { Alert, Badge, Button } from "@/components/ui";
 import { LoadingState } from "@/components/shared/loading-state";
 import { isCareerSection } from "../career-mapping";
 import type { AuthUser } from "@/features/auth";
-import {
-    EDUCATION_OPTIONS,
-    type ProfileEditorSection,
-} from "../schemas/profile-editor";
+import type { ProfileEditorSection } from "../schemas/profile-editor";
 import { FixedRecommendedJobs } from "./fixed-recommended-jobs";
 import { ProfileAction } from "./profile-action";
 import {
@@ -40,7 +37,6 @@ function SectionCard({
     icon,
     badge,
     children,
-    initialDegree,
 }: {
     section: ProfileEditorSection;
     title: string;
@@ -48,7 +44,6 @@ function SectionCard({
     icon: ReactNode;
     badge?: string;
     children?: ReactNode;
-    initialDegree?: string;
 }) {
     const state = useProfileDraft();
     const { entries } = state;
@@ -91,7 +86,6 @@ function SectionCard({
                 </div>
                 <ProfileAction
                     section={section}
-                    initialDegree={initialDegree}
                     className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-primary hover:bg-secondary"
                 >
                     {edit ? (
@@ -131,7 +125,6 @@ export function CandidateProfilePage({ user }: { user: AuthUser }) {
 
 function CandidateProfileContent({ user }: { user: AuthUser }) {
     const [noExperience, setNoExperience] = useState(false);
-    const [educationDegree, setEducationDegree] = useState("");
     return (
         <div className="mx-auto w-full min-w-0 max-w-6xl">
             <header className="mb-5"><CandidatePageTitle>
@@ -200,24 +193,7 @@ function CandidateProfileContent({ user }: { user: AuthUser }) {
                         description="Thêm học vấn ngay để không bỏ lỡ cơ hội với nhà tuyển dụng."
                         icon={<GraduationCap />}
                         badge="Đề xuất"
-                        initialDegree={educationDegree}
-                    >
-                        <p className="mb-2 text-xs font-medium">
-                            Trình độ học vấn cao nhất của bạn là gì?
-                        </p>
-                        <Select
-                            aria-label="Trình độ học vấn cao nhất"
-                            value={educationDegree || null}
-                            onValueChange={(value) =>
-                                setEducationDegree(value ?? "")
-                            }
-                            options={EDUCATION_OPTIONS.map((label) => ({
-                                value: label,
-                                label,
-                            }))}
-                            placeholder="Chọn trình độ học vấn cao nhất"
-                        />
-                    </SectionCard>
+                    />
                     <SectionCard
                         section="skills"
                         title="Kỹ năng"

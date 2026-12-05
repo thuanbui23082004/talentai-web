@@ -26,6 +26,7 @@ const supported = new Set([
     "companyId",
     "salaryCurrency",
     "isSalaryNegotiable",
+    "hotOnly",
 ]);
 
 export function searchMockJobs(
@@ -72,6 +73,7 @@ export function searchMockJobs(
         companyId,
         salaryCurrency,
         isSalaryNegotiable,
+        hotOnly,
     } = parsed.data;
     if (sort === "match_score")
         return apiError(
@@ -90,6 +92,7 @@ export function searchMockJobs(
         : mockJobs.filter(
               (job) =>
                   job.status === "open" &&
+                  (!hotOnly || job.isHot === true) &&
                   (!q ||
                       normalize(
                           [

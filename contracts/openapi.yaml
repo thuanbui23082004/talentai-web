@@ -3003,6 +3003,11 @@ paths:
       - {}
       - cookieAuth: []
       parameters:
+      - name: hotOnly
+        in: query
+        description: Chỉ trả việc làm đang có hiệu lực hiển thị hot; backend kiểm tra thời hạn và trạng thái công khai.
+        schema:
+          type: boolean
       - name: categoryId
         in: query
         schema:
@@ -11956,6 +11961,9 @@ components:
       - level
       - status
       properties:
+        isHot:
+          type: boolean
+          description: Trạng thái hot còn hiệu lực tại thời điểm truy vấn, do backend xác định.
         id:
           $ref: '#/components/schemas/Id'
         title:

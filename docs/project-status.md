@@ -1,5 +1,13 @@
 # Trạng thái triển khai
 
+## Việc làm hot trên trang chủ (2026-12-05)
+
+- Đổi mục tuyển gấp thành “Việc làm hot”, lấy riêng `GET /jobs?hotOnly=true` qua BFF thay cho danh sách ID mẫu. Mỗi mục tải tối đa 6 tin; lọc địa điểm gọi lại API để tìm trên toàn bộ danh sách.
+- Backend nhận `hotOnly` cùng địa điểm và phân trang, trả `isHot` do backend xác định. Contract, generated types, ví dụ và mock đã đồng bộ; tái sử dụng service/hook tìm việc hiện có.
+- Tải trước danh sách hot ở server. Có loading, empty, error/thử lại; “Xem thêm” và tìm kiếm tiếp giữ `hotOnly=true`.
+- Kiểm tra trực tiếp gateway local: `GET /api/v1/jobs?hotOnly=true&page=0&size=6` trả thành công với `totalElements=0`. Chưa có tin hot thật để nghiệm thu thẻ dữ liệu thật; mock có 6 tin hot để kiểm tra hiển thị và bộ lọc.
+- Kiểm tra: typecheck/lint/contract lint pass; bộ unit test có 862 test pass, 2 test lệch ví dụ `isHot` đã đồng bộ và pass khi chạy lại. 4 E2E chọn lọc pass trên Turbopack, gồm hot jobs, SSR và responsive 375–1920px. Build Webpack pass; lượt build Turbopack đã dừng vì biên dịch chậm trên filesystem hiện tại.
+
 ## Thông báo realtime qua BFF (2026-12-03)
 
 - Nối STOMP `/ws/notifications` và queue cá nhân `/user/queue/notifications` qua BFF; browser nhận tín hiệu SSE tại `/api/bff/notifications/stream`, không nhận bearer token.

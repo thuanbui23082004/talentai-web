@@ -19,16 +19,15 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function PublicPage() {
-    const { content, initialJobs, initialCompanies } = await loadHomePage();
+    const { content, initialJobs, initialHotJobs, initialCompanies } = await loadHomePage();
     return (
         <main>
             <RegistrationNotice />
             <HomeHero statistics={content.statistics} />
             <div className="ui-container space-y-12 py-10 sm:space-y-16 sm:py-14">
                 <HomeJobCollections
-                    featuredIds={content.featuredIds}
-                    urgentIds={content.urgentIds}
                     initialJobs={initialJobs}
+                    initialHotJobs={initialHotJobs}
                 />
                 <HomeOpportunityBanner />
                 <HomeIndustries categories={content.categories} />

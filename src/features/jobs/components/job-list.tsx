@@ -58,7 +58,7 @@ export function JobList() {
                         Tuyển dụng {data ? `${data.meta.totalItems} ` : ""}việc
                         làm{" "}
                         <span className="text-warning">
-                            {filters.q || "mới nhất"}
+                            {filters.q || (filters.hotOnly ? "hot" : "mới nhất")}
                         </span>
                         {filters.city
                             ? ` tại ${filters.city}`

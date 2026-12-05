@@ -12,6 +12,9 @@ export const jobSearchSchema = z
     .object({
         q: z.string().max(200).optional(),
         city: z.string().max(500).optional(),
+        hotOnly: z.enum(["true", "false"])
+            .transform((value) => value === "true")
+            .optional(),
         companyId: z.uuid().optional(),
         categoryId: z.coerce.number().int().positive().optional(),
         experienceLevel: z

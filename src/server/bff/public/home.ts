@@ -4,9 +4,12 @@ import { handleBffRequest } from "../handler";
 
 /** Server-page entry: public jobs use the same adapter/proxy as browser requests. */
 export async function loadHomePage() {
-    const [response, companies] = await Promise.all([
+    const [response, hotJobs, companies] = await Promise.all([
         handleBffRequest(
-            new Request("http://talentai.internal/api/bff/jobs?pageSize=20"),
+            new Request("http://talentai.internal/api/bff/jobs?pageSize=6"),
+        ),
+        handleBffRequest(
+            new Request("http://talentai.internal/api/bff/jobs?pageSize=6&hotOnly=true"),
         ),
         handleBffRequest(
             new Request(
@@ -16,6 +19,8 @@ export async function loadHomePage() {
     ]);
     const initialJobs: components["schemas"]["JobSearchResponse"] | undefined =
         response.ok ? await response.json() : undefined;
+    const initialHotJobs: components["schemas"]["JobSearchResponse"] | undefined =
+        hotJobs.ok ? await hotJobs.json() : undefined;
     const initialCompanies: components["schemas"]["CompanyPage"] | undefined =
         companies.ok ? await companies.json() : undefined;
     const content = {
@@ -27,5 +32,5 @@ export async function loadHomePage() {
                 : "—",
         },
     };
-    return { content, initialJobs, initialCompanies };
+    return { content, initialJobs, initialHotJobs, initialCompanies };
 }

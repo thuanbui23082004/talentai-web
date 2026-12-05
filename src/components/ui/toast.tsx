@@ -48,16 +48,16 @@ function ToastViewport() {
                         >
                             <Icon
                                 aria-hidden="true"
-                                className={`mt-0.5 size-5 shrink-0 ${toast.type === "error" ? "text-destructive" : toast.type === "success" ? "text-success" : "text-info"}`}
+                                className="mt-0.5 size-5 shrink-0"
                             />
-                            <Toast.Content className="min-w-0 flex-1">
+                            <Toast.Content className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                                 <Toast.Title className="text-sm font-semibold" />
-                                <Toast.Description className="mt-1 text-xs leading-relaxed text-muted-foreground" />
+                                <Toast.Description className="mt-1 text-xs leading-relaxed" />
                             </Toast.Content>
                             <Toast.Close
                                 aria-hidden={false}
                                 aria-label="Đóng thông báo"
-                                className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted"
+                                className="flex size-6 shrink-0 items-center justify-center rounded-md text-current opacity-70 hover:bg-foreground/5 hover:opacity-100"
                             >
                                 <X className="size-4" />
                             </Toast.Close>

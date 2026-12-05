@@ -5561,6 +5561,8 @@ export interface components {
         /** @enum {string} */
         PublicJobWorkMode: "ONSITE" | "HYBRID" | "REMOTE";
         JobSummary: {
+            /** @description Trạng thái hot còn hiệu lực tại thời điểm truy vấn, do backend xác định. */
+            isHot?: boolean;
             id: components["schemas"]["Id"];
             title: string;
             company: components["schemas"]["CompanySummary"];
@@ -9334,6 +9336,8 @@ export interface operations {
     searchJobs: {
         parameters: {
             query?: {
+                /** @description Chỉ trả việc làm đang có hiệu lực hiển thị hot; backend kiểm tra thời hạn và trạng thái công khai. */
+                hotOnly?: boolean;
                 categoryId?: number;
                 experienceLevel?: components["schemas"]["PublicJobExperienceLevel"];
                 jobType?: components["schemas"]["PublicJobType"];

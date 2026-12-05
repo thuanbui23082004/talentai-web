@@ -22,8 +22,8 @@ export function CandidateHeader({ user }: { user: AuthUser }) {
                     <Menu className="size-5" />
                 </ModalTrigger>
                 <Link prefetch={false}
-                    href="/candidate/dashboard"
-                    aria-label="TalentAI — Không gian ứng viên"
+                    href="/"
+                    aria-label="TalentAI — Trang chủ"
                 >
                     <BrandLogo light />
                 </Link>

@@ -1,3 +1,17 @@
+export const homeJobMessages = {
+    latest: "Việc làm mới nhất",
+    hot: "Việc làm hot",
+    loading: "Đang tải việc làm",
+    error: "Chưa thể tải việc làm",
+    retry: "Thử lại",
+    empty: "Chưa có việc làm",
+    emptyHot: "Chưa có việc làm hot",
+    emptyCity: "Chưa có việc làm tại địa điểm này",
+    chooseCity: "Chọn Tất cả hoặc thử một địa điểm khác.",
+    comeBack: "Vui lòng quay lại sau để xem các cơ hội mới.",
+    clearCity: "Xóa lọc địa điểm",
+} as const;
+
 export const jobFormMessages = {
     JobForm: {
         createSubtitle: "Thêm thông tin vị trí và yêu cầu để bắt đầu tuyển dụng.",

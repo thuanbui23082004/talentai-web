@@ -12,7 +12,7 @@ const navigation = [
         links: [
             { label: "Tìm việc làm", href: "/jobs" },
             { label: "Việc làm nổi bật", href: "/#featured-jobs" },
-            { label: "Việc làm tuyển gấp", href: "/#urgent-jobs" },
+            { label: "Việc làm hot", href: "/#hot-jobs" },
         ],
     },
     {

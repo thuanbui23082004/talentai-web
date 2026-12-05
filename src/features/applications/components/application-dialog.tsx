@@ -9,7 +9,6 @@ import {
 } from "react";
 import Link from "next/link";
 import {
-    CheckCircle2,
     FileText,
     FolderOpen,
     Info,
@@ -25,6 +24,7 @@ import {
     Modal,
     ModalContent,
     Select,
+    useToast,
 } from "@/components/ui";
 import {
     useCvs,
@@ -117,72 +117,34 @@ export function ApplicationDialog({
     finalFocus,
     onApplied,
 }: ApplicationDialogProps) {
-    const [submitted, setSubmitted] = useState(false);
+    const { toast } = useToast();
     return (
         <Modal open={open} onOpenChange={onOpenChange}>
             <ModalContent
                 title="Ứng tuyển"
                 description={job.title}
                 finalFocus={finalFocus}
-                className={cn(
-                    "flex max-h-[min(840px,calc(100dvh-4rem))] flex-col overflow-hidden p-0",
-                    submitted ? "max-w-[460px]" : "max-w-[680px]",
-                )}
-                headerClassName={
-                    submitted
-                        ? "sr-only"
-                        : "shrink-0 border-b border-border/60 px-5 py-4 pr-14 sm:px-6"
-                }
-                bodyClassName={cn(
-                    "ui-scrollbar-subtle mt-0 min-h-0 overflow-y-auto overscroll-contain",
-                    submitted
-                        ? "px-6 pt-10 pb-6 sm:px-8 sm:pt-12 sm:pb-8"
-                        : "px-5 py-4 sm:px-6",
-                )}
+                className="flex max-h-[min(840px,calc(100dvh-4rem))] max-w-[680px] flex-col overflow-hidden p-0"
+                headerClassName="shrink-0 border-b border-border/60 px-5 py-4 pr-14 sm:px-6"
+                bodyClassName="ui-scrollbar-subtle mt-0 min-h-0 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6"
             >
-                {open &&
-                    (submitted ? (
-                        <div className="text-center" role="status">
-                            <div className="mx-auto flex size-20 items-center justify-center rounded-full bg-secondary ring-8 ring-secondary/40">
-                                <CheckCircle2
-                                    aria-hidden="true"
-                                    className="size-10 text-primary"
-                                    strokeWidth={1.75}
-                                />
-                            </div>
-                            <h3 className="mt-7 text-xl font-bold tracking-tight text-foreground">
-                                Nộp hồ sơ thành công
-                            </h3>
-                            <p className="mt-3 text-sm font-semibold text-primary">
-                                {job.title}
-                            </p>
-                            <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-muted-foreground">
-                                Hồ sơ và CV của bạn đã được gửi tới nhà tuyển
-                                dụng.
-                            </p>
-                            <Button
-                                className="mt-7 w-full"
-                                onClick={() => onOpenChange(false)}
-                            >
-                                Đóng
-                            </Button>
-                        </div>
-                    ) : cvs ? (
-                        <ApplicationForm
-                            job={job}
-                            locations={locations}
-                            cvs={cvs}
-                        />
-                    ) : (
-                        <AccountApplicationForm
-                            job={job}
-                            locations={locations}
-                            onApplied={() => {
-                                setSubmitted(true);
-                                onApplied?.();
-                            }}
-                        />
-                    ))}
+                {open && (cvs ? (
+                    <ApplicationForm job={job} locations={locations} cvs={cvs} />
+                ) : (
+                    <AccountApplicationForm
+                        job={job}
+                        locations={locations}
+                        onApplied={() => {
+                            onApplied?.();
+                            onOpenChange(false);
+                            toast({
+                                title: "Nộp hồ sơ thành công",
+                                description: "Hồ sơ và CV của bạn đã được gửi tới nhà tuyển dụng.",
+                                variant: "success",
+                            });
+                        }}
+                    />
+                ))}
             </ModalContent>
         </Modal>
     );
@@ -287,7 +249,7 @@ function ApplicationForm({
     const id = useId();
     const fileInput = useRef<HTMLInputElement>(null);
     const formRef = useRef<HTMLFormElement>(null);
-    const noticeRef = useRef<HTMLDivElement>(null);
+    const { toast } = useToast();
     // Unique labels avoid duplicate options without inventing API location IDs.
     const options = [
         ...new Set(
@@ -308,11 +270,11 @@ function ApplicationForm({
     const [uploading, setUploading] = useState(false);
     const submittingRef = useRef(false);
     const [submitting, setSubmitting] = useState(false);
-    const [submitError, setSubmitError] = useState("");
     const [alreadyApplied, setAlreadyApplied] = useState(false);
     const busy = uploading || submitting;
     const [file, setFile] = useState<File>();
     const [fileError, setFileError] = useState("");
+    const [uploadFailed, setUploadFailed] = useState(false);
     const [dragging, setDragging] = useState(false);
     const [location, setLocation] = useState(
         options.length === 1 ? options[0] : "",
@@ -321,7 +283,6 @@ function ApplicationForm({
     const [allowAi, setAllowAi] = useState(false);
     const [acceptedTerms, setAcceptedTerms] = useState(false);
     const [showErrors, setShowErrors] = useState(false);
-    const [notice, setNotice] = useState(false);
     const [termsOpen, setTermsOpen] = useState(false);
     const parsed = (
         onUpload ? applicationFormSchema : applicationPreviewSchema
@@ -344,12 +305,12 @@ function ApplicationForm({
 
     async function chooseFiles(files: File[]) {
         if (uploadingRef.current || submittingRef.current) return;
-        setNotice(false);
         if (files.length !== 1)
             return setFileError("Vui lòng chọn một tệp CV mỗi lần.");
         const error = validateCvSelection(files[0]);
         if (error) return setFileError(error);
         setFileError("");
+        setUploadFailed(false);
         setFile(files[0]);
         setSelectedCv("upload");
         if (!onUpload) return;
@@ -360,11 +321,14 @@ function ApplicationForm({
             setSelectedCv(cvId);
             setFile(undefined);
         } catch (error) {
-            setFileError(
-                error instanceof ApiError
+            setUploadFailed(true);
+            toast({
+                title: "Chưa thể tải CV",
+                description: error instanceof ApiError
                     ? error.message
                     : "Không thể tải CV. Vui lòng thử lại.",
-            );
+                variant: "error",
+            });
         } finally {
             uploadingRef.current = false;
             setUploading(false);
@@ -376,7 +340,6 @@ function ApplicationForm({
             ref={formRef}
             noValidate
             className="space-y-5"
-            onChange={() => setNotice(false)}
             onSubmit={async (event) => {
                 event.preventDefault();
                 if (
@@ -399,18 +362,19 @@ function ApplicationForm({
                 if (onSubmitApplication) {
                     submittingRef.current = true;
                     setSubmitting(true);
-                    setSubmitError("");
                     try {
                         await onSubmitApplication(
                             selectedCv,
                             parsed.data.coverLetter,
                         );
                     } catch (error) {
-                        setSubmitError(
-                            error instanceof ApiError
+                        toast({
+                            title: "Chưa nộp được hồ sơ",
+                            description: error instanceof ApiError
                                 ? error.message
                                 : "Không thể gửi hồ sơ. Vui lòng thử lại.",
-                        );
+                            variant: "error",
+                        });
                         if (
                             error instanceof ApiError &&
                             error.code === "ALREADY_APPLIED"
@@ -422,13 +386,11 @@ function ApplicationForm({
                     }
                     return;
                 }
-                setNotice(true);
-                requestAnimationFrame(() =>
-                    noticeRef.current?.scrollIntoView({
-                        block: "nearest",
-                        behavior: "instant",
-                    }),
-                );
+                toast({
+                    title: "Chưa gửi hồ sơ",
+                    description: "Đây là bản xem trước giao diện. CV, địa điểm và các lựa chọn của bạn chưa được tải lên hoặc lưu vào tài khoản.",
+                    variant: "info",
+                });
             }}
         >
             {!onUpload && (
@@ -600,6 +562,7 @@ function ApplicationForm({
                                     onClick={() => {
                                         setFile(undefined);
                                         setFileError("");
+                                        setUploadFailed(false);
                                         setSelectedCv(cvs[0]?.id ?? "upload");
                                     }}
                                 >
@@ -616,7 +579,7 @@ function ApplicationForm({
                             {fileError}
                         </p>
                     )}
-                    {fileError && file && onUpload && (
+                    {uploadFailed && file && onUpload && (
                         <Button
                             type="button"
                             variant="outline"
@@ -680,7 +643,6 @@ function ApplicationForm({
                         value={location || null}
                         onValueChange={(value) => {
                             setLocation(value ?? "");
-                            setNotice(false);
                         }}
                         placeholder="Chọn địa điểm bạn muốn làm việc"
                         className="text-xs"
@@ -785,19 +747,6 @@ function ApplicationForm({
                         </p>
                     )}
                 </div>
-            )}
-            {notice && (
-                <div ref={noticeRef}>
-                    <Alert variant="info" title="Chưa gửi hồ sơ">
-                        Đây là bản xem trước giao diện. CV, địa điểm và các lựa
-                        chọn của bạn chưa được tải lên hoặc lưu vào tài khoản.
-                    </Alert>
-                </div>
-            )}
-            {submitError && (
-                <Alert variant="error" title="Chưa nộp được hồ sơ">
-                    {submitError}
-                </Alert>
             )}
             <div className="sticky -bottom-4 border-t border-border/50 bg-card pt-3 pb-1">
                 <Button

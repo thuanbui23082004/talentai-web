@@ -41,6 +41,7 @@ export const jobSchema = z.object({
     workMode,
     deadline: z.string().nullish(),
     publishedAt: z.string().nullish(),
+    isHot: z.boolean().optional(),
 });
 const pageSchema = z.object({
     items: z.array(jobSchema),
@@ -79,6 +80,7 @@ export function summary(
     return {
         id: job.jobPostId,
         title: job.title,
+        isHot: job.isHot,
         // Job API only returns companyId. Do not invent a company name or call another service per card.
         company: { id: job.companyId, name: "Tên chưa cập nhật" },
         location: { city: job.location },
@@ -137,6 +139,7 @@ export async function handleJobService(
             "salaryMax",
             "salaryCurrency",
             "isSalaryNegotiable",
+            "hotOnly",
             "experienceLevel",
             "jobType",
             "workMode",
@@ -197,6 +200,7 @@ export async function handleJobService(
             "salaryMax",
             "salaryCurrency",
             "isSalaryNegotiable",
+            "hotOnly",
             "experienceLevel",
             "jobType",
             "workMode",
