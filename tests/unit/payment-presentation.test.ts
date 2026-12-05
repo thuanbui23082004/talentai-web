@@ -1,10 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api/errors';
-import { isPendingPayment, paymentErrorMessage, paymentStateMessages, safePaymentUrl, safeQrImage } from '@/features/recruiter-services/payment-presentation';
+import { isPendingPayment, isVietQrPayment, paymentErrorMessage, paymentStateMessages, safePaymentUrl, safeQrImage } from '@/features/recruiter-services/payment-presentation';
 import { checkoutAttempt, finishCheckout, readCheckoutAttempt, rememberCheckout, resolveCheckoutOrder } from '@/features/recruiter-services/checkout-storage';
 
 afterEach(() => vi.unstubAllGlobals());
 describe('payment presentation and recovery', () => {
+    it('keeps bank QR providers separate from wallet redirects', () => {
+        for (const provider of ['VIETQR', 'BANK', 'BANK_QR', 'CASSO', 'PAYOS']) expect(isVietQrPayment(provider)).toBe(true);
+        for (const provider of ['MOMO', 'ZALOPAY', undefined, null]) expect(isVietQrPayment(provider)).toBe(false);
+    });
     it('maps every backend status, never treats a pending order as successful and hides raw errors', () => {
         expect(Object.keys(paymentStateMessages)).toHaveLength(7);
         expect(isPendingPayment('PENDING')).toBe(true);

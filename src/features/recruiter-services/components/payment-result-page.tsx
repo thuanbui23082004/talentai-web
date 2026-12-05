@@ -79,7 +79,13 @@ function ResolvedPaymentResultPage({ orderId: queryOrderId, checkout, result }: 
         {detail.isError && <p role="alert" className="mt-3 text-sm">Chưa tải được chi tiết đơn. <Button variant="link" onClick={() => void detail.refetch()}>Tải lại chi tiết</Button></p>}
         {pending && <>
             {result === 'cancel' && <p className="mt-4 text-sm">Bạn đã quay lại từ trang hủy. Hệ thống vẫn đang ghi nhận đơn chờ thanh toán; bạn có thể xác nhận hủy bên dưới.</p>}
-            <PaymentInstructions paymentUrl={order.paymentUrl === undefined ? detail.data?.paymentUrl : order.paymentUrl} qrCodeUrl={order.qrCodeUrl === undefined ? detail.data?.qrCodeUrl : order.qrCodeUrl} expiresAt={order.expiresAt === undefined ? detail.data?.expiresAt : order.expiresAt} />
+            <PaymentInstructions
+                paymentProvider={detail.data?.paymentProvider}
+                paymentUrl={order.paymentUrl === undefined ? detail.data?.paymentUrl : order.paymentUrl}
+                qrCodeUrl={order.qrCodeUrl === undefined ? detail.data?.qrCodeUrl : order.qrCodeUrl}
+                expiresAt={order.expiresAt === undefined ? detail.data?.expiresAt : order.expiresAt}
+                onReload={restart}
+            />
             <p className="mt-4 text-sm text-muted-foreground" role="status" data-payment-check={status.data?.attempt}>{exhausted ? 'Đã dừng tự động kiểm tra sau 30 lần. Giao dịch vẫn đang xử lý; bạn có thể kiểm tra lại sau.' : 'Đang tự động kiểm tra mỗi 3 giây, tối đa 30 lần.'}</p>
             {exhausted && <Button className="mt-4 w-full" variant="outline" onClick={restart}>Kiểm tra lại trạng thái</Button>}
             <Button className="mt-3 w-full" variant="ghost" disabled={cancelling} onClick={() => setCancelOpen(true)}>Hủy đơn hàng</Button>

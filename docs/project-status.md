@@ -1,5 +1,12 @@
 # Trạng thái triển khai
 
+## Hoàn thiện VietQR và lựa chọn thanh toán (2026-12-05)
+
+- VietQR đã dùng API `/orders` qua BFF; giữ request bỏ `paymentMethod` để backend chọn VietQR mặc định, giá do backend quyết định và dùng cùng idempotency key khi khôi phục.
+- Giữ VietQR trên `/recruiter/billing/result` để hiển thị QR từ backend, thay vì chuyển khỏi app sang ảnh QR. Có tải lại khi ảnh lỗi, mở QR ở tab mới, polling trạng thái, hủy đơn và kiểm tra kích hoạt sau `PAID`; không xác nhận thanh toán từ URL hay thao tác người dùng.
+- Ba phương thức VietQR/MoMo/ZaloPay nằm cùng một hàng, có logo lưu trong repo và radio native. Tách phần chọn phương thức thành component nhỏ; không đổi API của component dùng chung.
+- Kiểm tra: 865 unit test và 14 E2E thanh toán với auth/backend mock đã pass; có kiểm tra logo, cùng hàng và không tràn ở 375px/1280px. Chưa thực hiện chuyển tiền, webhook ngân hàng hoặc kích hoạt gói thật trong lượt này. Chi tiết: [subscription-payment-flow.md](subscription-payment-flow.md).
+
 ## Việc làm hot trên trang chủ (2026-12-05)
 
 - Đổi mục tuyển gấp thành “Việc làm hot”, lấy riêng `GET /jobs?hotOnly=true` qua BFF thay cho danh sách ID mẫu. Mỗi mục tải tối đa 6 tin; lọc địa điểm gọi lại API để tìm trên toàn bộ danh sách.

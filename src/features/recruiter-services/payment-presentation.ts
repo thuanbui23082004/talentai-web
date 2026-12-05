@@ -7,6 +7,9 @@ export const ACTIVATION_MAX_CHECKS = 10;
 export const paymentHistoryStates: Record<SubscriptionOrderState, string> = { CREATED: 'Đã tạo', PENDING: 'Chờ thanh toán', PAID: 'Đã thanh toán', FAILED: 'Thất bại', CANCELLED: 'Đã hủy', EXPIRED: 'Hết hạn', REFUNDED: 'Đã hoàn tiền' };
 export const paymentProviderLabels: Record<string, string> = { VIETQR: 'VietQR', BANK: 'Chuyển khoản', BANK_QR: 'VietQR', MOMO: 'MoMo', ZALOPAY: 'ZaloPay', PAYOS: 'PayOS' };
 export const isPendingPayment = (state?: SubscriptionOrderState) => state === 'CREATED' || state === 'PENDING';
+export function isVietQrPayment(provider?: string | null) {
+    return Boolean(provider && ['VIETQR', 'BANK', 'BANK_QR', 'CASSO', 'PAYOS'].includes(provider.toUpperCase()));
+}
 export const isActivePlan = (subscription: CurrentSubscription | undefined, code?: string) => Boolean(code && subscription?.status === 'ACTIVE' && subscription.plan?.code === code);
 
 export const paymentStateMessages = {

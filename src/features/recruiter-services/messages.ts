@@ -1,3 +1,17 @@
+export const paymentInstructionMessages = {
+    methodLabel: "Phương thức thanh toán",
+    title: "Hoàn tất thanh toán",
+    vietQrTitle: "Thanh toán bằng VietQR",
+    scan: "Mở ứng dụng ngân hàng để quét mã QR. Nếu đang dùng điện thoại, bạn có thể lưu ảnh mã QR rồi chọn ảnh trong ứng dụng ngân hàng.",
+    verify: "Kiểm tra số tiền, người nhận và giữ nguyên nội dung chuyển khoản. Trang này sẽ tự cập nhật khi hệ thống xác nhận thanh toán.",
+    openQr: "Mở mã QR trong tab mới",
+    continue: "Tiếp tục thanh toán",
+    reload: "Tải lại chi tiết đơn",
+    imageError: "Chưa tải được mã QR. Bạn có thể mở mã trong tab mới hoặc tải lại chi tiết đơn.",
+    unavailable: "Chưa có liên kết hoặc mã QR hợp lệ. Hãy tải lại chi tiết đơn; không cần tạo thêm đơn.",
+    expires: "Ngày hết hạn thanh toán:",
+} as const;
+
 export const recruiterServiceMessages = {
     RecruiterServices: {
         navigation: "Dịch vụ tuyển dụng",

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Clock3, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Modal, ModalContent } from "@/components/ui/modal";
-import { RadioGroup } from "@/components/ui/radio-group";
+import { PaymentMethodPicker } from "./payment-method-picker";
 import { formatVND } from "@/lib/utils";
 import { useCheckout } from "../hooks/use-checkout";
 import { readCheckoutAttempt } from "../checkout-storage";
@@ -172,32 +172,14 @@ export function CheckoutDialog({
                             </dd>
                         </div>
                     </dl>
-                    <RadioGroup
-                        label="Phương thức thanh toán"
+                    <PaymentMethodPicker
                         value={method}
                         disabled={
                             checkout.pending ||
                             Boolean(checkout.order) ||
                             Boolean(previous)
                         }
-                        onValueChange={(value) => {
-                            if (
-                                value === "BANK" ||
-                                value === "MOMO" ||
-                                value === "ZALOPAY"
-                            )
-                                setMethod(value);
-                        }}
-                        className="[&_label]:min-h-11 [&_label]:rounded-lg [&_label]:border [&_label]:border-border [&_label]:p-3"
-                        options={[
-                            {
-                                value: "BANK",
-                                label: "VietQR / Chuyển khoản ngân hàng",
-                                description: "Phương thức mặc định",
-                            },
-                            { value: "MOMO", label: "MoMo" },
-                            { value: "ZALOPAY", label: "ZaloPay" },
-                        ]}
+                        onChange={setMethod}
                     />
                     <p className="mt-5 flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
                         <ShieldCheck

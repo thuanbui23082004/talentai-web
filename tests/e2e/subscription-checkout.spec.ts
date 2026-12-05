@@ -202,6 +202,18 @@ test('confirms price, prevents duplicate submit, activates the paid plan and sur
     const dialog = page.getByRole('dialog');
     await expect(dialog).toContainText('499,000 VNĐ');
     await expect(dialog.getByRole('radio', { name: /VietQR/ })).toBeChecked();
+    for (const width of [375, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        const methods = dialog.getByRole('radio');
+        await expect(methods).toHaveCount(3);
+        const positions = await methods.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().top));
+        expect(Math.max(...positions) - Math.min(...positions)).toBeLessThan(2);
+        const logos = dialog.getByRole('group', { name: 'Phương thức thanh toán' }).locator('img');
+        await expect(logos).toHaveCount(3);
+        await expect.poll(() => logos.evaluateAll(elements => elements.every(element => (element as HTMLImageElement).naturalWidth > 0))).toBe(true);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+        await page.screenshot({ path: info.outputPath(`payment-methods-${width}.png`) });
+    }
     await page.screenshot({ path: info.outputPath('checkout-confirmation-desktop.png'), fullPage: true });
     await dialog.getByRole('button', { name: 'Xác nhận và thanh toán', exact: true }).evaluate(button => { (button as HTMLButtonElement).click(); (button as HTMLButtonElement).click(); });
     await expect(page).toHaveURL(/\/recruiter\/billing\/result\?orderId=/, { timeout: 20000 });
@@ -292,6 +304,43 @@ test('recovers an ambiguous creation error with the same key and resolves the pr
     expect(new Set(keys).size).toBe(1);
     expect(new Set(ids).size).toBe(1);
     await expect(page.getByRole('heading', { name: 'Thanh toán thành công', exact: true })).toBeVisible({ timeout: 20000 });
+});
+
+test('keeps VietQR image links in the app, retries the QR and confirms activation', async ({ page }) => {
+    const qrUrl = 'https://example.test/vietqr.png';
+    const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a9uoAAAAASUVORK5CYII=';
+    let imageAvailable = false;
+    let paid = false;
+    let creates = 0;
+    await page.route(qrUrl, route => imageAvailable
+        ? route.fulfill({ contentType: 'image/png', body: Buffer.from(png, 'base64') })
+        : route.fulfill({ status: 503, body: 'Unavailable' }));
+    await page.route('**/api/bff/orders', async route => {
+        creates++;
+        const response = await route.fetch();
+        await route.fulfill({ response, json: { ...await response.json(), paymentUrl: qrUrl, qrCodeUrl: qrUrl } });
+    });
+    await page.route('**/api/bff/orders/*/status', async route => {
+        const response = await route.fetch({ headers: { ...route.request().headers(), 'x-mock-scenario': paid ? 'paid' : 'pending' } });
+        await route.fulfill({ response, json: { ...await response.json(), paymentUrl: qrUrl, qrCodeUrl: qrUrl } });
+    });
+    await page.goto('/recruiter/pricing');
+    await page.getByRole('button', { name: 'Đăng ký Gói Tiêu Chuẩn (Basic)', exact: true }).click();
+    await page.getByRole('button', { name: 'Xác nhận và thanh toán', exact: true }).click();
+    await expect(page).toHaveURL(/\/recruiter\/billing\/result\?orderId=/);
+    await expect(page.getByRole('heading', { name: 'Thanh toán bằng VietQR', exact: true })).toBeVisible();
+    await expect(page.getByText('Chưa tải được mã QR.', { exact: false })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Mở mã QR trong tab mới' })).toHaveAttribute('href', qrUrl);
+    await expect(page.getByRole('button', { name: 'Tiếp tục thanh toán', exact: true })).toHaveCount(0);
+    imageAvailable = true;
+    await page.getByRole('button', { name: 'Tải lại chi tiết đơn', exact: true }).click();
+    await expect(page.getByRole('img', { name: 'Mã QR thanh toán của đơn hàng' })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('img', { name: 'Mã QR thanh toán của đơn hàng' })).toBeVisible();
+    paid = true;
+    await expect(page.getByRole('heading', { name: 'Thanh toán thành công', exact: true })).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole('heading', { name: 'Gói đã được kích hoạt', exact: true })).toBeVisible();
+    expect(creates).toBe(1);
 });
 
 test('displays a QR-only response without requiring a payment link', async ({ page }) => {

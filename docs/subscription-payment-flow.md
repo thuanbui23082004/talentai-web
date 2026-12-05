@@ -29,7 +29,7 @@ sequenceDiagram
     UI->>BFF: POST /orders + Idempotency-Key
     BFF->>Pay: itemType=SUBSCRIPTION, itemId, callback
     Pay-->>UI: orderId, amount, paymentUrl / qrCodeUrl
-    UI->>User: Chuyển sang cổng hoặc hiển thị QR
+    UI->>User: VietQR hiển thị QR trong app; ví điện tử chuyển sang cổng
     User->>Pay: Thanh toán
     Pay-->>Sub: Event payment.completed do backend xử lý
     UI->>BFF: GET /orders/{id}/status, tối đa 30 lần
@@ -62,9 +62,9 @@ Request tạo đơn gồm `itemType: "SUBSCRIPTION"`, `itemId` từ danh mục, 
 
 ## UI, trạng thái và polling
 
-Giữ card, bảng so sánh, màu sắc và component Modal/Button/RadioGroup hiện có. Bổ sung gói hiện tại, ngày hết hạn, badge **Đang sử dụng**, khóa nút mua đúng gói ACTIVE; xác nhận tên gói, thời hạn, tổng tiền và phương thức trước khi gửi. Nút có spinner và chốt đồng bộ chống double submit.
+Giữ card, bảng so sánh, màu sắc và component Modal/Button hiện có. Ba phương thức VietQR, MoMo và ZaloPay nằm trên một hàng ở cả mobile/desktop, dùng radio native và logo lưu tại `public/payment-logos/` để chọn bằng bàn phím và không phụ thuộc tải logo từ nhà cung cấp. Bổ sung gói hiện tại, ngày hết hạn, badge **Đang sử dụng**, khóa nút mua đúng gói ACTIVE; xác nhận tên gói, thời hạn, tổng tiền và phương thức trước khi gửi. Nút có spinner và chốt đồng bộ chống double submit.
 
-Route `/recruiter/billing/result` hiển thị kết quả, mã đơn, số tiền, nút quay lại và thông tin thanh toán nếu còn chờ. Redirect theo paymentUrl hợp lệ; nếu chỉ có QR thì mở trang kết quả hiển thị ảnh. Dữ liệu QR dạng chuỗi được hiển thị nguyên bản, không tự suy đoán nội dung chuyển khoản.
+Route `/recruiter/billing/result` hiển thị kết quả, mã đơn, số tiền, nút quay lại và thông tin thanh toán nếu còn chờ. VietQR luôn mở trang này để hiển thị mã QR do backend trả về và tiếp tục polling; không chuyển người dùng khỏi ứng dụng tới ảnh `paymentUrl` của VietQR. Có hướng dẫn quét/lưu ảnh, mở QR trong tab mới và tải lại khi ảnh lỗi hoặc dữ liệu QR không hợp lệ. MoMo/ZaloPay giữ redirect theo `paymentUrl` hợp lệ; nếu chỉ có QR thì hiển thị ảnh tại trang kết quả. Không hiển thị payload thô hoặc tự suy đoán tài khoản/nội dung chuyển khoản. Nguồn logo: [payment-logos/README.md](../public/payment-logos/README.md).
 
 | Trạng thái Payment Service | UI |
 | --- | --- |
