@@ -1,5 +1,17 @@
 # Trạng thái triển khai
 
+## Giới thiệu đối sánh AI với quỹ đạo elip (2026-12-05)
+
+- Điều chỉnh mới nhất theo yêu cầu khôi phục: trở về mascot tím ban đầu và tòa nhà trơn, gỡ các hiệu ứng AI mới; chỉ giữ bộ minh họa SVG mới và thu nhỏ xuống 50/44/36px. Vòng tròn gọn hơn (128/112/96px), nhãn xuống dòng và có đệm riêng. Hover bằng chuột nhấc thẻ, tăng bóng/độ rõ và lớp hiển thị, quỹ đạo tạm dừng; reduced-motion bỏ nhấc. Typecheck/lint và 4 E2E pass; kiểm tra hover/ảnh desktop–mobile trực tiếp đạt. Các ghi nhận bản thử nghiệm bên dưới được giữ để truy vết.
+- Theo phản hồi thiết kế tiếp theo, giữ nhận diện mascot tím nhưng dùng bản satin mềm và khuôn mặt thân thiện (`ai-cv-mascot-soft.webp`, 720×720, 93.154 byte); giữ file cũ. Thay icon nét đơn bằng sáu minh họa SVG có khối, tăng thẻ lên 152px desktop/136px tablet/104px mobile. Tòa nhà thêm chip AI, đường kết nối và node sáng nhẹ; không thêm thư viện/3D runtime. Cân lại tỷ lệ mascot với thẻ, giữ nền trắng và quỹ đạo mờ phía sau (scale tối thiểu 82%, opacity 42%, blur 1,2px).
+- Nền trang từ khối AI xuống hết phần nội dung chuyển sang trắng toàn chiều ngang, bao gồm khoảng trống hai bên và giữa các phần. Giữ container, khoảng cách và màu riêng của banner/footer.
+- Tinh chỉnh theo phản hồi: icon lớn/nét đậm hơn, thêm nền tím nhạt, tăng độ rõ của nhãn và viền thẻ; nửa trước luôn rõ hoàn toàn, nửa sau vẫn mờ theo chiều sâu. Bỏ nhãn “Gợi ý từ AI” và dòng mô tả dưới tiêu đề; thu gọn khoảng trống mobile.
+- Thêm khối ngay sau “Top ngành nghề nổi bật”: mascot TalentAI cầm CV/kính lúp, tòa nhà SVG ba mặt mờ về chân và sáu thông tin quay theo elip nghiêng. Thẻ ở phía sau nhỏ/mờ hơn và đi sau mascot; phía trước rõ hơn. Nội dung theo yêu cầu thiết kế của người dùng, không phải kết quả AI hay yêu cầu SRS mới.
+- Mascot tạo bằng imagegen tích hợp từ hai asset TalentAI sẵn có, tối ưu WebP trong suốt 720×719, 83.158 byte. Dùng CSS/Web Animations API, không thêm thư viện/mô hình 3D/video hoặc vòng cập nhật React từng khung hình. Dừng khi ngoài màn hình/tab ẩn, có pause/hover/focus và bố cục tĩnh khi giảm chuyển động; mobile tách chữ khỏi quỹ đạo để không bị che.
+- CTA dùng quyền hiển thị khách/ứng viên hiện có và dẫn tới `/candidate/matching`. Không đổi API/BFF/contract, không gọi đối sánh hoặc tạo điểm mẫu từ trang chủ.
+- Kiểm tra: typecheck/lint và build production Turbopack pass; 865 unit test pass (`npm.cmd run test -- --configLoader runner`, tránh thư mục cache Vite bị hạn chế ghi). 7 E2E trên production với dữ liệu mock pass: bốn bài cho khối mới và ba bài hồi quy trang chủ/hot jobs, có ảnh 375/768/1280/1920px. Các kiểm tra giao diện cuối dùng Turbopack đúng cấu hình Tailwind của repo.
+- Mẫu đo Chromium production bản mascot mềm/minh họa mới, CPU throttle 4×, 180 frame: trung bình 17,22 ms/frame, p95 16,8 ms, không frame nào vượt 34 ms. Typecheck/lint/build và 7 E2E chọn lọc của bản mới pass. Đây là đo cục bộ, chưa phải nghiệm thu hosting/thiết bị thật. Ảnh/log local: `tmp/home-ai-review/refined-*`. Chi tiết, file và prompt tạo mascot: [home-ai-matching.md](home-ai-matching.md).
+
 ## Hoàn thiện VietQR và lựa chọn thanh toán (2026-12-05)
 
 - VietQR đã dùng API `/orders` qua BFF; giữ request bỏ `paymentMethod` để backend chọn VietQR mặc định, giá do backend quyết định và dùng cùng idempotency key khi khôi phục.
