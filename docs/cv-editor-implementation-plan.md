@@ -1,5 +1,7 @@
 # Kế hoạch triển khai CV Editor — TalentAI
 
+> Phản hồi mới nhất 06/12/2026: Thông tin cơ bản thành `cvSection(kind=basics)` độc lập; một item chứa sáu field liên hệ. Ngôn ngữ đổi cả nhãn các field này, giữ nguyên giá trị. Mỗi kind chỉ có một section trừ custom. Vùng thả tạo khoảng trống thật và tắt Dropcursor mặc định. Đây là quyết định hiện hành thay cho các mô tả header phẳng/không dịch nhãn ở mốc cũ. Contract/examples và [review triển khai](cv-editor-review.md) đã cập nhật.
+
 > Cập nhật tương tác 06/12/2026: thêm kéo thả vào các khoảng chèn, placeholder theo mục, viền selection, nav tím/toolbar một hàng và nhóm thông tin cơ bản có ẩn/hiện. Xem [review cập nhật](cv-editor-review.md). Header vẫn dùng các field phẳng; contract thêm `hidden` tùy chọn và hai key Ngày sinh/Giới tính, không đổi endpoint/version.
 
 > Ngày lập/cập nhật: 05/12/2026. Trạng thái: **frontend và BFF mock đã triển khai; chờ backend lưu MongoDB**. Xem [review triển khai](cv-editor-review.md) để chạy thử, đọc code và xem kết quả kiểm thử. Các checkbox chưa chọn ở M0/M6 và checklist BE là phần cần chốt/triển khai với BE, không phải xác nhận backend đã có.
@@ -86,7 +88,7 @@ Chỉ chọn mẫu khi tạo CV; sau khi tạo, `templateId` được giữ cố
 - **Chỉ đổi tiêu đề mục lớn**, ví dụ `HỌC VẤN` → `EDUCATION`, `KINH NGHIỆM LÀM VIỆC` → `WORK EXPERIENCE`.
 - Không đổi ngôn ngữ toàn ứng dụng khi đổi ngôn ngữ CV.
 - Không đổi thời gian, head, subhead, desc của mục nhỏ; không dịch cả nội dung có sẵn lẫn nội dung người dùng nhập.
-- Không đổi nhãn thông tin cá nhân, placeholder, tên CV, nút hoặc toolbar. Các phần UI ứng dụng giữ tiếng Việt theo quy tắc hiện tại.
+- Đổi nhãn các field trong Thông tin cơ bản theo locale; không đổi giá trị người dùng nhập, placeholder, tên CV, nút hoặc toolbar. Các phần UI ứng dụng giữ tiếng Việt theo quy tắc hiện tại.
 - Seed có cùng nội dung minh họa; locale chỉ chọn bản dịch tiêu đề mục lớn, kể cả khi khởi tạo. Không cần bốn bản dịch toàn bộ seed CV.
 - Tiêu đề mục lớn người dùng đã tự sửa được giữ nguyên; chỉ tiêu đề mục lớn còn ở chế độ tự động mới thay.
 - Font cho tiếng Nhật/Trung cần có glyph phù hợp và có cùng bộ font ở preview/PDF. Không bật hai lựa chọn này trên production nếu chưa kiểm tra font/PDF.
@@ -412,7 +414,7 @@ Zustand subscribe bằng selector nhỏ; toolbar đọc selection từ Tiptap, p
 
 - Gõ, format, thêm/xóa node và move node đều đi qua Tiptap transaction.
 - Các thay đổi thiết kế/root attrs phải là transaction có bước đảo ngược được; **không chỉ sửa CSS state ngoài Tiptap**. Không có command thay templateId.
-- Đổi ngôn ngữ cập nhật locale và các heading mục lớn `auto` trong một transaction, thành một lần undo; không sửa các field trong mục nhỏ, placeholder hoặc nhãn header.
+- Đổi ngôn ngữ cập nhật locale và các heading mục lớn `auto` trong một transaction, thành một lần undo. Nhãn contact field trong basics render theo locale; không sửa giá trị field hoặc placeholder.
 - Move là xóa + chèn node còn nguyên ID/content trong cùng một transaction, không rebuild document bằng `setContent`.
 - Dùng native Tiptap history. Không thêm Zundo/Redux history hoặc từng editor con có undo riêng.
 - Gõ được nhóm thành đợt, tách nhóm ở đổi field/structural command; một lần kéo hoặc một lần chọn màu hoàn chỉnh là một bước. Color slider preview không sinh hàng trăm bước history.
@@ -488,7 +490,7 @@ Với Next.js, dùng client boundary và `immediatelyRender: false` cho Tiptap t
 
 1. Người dùng mở Thiết kế & Font, chọn ngôn ngữ cho tiêu đề mục lớn; không có picker đổi mẫu.
 2. Transaction cập nhật `locale` và chữ trong các heading mục lớn ở chế độ `auto`. Custom heading đã tự đặt giữ nguyên, có hành động trả về tiêu đề tự động nếu muốn.
-3. Giữ nguyên toàn bộ mục nhỏ, node ID, thứ tự và các field thời gian/head/subhead/desc, kể cả chữ mẫu ban đầu. Không fetch seed, dịch placeholder hoặc thay nhãn header.
+3. Giữ nguyên toàn bộ mục nhỏ, node ID, thứ tự và các field thời gian/head/subhead/desc, kể cả chữ mẫu ban đầu. Không fetch seed hoặc dịch placeholder; chỉ nhãn các field liên hệ trong basics được render theo locale mới.
 4. Khi thêm mục lớn mới, tiêu đề tự động dùng locale hiện tại; bộ field của mục nhỏ vẫn như cũ.
 5. Các thay đổi có dirty/undo/redo; sau reload chỉ xuất hiện nếu đã Lưu. Undo trả lại tiêu đề mục lớn và locale trước đó, không đổi nội dung mục nhỏ.
 
@@ -1136,7 +1138,7 @@ BE có thể bắt đầu ngay sau M0 và làm song song M1–M5. FE không cầ
 | Save | Vẫn gõ khi PUT đang chạy, save xong rồi undo | Không đè chữ mới; baseline/version chính xác |
 | Conflict | Hai tab cùng v7, A lưu trước B | B 409; giữ local; tạo bản mới/nạp lại theo lựa chọn |
 | Unknown | Server ghi xong nhưng response mất | GET đối chiếu; không tạo thêm ghi đè |
-| Locale | Đổi ngôn ngữ trong Thiết kế & Font, custom heading | Chỉ tiêu đề mục lớn đổi; mọi field mục nhỏ, placeholder và nhãn header giữ nguyên |
+| Locale | Đổi ngôn ngữ trong Thiết kế & Font, custom heading | Tiêu đề mục lớn auto và nhãn contact field trong basics đổi; mọi giá trị field và placeholder giữ nguyên |
 | Template cố định | PUT thay templateId, mở/lưu lại CV | 422 khi thay templateId; editor không có nút/command đổi mẫu |
 | Preview | Mở khi dirty, đóng và quay lại caret | Preview mới nhất, không HTTP, không sửa dirty/history |
 | Recovery | Reload có draft, draft base cũ, storage hết quota | Có lựa chọn phục hồi, không đè bản server mới |

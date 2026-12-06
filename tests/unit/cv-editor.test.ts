@@ -6,6 +6,9 @@ import {
   createSection,
   itemKeys,
   fieldPlaceholder,
+  canAddSection,
+  upgradeLegacyCvContent,
+  contactLabel,
 } from "@/lib/cv-document/model";
 import { renderCvHtml } from "@/lib/cv-document/renderer";
 import { seedCvContent } from "@/mocks/fixtures/cv-editor";
@@ -68,14 +71,14 @@ afterEach(() => {
 describe("CV document model", () => {
   it("hides contact fields without deleting content, and keeps placeholders out of rendered output", () => {
     const content = seedCvContent("modern-5", "vi");
-    const phone = content.content![0].content!.find(
+    const phone = content.content![1].content![1].content!.find(
       (node) => node.attrs?.key === "phone",
     )!;
     phone.attrs = { ...phone.attrs, hidden: true };
     expect(contentSchema.safeParse(content).success).toBe(true);
     expect(renderCvHtml(content)).not.toContain("090 123 4567");
     expect(phone.content![0].content![0].text).toBe("090 123 4567");
-    const emptySection = createSection("education", "vi");
+    const emptySection = createSection("custom", "vi");
     content.content!.push(emptySection);
     expect(fieldPlaceholder("head", "education")).toBe("Tên trường học");
     expect(fieldPlaceholder("head", "experience")).toBe("Tên công ty");
@@ -101,7 +104,7 @@ describe("CV document model", () => {
     const original = seedCvContent("modern-1", "vi");
     const next = changeLocale(original, "en");
     expect(next.content![1].content![0].content![0].content![0].text).toBe(
-      "Career objective",
+      "Personal information",
     );
     original
       .content!.slice(1)
@@ -115,6 +118,43 @@ describe("CV document model", () => {
     expect(changeLocale(original, "ja").content![1].content![0]).toEqual(
       original.content![1].content![0],
     );
+  });
+  it("allows only one of each section except custom, including the basics item", () => {
+    const content = seedCvContent("modern-5", "vi");
+    expect(canAddSection(content, "education")).toBe(false);
+    expect(canAddSection(content, "basics")).toBe(false);
+    expect(canAddSection(content, "certificates")).toBe(true);
+    content.content!.push(createSection("education", "vi"));
+    expect(contentSchema.safeParse(content).success).toBe(false);
+    content.content!.pop();
+    content.content!.push(
+      createSection("custom", "vi"),
+      createSection("custom", "vi"),
+    );
+    expect(contentSchema.safeParse(content).success).toBe(true);
+    content.content![1].content!.push(createItem("basics"));
+    expect(contentSchema.safeParse(content).success).toBe(false);
+  });
+  it("upgrades old header fields deterministically and translates labels without changing values", () => {
+    const original = seedCvContent("modern-5", "vi");
+    const basics = original.content!.splice(1, 1)[0];
+    const contacts = structuredClone(basics.content![1].content!);
+    contacts.find((node) => node.attrs?.key === "phone")!.attrs!.hidden = true;
+    original.content![0].content!.push(...contacts);
+    const migrated = upgradeLegacyCvContent(original);
+    expect(migrated).toEqual(upgradeLegacyCvContent(original));
+    expect(contentSchema.safeParse(migrated).success).toBe(true);
+    expect(
+      migrated.content![0].content!.map((node) => node.attrs?.key),
+    ).toEqual(["fullName", "headline"]);
+    expect(migrated.content![1].content![1].content).toEqual(contacts);
+    const english = changeLocale(migrated, "en");
+    expect(english.content![1].content![1]).toEqual(
+      migrated.content![1].content![1],
+    );
+    expect(contactLabel("address", "en")).toBe("Address");
+    expect(renderCvHtml(english)).toContain('data-label="Address"');
+    expect(renderCvHtml(english)).not.toContain("090 123 4567");
   });
   it("rejects missing item components, duplicate IDs and executable styles", () => {
     const content = seedCvContent("modern-5", "vi");

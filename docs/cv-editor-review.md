@@ -2,7 +2,20 @@
 
 Ngày triển khai: 05/12/2026. Phạm vi: frontend, contract và BFF mock để xem thử trước khi làm backend lưu MongoDB. Auth vẫn dùng cơ chế đăng nhập của ứng dụng; không có đăng nhập giả trong production code.
 
-## Cập nhật tương tác ngày 06/12/2026
+## Cập nhật mới nhất 06/12/2026 — Thông tin cơ bản và khoảng chèn
+
+- **Thông tin cơ bản là mục lớn `basics`**: có trong danh sách mục đã sử dụng ở sidebar; xóa thì trở lại danh sách có thể thêm. Có thể thêm tại khoảng chèn, di chuyển và undo như các mục khác. Mục có một item cố định gồm `dateOfBirth`, `gender`, `phone`, `email`, `website`, `address`, kèm checkbox ẩn/hiện field. Header chỉ giữ tên, vị trí ứng tuyển và ảnh.
+- Đổi ngôn ngữ đổi tiêu đề các mục lớn **và nhãn sáu field trong Thông tin cơ bản**. Không dịch hoặc thay giá trị, định dạng, placeholder hay trạng thái ẩn/hiện. Preview/PDF dùng cùng dictionary nhãn Việt/Anh/Nhật/Trung.
+- Mỗi loại mục lớn chỉ xuất hiện một lần, trừ `custom` (Thông tin thêm). Quy tắc được kiểm tra ở sidebar, lệnh chèn và validator document, không chỉ ẩn nút. Mục basics chỉ có một item; các thành phần liên hệ được quản lý bằng checkbox.
+- Vùng thả chiếm chỗ thật trong luồng bố cục, đẩy mục phía sau xuống. Không dùng indicator absolute phủ lên chữ. Tính vị trí có bù chiều cao vùng thả theo zoom để tránh nhảy qua lại. Tắt Dropcursor mặc định của StarterKit để bỏ đường ngang đen ngoài giấy.
+
+**Dữ liệu và BE:** tái sử dụng `cvSection`/`cvItem`/`cvField`, thêm kind `basics` vào validator và cho phép `hidden` trên sáu field liên hệ trong mục này. Endpoint, CAS/version, MongoDB metadata và kiểu node không thay đổi. Contract và examples đã cập nhật. Với CV cũ có field liên hệ trong header, `upgradeLegacyCvContent` chuyển chúng sang basics khi đọc: giữ ID field, text, marks và hidden; ID nhóm mới sinh xác định và kiểm tra tránh trùng. Chỉ Lưu mới ghi cấu trúc mới với `expectedVersion` hiện tại. Không tự ghi server khi mở CV.
+
+Các ghi nhận bên dưới mô tả lịch sử triển khai; phần cập nhật mới nhất này thay thế quyết định trước đây về việc để thông tin cơ bản phẳng trong header và không dịch nhãn liên hệ.
+
+Nghiệm thu cập nhật: **879 unit test / 110 file**, **9 E2E Chromium** pass; typecheck, lint và production build mock vào `.next-e2e` pass. E2E kiểm tra cả zoom khi đang chọn vị trí thả, vùng thả không đè mục tiếp theo ở cấp section/item, menu checkbox, unique section, locale và tải lại dữ liệu theo cấu trúc cũ. Contract lint pass với 4 warning có sẵn; `git diff --check` pass. Có [ảnh khoảng chèn](../tmp/cv-editor-review/drop-gap.png) để review local.
+
+## Lịch sử cải tiến tương tác ngày 06/12/2026
 
 - Thanh điều hướng dùng tím chủ đề; Thiết kế & Font / Thêm mục và toolbar văn bản cùng một hàng, toolbar cuộn ngang riêng khi thiếu chiều rộng.
 - Kéo mục từ panel vào khoảng giữa các mục trên giấy; ô tím đánh dấu vị trí chèn. Dấu `::` trên mục lớn/mục nhỏ dùng cùng luồng kéo thả. Mục nhỏ chỉ đổi vị trí trong mục lớn chứa nó. Lên/Xuống vẫn có để thao tác bằng bàn phím.
@@ -40,7 +53,7 @@ Typecheck, lint và production build mock vào `.next-e2e` pass; contract lint p
 - **Mục lớn** là Học vấn, Kinh nghiệm… **Mục nhỏ** là một lần học tại trường hoặc làm việc tại công ty.
 - Mục nhỏ Học vấn/Kinh nghiệm luôn có đủ `timeStart`, `timeEnd`, `head`, `subhead`, `desc`. Người dùng sửa chữ; không kéo/tạo/xóa riêng từng field.
 - Nút **+ Thêm** ở mục lớn chèn cả mục nhỏ rỗng. Xóa/move tác động cả nhóm field.
-- Đổi ngôn ngữ trong Thiết kế & Font chỉ thay tiêu đề mục lớn tự động. Không dịch thời gian, tên trường/công ty, chuyên ngành, mô tả, placeholder hoặc nhãn thông tin cá nhân.
+- Đổi ngôn ngữ trong Thiết kế & Font thay tiêu đề mục lớn tự động và nhãn các field Thông tin cơ bản. Không dịch thời gian, tên trường/công ty, chuyên ngành, mô tả, placeholder hoặc giá trị thông tin cá nhân.
 - Tiêu đề mục lớn tự gõ chuyển thành custom, giữ nguyên khi đổi ngôn ngữ.
 - Sáu mẫu dùng chung schema và các skin trình bày cố định, không có canvas tự do.
 

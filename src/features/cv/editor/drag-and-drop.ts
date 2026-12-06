@@ -1,3 +1,4 @@
+import { snapshotContent } from "@/lib/cv-document/renderer";
 import type { Editor } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { closeHistory } from "@tiptap/pm/history";
@@ -5,6 +6,7 @@ import { Plugin, PluginKey, Selection } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import {
   createSection,
+  canAddSection,
   SECTION_LABELS,
   type CvLocale,
 } from "@/lib/cv-document/model";
@@ -59,10 +61,7 @@ function insertAtGap(editor: Editor, source: DragSource, position: number) {
   if (!gapPositions(editor, source).includes(position)) return;
   const transaction = closeHistory(editor.state.tr);
   if (source.kind === "new-section") {
-    if (
-      editor.state.doc.childCount > 20 ||
-      !Object.hasOwn(SECTION_LABELS, source.sectionKind)
-    )
+    if (!canAddSection(snapshotContent(editor.getJSON()), source.sectionKind))
       return;
     transaction.insert(
       position,
@@ -97,6 +96,11 @@ export function startCvDrag(
   dataTransfer: DataTransfer,
   source: DragSource,
 ) {
+  if (
+    source.kind === "new-section" &&
+    !canAddSection(snapshotContent(editor.getJSON()), source.sectionKind)
+  )
+    return;
   dataTransfer.setData(DRAG_TYPE, JSON.stringify(source));
   dataTransfer.effectAllowed = source.kind === "move" ? "move" : "copy";
   editor.view.dispatch(
@@ -110,6 +114,7 @@ export function startCvDrag(
 
 /** Click/keyboard alternative to dragging, including touch screens. */
 export function chooseSectionPosition(editor: Editor, sectionKind: string) {
+  if (!canAddSection(snapshotContent(editor.getJSON()), sectionKind)) return;
   editor.view.dispatch(
     editor.state.tr.setMeta(dragKey, {
       source: { kind: "new-section", sectionKind },
@@ -220,12 +225,24 @@ export function cvDragPlugin(editor: Editor) {
           let position = hoveredGap
             ? Number((hoveredGap as HTMLElement).dataset.position)
             : gapPositions(editor, drag.source).at(-1)!;
+          const gapRect = view.dom
+            .querySelector(".cv-drop-slot")
+            ?.getBoundingClientRect();
+          const gapHeight = gapRect?.height ?? 0;
+          const pointerY =
+            gapRect && event.clientY > gapRect.bottom
+              ? event.clientY - gapHeight
+              : event.clientY;
           if (!hoveredGap)
             for (const block of blocks) {
               const element = view.nodeDOM(block.position);
               if (!(element instanceof HTMLElement)) continue;
               const rect = element.getBoundingClientRect();
-              if (event.clientY < rect.top + rect.height / 2) {
+              const top =
+                drag.position !== null && block.position >= drag.position
+                  ? rect.top - gapHeight
+                  : rect.top;
+              if (pointerY < top + rect.height / 2) {
                 position = block.position;
                 break;
               }

@@ -1,4 +1,5 @@
 "use client";
+import { snapshotContent } from "@/lib/cv-document/renderer";
 import { useId } from "react";
 import { useEditorState, type Editor } from "@tiptap/react";
 import { GripVertical, Upload, X } from "lucide-react";
@@ -6,6 +7,7 @@ import { Button } from "@/components/ui";
 import {
   DEFAULT_DESIGN,
   SECTION_LABELS,
+  canAddSection,
   type CvDesign,
   type CvLocale,
 } from "@/lib/cv-document/model";
@@ -57,10 +59,8 @@ export function CvDesignPanel({
         <h3 className="mt-5 text-sm font-semibold">Mục có thể thêm</h3>
         <div className="mt-5 space-y-2">
           {Object.entries(SECTION_LABELS)
-            .filter(
-              ([kind]) =>
-                kind === "custom" ||
-                !values.sections.some((section) => section.kind === kind),
+            .filter(([kind]) =>
+              canAddSection(snapshotContent(editor.getJSON()), kind),
             )
             .map(([kind, labels]) => (
               <button
@@ -137,8 +137,8 @@ export function CvDesignPanel({
           <option value="zh">Tiếng Trung</option>
         </select>
         <p className="mt-2 text-xs leading-5 text-muted-foreground">
-          Chỉ đổi Học vấn, Kinh nghiệm… Giữ nguyên thời gian và nội dung của
-          bạn.
+          Đổi tiêu đề mục lớn và nhãn trong Thông tin cơ bản. Giữ nguyên nội
+          dung bạn đã nhập.
         </p>
       </div>
       <div>

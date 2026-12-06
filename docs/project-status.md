@@ -1,5 +1,13 @@
 # Trạng thái triển khai
 
+## Hoàn thiện Thông tin cơ bản và vị trí thả CV (2026-12-06)
+
+- Thông tin cơ bản thành section `basics` độc lập, thêm/xóa/di chuyển qua sidebar và giấy CV. Dùng lại một item với sáu contact field cố định; header giữ tên, chức danh và ảnh. CV cũ được chuyển field từ header khi đọc, giữ ID/nội dung/marks/hidden, không tự gọi lưu.
+- Ngôn ngữ đổi cả nhãn contact field trong basics, giữ nguyên giá trị. Mỗi kind section duy nhất trừ custom, có guard ở sidebar/command/validator.
+- Khoảng thả chiếm chỗ trong bố cục và bù chiều cao theo zoom; tắt Dropcursor mặc định để bỏ vạch đen. Contract không thêm endpoint/node, BE chỉ bổ sung kind basics cùng bộ field và uniqueness vào validator.
+- Chi tiết cập nhật mới nhất trong [cv-editor-review.md](cv-editor-review.md); các mục bên dưới là lịch sử.
+- Kiểm tra: 110 file / 879 unit test và 9 E2E Chromium pass; typecheck/lint/build pass. Có kiểm tra khoảng thả khi đổi zoom, không đè nội dung, đa ngôn ngữ và CV cũ. Contract lint pass với 4 warning sẵn có.
+
 ## Cải tiến tương tác CV Editor (2026-12-06)
 
 - Thanh nav tím, gộp panel switch và toolbar văn bản trên một hàng; toolbar cuộn ngang riêng khi thiếu chỗ.

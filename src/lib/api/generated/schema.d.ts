@@ -4265,8 +4265,9 @@ export interface components {
             attrs?: {
                 id?: string;
                 key?: string;
-                /** @description Optional on contact cvField nodes in cvHeader. True hides the field without deleting its content. Missing means visible. */
+                /** @description Optional on contact cvField nodes in the unique basics section (or a legacy cvHeader). True hides a field without deleting its content. Missing means visible. */
                 hidden?: boolean;
+                /** @description Section kind: basics, summary, education, experience, skills, projects, certificates, languages, activities, awards, custom. Each kind may appear once per document except custom. basics has one cvItem containing dateOfBirth, gender, phone, email, website, address. */
                 kind?: string;
                 labelKey?: string;
                 /** @enum {string} */

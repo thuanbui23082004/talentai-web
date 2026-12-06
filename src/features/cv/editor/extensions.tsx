@@ -8,7 +8,6 @@ import {
   NodeViewContent,
   NodeViewWrapper,
   ReactNodeViewRenderer,
-  useEditorState,
   type NodeViewProps,
 } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -28,12 +27,12 @@ import {
 } from "lucide-react";
 import {
   changeLocale,
+  contactLabel,
   contentSchema,
   createItem,
   DEFAULT_DESIGN,
   FIELD_PLACEHOLDERS,
   CONTACT_LABELS,
-  field,
   fieldPlaceholder,
   nodeText,
   type CvAsset,
@@ -79,6 +78,7 @@ export function changeStructure(
   if (!found) return;
   editor.view.dispatch(closeHistory(editor.state.tr));
   if (action === "add") {
+    if (found.node.attrs.kind === "basics") return;
     const item = editor.schema.nodeFromJSON(
       createItem(String(found.node.attrs.kind)),
     );
@@ -165,6 +165,10 @@ export function updateAvatar(editor: Editor, assetId: string | null) {
 
 function GroupView({ node, editor, decorations }: NodeViewProps) {
   const section = node.type.name === "cvSection";
+  const basics = section && node.attrs.kind === "basics";
+  const contactItem =
+    !section &&
+    Object.hasOwn(CONTACT_LABELS, String(node.firstChild?.attrs.key));
   const active = decorations.some(
     (decoration) => decoration.spec.cvActive === true,
   );
@@ -172,131 +176,127 @@ function GroupView({ node, editor, decorations }: NodeViewProps) {
     <NodeViewWrapper
       className={`${section ? "cv-section" : "cv-item"}${active ? " cv-active" : ""}`}
       data-node-id={node.attrs.id as string}
+      data-section-kind={section ? (node.attrs.kind as string) : undefined}
     >
-      <div className="cv-node-actions" contentEditable={false}>
-        <button
-          type="button"
-          aria-label={
-            section ? "Kéo để di chuyển mục lớn" : "Kéo để di chuyển mục nhỏ"
-          }
-          draggable
-          onDragStart={(event) => {
-            event.stopPropagation();
-            startCvDrag(editor, event.dataTransfer, {
-              kind: "move",
-              id: node.attrs.id as string,
-            });
-          }}
-        >
-          <GripVertical size={13} />
-        </button>
-        <button
-          type="button"
-          aria-label={section ? "Đưa mục lên" : "Đưa mục nhỏ lên"}
-          onClick={() => changeStructure(editor, node.attrs.id as string, "up")}
-        >
-          <ArrowUp size={13} />
-        </button>
-        <button
-          type="button"
-          aria-label={section ? "Đưa mục xuống" : "Đưa mục nhỏ xuống"}
-          onClick={() =>
-            changeStructure(editor, node.attrs.id as string, "down")
-          }
-        >
-          <ArrowDown size={13} />
-        </button>
-        {section && (
+      {!contactItem && (
+        <div className="cv-node-actions" contentEditable={false}>
           <button
             type="button"
+            aria-label={
+              section ? "Kéo để di chuyển mục lớn" : "Kéo để di chuyển mục nhỏ"
+            }
+            draggable
+            onDragStart={(event) => {
+              event.stopPropagation();
+              startCvDrag(editor, event.dataTransfer, {
+                kind: "move",
+                id: node.attrs.id as string,
+              });
+            }}
+          >
+            <GripVertical size={13} />
+          </button>
+          <button
+            type="button"
+            aria-label={section ? "Đưa mục lên" : "Đưa mục nhỏ lên"}
             onClick={() =>
-              changeStructure(editor, node.attrs.id as string, "add")
+              changeStructure(editor, node.attrs.id as string, "up")
             }
           >
-            <Plus size={13} /> Thêm
+            <ArrowUp size={13} />
           </button>
-        )}
-        <button
-          type="button"
-          aria-label={section ? "Xóa mục lớn" : "Xóa mục nhỏ"}
-          onClick={() => {
-            if (
-              !node.textContent.trim() ||
-              window.confirm(
-                section
-                  ? "Xóa mục lớn và toàn bộ mục nhỏ bên trong? Có thể Hoàn tác."
-                  : "Xóa mục nhỏ này? Có thể Hoàn tác.",
+          <button
+            type="button"
+            aria-label={section ? "Đưa mục xuống" : "Đưa mục nhỏ xuống"}
+            onClick={() =>
+              changeStructure(editor, node.attrs.id as string, "down")
+            }
+          >
+            <ArrowDown size={13} />
+          </button>
+          {basics && <ContactSettings node={node} editor={editor} />}
+          {section && !basics && (
+            <button
+              type="button"
+              onClick={() =>
+                changeStructure(editor, node.attrs.id as string, "add")
+              }
+            >
+              <Plus size={13} /> Thêm
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label={section ? "Xóa mục lớn" : "Xóa mục nhỏ"}
+            onClick={() => {
+              if (
+                !node.textContent.trim() ||
+                window.confirm(
+                  section
+                    ? "Xóa mục lớn và toàn bộ mục nhỏ bên trong? Có thể Hoàn tác."
+                    : "Xóa mục nhỏ này? Có thể Hoàn tác.",
+                )
               )
-            )
-              changeStructure(editor, node.attrs.id as string, "delete");
-          }}
-        >
-          <Trash2 size={13} />
-        </button>
-      </div>
+                changeStructure(editor, node.attrs.id as string, "delete");
+            }}
+          >
+            <Trash2 size={13} />
+          </button>
+        </div>
+      )}
       <NodeViewContent
         className={section ? "cv-section-content" : "cv-item-content"}
       />
     </NodeViewWrapper>
   );
 }
-/** Contact grouping is a view concern: the existing flat cvHeader JSON stays intact. */
-function HeaderView({ node, editor, decorations }: NodeViewProps) {
+function ContactSettings({
+  node,
+  editor,
+}: {
+  node: ProseMirrorNode;
+  editor: Editor;
+}) {
+  const fields: ProseMirrorNode[] = [];
+  node.child(1).forEach((child) => fields.push(child));
+  return (
+    <details className="cv-contact-settings">
+      <summary aria-label="Tùy chỉnh thông tin cơ bản">
+        <Settings2 size={14} /> Các trường hiển thị
+      </summary>
+      <div className="cv-contact-options">
+        {fields.map((field) => (
+          <label key={field.attrs.id as string}>
+            <input
+              type="checkbox"
+              checked={field.attrs.hidden !== true}
+              onChange={(event) => {
+                const found = findNode(editor, field.attrs.id as string);
+                if (found)
+                  editor.view.dispatch(
+                    closeHistory(editor.state.tr).setNodeMarkup(
+                      found.position,
+                      undefined,
+                      { ...found.node.attrs, hidden: !event.target.checked },
+                    ),
+                  );
+              }}
+            />
+            {CONTACT_LABELS[field.attrs.key as string]}
+          </label>
+        ))}
+      </div>
+    </details>
+  );
+}
+function HeaderView({ node, decorations }: NodeViewProps) {
   const assets = useContext(CvAssetsContext);
   const asset = assets.find((item) => item.id === node.attrs.avatarAssetId);
-  const contacts = useEditorState({
-    editor,
-    selector: ({ editor }) => {
-      const fields: Record<string, boolean> = {};
-      editor.state.doc.firstChild?.forEach((child) => {
-        fields[child.attrs.key as string] = child.attrs.hidden !== true;
-      });
-      return fields;
-    },
-  });
-  function toggleContact(key: string, visible: boolean) {
-    const transaction = closeHistory(editor.state.tr);
-    const header = editor.state.doc.firstChild!;
-    let position: number | undefined;
-    header.forEach((child, offset) => {
-      if (child.attrs.key === key) position = offset + 1;
-    });
-    if (position === undefined)
-      transaction.insert(
-        header.nodeSize - 1,
-        editor.schema.nodeFromJSON(field(key)),
-      );
-    else
-      transaction.setNodeMarkup(position, undefined, {
-        ...editor.state.doc.nodeAt(position)!.attrs,
-        hidden: !visible,
-      });
-    editor.view.dispatch(transaction);
-  }
   return (
     <NodeViewWrapper
       className={`cv-header${decorations.some((decoration) => decoration.spec.cvActive === true) ? " cv-active" : ""}`}
     >
       <NodeViewContent className="cv-header-content" />
-      <div className="cv-contact-frame" contentEditable={false}>
-        <details className="cv-contact-settings">
-          <summary aria-label="Tùy chỉnh thông tin cơ bản">
-            <Settings2 size={14} /> Thông tin cơ bản
-          </summary>
-          <div className="cv-contact-options">
-            {Object.entries(CONTACT_LABELS).map(([key, label]) => (
-              <label key={key}>
-                <input
-                  type="checkbox"
-                  checked={contacts[key] ?? false}
-                  onChange={(event) => toggleContact(key, event.target.checked)}
-                />
-                {label}
-              </label>
-            ))}
-          </div>
-        </details>
-      </div>
       {asset ? (
         <Image
           unoptimized
@@ -459,6 +459,19 @@ const CvRoot = Document.extend({
             // Resolve against this transaction's document. editor.state can still be
             // the previous document while ProseMirror computes decorations after a move.
             state.doc.descendants((node, position) => {
+              if (
+                node.type.name === "cvField" &&
+                Object.hasOwn(CONTACT_LABELS, node.attrs.key as string)
+              ) {
+                decorations.push(
+                  Decoration.node(position, position + node.nodeSize, {
+                    "data-label": contactLabel(
+                      node.attrs.key as string,
+                      state.doc.attrs.locale as CvLocale,
+                    )!,
+                  }),
+                );
+              }
               if (node.type.name !== "paragraph" || node.content.size) return;
               const resolved = state.doc.resolve(position);
               let key = "desc",
@@ -540,6 +553,7 @@ export function cvEditorExtensions() {
       link: false,
       horizontalRule: false,
       trailingNode: false,
+      dropcursor: false,
       undoRedo: { depth: 100 },
     }),
     TextStyleKit.configure({ backgroundColor: false, lineHeight: false }),

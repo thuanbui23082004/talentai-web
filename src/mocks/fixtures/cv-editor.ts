@@ -2,7 +2,6 @@ import {
   createSection,
   DEFAULT_DESIGN,
   field,
-  HEADER_KEYS,
   TEMPLATE_NAMES,
   type CvLocale,
   type CvNode,
@@ -40,8 +39,11 @@ export function seedCvContent(templateId: string, locale: CvLocale): CvNode {
       {
         type: "cvHeader",
         attrs: { id: createId(), avatarAssetId: null },
-        content: HEADER_KEYS.map((key) => field(key, basics[key], createId)),
+        content: ["fullName", "headline"].map((key) =>
+          field(key, basics[key], createId),
+        ),
       },
+      createSection("basics", locale, basics, createId),
       createSection(
         "summary",
         locale,

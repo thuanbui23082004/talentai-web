@@ -1,6 +1,8 @@
 import {
   DEFAULT_DESIGN,
-  CONTACT_LABELS,
+  contactLabel,
+  upgradeLegacyCvContent,
+  type CvLocale,
   type CvAsset,
   type CvDesign,
   type CvNode,
@@ -62,11 +64,14 @@ export const CV_DOCUMENT_CSS = `
 .cv-editor-paper .cv-header [data-key="website"] { grid-row: 7; }
 .cv-editor-paper .cv-header [data-key="address"] { grid-row: 8; }
 .cv-editor-paper .cv-header .cv-field { grid-column: 1; }
-.cv-editor-paper .cv-header [data-label]::before {
+.cv-editor-paper [data-label]::before {
   content: attr(data-label) ": ";
   font-weight: 600;
 }
-.cv-editor-paper .cv-header [data-label] p { display: inline; }
+.cv-editor-paper [data-label] p { display: inline; }
+.cv-editor-paper [data-section-kind="basics"] .cv-item-content {
+  display: block;
+}
 .cv-editor-paper [data-hidden="true"] { display: none; }
 .cv-editor-paper [data-key="fullName"] {
   font-size: 28px;
@@ -247,6 +252,8 @@ export function escapeHtml(value: string) {
   );
 }
 export function renderCvHtml(content: CvNode, assets: CvAsset[] = []): string {
+  const normalized = upgradeLegacyCvContent(content);
+  const locale = normalized.attrs?.locale as CvLocale;
   function render(node: CvNode): string {
     const children = (node.content ?? []).map(render).join("");
     if (node.type === "text") {
@@ -277,12 +284,16 @@ export function renderCvHtml(content: CvNode, assets: CvAsset[] = []): string {
     };
     if (tags[node.type])
       return `<${tags[node.type]}${node.attrs?.textAlign ? ` style="text-align:${node.attrs.textAlign}"` : ""}>${children}</${tags[node.type]}>`;
-    if (node.type === "cvField")
-      return node.attrs?.hidden ? "" : `<div class="cv-field" data-key="${escapeHtml(node.attrs?.key ?? "")}"${CONTACT_LABELS[node.attrs?.key ?? ""] ? ` data-label="${escapeHtml(CONTACT_LABELS[node.attrs!.key!])}"` : ""}>${children}</div>`;
+    if (node.type === "cvField") {
+      if (node.attrs?.hidden) return "";
+      const key = node.attrs?.key ?? "";
+      const label = contactLabel(key, locale);
+      return `<div class="cv-field" data-key="${escapeHtml(key)}"${label ? ` data-label="${escapeHtml(label)}"` : ""}>${children}</div>`;
+    }
     if (node.type === "cvItem")
       return `<div class="cv-item"><div class="cv-item-content">${children}</div></div>`;
     if (node.type === "cvSection")
-      return `<section class="cv-section">${children}</section>`;
+      return `<section class="cv-section" data-section-kind="${escapeHtml(node.attrs?.kind ?? "")}">${children}</section>`;
     if (node.type === "cvHeader") {
       const asset = assets.find(
         (item) => item.id === node.attrs?.avatarAssetId,
@@ -297,7 +308,7 @@ export function renderCvHtml(content: CvNode, assets: CvAsset[] = []): string {
       .join(";");
     return `<article class="cv-editor-paper" data-template="${escapeHtml(node.attrs?.templateId ?? "modern-5")}" style="${escapeHtml(style)}">${children}</article>`;
   }
-  return render(content);
+  return render(normalized);
 }
 
 /** Tiptap stores unset mark attributes as null; the API stores only explicit overrides. */

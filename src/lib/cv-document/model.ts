@@ -22,6 +22,12 @@ export const DEFAULT_DESIGN: CvDesign = {
   sectionSpacingPx: 20,
 };
 export const SECTION_LABELS: Record<string, Record<CvLocale, string>> = {
+  basics: {
+    vi: "Thông tin cơ bản",
+    en: "Personal information",
+    ja: "基本情報",
+    zh: "基本信息",
+  },
   summary: {
     vi: "Mục tiêu nghề nghiệp",
     en: "Career objective",
@@ -66,7 +72,33 @@ export const CONTACT_LABELS: Record<string, string> = {
   website: "Website",
   address: "Địa chỉ",
 };
+const CONTACT_TRANSLATIONS: Record<string, Record<CvLocale, string>> = {
+  dateOfBirth: {
+    vi: "Ngày sinh",
+    en: "Date of birth",
+    ja: "生年月日",
+    zh: "出生日期",
+  },
+  gender: { vi: "Giới tính", en: "Gender", ja: "性別", zh: "性别" },
+  phone: { vi: "Số điện thoại", en: "Phone", ja: "電話番号", zh: "电话" },
+  email: { vi: "Email", en: "Email", ja: "メール", zh: "电子邮箱" },
+  website: { vi: "Website", en: "Website", ja: "ウェブサイト", zh: "网站" },
+  address: { vi: "Địa chỉ", en: "Address", ja: "住所", zh: "地址" },
+};
+export function contactLabel(key: string, locale: CvLocale) {
+  return CONTACT_TRANSLATIONS[key]?.[locale];
+}
+export function canAddSection(content: CvNode, kind: string) {
+  const sections =
+    content.content?.filter((node) => node.type === "cvSection") ?? [];
+  return (
+    Object.hasOwn(SECTION_LABELS, kind) &&
+    sections.length < 20 &&
+    (kind === "custom" || !sections.some((node) => node.attrs?.kind === kind))
+  );
+}
 export function itemKeys(kind: string) {
+  if (kind === "basics") return Object.keys(CONTACT_LABELS);
   return ["summary", "custom"].includes(kind)
     ? ["desc"]
     : ["skills", "languages"].includes(kind)
@@ -197,6 +229,62 @@ export function changeLocale(content: CvNode, locale: CvLocale): CvNode {
   return next;
 }
 
+/** Upgrade the earlier flat header without losing text, formatting, IDs or hidden flags.
+ * IDs are deterministic so repeated GET/recovery comparisons stay stable.
+ */
+export function upgradeLegacyCvContent(content: CvNode): CvNode {
+  const header = content.content?.[0];
+  const contacts =
+    header?.content?.filter((node) =>
+      Object.hasOwn(CONTACT_LABELS, node.attrs?.key ?? ""),
+    ) ?? [];
+  if (
+    !contacts.length ||
+    content.content?.some(
+      (node) => node.type === "cvSection" && node.attrs?.kind === "basics",
+    )
+  )
+    return content;
+  const next = structuredClone(content);
+  const existingIds = new Set<string>();
+  function collect(node: CvNode) {
+    if (node.attrs?.id) existingIds.add(node.attrs.id);
+    node.content?.forEach(collect);
+  }
+  collect(next);
+  let sequence = 0;
+  const createId = () => {
+    let candidate: string;
+    do
+      candidate = `${header!.attrs!.id!.slice(0, 24)}${(0xf00000000000 + ++sequence).toString(16)}`;
+    while (existingIds.has(candidate));
+    existingIds.add(candidate);
+    return candidate;
+  };
+  const basics = createSection(
+    "basics",
+    next.attrs!.locale as CvLocale,
+    {},
+    createId,
+  );
+  const moved = new Map(
+    contacts.map((node) => [node.attrs!.key!, structuredClone(node)]),
+  );
+  basics.content![1].content = itemKeys("basics").map(
+    (key) => moved.get(key) ?? field(key, "", createId),
+  );
+  next.content![0].content = next.content![0].content!.filter(
+    (node) => !Object.hasOwn(CONTACT_LABELS, node.attrs?.key ?? ""),
+  );
+  if (!next.content![0].content!.length)
+    next.content![0].content = [
+      field("fullName", "", createId),
+      field("headline", "", createId),
+    ];
+  next.content!.splice(1, 0, basics);
+  return next;
+}
+
 export const designSchema = z
   .object({
     fontFamily: z.enum(["Inter", "Arial", "Georgia"]),
@@ -273,6 +361,7 @@ export const contentSchema = nodeSchema.superRefine((root, context) => {
   const fail = (message: string) =>
     context.addIssue({ code: "custom", message });
   const ids = new Set<string>();
+  const sectionKinds = new Set<string>();
   let count = 0,
     characters = 0,
     items = 0;
@@ -295,10 +384,10 @@ export const contentSchema = nodeSchema.superRefine((root, context) => {
     const children = node.content ?? [];
     if (
       node.attrs?.hidden !== undefined &&
-      (parentType !== "cvHeader" ||
+      ((parentType !== "cvHeader" && sectionKind !== "basics") ||
         !Object.hasOwn(CONTACT_LABELS, node.attrs?.key ?? ""))
     )
-      fail("Chỉ được ẩn trường thông tin cơ bản trong header.");
+      fail("Chỉ được ẩn trường thuộc Thông tin cơ bản.");
     const all = (types: string[]) =>
       children.every((child) => types.includes(child.type));
     switch (node.type) {
@@ -327,12 +416,16 @@ export const contentSchema = nodeSchema.superRefine((root, context) => {
         break;
       case "cvSection":
         sectionKind = node.attrs?.kind ?? "";
+        if (sectionKind !== "custom" && sectionKinds.has(sectionKind))
+          fail("Mỗi mục lớn chỉ được xuất hiện một lần, trừ Thông tin thêm.");
+        sectionKinds.add(sectionKind);
         if (
           !Object.hasOwn(SECTION_LABELS, sectionKind) ||
           children[0]?.attrs?.key !== "heading" ||
           children[0]?.type !== "cvField" ||
           children.slice(1).some((child) => child.type !== "cvItem") ||
-          children.length > 51
+          children.length > 51 ||
+          (sectionKind === "basics" && children.length !== 2)
         )
           fail("Mục lớn không hợp lệ.");
         break;
@@ -406,7 +499,12 @@ export const documentSchema = z.object({
   version: z.number().int().positive(),
   schemaVersion: z.literal(1),
   title: z.string().trim().min(1).max(150),
-  content: contentSchema,
+  content: contentSchema
+    .transform(upgradeLegacyCvContent)
+    .refine(
+      (content) => contentSchema.safeParse(content).success,
+      "Cấu trúc CV sau chuyển đổi không hợp lệ.",
+    ),
   assets: z.array(assetSchema),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),

@@ -58,13 +58,23 @@
                 ]
               }
             ]
-          },
+          }
+        ]
+      },
+      {
+        "type": "cvSection",
+        "attrs": {
+          "id": "591f73e6-7921-4e27-80c8-f62428c1e47d",
+          "kind": "basics"
+        },
+        "content": [
           {
             "type": "cvField",
             "attrs": {
-              "id": "c1d07016-0927-4ddb-9960-000000001006",
-              "key": "phone",
-              "hidden": true
+              "id": "9744a04b-3d8a-42fe-83c0-b443fbc7935a",
+              "key": "heading",
+              "labelKey": "basics",
+              "labelMode": "auto"
             },
             "content": [
               {
@@ -72,7 +82,94 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "090 123 4567"
+                    "text": "Thông tin cơ bản"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "cvItem",
+            "attrs": {
+              "id": "2cac6091-f383-4796-9a0f-611fba55a219"
+            },
+            "content": [
+              {
+                "type": "cvField",
+                "attrs": {
+                  "id": "c0a8d1e1-e3ce-4be5-b254-3dce701d4a5b",
+                  "key": "dateOfBirth"
+                },
+                "content": [
+                  {
+                    "type": "paragraph"
+                  }
+                ]
+              },
+              {
+                "type": "cvField",
+                "attrs": {
+                  "id": "99105346-36f2-4bf2-943e-29f8fc573e0b",
+                  "key": "gender"
+                },
+                "content": [
+                  {
+                    "type": "paragraph"
+                  }
+                ]
+              },
+              {
+                "type": "cvField",
+                "attrs": {
+                  "id": "c1d07016-0927-4ddb-9960-000000001006",
+                  "key": "phone",
+                  "hidden": true
+                },
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "090 123 4567"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "cvField",
+                "attrs": {
+                  "id": "056b6a59-7183-4ee8-b071-457b439f84da",
+                  "key": "email"
+                },
+                "content": [
+                  {
+                    "type": "paragraph"
+                  }
+                ]
+              },
+              {
+                "type": "cvField",
+                "attrs": {
+                  "id": "f28cf292-1b05-4a11-b60c-d1e04bc020fe",
+                  "key": "website"
+                },
+                "content": [
+                  {
+                    "type": "paragraph"
+                  }
+                ]
+              },
+              {
+                "type": "cvField",
+                "attrs": {
+                  "id": "001ce62d-27e5-46f5-83c4-b2a65167189a",
+                  "key": "address"
+                },
+                "content": [
+                  {
+                    "type": "paragraph"
                   }
                 ]
               }
