@@ -1,7 +1,7 @@
 "use client";
 import { useId } from "react";
 import { useEditorState, type Editor } from "@tiptap/react";
-import { Plus, Upload, X } from "lucide-react";
+import { GripVertical, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui";
 import {
   DEFAULT_DESIGN,
@@ -10,22 +10,24 @@ import {
   type CvLocale,
 } from "@/lib/cv-document/model";
 import {
-  addSection,
   updateAvatar,
   updateDesign,
   updateLocale,
 } from "../../editor/extensions";
+import { chooseSectionPosition, startCvDrag } from "../../editor/drag-and-drop";
 
 export function CvDesignPanel({
   editor,
   panel,
   uploading,
   upload,
+  onChoosePosition,
 }: {
   editor: Editor;
   panel: "design" | "sections";
   uploading: boolean;
   upload: (file: File) => Promise<void>;
+  onChoosePosition: () => void;
 }) {
   const panelId = useId();
   const values = useEditorState({
@@ -34,6 +36,14 @@ export function CvDesignPanel({
       design: editor.state.doc.attrs.design as CvDesign,
       locale: editor.state.doc.attrs.locale as CvLocale,
       count: editor.state.doc.childCount - 1,
+      sections:
+        editor
+          .getJSON()
+          .content?.filter((node) => node.type === "cvSection")
+          .map((node) => ({
+            id: String(node.attrs?.id),
+            kind: String(node.attrs?.kind),
+          })) ?? [],
     }),
   });
   const design = values.design ?? DEFAULT_DESIGN;
@@ -41,20 +51,63 @@ export function CvDesignPanel({
     return (
       <div className="cv-panel-body">
         <p className="text-sm text-muted-foreground">
-          Thêm mục lớn vào cuối CV. Trong từng mục, nhấn <strong>+ Thêm</strong>{" "}
-          để tạo mục nhỏ.
+          Kéo mục vào khoảng giữa các mục trên CV. Hoặc chọn mục rồi nhấn vị trí
+          chèn trên giấy.
         </p>
+        <h3 className="mt-5 text-sm font-semibold">Mục có thể thêm</h3>
         <div className="mt-5 space-y-2">
-          {Object.entries(SECTION_LABELS).map(([kind, labels]) => (
+          {Object.entries(SECTION_LABELS)
+            .filter(
+              ([kind]) =>
+                kind === "custom" ||
+                !values.sections.some((section) => section.kind === kind),
+            )
+            .map(([kind, labels]) => (
+              <button
+                className="cv-section-choice"
+                key={kind}
+                type="button"
+                disabled={values.count >= 20}
+                draggable={values.count < 20}
+                onDragStart={(event) =>
+                  startCvDrag(editor, event.dataTransfer, {
+                    kind: "new-section",
+                    sectionKind: kind,
+                  })
+                }
+                onClick={() => {
+                  chooseSectionPosition(editor, kind);
+                  onChoosePosition();
+                }}
+              >
+                <span>{labels.vi}</span>
+                <GripVertical size={16} className="ml-auto" />
+              </button>
+            ))}
+        </div>
+        <h3 className="mb-3 mt-6 border-t border-border pt-5 text-sm font-semibold">
+          Mục đã sử dụng
+        </h3>
+        <div className="space-y-2">
+          {values.sections.map((section) => (
             <button
-              className="cv-section-choice"
-              key={kind}
+              key={section.id}
               type="button"
-              disabled={values.count >= 20}
-              onClick={() => addSection(editor, kind)}
+              className="cv-section-choice"
+              onClick={() => {
+                editor.state.doc.forEach((node, position) => {
+                  if (node.attrs.id === section.id)
+                    editor
+                      .chain()
+                      .focus()
+                      .setTextSelection(position + 3)
+                      .scrollIntoView()
+                      .run();
+                });
+                onChoosePosition();
+              }}
             >
-              <Plus size={16} />
-              <span>{labels.vi}</span>
+              {SECTION_LABELS[section.kind]?.vi}
             </button>
           ))}
         </div>

@@ -67,10 +67,19 @@ test("inline editing, fixed items, locale, history, save/reopen, avatar and real
     .fill("Nội dung mô tả không được dịch");
   const description = second.locator('[data-key="desc"]');
   await description.click();
-  await description.evaluate(element => {
+  await description.evaluate((element) => {
     const data = new DataTransfer();
-    data.setData("text/html", '<p style="color:rgb(255,0,0)"><strong>Nội dung dán</strong><script>alert(1)</script></p>');
-    element.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+    data.setData(
+      "text/html",
+      '<p style="color:rgb(255,0,0)"><strong>Nội dung dán</strong><script>alert(1)</script></p>',
+    );
+    element.dispatchEvent(
+      new ClipboardEvent("paste", {
+        clipboardData: data,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
   });
   await expect(description).toContainText("Nội dung dán");
   await description.fill("Nội dung mô tả không được dịch");
@@ -89,12 +98,22 @@ test("inline editing, fixed items, locale, history, save/reopen, avatar and real
   await expect(description.locator("ul")).toHaveCount(1);
   await page.getByRole("button", { name: "Căn phải", exact: true }).click();
   await expect(description.locator("p")).toHaveCSS("text-align", "right");
-  const editedItem = section.locator(".cv-item").filter({ hasText: "Trường học thứ hai" });
-  await editedItem.getByRole("button", { name: "Đưa mục nhỏ lên", exact: true }).click();
-  await expect(section.locator('.cv-item [data-key="head"]').first()).toHaveText("Trường học thứ hai");
-  await editedItem.getByRole("button", { name: "Đưa mục nhỏ xuống", exact: true }).click();
-  page.once("dialog", dialog => dialog.accept());
-  await editedItem.getByRole("button", { name: "Xóa mục nhỏ", exact: true }).click();
+  const editedItem = section
+    .locator(".cv-item")
+    .filter({ hasText: "Trường học thứ hai" });
+  await editedItem
+    .getByRole("button", { name: "Đưa mục nhỏ lên", exact: true })
+    .click();
+  await expect(
+    section.locator('.cv-item [data-key="head"]').first(),
+  ).toHaveText("Trường học thứ hai");
+  await editedItem
+    .getByRole("button", { name: "Đưa mục nhỏ xuống", exact: true })
+    .click();
+  page.once("dialog", (dialog) => dialog.accept());
+  await editedItem
+    .getByRole("button", { name: "Xóa mục nhỏ", exact: true })
+    .click();
   await expect(section.locator(".cv-item")).toHaveCount(1);
   await page.getByRole("button", { name: "Hoàn tác", exact: true }).click();
   await expect(section.locator(".cv-item")).toHaveCount(2);
@@ -250,13 +269,17 @@ test("guest protection and mobile panel/preview fit 375px", async ({
   for (const width of [768, 1280, 1920]) {
     await page.setViewportSize({ width, height: 1000 });
     await expect(page.locator(".tiptap")).toBeVisible();
-    await expect.poll(() => page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
-    )).toBe(true);
+    await expect
+      .poll(() =>
+        page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      )
+      .toBe(true);
   }
 });
 
-test("Vietnamese IME composition and recovery of an unsaved local draft", async ({ page }) => {
+test("Vietnamese IME composition and recovery of an unsaved local draft", async ({
+  page,
+}) => {
   await openEditor(page);
   const name = page.locator('.tiptap [data-key="fullName"]');
   await name.fill("");
@@ -274,12 +297,168 @@ test("Vietnamese IME composition and recovery of an unsaved local draft", async 
   await expect(page.locator(".cv-editor-message")).toContainText("Đã lưu CV");
 
   await name.fill("Bản nháp tiếng Việt chưa lưu");
-  await expect.poll(() => page.evaluate(() => Object.keys(sessionStorage)
-    .some(key => key.startsWith("talentai:cv:") && sessionStorage.getItem(key)?.includes("Bản nháp tiếng Việt chưa lưu")),
-  )).toBe(true);
-  page.on("dialog", dialog => dialog.accept());
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        Object.keys(sessionStorage).some(
+          (key) =>
+            key.startsWith("talentai:cv:") &&
+            sessionStorage
+              .getItem(key)
+              ?.includes("Bản nháp tiếng Việt chưa lưu"),
+        ),
+      ),
+    )
+    .toBe(true);
+  page.on("dialog", (dialog) => dialog.accept());
   await page.reload();
-  await expect(page.locator(".cv-editor-message")).toContainText("khôi phục bản nháp");
+  await expect(page.locator(".cv-editor-message")).toContainText(
+    "khôi phục bản nháp",
+  );
   await expect(name).toHaveText("Bản nháp tiếng Việt chưa lưu");
   await expect(page.getByRole("status")).toContainText("Có thay đổi chưa lưu");
+});
+
+test("insert and move sections at visible gaps, contextual placeholders, selected borders and contact visibility", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await openEditor(page);
+  let calls = 0;
+  page.on("request", (request) => {
+    if (/\/api\/bff\/cv-(documents|templates)/.test(request.url())) calls++;
+  });
+  await page.getByRole("button", { name: "Thêm mục", exact: true }).click();
+  const palette = page
+    .locator('aside button[draggable="true"]')
+    .filter({ hasText: "Thông tin thêm" });
+  const education = page.locator(".tiptap .cv-section").nth(1);
+  const drag = await page.evaluateHandle(() => new DataTransfer());
+  await palette.dispatchEvent("dragstart", { dataTransfer: drag });
+  await education.dispatchEvent("dragover", {
+    dataTransfer: drag,
+    clientY: (await education.boundingBox())!.y + 1,
+  });
+  await expect(page.locator(".cv-drop-indicator")).toContainText(
+    "Thông tin thêm",
+  );
+  await education.dispatchEvent("drop", { dataTransfer: drag });
+  await expect(
+    page.locator('.tiptap .cv-section [data-key="heading"]').nth(1),
+  ).toHaveText("Thông tin thêm");
+  const added = page.locator(".tiptap .cv-section").nth(1);
+  await expect(added.locator("p.is-empty")).toHaveAttribute(
+    "data-placeholder",
+    "Điền thông tin thêm nếu có",
+  );
+  await added.locator('[data-key="desc"]').click();
+  await expect(added).toHaveClass(/cv-active/);
+  await expect(added.locator(".cv-item")).toHaveClass(/cv-active/);
+  await expect(added.locator('[data-key="desc"]')).toHaveClass(/cv-active/);
+
+  const move = await page.evaluateHandle(() => new DataTransfer());
+  await added
+    .getByRole("button", { name: "Kéo để di chuyển mục lớn", exact: true })
+    .dispatchEvent("dragstart", { dataTransfer: move });
+  const experience = page.locator(".tiptap .cv-section").nth(3);
+  const bounds = (await experience.boundingBox())!;
+  await experience.dispatchEvent("dragover", {
+    dataTransfer: move,
+    clientY: bounds.y + bounds.height - 1,
+  });
+  await experience.dispatchEvent("drop", { dataTransfer: move });
+  await expect(
+    page.locator('.tiptap .cv-section [data-key="heading"]').nth(3),
+  ).toHaveText("Thông tin thêm");
+  await page.getByRole("button", { name: "Hoàn tác", exact: true }).click();
+  await expect(
+    page.locator('.tiptap .cv-section [data-key="heading"]').nth(1),
+  ).toHaveText("Thông tin thêm");
+
+  const school = page.locator(".tiptap .cv-section").nth(2);
+  await school.getByRole("button", { name: "Thêm", exact: true }).click();
+  await expect(school.locator('[data-key="head"] p.is-empty')).toHaveAttribute(
+    "data-placeholder",
+    "Tên trường học",
+  );
+  await expect(
+    school.locator('[data-key="subhead"] p.is-empty'),
+  ).toHaveAttribute("data-placeholder", "Ngành học / Môn học");
+  const newSchool = school.locator(".cv-item").last();
+  await newSchool.locator('[data-key="head"]').fill("Trường mới kéo lên");
+  const itemDrag = await page.evaluateHandle(() => new DataTransfer());
+  await newSchool
+    .getByRole("button", { name: "Kéo để di chuyển mục nhỏ", exact: true })
+    .dispatchEvent("dragstart", { dataTransfer: itemDrag });
+  const firstSchool = school.locator(".cv-item").first();
+  await firstSchool.dispatchEvent("dragover", {
+    dataTransfer: itemDrag,
+    clientY: (await firstSchool.boundingBox())!.y + 1,
+  });
+  await expect(page.locator(".cv-drop-indicator")).toBeVisible();
+  await firstSchool.dispatchEvent("drop", { dataTransfer: itemDrag });
+  await expect(school.locator('[data-key="head"]').first()).toHaveText(
+    "Trường mới kéo lên",
+  );
+
+  const header = page.locator(".tiptap .cv-header");
+  await header.locator('[data-key="phone"]').click();
+  await header.getByLabel("Tùy chỉnh thông tin cơ bản").click();
+  await header
+    .getByRole("checkbox", { name: "Số điện thoại", exact: true })
+    .uncheck();
+  await expect(header.locator('[data-key="phone"]')).toBeHidden();
+  await header
+    .getByRole("checkbox", { name: "Ngày sinh", exact: true })
+    .uncheck();
+  await header
+    .getByRole("checkbox", { name: "Ngày sinh", exact: true })
+    .check();
+  await expect(
+    header.locator('[data-key="dateOfBirth"] p.is-empty'),
+  ).toHaveAttribute("data-placeholder", "DD/MM/YYYY");
+  await header.getByLabel("Tùy chỉnh thông tin cơ bản").click();
+  await page.getByRole("button", { name: "Xem trước CV" }).click();
+  await expect(
+    page.getByRole("dialog").locator('[data-key="phone"]'),
+  ).toHaveCount(0);
+  await expect(page.getByRole("dialog")).not.toContainText("Tên trường học");
+  await page.keyboard.press("Escape");
+  expect(calls).toBe(0);
+  await page.getByRole("button", { name: "Lưu", exact: true }).click();
+  await expect(page.locator(".cv-editor-message")).toContainText("Đã lưu CV");
+  await page.reload();
+  await expect(page.locator('.tiptap [data-key="phone"]')).toBeHidden();
+  await page.locator('.tiptap [data-key="fullName"]').click();
+  await page.getByLabel("Tùy chỉnh thông tin cơ bản").click();
+  await page
+    .getByRole("checkbox", { name: "Số điện thoại", exact: true })
+    .check();
+  await expect(page.locator('.tiptap [data-key="phone"]')).toHaveText(
+    "090 123 4567",
+  );
+  await page.getByLabel("Tùy chỉnh thông tin cơ bản").click();
+  // Real mouse dragging and the click/touch alternative use the same gap command.
+  await page.getByRole("button", { name: "Thêm mục", exact: true }).click();
+  await palette.dragTo(page.locator(".tiptap .cv-section").nth(1), {
+    targetPosition: { x: 20, y: 2 },
+  });
+  await expect(page.locator(".tiptap .cv-section")).toHaveCount(7);
+  await page.getByRole("button", { name: "Hoàn tác", exact: true }).click();
+  await expect(page.locator(".tiptap .cv-section")).toHaveCount(6);
+  await palette.click();
+  await expect(page.locator(".cv-insert-target")).toHaveCount(7);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".cv-insert-target")).toHaveCount(0);
+  await palette.click();
+  await page
+    .getByRole("button", { name: "+ Chèn Thông tin thêm tại đây", exact: true })
+    .nth(1)
+    .click();
+  await expect(page.locator(".tiptap .cv-section")).toHaveCount(7);
+  await page.getByRole("button", { name: "Hoàn tác", exact: true }).click();
+  await expect(page.locator(".tiptap .cv-section")).toHaveCount(6);
+  await page.screenshot({
+    path: info.outputPath("cv-editor-interactions.png"),
+  });
 });

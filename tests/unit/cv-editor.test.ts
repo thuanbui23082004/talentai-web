@@ -5,6 +5,7 @@ import {
   createItem,
   createSection,
   itemKeys,
+  fieldPlaceholder,
 } from "@/lib/cv-document/model";
 import { renderCvHtml } from "@/lib/cv-document/renderer";
 import { seedCvContent } from "@/mocks/fixtures/cv-editor";
@@ -65,6 +66,25 @@ afterEach(() => {
 });
 
 describe("CV document model", () => {
+  it("hides contact fields without deleting content, and keeps placeholders out of rendered output", () => {
+    const content = seedCvContent("modern-5", "vi");
+    const phone = content.content![0].content!.find(
+      (node) => node.attrs?.key === "phone",
+    )!;
+    phone.attrs = { ...phone.attrs, hidden: true };
+    expect(contentSchema.safeParse(content).success).toBe(true);
+    expect(renderCvHtml(content)).not.toContain("090 123 4567");
+    expect(phone.content![0].content![0].text).toBe("090 123 4567");
+    const emptySection = createSection("education", "vi");
+    content.content!.push(emptySection);
+    expect(fieldPlaceholder("head", "education")).toBe("Tên trường học");
+    expect(fieldPlaceholder("head", "experience")).toBe("Tên công ty");
+    expect(renderCvHtml(content)).not.toContain("Tên trường học");
+    phone.attrs.hidden = false;
+    expect(renderCvHtml(content)).toContain("090 123 4567");
+    content.content![1].attrs!.hidden = true;
+    expect(contentSchema.safeParse(content).success).toBe(false);
+  });
   it.each([1, 2, 3, 4, 5, 6])(
     "validates template %i and keeps fixed item fields",
     (template) => {

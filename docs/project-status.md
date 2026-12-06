@@ -1,5 +1,15 @@
 # Trạng thái triển khai
 
+## Cải tiến tương tác CV Editor (2026-12-06)
+
+- Thanh nav tím, gộp panel switch và toolbar văn bản trên một hàng; toolbar cuộn ngang riêng khi thiếu chỗ.
+- Thêm mục từ panel bằng kéo thả hoặc chọn vị trí chèn; dấu `::` kéo mục lớn giữa các mục, mục nhỏ giữa các item cùng section. Có ô đánh dấu vị trí thả, transaction local và undo/redo chung.
+- Placeholder theo loại mục, hiện trước khi focus và không nằm trong nội dung lưu/preview/PDF. Viền chọn dựa trên selection Tiptap, bao cả section/item/field.
+- Nhóm thông tin cơ bản trong header có checkbox ẩn/hiện. Giữ JSON phẳng và API cũ; bổ sung `cvField.attrs.hidden?: boolean` cùng hai key `dateOfBirth`, `gender`. Dữ liệu cũ vẫn hợp lệ, BE chỉ cần mở rộng validator; không đổi CRUD/version.
+- Chi tiết và cách review tại [cv-editor-review.md](cv-editor-review.md), phần cập nhật 06/12/2026.
+- Kiểm thử cập nhật: 110 file / 877 unit test và 8 E2E Chromium pass. E2E có kéo bằng chuột thật, chọn/hủy vị trí chèn, viền selection và ẩn/hiện thông tin qua lưu/reload.
+- Typecheck/lint/build production mock pass; contract lint pass với 4 warning sẵn có.
+
 ## CV Editor trực tiếp trên preview (2026-12-05)
 
 - Đã triển khai frontend theo [plan CV Editor](cv-editor-implementation-plan.md): chọn một trong sáu mẫu có nội dung sẵn khi tạo, một Tiptap root, Zustand giữ phiên, toolbar inline, mục lớn/mục nhỏ cố định, thiết kế/font, undo/redo và preview local. Đổi ngôn ngữ chỉ đổi tiêu đề mục lớn; không đổi mẫu trong editor.

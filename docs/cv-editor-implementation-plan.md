@@ -1,5 +1,7 @@
 # Kế hoạch triển khai CV Editor — TalentAI
 
+> Cập nhật tương tác 06/12/2026: thêm kéo thả vào các khoảng chèn, placeholder theo mục, viền selection, nav tím/toolbar một hàng và nhóm thông tin cơ bản có ẩn/hiện. Xem [review cập nhật](cv-editor-review.md). Header vẫn dùng các field phẳng; contract thêm `hidden` tùy chọn và hai key Ngày sinh/Giới tính, không đổi endpoint/version.
+
 > Ngày lập/cập nhật: 05/12/2026. Trạng thái: **frontend và BFF mock đã triển khai; chờ backend lưu MongoDB**. Xem [review triển khai](cv-editor-review.md) để chạy thử, đọc code và xem kết quả kiểm thử. Các checkbox chưa chọn ở M0/M6 và checklist BE là phần cần chốt/triển khai với BE, không phải xác nhận backend đã có.
 >
 > Phạm vi do người dùng yêu cầu trong task này, tham khảo trải nghiệm trong các ảnh TopCV được cung cấp. Không gán các đề xuất dưới đây thành yêu cầu SRS đã được xác nhận. Tài liệu này không thay thế `contracts/openapi.yaml`; contract hiện hành đã tham chiếu `contracts/cv-editor.json`, có examples và generated types tương ứng.

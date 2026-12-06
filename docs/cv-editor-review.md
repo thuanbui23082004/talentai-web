@@ -2,6 +2,25 @@
 
 Ngày triển khai: 05/12/2026. Phạm vi: frontend, contract và BFF mock để xem thử trước khi làm backend lưu MongoDB. Auth vẫn dùng cơ chế đăng nhập của ứng dụng; không có đăng nhập giả trong production code.
 
+## Cập nhật tương tác ngày 06/12/2026
+
+- Thanh điều hướng dùng tím chủ đề; Thiết kế & Font / Thêm mục và toolbar văn bản cùng một hàng, toolbar cuộn ngang riêng khi thiếu chiều rộng.
+- Kéo mục từ panel vào khoảng giữa các mục trên giấy; ô tím đánh dấu vị trí chèn. Dấu `::` trên mục lớn/mục nhỏ dùng cùng luồng kéo thả. Mục nhỏ chỉ đổi vị trí trong mục lớn chứa nó. Lên/Xuống vẫn có để thao tác bằng bàn phím.
+- Có thể click một mục trong panel rồi chọn nút **Chèn … tại đây** giữa các mục trên giấy. Cách này dùng được trên mobile; nhấn Escape để hủy chọn vị trí.
+- Mục mới có placeholder theo ngữ cảnh: Tên trường học / Ngành học / Mô tả học tập, hoặc Tên công ty / Vị trí công việc / Mô tả kinh nghiệm. Placeholder hiển thị cả khi chưa focus, không lưu thành chữ thật và không xuất ra preview/PDF.
+- Viền chọn bám theo selection Tiptap, gồm mục lớn, mục nhỏ và field đang sửa; không dựa vào `focus-within` của các div contenteditable.
+- Thông tin cơ bản thành một nhóm trực quan trong header, có menu checkbox Ngày sinh / Giới tính / Số điện thoại / Email / Website / Địa chỉ. Bỏ chọn chỉ ẩn; bật lại vẫn giữ nội dung, có undo/redo.
+
+**Ảnh hưởng BE nhỏ và tương thích CV cũ:** không đổi endpoint hoặc thêm node/group vào JSON. Header vẫn là `cvHeader` chứa các `cvField` phẳng. Bổ sung key `dateOfBirth`, `gender` và thuộc tính `attrs.hidden?: boolean` trên các field liên hệ; thiếu `hidden` nghĩa là hiển thị. BE cần cho phép hai key này và boolean đó trong validator; CRUD/version không đổi. Renderer preview/PDF bỏ qua field có `hidden: true`. `schemaVersion` vẫn là 1 vì dữ liệu cũ tiếp tục hợp lệ.
+
+Luồng kéo thả nằm gọn trong `src/features/cv/editor/drag-and-drop.ts`: tính các khoảng chèn hợp lệ → hiển thị Decoration UI → một transaction insert/move. Viền chọn và placeholder ở `extensions.tsx`; không lưu tọa độ kéo, vị trí ô thả hoặc trạng thái chọn vào document.
+
+Kiểm thử cập nhật: 110 file / **877 unit test pass**; **8 E2E Chromium pass**. E2E mới kiểm tra ô thả, chèn và move ở hai cấp, undo, placeholder trước focus, viền selection, checkbox ẩn/hiện giữ nội dung qua lưu/reload, preview bỏ field ẩn, không gọi API khi sửa local, kéo bằng chuột thật và chọn vị trí bằng click/Escape. Các kết quả ngày 05/12 ở phần 8 bên dưới là mốc nghiệm thu trước đợt cập nhật này.
+
+Ảnh review local: [desktop](../tmp/cv-editor-review/desktop.png), [mobile](../tmp/cv-editor-review/mobile.png), [panel thêm mục và placeholder](../tmp/cv-editor-review/interactions.png). Các ảnh trong `tmp/` không được commit.
+
+Typecheck, lint và production build mock vào `.next-e2e` pass; contract lint pass với 4 warning có sẵn ở phần license/report, không có lỗi contract mới. `git diff --check` pass.
+
 ## 1. Cách mở và xem thử
 
 1. Chạy `npm.cmd run dev` theo cấu hình local hiện có.

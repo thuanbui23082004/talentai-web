@@ -1,11 +1,13 @@
 import {
   DEFAULT_DESIGN,
+  CONTACT_LABELS,
   type CvAsset,
   type CvDesign,
   type CvNode,
 } from "./model";
 
 export const CV_DOCUMENT_CSS = `
+
 .cv-editor-paper {
   background: white;
   color: #252134;
@@ -41,12 +43,31 @@ export const CV_DOCUMENT_CSS = `
 }
 .cv-editor-paper .cv-header {
   position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-height: 110px;
   padding-right: 130px;
   padding-bottom: 22px;
   border-bottom: 2px solid var(--cv-accent);
   margin-bottom: 24px;
 }
+.cv-editor-paper .cv-header-content,
+.cv-editor-paper .cv-header-content > [data-node-view-content-react] { display: contents; }
+.cv-editor-paper .cv-header [data-key="fullName"] { grid-row: 1; }
+.cv-editor-paper .cv-header [data-key="headline"] { grid-row: 2; }
+.cv-editor-paper .cv-header [data-key="dateOfBirth"] { grid-row: 3; }
+.cv-editor-paper .cv-header [data-key="gender"] { grid-row: 4; }
+.cv-editor-paper .cv-header [data-key="phone"] { grid-row: 5; }
+.cv-editor-paper .cv-header [data-key="email"] { grid-row: 6; }
+.cv-editor-paper .cv-header [data-key="website"] { grid-row: 7; }
+.cv-editor-paper .cv-header [data-key="address"] { grid-row: 8; }
+.cv-editor-paper .cv-header .cv-field { grid-column: 1; }
+.cv-editor-paper .cv-header [data-label]::before {
+  content: attr(data-label) ": ";
+  font-weight: 600;
+}
+.cv-editor-paper .cv-header [data-label] p { display: inline; }
+.cv-editor-paper [data-hidden="true"] { display: none; }
 .cv-editor-paper [data-key="fullName"] {
   font-size: 28px;
   font-weight: 700;
@@ -257,7 +278,7 @@ export function renderCvHtml(content: CvNode, assets: CvAsset[] = []): string {
     if (tags[node.type])
       return `<${tags[node.type]}${node.attrs?.textAlign ? ` style="text-align:${node.attrs.textAlign}"` : ""}>${children}</${tags[node.type]}>`;
     if (node.type === "cvField")
-      return `<div class="cv-field" data-key="${escapeHtml(node.attrs?.key ?? "")}">${children}</div>`;
+      return node.attrs?.hidden ? "" : `<div class="cv-field" data-key="${escapeHtml(node.attrs?.key ?? "")}"${CONTACT_LABELS[node.attrs?.key ?? ""] ? ` data-label="${escapeHtml(CONTACT_LABELS[node.attrs!.key!])}"` : ""}>${children}</div>`;
     if (node.type === "cvItem")
       return `<div class="cv-item"><div class="cv-item-content">${children}</div></div>`;
     if (node.type === "cvSection")

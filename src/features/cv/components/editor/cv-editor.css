@@ -21,8 +21,59 @@
   gap: 10px;
   min-height: 80px;
   padding: 14px 24px;
+  background: var(--primary);
+  color: var(--card);
+  border-bottom: 1px solid color-mix(in srgb, var(--card) 20%, transparent);
+}
+.cv-editor-header .cv-back-button,
+.cv-editor-header .cv-history {
+  border-color: color-mix(in srgb, var(--card) 25%, transparent);
+}
+.cv-editor-header > button {
+  color: inherit;
+  background: transparent;
+  border-color: color-mix(in srgb, var(--card) 35%, transparent);
+}
+.cv-editor-header > button:hover,
+.cv-editor-header .cv-history button:hover {
+  background: color-mix(in srgb, var(--card) 15%, transparent);
+  color: inherit;
+}
+.cv-editor-header > button:last-child {
+  background: var(--card);
+  color: var(--primary);
+}
+.cv-editor-header .cv-history button {
+  color: inherit;
+}
+.cv-editor-header .cv-editor-heading p {
+  color: color-mix(in srgb, var(--card) 85%, transparent);
+}
+.cv-editor-header .cv-editor-heading input:focus {
+  border-color: var(--card);
+}
+.cv-editor-header button:focus-visible,
+.cv-editor-header input:focus-visible {
+  outline-color: var(--card);
+}
+.cv-editor-controls {
+  display: flex;
+  align-items: center;
   background: var(--card);
   border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  min-width: 0;
+}
+.cv-editor-controls .cv-editor-subnav {
+  flex-shrink: 0;
+  padding-right: 12px;
+}
+.cv-editor-controls .cv-format-toolbar {
+  flex: 1;
+  justify-content: flex-start;
+  min-width: 0;
+  border: 0;
+  border-left: 1px solid var(--border);
 }
 .cv-back-button {
   display: grid;
@@ -244,7 +295,7 @@
   border: 1px solid transparent;
   border-radius: 3px;
 }
-.cv-editor-paper .cv-field:focus-within {
+.cv-editor-paper .cv-field.cv-active {
   outline: 1px solid var(--primary);
   background: color-mix(in srgb, var(--secondary) 30%, transparent);
 }
@@ -255,6 +306,133 @@
   float: left;
   height: 0;
   font-style: italic;
+}
+.cv-editor-paper .cv-field p.is-empty {
+  min-height: 1.5em;
+}
+.cv-editor-paper .cv-header [data-label] p.is-empty::before {
+  float: none;
+}
+.cv-editor-paper .cv-section.cv-active {
+  outline: 1px solid var(--border);
+  outline-offset: 7px;
+  border-radius: 3px;
+}
+.cv-editor-paper .cv-item.cv-active {
+  outline: 1px dashed var(--muted-foreground);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+.cv-editor-paper .cv-header.cv-active {
+  outline: 1px solid var(--border);
+  outline-offset: 7px;
+}
+.cv-contact-frame {
+  grid-column: 1;
+  grid-row: 3 / 9;
+  position: relative;
+  pointer-events: none;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  margin: -3px -5px;
+  min-height: 24px;
+}
+.cv-header.cv-active .cv-contact-frame {
+  border-color: var(--border);
+}
+.cv-contact-settings {
+  position: absolute;
+  top: -31px;
+  right: 0;
+  z-index: 5;
+  pointer-events: auto;
+  font-family: var(--font-inter), sans-serif;
+  font-size: 12px;
+  color: var(--foreground);
+  text-align: left;
+}
+.cv-contact-settings summary {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 7px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  cursor: pointer;
+  list-style: none;
+  opacity: 0;
+}
+.cv-header:hover .cv-contact-settings summary,
+.cv-header.cv-active .cv-contact-settings summary,
+.cv-contact-settings:focus-within summary,
+.cv-contact-settings[open] summary {
+  opacity: 1;
+}
+.cv-contact-options {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  width: 285px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-float);
+}
+.cv-contact-options label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+.cv-contact-options input {
+  accent-color: var(--primary);
+}
+.cv-drop-slot {
+  position: relative;
+  height: 0;
+  pointer-events: none;
+  z-index: 6;
+}
+.cv-drop-indicator {
+  position: absolute;
+  inset: auto -8px;
+  top: -24px;
+  min-height: 48px;
+  display: grid;
+  place-items: center;
+  color: var(--primary);
+  font-weight: 600;
+  background: color-mix(in srgb, var(--secondary) 90%, transparent);
+  border: 2px solid var(--primary);
+  border-radius: 6px;
+}
+.cv-insert-target {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin: 16px 0;
+  border: 1px dashed var(--primary);
+  border-radius: 6px;
+  color: var(--primary);
+  background: var(--secondary);
+  font-size: 13px;
+  text-align: center;
+  cursor: pointer;
+}
+.cv-insert-target:hover {
+  border-style: solid;
+}
+.cv-node-actions button[draggable="true"],
+.cv-section-choice[draggable="true"] {
+  cursor: grab;
+}
+.cv-node-actions button[draggable="true"]:active {
+  cursor: grabbing;
 }
 .cv-avatar-placeholder {
   display: grid;
@@ -298,6 +476,8 @@
 }
 .cv-section:hover > .cv-node-actions,
 .cv-item:hover > .cv-node-actions,
+.cv-section.cv-active > .cv-node-actions,
+.cv-item.cv-active > .cv-node-actions,
 .cv-node-actions:focus-within,
 .cv-section:focus-within > .cv-node-actions {
   opacity: 1;
@@ -369,6 +549,15 @@
   .cv-editor-subnav {
     padding: 8px 12px;
   }
+  .cv-editor-controls .cv-editor-subnav {
+    padding: 6px;
+  }
+  .cv-editor-controls .cv-editor-subnav button {
+    padding: 10px 8px;
+  }
+  .cv-editor-controls .cv-format-toolbar {
+    padding-inline: 8px;
+  }
   .cv-editor-canvas {
     padding: 16px 8px 60px;
   }
@@ -379,6 +568,9 @@
     display: none;
   }
   .cv-node-actions {
+    opacity: 1;
+  }
+  .cv-contact-settings summary {
     opacity: 1;
   }
   .cv-canvas-caption {

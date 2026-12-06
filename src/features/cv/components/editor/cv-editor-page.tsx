@@ -135,6 +135,7 @@ function EditorWorkspace({
       panel={state.panel ?? "design"}
       uploading={state.uploading}
       upload={session.upload}
+      onChoosePosition={() => setMobilePanelOpen(false)}
     />
   );
   const templateName =
@@ -236,32 +237,32 @@ function EditorWorkspace({
           Lưu
         </Button>
       </header>
-      <div className="cv-editor-subnav">
-        <div className="flex gap-2">
-          <button
-            className={state.panel === "design" ? "active" : ""}
-            onClick={() => {
-              store.setState({ panel: "design" });
-              setMobilePanelOpen(true);
-            }}
-          >
-            <Palette size={16} />
-            Thiết kế & Font
-          </button>
-          <button
-            className={state.panel === "sections" ? "active" : ""}
-            onClick={() => {
-              store.setState({ panel: "sections" });
-              setMobilePanelOpen(true);
-            }}
-          >
-            <Plus size={16} />
-            Thêm mục
-          </button>
+      <div className="cv-editor-controls">
+        <div className="cv-editor-subnav">
+          <div className="flex gap-2">
+            <button
+              className={state.panel === "design" ? "active" : ""}
+              onClick={() => {
+                store.setState({ panel: "design" });
+                setMobilePanelOpen(true);
+              }}
+            >
+              <Palette size={16} />
+              Thiết kế & Font
+            </button>
+            <button
+              className={state.panel === "sections" ? "active" : ""}
+              onClick={() => {
+                store.setState({ panel: "sections" });
+                setMobilePanelOpen(true);
+              }}
+            >
+              <Plus size={16} />
+              Thêm mục
+            </button>
+          </div>
         </div>
-        <span className="hidden text-xs text-muted-foreground md:block">
-          Bấm vào nội dung trên CV để chỉnh sửa trực tiếp
-        </span>
+        <CvEditorToolbar editor={editor} disabled={state.exporting} />
       </div>
       {state.message && (
         <div role="alert" className="cv-editor-message">
@@ -291,7 +292,6 @@ function EditorWorkspace({
           )}
         </div>
       )}
-      <CvEditorToolbar editor={editor} disabled={state.exporting} />
       <div className="cv-editor-body" inert={state.exporting}>
         <aside className="cv-editor-sidebar">
           <div className="cv-panel-heading">

@@ -55,7 +55,17 @@ export const HEADER_KEYS = [
   "phone",
   "address",
   "website",
+  "dateOfBirth",
+  "gender",
 ];
+export const CONTACT_LABELS: Record<string, string> = {
+  dateOfBirth: "Ngày sinh",
+  gender: "Giới tính",
+  phone: "Số điện thoại",
+  email: "Email",
+  website: "Website",
+  address: "Địa chỉ",
+};
 export function itemKeys(kind: string) {
   return ["summary", "custom"].includes(kind)
     ? ["desc"]
@@ -70,6 +80,8 @@ export const FIELD_PLACEHOLDERS: Record<string, string> = {
   phone: "Số điện thoại",
   address: "Địa chỉ",
   website: "Website",
+  dateOfBirth: "DD/MM/YYYY",
+  gender: "Nam / Nữ / Khác",
   timeStart: "Bắt đầu",
   timeEnd: "Kết thúc",
   head: "Tên trường / công ty / dự án",
@@ -77,6 +89,46 @@ export const FIELD_PLACEHOLDERS: Record<string, string> = {
   desc: "Nhập mô tả của bạn…",
   heading: "Tiêu đề mục",
 };
+/** Placeholders are presentation only; they never enter the saved text or PDF. */
+export function fieldPlaceholder(key: string, kind = "") {
+  const contextual: Record<string, Record<string, string>> = {
+    education: {
+      head: "Tên trường học",
+      subhead: "Ngành học / Môn học",
+      desc: "Mô tả quá trình học tập hoặc thành tích của bạn",
+    },
+    experience: {
+      head: "Tên công ty",
+      subhead: "Vị trí công việc",
+      desc: "Mô tả kinh nghiệm làm việc của bạn",
+    },
+    projects: {
+      head: "Tên dự án",
+      subhead: "Vai trò trong dự án",
+      desc: "Mô tả dự án và đóng góp của bạn",
+    },
+    certificates: {
+      head: "Tên chứng chỉ",
+      subhead: "Đơn vị cấp",
+      desc: "Thông tin chứng chỉ của bạn",
+    },
+    awards: {
+      head: "Tên giải thưởng",
+      subhead: "Đơn vị trao giải",
+      desc: "Mô tả thành tích của bạn",
+    },
+    activities: {
+      head: "Tên hoạt động / tổ chức",
+      subhead: "Vai trò của bạn",
+      desc: "Mô tả hoạt động bạn đã tham gia",
+    },
+    skills: { head: "Tên kỹ năng", desc: "Mô tả kỹ năng của bạn" },
+    languages: { head: "Tên ngoại ngữ", desc: "Trình độ ngoại ngữ của bạn" },
+    summary: { desc: "Mục tiêu nghề nghiệp của bạn" },
+    custom: { desc: "Điền thông tin thêm nếu có" },
+  };
+  return contextual[kind]?.[key] ?? FIELD_PLACEHOLDERS[key] ?? "Nhập nội dung…";
+}
 const id = () => crypto.randomUUID();
 export function field(key: string, value = "", createId = id): CvNode {
   return {
@@ -159,6 +211,7 @@ const attributes = z
   .object({
     id: z.uuid().optional(),
     key: z.string().max(30).optional(),
+    hidden: z.boolean().optional(),
     kind: z.string().max(30).optional(),
     labelKey: z.string().max(30).optional(),
     labelMode: z.enum(["auto", "custom"]).optional(),
@@ -223,7 +276,12 @@ export const contentSchema = nodeSchema.superRefine((root, context) => {
   let count = 0,
     characters = 0,
     items = 0;
-  function visit(node: CvNode, depth: number, sectionKind = "") {
+  function visit(
+    node: CvNode,
+    depth: number,
+    sectionKind = "",
+    parentType = "",
+  ) {
     if (++count > 10_000 || depth > 20) {
       fail("CV vượt giới hạn cấu trúc.");
       return;
@@ -235,6 +293,12 @@ export const contentSchema = nodeSchema.superRefine((root, context) => {
       ids.add(node.attrs?.id ?? "");
     }
     const children = node.content ?? [];
+    if (
+      node.attrs?.hidden !== undefined &&
+      (parentType !== "cvHeader" ||
+        !Object.hasOwn(CONTACT_LABELS, node.attrs?.key ?? ""))
+    )
+      fail("Chỉ được ẩn trường thông tin cơ bản trong header.");
     const all = (types: string[]) =>
       children.every((child) => types.includes(child.type));
     switch (node.type) {
@@ -255,7 +319,9 @@ export const contentSchema = nodeSchema.superRefine((root, context) => {
           !all(["cvField"]) ||
           children.some(
             (child) => !HEADER_KEYS.includes(child.attrs?.key ?? ""),
-          )
+          ) ||
+          new Set(children.map((child) => child.attrs?.key)).size !==
+            children.length
         )
           fail("Thông tin cá nhân không hợp lệ.");
         break;
@@ -320,7 +386,8 @@ export const contentSchema = nodeSchema.superRefine((root, context) => {
       (node.text !== undefined || node.marks?.length)
     )
       fail("Định dạng chữ phải nằm trong text node.");
-    for (const child of children) visit(child, depth + 1, sectionKind);
+    for (const child of children)
+      visit(child, depth + 1, sectionKind, node.type);
   }
   visit(root, 0);
   if (root.type !== "doc" || characters > 100_000 || items > 200)

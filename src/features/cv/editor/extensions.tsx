@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, type DragEvent } from "react";
+import { createContext, useContext } from "react";
 import Image from "next/image";
 import { closeHistory, isHistoryTransaction } from "@tiptap/pm/history";
 import { Node, type Editor, mergeAttributes } from "@tiptap/core";
@@ -8,29 +8,40 @@ import {
   NodeViewContent,
   NodeViewWrapper,
   ReactNodeViewRenderer,
+  useEditorState,
   type NodeViewProps,
 } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { TextStyleKit } from "@tiptap/extension-text-style";
 import TextAlign from "@tiptap/extension-text-align";
-import Placeholder from "@tiptap/extension-placeholder";
 import Document from "@tiptap/extension-document";
 import { Plugin } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { Fragment, type Node as ProseMirrorNode } from "@tiptap/pm/model";
-import { ArrowDown, ArrowUp, GripVertical, Plus, Trash2 } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  GripVertical,
+  Plus,
+  Settings2,
+  Trash2,
+} from "lucide-react";
 import {
   changeLocale,
   contentSchema,
   createItem,
-  createSection,
   DEFAULT_DESIGN,
   FIELD_PLACEHOLDERS,
+  CONTACT_LABELS,
+  field,
+  fieldPlaceholder,
   nodeText,
   type CvAsset,
   type CvDesign,
   type CvLocale,
 } from "@/lib/cv-document/model";
 import { snapshotContent } from "@/lib/cv-document/renderer";
+import { cvDragPlugin, startCvDrag } from "./drag-and-drop";
 
 export const CvAssetsContext = createContext<CvAsset[]>([]);
 
@@ -106,21 +117,6 @@ export function changeStructure(
       .scrollIntoView(),
   );
 }
-export function addSection(editor: Editor, kind: string) {
-  editor.view.dispatch(closeHistory(editor.state.tr));
-  const section = createSection(
-    kind,
-    editor.state.doc.attrs.locale as CvLocale,
-  );
-  editor.view.dispatch(
-    editor.state.tr
-      .insert(
-        editor.state.doc.content.size,
-        editor.schema.nodeFromJSON(section),
-      )
-      .scrollIntoView(),
-  );
-}
 export function updateDesign(editor: Editor, changes: Partial<CvDesign>) {
   editor.view.dispatch(closeHistory(editor.state.tr));
   editor.view.dispatch(
@@ -167,35 +163,29 @@ export function updateAvatar(editor: Editor, assetId: string | null) {
   );
 }
 
-function GroupView({ node, editor }: NodeViewProps) {
+function GroupView({ node, editor, decorations }: NodeViewProps) {
   const section = node.type.name === "cvSection";
+  const active = decorations.some(
+    (decoration) => decoration.spec.cvActive === true,
+  );
   return (
     <NodeViewWrapper
-      className={section ? "cv-section" : "cv-item"}
-      onDragOver={(event: DragEvent) => {
-        if (event.dataTransfer.types.includes("application/talentai-cv"))
-          event.preventDefault();
-      }}
-      onDrop={(event: DragEvent) => {
-        const draggedId = event.dataTransfer.getData("application/talentai-cv");
-        if (draggedId) {
-          event.preventDefault();
-          event.stopPropagation();
-          changeStructure(editor, draggedId, node.attrs.id as string);
-        }
-      }}
+      className={`${section ? "cv-section" : "cv-item"}${active ? " cv-active" : ""}`}
+      data-node-id={node.attrs.id as string}
     >
       <div className="cv-node-actions" contentEditable={false}>
         <button
           type="button"
-          aria-label="Kéo để di chuyển"
+          aria-label={
+            section ? "Kéo để di chuyển mục lớn" : "Kéo để di chuyển mục nhỏ"
+          }
           draggable
           onDragStart={(event) => {
             event.stopPropagation();
-            event.dataTransfer.setData(
-              "application/talentai-cv",
-              node.attrs.id as string,
-            );
+            startCvDrag(editor, event.dataTransfer, {
+              kind: "move",
+              id: node.attrs.id as string,
+            });
           }}
         >
           <GripVertical size={13} />
@@ -250,12 +240,63 @@ function GroupView({ node, editor }: NodeViewProps) {
     </NodeViewWrapper>
   );
 }
-function HeaderView({ node }: NodeViewProps) {
+/** Contact grouping is a view concern: the existing flat cvHeader JSON stays intact. */
+function HeaderView({ node, editor, decorations }: NodeViewProps) {
   const assets = useContext(CvAssetsContext);
   const asset = assets.find((item) => item.id === node.attrs.avatarAssetId);
+  const contacts = useEditorState({
+    editor,
+    selector: ({ editor }) => {
+      const fields: Record<string, boolean> = {};
+      editor.state.doc.firstChild?.forEach((child) => {
+        fields[child.attrs.key as string] = child.attrs.hidden !== true;
+      });
+      return fields;
+    },
+  });
+  function toggleContact(key: string, visible: boolean) {
+    const transaction = closeHistory(editor.state.tr);
+    const header = editor.state.doc.firstChild!;
+    let position: number | undefined;
+    header.forEach((child, offset) => {
+      if (child.attrs.key === key) position = offset + 1;
+    });
+    if (position === undefined)
+      transaction.insert(
+        header.nodeSize - 1,
+        editor.schema.nodeFromJSON(field(key)),
+      );
+    else
+      transaction.setNodeMarkup(position, undefined, {
+        ...editor.state.doc.nodeAt(position)!.attrs,
+        hidden: !visible,
+      });
+    editor.view.dispatch(transaction);
+  }
   return (
-    <NodeViewWrapper className="cv-header">
-      <NodeViewContent />
+    <NodeViewWrapper
+      className={`cv-header${decorations.some((decoration) => decoration.spec.cvActive === true) ? " cv-active" : ""}`}
+    >
+      <NodeViewContent className="cv-header-content" />
+      <div className="cv-contact-frame" contentEditable={false}>
+        <details className="cv-contact-settings">
+          <summary aria-label="Tùy chỉnh thông tin cơ bản">
+            <Settings2 size={14} /> Thông tin cơ bản
+          </summary>
+          <div className="cv-contact-options">
+            {Object.entries(CONTACT_LABELS).map(([key, label]) => (
+              <label key={key}>
+                <input
+                  type="checkbox"
+                  checked={contacts[key] ?? false}
+                  onChange={(event) => toggleContact(key, event.target.checked)}
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+        </details>
+      </div>
       {asset ? (
         <Image
           unoptimized
@@ -295,7 +336,15 @@ const Header = Node.create({
     }),
     0,
   ],
-  addNodeView: () => ReactNodeViewRenderer(HeaderView),
+  addNodeView: () =>
+    ReactNodeViewRenderer(HeaderView, {
+      // This Tiptap release skips React updates for decoration-only changes.
+      // The group border depends on those changes when the caret moves.
+      update: ({ updateProps }) => {
+        updateProps();
+        return true;
+      },
+    }),
 });
 const Section = Node.create({
   name: "cvSection",
@@ -311,7 +360,13 @@ const Section = Node.create({
     }),
     0,
   ],
-  addNodeView: () => ReactNodeViewRenderer(GroupView),
+  addNodeView: () =>
+    ReactNodeViewRenderer(GroupView, {
+      update: ({ updateProps }) => {
+        updateProps();
+        return true;
+      },
+    }),
 });
 const Item = Node.create({
   name: "cvItem",
@@ -324,7 +379,13 @@ const Item = Node.create({
     mergeAttributes(HTMLAttributes, { "data-cv-item": "", class: "cv-item" }),
     0,
   ],
-  addNodeView: () => ReactNodeViewRenderer(GroupView),
+  addNodeView: () =>
+    ReactNodeViewRenderer(GroupView, {
+      update: ({ updateProps }) => {
+        updateProps();
+        return true;
+      },
+    }),
 });
 const Field = Node.create({
   name: "cvField",
@@ -335,6 +396,7 @@ const Field = Node.create({
     key: { default: "desc" },
     labelKey: { default: null },
     labelMode: { default: null },
+    hidden: { default: null, renderHTML: () => ({}) },
   }),
   parseHTML: () => [{ tag: "div[data-key]" }],
   renderHTML: ({ node, HTMLAttributes }) => [
@@ -343,6 +405,8 @@ const Field = Node.create({
       class: "cv-field",
       "data-key": node.attrs.key as string,
       "data-placeholder": FIELD_PLACEHOLDERS[node.attrs.key as string],
+      "data-label": CONTACT_LABELS[node.attrs.key as string],
+      "data-hidden": node.attrs.hidden === true ? "true" : undefined,
       role: "textbox",
       "aria-label": FIELD_PLACEHOLDERS[node.attrs.key as string],
     }),
@@ -369,7 +433,55 @@ const CvRoot = Document.extend({
   }),
   addProseMirrorPlugins() {
     return [
+      cvDragPlugin(this.editor),
       new Plugin({
+        props: {
+          decorations: (state) => {
+            const decorations: Decoration[] = [];
+            for (let depth = 1; depth <= state.selection.$from.depth; depth++) {
+              const node = state.selection.$from.node(depth);
+              if (
+                ["cvField", "cvItem", "cvSection", "cvHeader"].includes(
+                  node.type.name,
+                )
+              ) {
+                const position = state.selection.$from.before(depth);
+                decorations.push(
+                  Decoration.node(
+                    position,
+                    position + node.nodeSize,
+                    { class: "cv-active" },
+                    { cvActive: true },
+                  ),
+                );
+              }
+            }
+            // Resolve against this transaction's document. editor.state can still be
+            // the previous document while ProseMirror computes decorations after a move.
+            state.doc.descendants((node, position) => {
+              if (node.type.name !== "paragraph" || node.content.size) return;
+              const resolved = state.doc.resolve(position);
+              let key = "desc",
+                kind = "";
+              for (let depth = resolved.depth; depth > 0; depth--) {
+                const ancestor = resolved.node(depth);
+                if (ancestor.type.name === "cvField") {
+                  if (ancestor.textContent) return;
+                  key = String(ancestor.attrs.key);
+                }
+                if (ancestor.type.name === "cvSection")
+                  kind = String(ancestor.attrs.kind);
+              }
+              decorations.push(
+                Decoration.node(position, position + node.nodeSize, {
+                  class: "is-empty",
+                  "data-placeholder": fieldPlaceholder(key, kind),
+                }),
+              );
+            });
+            return DecorationSet.create(state.doc, decorations);
+          },
+        },
         filterTransaction: (transaction) =>
           !transaction.docChanged ||
           contentSchema.safeParse(snapshotContent(transaction.doc.toJSON()))
@@ -432,10 +544,5 @@ export function cvEditorExtensions() {
     }),
     TextStyleKit.configure({ backgroundColor: false, lineHeight: false }),
     TextAlign.configure({ types: ["paragraph"], defaultAlignment: "left" }),
-    Placeholder.configure({
-      placeholder: ({ node }) =>
-        node.type.name === "paragraph" ? "Nhập nội dung…" : "",
-      showOnlyCurrent: true,
-    }),
   ];
 }

@@ -1427,6 +1427,10 @@
               "key": {
                 "type": "string"
               },
+              "hidden": {
+                "type": "boolean",
+                "description": "Optional on contact cvField nodes in cvHeader. True hides the field without deleting its content. Missing means visible."
+              },
               "kind": {
                 "type": "string"
               },

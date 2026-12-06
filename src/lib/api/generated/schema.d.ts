@@ -4265,6 +4265,8 @@ export interface components {
             attrs?: {
                 id?: string;
                 key?: string;
+                /** @description Optional on contact cvField nodes in cvHeader. True hides the field without deleting its content. Missing means visible. */
+                hidden?: boolean;
                 kind?: string;
                 labelKey?: string;
                 /** @enum {string} */

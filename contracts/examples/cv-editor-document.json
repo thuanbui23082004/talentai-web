@@ -59,6 +59,25 @@
                 ]
               }
             ]
+          },
+          {
+            "type": "cvField",
+            "attrs": {
+              "id": "c1d07016-0927-4ddb-9960-000000001006",
+              "key": "phone",
+              "hidden": true
+            },
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "090 123 4567"
+                  }
+                ]
+              }
+            ]
           }
         ]
       },
