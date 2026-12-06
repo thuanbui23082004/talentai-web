@@ -10,6 +10,7 @@ import {
   canAddSection,
   upgradeLegacyCvContent,
   contactLabel,
+  skillLevelPercent,
   documentSchema,
   saveSchema,
 } from "@/lib/cv-document/model";
@@ -79,6 +80,23 @@ afterEach(() => {
 });
 
 describe("CV document model", () => {
+  it.each([
+    ["0%", 0], ["80%", 80], ["100%", 100], [" 65 % ", 65],
+    ["101%", undefined], ["-1%", undefined], ["80", undefined],
+    ["Giao tiếp và làm việc nhóm", undefined], ["", undefined],
+  ])("reads skill percentage %s without treating normal descriptions as ratings", (description, expected) => {
+    const item = createItem("skills", { head: "Kỹ năng", desc: description });
+    expect(skillLevelPercent(item)).toBe(expected);
+  });
+  it("renders editable warm-template skill percentages without adding saved attributes", () => {
+    const content = createTemplateContent("modern-5", "vi");
+    const html = renderCvHtml(content);
+    expect(html).toContain('data-skill-level="80" style="--cv-skill-level:80%"');
+    expect(JSON.stringify(content)).not.toContain("skillLevel");
+    const skills = documentBlocks(content).find((node) => node.attrs?.kind === "skills")!;
+    const description = skills.content![1].content!.find((node) => node.attrs?.key === "desc")!;
+    expect(description.content![0].content![0].text).toBe("80%");
+  });
   it("validates the document and save examples with the same content and version", () => {
     const document = documentSchema.parse(JSON.parse(readFileSync("contracts/examples/cv-editor-document.json", "utf8")));
     const save = saveSchema.parse(JSON.parse(readFileSync("contracts/examples/cv-editor-save.json", "utf8")));

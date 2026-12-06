@@ -9,8 +9,14 @@ const outputDirectory = path.resolve("public/cv-templates");
 const results = await readdir(resultsDirectory);
 await mkdir(outputDirectory, { recursive: true });
 
-for (let index = 1; index <= 6; index++) {
-  const templateId = `modern-${index}`;
+const requestedTemplate = process.argv[2];
+if (requestedTemplate && !/^modern-[1-6]$/.test(requestedTemplate))
+  throw new Error("Choose a template from modern-1 to modern-6.");
+const templateIds = requestedTemplate
+  ? [requestedTemplate]
+  : Array.from({ length: 6 }, (_, index) => `modern-${index + 1}`);
+
+for (const templateId of templateIds) {
   const directory = results.find((name) => name.startsWith(`cv-template-${templateId}-keeps-`));
   if (!directory) throw new Error(`Run the reference layout test for ${templateId} first.`);
   const input = path.join(resultsDirectory, directory, `${templateId}.png`);

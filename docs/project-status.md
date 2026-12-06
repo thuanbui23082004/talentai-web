@@ -1,5 +1,20 @@
 # Trạng thái triển khai
 
+## Mẫu CV 05 nền kem, sidebar phải (2026-12-06)
+
+- Đổi `modern-5` theo ảnh tham chiếu mới: danh thiếp xám trải ngang, cột nội dung kem 66%, sidebar than 34%, ảnh tròn, điểm nhấn cam và thanh kỹ năng chỉnh được bằng phần trăm.
+- Tái sử dụng document/cột và field `desc`; không đổi contract/API/BE. Chỉ áp preset khi tạo mới, giữ bố cục/màu/nội dung CV đã lưu.
+- Chi tiết file và hướng review trong [cv-editor-review.md](cv-editor-review.md).
+- Kiểm tra: typecheck/lint, 905 unit test và 19 E2E Chromium pass; thumbnail mẫu 05 đã cập nhật từ renderer thật, có artifact editor/mobile/PDF trong tài liệu review.
+
+## Crop ảnh đại diện tại một vị trí (2026-12-06)
+
+- Hộp thoại dùng `react-easy-crop` 6.2.5: một vùng chọn/kéo file và kéo căn ảnh trực tiếp, con lăn/pinch zoom, hai thanh Độ rộng ảnh/Thu phóng. Bỏ khung Ảnh gốc, thanh vị trí ngang/dọc và upload riêng trong sidebar.
+- Khung ảnh theo mẫu (vuông/tròn/4:5), có keyboard, loading/error, hủy local và upload retry. Chuyển offset pixel sang frame phần trăm hiện có khi Hoàn tất; lưu/reload và preview/PDF tiếp tục dùng cùng document. Đợt cropper này không đổi API/schema/BE.
+- Chi tiết luồng, thứ tự review code và ảnh kiểm thử được bổ sung ở đầu [cv-editor-review.md](cv-editor-review.md).
+- Kiểm tra: 111 file / 895 unit test và 19 E2E Chromium pass; kiểm tra mở lại ảnh rồi đổi độ rộng cũng đã chạy lại pass. Có một picker, lỗi/hủy/retry, wheel/keyboard, touch/pinch và viewport 375px.
+- Typecheck/lint/build production mock và `git diff --check` pass. API và dữ liệu frame giữ nguyên.
+
 ## Năm mẫu CV theo ảnh tham chiếu (2026-12-06)
 
 - Thay phong cách năm mẫu đầu: tối–cam, tiêu đề dải xám, xanh ngọc, xanh than và trắng tối giản. Mỗi mẫu có bố cục/màu mặc định riêng khi tạo CV; giữ mẫu thứ sáu và bố cục/nội dung người dùng đã lưu. Editor, preview và PDF dùng chung stylesheet.

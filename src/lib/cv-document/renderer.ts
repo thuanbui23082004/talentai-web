@@ -1,6 +1,7 @@
 import {
   DEFAULT_DESIGN,
   contactLabel,
+  skillLevelPercent,
   upgradeLegacyCvContent,
   type CvLocale,
   type CvAsset,
@@ -279,12 +280,15 @@ export function renderCvHtml(content: CvNode, assets: CvAsset[] = []): string {
       const label = contactLabel(key, locale);
       return `<div class="cv-field" data-key="${escapeHtml(key)}"${label ? ` data-label="${escapeHtml(label)}" aria-label="${escapeHtml(label)}"` : ""}>${children}</div>`;
     }
-    if (node.type === "cvItem")
-      return `<div class="cv-item"><div class="cv-item-content">${children}</div></div>`;
+    if (node.type === "cvItem") {
+      const level = skillLevelPercent(node);
+      const meter = level === undefined ? "" : ` data-skill-level="${level}" style="--cv-skill-level:${level}%"`;
+      return `<div class="cv-item"${meter}><div class="cv-item-content">${children}</div></div>`;
+    }
     if (node.type === "cvSection")
       return `<section class="cv-section" data-section-kind="${escapeHtml(node.attrs?.kind ?? "")}">${children}</section>`;
     if (node.type === "cvColumn") {
-      const profile = ["modern-2", "modern-5"].includes(normalized.attrs!.templateId!) && hasProfileGroup(node);
+      const profile = normalized.attrs!.templateId === "modern-2" && hasProfileGroup(node);
       return `<div class="cv-column" data-column="${escapeHtml(node.attrs?.key ?? "main")}" data-profile="${profile}"><div class="cv-column-content">${children}</div></div>`;
     }
     if (node.type === "cvAvatar") {

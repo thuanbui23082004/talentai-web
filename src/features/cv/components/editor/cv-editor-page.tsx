@@ -164,8 +164,6 @@ function EditorWorkspace({
       <CvDesignPanel
         editor={editor}
         panel={state.panel ?? "design"}
-        uploading={state.uploading}
-        upload={session.upload}
         onChoosePosition={() => setMobilePanelOpen(false)}
       />
     );
@@ -415,6 +413,7 @@ function EditorWorkspace({
         <CvAvatarDialog
           asset={avatarAsset}
           initialFrame={avatarNode.attrs?.frame ?? DEFAULT_AVATAR_FRAME}
+          templateId={initial.content.attrs!.templateId!}
           uploading={state.uploading}
           onClose={() => setAvatarOpen(false)}
           onApply={async (file, frame) => {

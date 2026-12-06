@@ -104,6 +104,72 @@ export function seedCvContent(templateId: string, locale: CvLocale): CvNode {
   };
 }
 
+/** The warm template demonstrates editable skill percentages using the existing desc field. */
+function populateWarmTemplate(content: CvNode) {
+  const sections = content.content!;
+  function setFields(node: CvNode, values: Record<string, string>) {
+    for (const child of node.content ?? []) {
+      const key = child.attrs?.key;
+      if (key && values[key] !== undefined)
+        child.content = field(key, values[key]).content;
+    }
+  }
+  function sectionItem(kind: string) {
+    return sections.find((node) => node.attrs?.kind === kind)!.content![1];
+  }
+  setFields(sections[0], { headline: "Nhân viên kinh doanh" });
+  setFields(sectionItem("basics"), { dateOfBirth: "06/12/2002", gender: "Nam" });
+  setFields(sectionItem("summary"), {
+    desc: "Với hơn 3 năm kinh nghiệm trong lĩnh vực kinh doanh, tôi có nền tảng vững chắc về quy trình bán hàng, kỹ năng nắm bắt tâm lý khách hàng và kinh nghiệm chốt sales. Tôi mong muốn phát triển mối quan hệ bền vững với khách hàng, đóng góp vào tăng trưởng doanh thu và sự phát triển lâu dài của công ty.",
+  });
+  setFields(sectionItem("education"), {
+    timeStart: "2017",
+    timeEnd: "2021",
+    head: "Trường Đại học Kinh tế Minh Họa",
+    subhead: "Quản trị kinh doanh",
+    desc: "Chuyên ngành Quản trị doanh nghiệp",
+  });
+  setFields(sectionItem("experience"), {
+    timeStart: "2024",
+    timeEnd: "Nay",
+    head: "Công ty Nội thất Minh Họa",
+    subhead: "Chuyên viên kinh doanh",
+  });
+  const description = sectionItem("experience").content!.find(
+    (node) => node.attrs?.key === "desc",
+  )!;
+  description.content = [
+    {
+      type: "bulletList",
+      content: [
+        "Tìm kiếm khách hàng mới qua LinkedIn, Facebook, email marketing và các kênh giới thiệu để mở rộng mạng lưới khách hàng.",
+        "Phân tích nhu cầu khách hàng, tư vấn giải pháp phù hợp và xây dựng mối quan hệ hợp tác lâu dài.",
+        "Quản lý danh mục khách hàng, theo dõi tiến độ hợp đồng và phối hợp với các bộ phận để nâng cao chất lượng dịch vụ.",
+        "Phối hợp cùng đội ngũ marketing triển khai chiến dịch quảng cáo và chương trình khuyến mãi.",
+      ].map((text) => ({
+        type: "listItem",
+        content: [{ type: "paragraph", content: [{ type: "text", text }] }],
+      })),
+    },
+  ];
+  setFields(sectionItem("projects"), {
+    head: "Phát triển thị trường và chăm sóc khách hàng",
+    subhead: "Thành viên đội kinh doanh",
+    desc: "Xây dựng danh sách khách hàng tiềm năng, đề xuất quy trình chăm sóc và phối hợp triển khai chương trình giới thiệu sản phẩm.",
+  });
+  const skills = sections.find((node) => node.attrs?.kind === "skills")!;
+  setFields(skills.content![1], { head: "Kỹ năng giao tiếp", desc: "80%" });
+  let sequence = 1000;
+  const createId = () =>
+    `00000000-0000-4000-8000-${(++sequence).toString().padStart(12, "0")}`;
+  for (const [head, desc] of [
+    ["Kỹ năng đàm phán", "80%"],
+    ["Kỹ năng làm việc nhóm", "80%"],
+    ["Kỹ năng giải quyết vấn đề", "70%"],
+  ])
+    skills.content!.push(createItem("skills", { head, desc }, createId));
+}
+
 /** New documents get their template's layout once; saved layouts are never reset. */
 export function createTemplateContent(
   templateId: string,
@@ -191,6 +257,7 @@ export function createTemplateContent(
       );
     }
   }
+  if (templateId === "modern-5") populateWarmTemplate(content);
   const result = applyTemplateLayout(content);
   for (const column of result.content ?? [])
     for (const block of column.content ?? [])

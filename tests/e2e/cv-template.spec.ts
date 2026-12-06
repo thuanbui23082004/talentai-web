@@ -49,8 +49,35 @@ for (const [index, template] of CV_TEMPLATES.entries()) {
     if (template.id === "modern-2") {
       await expect(page.locator('.tiptap [data-section-kind="education"] [data-key="heading"] p')).toHaveCSS("text-align", "center");
     }
+    if (template.id === "modern-5") {
+      const top = page.locator('.tiptap [data-column="top"]');
+      const left = page.locator('.tiptap [data-column="left"]');
+      const right = page.locator('.tiptap [data-column="right"]');
+      await expect(top).toHaveCSS("background-color", "rgb(124, 122, 120)");
+      await expect(left).toHaveCSS("background-color", "rgb(252, 248, 225)");
+      await expect(right).toHaveCSS("background-color", "rgb(53, 58, 61)");
+      const header = (await top.boundingBox())!;
+      const body = (await left.boundingBox())!;
+      expect(header.y + header.height).toBeLessThanOrEqual(body.y + 1);
+      expect(header.width).toBeGreaterThan(body.width);
+      await expect(right.locator('.cv-avatar-frame')).toHaveCSS("border-radius", "50%");
+      const education = left.locator('[data-section-kind="education"]');
+      const school = (await education.locator('[data-key="head"]').boundingBox())!;
+      const start = (await education.locator('[data-key="timeStart"]').boundingBox())!;
+      expect(school.x + school.width).toBeLessThanOrEqual(start.x);
+      await page.getByRole("button", { name: "Cập nhật ảnh đại diện", exact: true }).click();
+      const dialog = page.getByRole("dialog");
+      await expect(dialog.locator(".cv-avatar-crop-viewport")).toHaveAttribute("data-round", "true");
+      await dialog.getByRole("button", { name: "Đóng lại", exact: true }).click();
+    }
     let calls = 0;
     page.on("request", (request) => { if (/\/api\/bff\/cv-(documents|templates)/.test(request.url())) calls++; });
+    if (template.id === "modern-5") {
+      const skill = page.locator('.tiptap [data-section-kind="skills"] .cv-item').first();
+      await skill.locator('[data-key="desc"]').fill("65%");
+      await expect(skill).toHaveAttribute("data-skill-level", "65");
+      await expect(skill).toHaveCSS("--cv-skill-level", "65%");
+    }
     const name = page.locator('.tiptap [data-key="fullName"]');
     await name.click();
     await name.fill("Nguyễn Minh An — Đã chỉnh sửa");
@@ -61,6 +88,8 @@ for (const [index, template] of CV_TEMPLATES.entries()) {
     const preview = page.getByRole("dialog");
     await expect(preview).toContainText("Nguyễn Minh An — Đã chỉnh sửa");
     await expect(preview.locator(".cv-node-actions")).toHaveCount(0);
+    if (template.id === "modern-5")
+      await expect(preview.locator('[data-section-kind="skills"] .cv-item').first()).toHaveAttribute("data-skill-level", "65");
     expect(calls).toBe(0);
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Lưu", exact: true }).click();
@@ -70,6 +99,13 @@ for (const [index, template] of CV_TEMPLATES.entries()) {
     await (await downloadPromise).saveAs(info.outputPath(`${template.id}.pdf`));
     await page.reload();
     await expect(name).toHaveText("Nguyễn Minh An — Đã chỉnh sửa");
+    if (template.id === "modern-5")
+      await expect(page.locator('.tiptap [data-section-kind="skills"] .cv-item').first()).toHaveAttribute("data-skill-level", "65");
+    if (template.id === "modern-5") {
+      await page.setViewportSize({ width: 375, height: 950 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+      await page.screenshot({ path: info.outputPath("modern-5-mobile.png") });
+    }
     const cleanPage = await context.newPage();
     const font = await readFile("src/assets/fonts/inter-variable.ttf");
     await cleanPage.setViewportSize({ width: 820, height: 1150 });

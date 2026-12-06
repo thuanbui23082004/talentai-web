@@ -202,6 +202,15 @@ export function nodeText(node: CvNode): string {
     ""
   );
 }
+
+/** A percentage description can also be presented as a skill bar; no extra saved field. */
+export function skillLevelPercent(item: CvNode): number | undefined {
+  const description = item.content?.find((node) => node.attrs?.key === "desc");
+  const match = description && /^(\d{1,3})\s*%$/.exec(nodeText(description).trim());
+  if (!match) return undefined;
+  const level = Number(match[1]);
+  return level <= 100 ? level : undefined;
+}
 export function changeLocale(content: CvNode, locale: CvLocale): CvNode {
   const next = structuredClone(content);
   next.attrs = { ...next.attrs, locale };

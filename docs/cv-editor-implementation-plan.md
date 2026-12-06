@@ -1,5 +1,9 @@
 # Kế hoạch triển khai CV Editor — TalentAI
 
+> Mẫu 05 cập nhật 06/12/2026 theo ảnh mới: `modern-5` **Ấm áp & nổi bật**, Danh thiếp xám ở `top`, nội dung kem ở `left` 66%, sidebar than/ảnh tròn ở `right` 34%, điểm nhấn cam và thanh kỹ năng. Mức kỹ năng nhập trực tiếp bằng phần trăm trong field `desc` hiện có. Không đổi contract/API/BE; preset chỉ áp dụng khi tạo mới. Chi tiết ở đầu [cv-editor-review.md](cv-editor-review.md). Nội dung này thay thế thiết kế trắng một cột trước đó của mẫu 05.
+
+> Chỉnh ảnh 06/12/2026: người dùng chọn `react-easy-crop` cho một vùng chọn/kéo file và crop trực tiếp trong “Ảnh hiển thị trên CV”. Giữ hai slider độ rộng/zoom, bỏ thanh vị trí ngang/dọc và upload riêng trong sidebar. Offset pixel chỉ dùng trong modal; Hoàn tất đổi sang frame phần trăm hiện có. Không đổi API/schema/BE. Luồng và kết quả kiểm thử ở đầu [cv-editor-review.md](cv-editor-review.md).
+
 > Năm mẫu mới theo ảnh tham chiếu 06/12/2026: thay style `modern-1`…`modern-5`, giữ mẫu thứ sáu. Mẫu 03/04 có vùng `cvColumn(key=top)` trước hai cột nội dung; mở rộng tỷ lệ cột trái thành 25–75%. Không thêm endpoint/node type, không đổi mẫu trong editor, không áp lại bố cục mặc định lên CV đã lưu. Xem bảng đối chiếu và bàn giao BE ở đầu [cv-editor-review.md](cv-editor-review.md).
 
 > Bổ sung theo yêu cầu 06/12/2026: đã triển khai tab **Bố cục CV**, sơ đồ khối một/hai cột và chỉnh tỷ lệ cột trái 25–50% bằng slider hoặc kéo đường chia. Khối tên/chức danh là **Danh thiếp**; ảnh đại diện là khối riêng có hộp thoại sửa trực tiếp trên giấy. Canonical JSON dùng `doc → cvColumn → cvHeader | cvAvatar | cvSection`, thêm `layout` và `frame`; đọc được CV phẳng cũ. Không thêm endpoint, mọi thao tác bố cục vẫn local và dùng cùng undo/redo. Chi tiết dữ liệu, tác động BE và cách review ở đầu [cv-editor-review.md](cv-editor-review.md). Nội dung này thay thế các giới hạn một luồng dọc/chưa chỉnh cột của bản plan ban đầu.

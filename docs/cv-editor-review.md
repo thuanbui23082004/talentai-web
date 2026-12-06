@@ -2,7 +2,50 @@
 
 Ngày triển khai: 05/12/2026. Phạm vi: frontend, contract và BFF mock để xem thử trước khi làm backend lưu MongoDB. Auth vẫn dùng cơ chế đăng nhập của ứng dụng; không có đăng nhập giả trong production code.
 
-## Cập nhật mới nhất 06/12/2026 — Năm mẫu theo ảnh tham chiếu
+## Cập nhật 06/12/2026 — Mẫu 05 nền kem và sidebar phải
+
+Mẫu `modern-5` đổi thành **Ấm áp & nổi bật** theo ảnh tham chiếu mới: Danh thiếp nền xám bo hai góc trên, tên/chức danh căn phải; nội dung nền kem bên trái 66%; sidebar than bên phải 34%, ảnh tròn, liên hệ có icon tròn cam và kỹ năng dạng thanh. Tiêu đề nội dung có icon/đường kẻ cam; tên trường/công ty và thời gian nằm trên cùng một hàng.
+
+- `templates.ts`: cấu hình mặc định `top: [card]`, nội dung chính ở `left`, ảnh/thông tin/kỹ năng ở `right`. Dùng lại `cvColumn`, không thêm kiểu node hoặc schema.
+- `template-styles.ts`: toàn bộ style mẫu 05 nằm trong khối riêng; dùng chung editor, xem trước và PDF. Cropper nhận khung tròn cho mẫu 05 để khớp ảnh hiển thị.
+- `model.ts` có `skillLevelPercent`; `extensions.tsx` và `renderer.ts` dùng chung cách đọc mức độ từ nội dung `desc`, ví dụ `80%`. Giá trị nguyên từ 0–100 tạo thanh tương ứng; mô tả dạng chữ vẫn hiển thị chữ. Người dùng sửa phần trăm trực tiếp trên thanh; item mới có gợi ý “Mức độ, ví dụ: 80%”. Không hard-code mức đánh giá theo thứ tự item.
+- `src/mocks/fixtures/cv-editor.ts`: nội dung minh họa kinh doanh, bốn kỹ năng mẫu. Dữ liệu chỉ dùng tên/thông tin minh họa; ảnh người dùng tải lên theo luồng hiện có.
+
+**Tác động BE:** không đổi endpoint, contract, schema hoặc `expectedVersion`; phần trăm vẫn là văn bản trong field `desc`. Các thuộc tính `data-skill-level` và biến CSS chỉ được tính khi render. BE dùng cấu trúc vùng `top,left,right` đã có. Bố cục/màu mặc định chỉ áp dụng khi tạo CV mới; mở CV đã lưu giữ bố cục, màu và nội dung người dùng.
+
+**Cách xem:** vào `/candidate/cv` → dùng mẫu số 5. Để tạo lại riêng thumbnail mẫu 5 sau khi chạy bài kiểm thử mẫu:
+
+```powershell
+npm.cmd run test:e2e -- --config playwright.cv-editor.config.ts --grep "modern-5 keeps"
+node scripts/generate-cv-template-previews.mjs modern-5
+```
+
+**Kiểm tra:** `npm run typecheck`, `npm run lint`, 111 file / **905 unit test** và toàn bộ **19 E2E Chromium** của editor/quản lý CV/sáu mẫu pass. Bài mẫu 05 kiểm tra màu ba vùng, vị trí thời gian, cropper tròn, sửa thanh kỹ năng hoàn toàn local, preview, lưu/mở lại, PDF và viewport 375px. Thumbnail mẫu 05 đã tạo lại từ renderer thật; `git diff --check` pass.
+
+Ảnh xem nhanh: [mẫu 05](../public/cv-templates/modern-5.webp). Artifact kiểm thử local: [editor](../tmp/cv-template-5-review/modern-5-editor.png), [mobile](../tmp/cv-template-5-review/modern-5-mobile.png), [PDF](../tmp/cv-template-5-review/modern-5.pdf). Ảnh sạch dùng nội dung mặc định; ảnh editor minh họa kỹ năng đầu đã sửa thành 65%.
+
+## Lịch sử 06/12/2026 — Một khung chọn ảnh và crop trực tiếp
+
+- Bấm ảnh trên giấy CV để mở **Cập nhật ảnh đại diện**. Hộp thoại chỉ còn vùng **Ảnh hiển thị trên CV**: chọn file hoặc kéo file vào cùng vùng này; khi đã có ảnh, nút **Đổi ảnh** dùng lại chính file input đó.
+- Dùng `react-easy-crop` **6.2.5** để kéo ảnh trong khung, zoom bằng con lăn/chụm hai ngón tay và căn bằng phím mũi tên. Giữ hai thanh **Độ rộng ảnh** và **Thu phóng ảnh**, bỏ Vị trí ngang/dọc và phần Ảnh gốc. Bỏ upload riêng trong Thiết kế & Font; mục ảnh có thể thêm/xóa qua các control cấu trúc đang có.
+- Khung vuông cho mẫu 01, tròn cho mẫu 02, tỷ lệ 4:5 cho các mẫu còn lại; khớp khung ảnh trên CV và PDF. Giữ vùng ảnh khi đổi kích thước khung hoặc mở lại hộp thoại.
+- Chọn/drag/zoom và hủy chỉ thay state local trong hộp thoại. **Hoàn tất** mới upload nếu có file mới, sau đó cập nhật ảnh + frame bằng một transaction Tiptap. Với ảnh đã upload, căn lại chỉ cập nhật frame local. **Lưu** vẫn ghi cả document cùng `expectedVersion`; Undo/Redo dùng chung lịch sử editor.
+
+### Dữ liệu và thứ tự review
+
+1. `src/features/cv/components/editor/cv-avatar-dialog.tsx`: một file input, chọn/đổi ảnh, trạng thái đọc ảnh/lỗi/upload và hai slider. Modal dùng fade, giữ scale cố định để tọa độ kéo đúng. Callback ref đo viewport khi DOM trong portal thực sự mount; cleanup observer và object URL khi đóng.
+2. `src/features/cv/editor/avatar-crop.ts`: hai hàm đổi qua lại giữa offset pixel của cropper và `frame.positionX/Y` theo phần trăm. Dùng cùng phép `object-fit: cover` rồi scale như renderer hiện hành. Chỉ chuyển sang phần trăm khi nhấn Hoàn tất, nên dữ liệu lưu không phụ thuộc kích thước modal/mobile.
+3. `cv-editor-page.tsx` truyền template và tái sử dụng luồng upload có sẵn; `cv-design-panel.tsx` bỏ luồng upload trùng. CSS cropper và responsive nằm cùng CSS editor hiện tại.
+
+Đợt này **không đổi API hoặc schema document**, không cần BE thêm endpoint/field. Vẫn dùng `avatarAssetId` và `frame: { widthPercent, scale, positionX, positionY }`; upload ảnh nguồn qua luồng chuẩn hóa WebP hiện có, giữ toàn bộ vùng ảnh để căn lại. Document lưu tham chiếu và các giá trị trình bày. FE không cắt mất ảnh nguồn khi căn khung. JPEG/PNG/WebP tối đa 2 MB như contract.
+
+Thư viện mới được thêm theo lựa chọn cropper người dùng đã xác nhận. Tài liệu: [react-easy-crop](https://github.com/ValentinH/react-easy-crop). Không có request mạng khi chỉ kéo, zoom hoặc đóng hộp thoại; upload lỗi giữ ảnh đang chọn để thử lại.
+
+**Kiểm tra:** 111 file / **895 unit test** pass; bộ editor/catalog/quản lý CV có **19 E2E Chromium pass**. Bài crop chạy lại kiểm tra đổi độ rộng sau khi mở ảnh đã lưu: giữ đúng vị trí trong sai số làm tròn subpixel của trình duyệt. Có kiểm tra một file input, kéo file vào khung, định dạng lỗi/ảnh hỏng, chỉ hai slider, kéo bằng chuột, wheel/keyboard, touch/pinch ở 375px, hủy không upload và upload lỗi rồi thử lại. Ảnh review local: [desktop](../tmp/cv-avatar-review/desktop.png), [mobile](../tmp/cv-avatar-review/photo-crop-mobile.png).
+
+Typecheck, lint, build production mock vào `.next-e2e` và `git diff --check` pass. Không sửa `.env.local`, không thêm endpoint và không thay kiểu dữ liệu cần lưu ở BE.
+
+## Lịch sử 06/12/2026 — Năm mẫu theo ảnh tham chiếu
 
 Thay phong cách của `modern-1` đến `modern-5` theo đúng thứ tự năm ảnh người dùng gửi; giữ lựa chọn `modern-6`. Mỗi mẫu có bố cục ban đầu và màu chủ đề riêng, dùng chung Tiptap, document, toolbar, undo/redo, preview và PDF.
 

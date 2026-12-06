@@ -41,6 +41,7 @@
     "playwright": "1.64.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "react-easy-crop": "6.2.5",
     "react-hook-form": "^7.90.0",
     "recharts": "^3.10.1",
     "shadcn": "^4.21.4",

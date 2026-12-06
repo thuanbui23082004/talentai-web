@@ -3,8 +3,7 @@ import { snapshotContent } from "@/lib/cv-document/renderer";
 import { documentBlocks } from "@/lib/cv-document/layout";
 import { useId } from "react";
 import { useEditorState, type Editor } from "@tiptap/react";
-import { GripVertical, Upload, X } from "lucide-react";
-import { Button } from "@/components/ui";
+import { GripVertical } from "lucide-react";
 import {
   DEFAULT_DESIGN,
   SECTION_LABELS,
@@ -13,7 +12,6 @@ import {
   type CvLocale,
 } from "@/lib/cv-document/model";
 import {
-  updateAvatar,
   updateDesign,
   updateLocale,
 } from "../../editor/extensions";
@@ -26,14 +24,10 @@ import {
 export function CvDesignPanel({
   editor,
   panel,
-  uploading,
-  upload,
   onChoosePosition,
 }: {
   editor: Editor;
   panel: "design" | "sections";
-  uploading: boolean;
-  upload: (file: File) => Promise<boolean | undefined>;
   onChoosePosition: () => void;
 }) {
   const panelId = useId();
@@ -287,48 +281,6 @@ export function CvDesignPanel({
             {design.accentColor.toUpperCase()}
           </span>
         </div>
-      </div>
-      <div className="border-t border-border pt-5">
-        <p className="cv-panel-label">Ảnh đại diện</p>
-        <label className="cv-upload-avatar">
-          <Upload size={16} />
-          {uploading ? "Đang tải ảnh…" : "Chọn ảnh đại diện"}
-          <input
-            className="sr-only"
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            disabled={uploading || !values.hasAvatar}
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file) void upload(file);
-              event.target.value = "";
-            }}
-          />
-        </label>
-        {!values.hasAvatar && (
-          <Button
-            variant="outline"
-            className="mt-2 w-full"
-            onClick={() => {
-              chooseAvatarPosition(editor);
-              onChoosePosition();
-            }}
-          >
-            Thêm mục ảnh vào CV
-          </Button>
-        )}
-        <Button
-          variant="ghost"
-          className="mt-2 w-full"
-          disabled={!values.hasAvatar || uploading}
-          onClick={() => updateAvatar(editor, null)}
-        >
-          <X size={14} />
-          Bỏ ảnh trên CV
-        </Button>
-        <p className="mt-2 text-xs leading-5 text-muted-foreground">
-          JPEG, PNG hoặc WebP • tối đa 2 MB. Nhấn Lưu để lưu thay đổi ảnh.
-        </p>
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext } from "react";
+import { createContext, useContext, type CSSProperties } from "react";
 import Image from "next/image";
 import { closeHistory, isHistoryTransaction } from "@tiptap/pm/history";
 import { Node, type Editor, mergeAttributes } from "@tiptap/core";
@@ -46,6 +46,8 @@ import {
   CONTACT_LABELS,
   fieldPlaceholder,
   nodeText,
+  skillLevelPercent,
+  type CvNode,
   type CvAsset,
   type CvDesign,
   type CvLocale,
@@ -301,6 +303,9 @@ function BlockActions({
 }
 function GroupView({ node, editor, decorations }: NodeViewProps) {
   const section = node.type.name === "cvSection";
+  const skillLevel = section
+    ? undefined
+    : skillLevelPercent(node.toJSON() as CvNode);
   const contactItem =
     !section &&
     Object.hasOwn(CONTACT_LABELS, String(node.firstChild?.attrs.key));
@@ -312,6 +317,12 @@ function GroupView({ node, editor, decorations }: NodeViewProps) {
       className={`${section ? "cv-section" : "cv-item"}${active ? " cv-active" : ""}`}
       data-node-id={node.attrs.id as string}
       data-section-kind={section ? (node.attrs.kind as string) : undefined}
+      data-skill-level={skillLevel}
+      style={
+        skillLevel === undefined
+          ? undefined
+          : { "--cv-skill-level": `${skillLevel}%` } as CSSProperties
+      }
     >
       {!contactItem && <BlockActions node={node} editor={editor} />}
       <NodeViewContent
@@ -422,7 +433,7 @@ function AvatarView({ node, editor, decorations }: NodeViewProps) {
 }
 function ColumnView({ node, editor }: NodeViewProps) {
   const profile =
-    ["modern-2", "modern-5"].includes(editor.state.doc.attrs.templateId) &&
+    editor.state.doc.attrs.templateId === "modern-2" &&
     hasProfileGroup(node.toJSON());
   return (
     <NodeViewWrapper
@@ -651,7 +662,11 @@ const CvRoot = Document.extend({
               decorations.push(
                 Decoration.node(position, position + node.nodeSize, {
                   class: "is-empty",
-                  "data-placeholder": fieldPlaceholder(key, kind),
+                  "data-placeholder":
+                    state.doc.attrs.templateId === "modern-5" &&
+                    kind === "skills" && key === "desc"
+                      ? "Mức độ, ví dụ: 80%"
+                      : fieldPlaceholder(key, kind),
                 }),
               );
             });

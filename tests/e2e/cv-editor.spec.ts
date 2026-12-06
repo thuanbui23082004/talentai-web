@@ -17,7 +17,8 @@ test.afterAll(async () => {
   await stopAuth?.();
 });
 test.setTimeout(120_000);
-async function openEditor(page: Page) {
+// General editing scenarios use a one-column skin; template layout checks live in cv-template.spec.ts.
+async function openEditor(page: Page, templateIndex = 5) {
   await page.goto("/jobs", { waitUntil: "domcontentloaded" });
   const response = await page.request.post("/api/bff/auth/register", {
     timeout: 90_000,
@@ -33,13 +34,20 @@ async function openEditor(page: Page) {
   await page.goto("/candidate/cv", { waitUntil: "domcontentloaded" });
   await page
     .getByRole("button", { name: /Dùng mẫu/ })
-    .nth(4)
+    .nth(templateIndex)
     .click();
   await expect(page).toHaveURL(/\/cv\/editor\/[a-f0-9]{24}$/, {
     timeout: 60_000,
   });
   await expect(page.locator(".tiptap")).toBeVisible({ timeout: 60_000 });
   await page.locator('.tiptap [data-key="fullName"]').click();
+}
+async function readAvatarFrame(page: Page) {
+  return page.locator(".tiptap").evaluate((element) => {
+    const content = (element as HTMLElement & { editor: Editor }).editor.getJSON() as CvNode;
+    return content.content!.flatMap((column) => column.content ?? [])
+      .find((node) => node.type === "cvAvatar")!.attrs!.frame!;
+  });
 }
 async function pointerDrag(
   page: Page,
@@ -186,9 +194,11 @@ test("inline editing, fixed items, locale, history, save/reopen, avatar and real
   })
     .png()
     .toBuffer();
-  await page
-    .locator('aside input[type="file"]')
+  await page.getByRole("button", { name: "Cập nhật ảnh đại diện", exact: true }).click();
+  await page.getByRole("dialog")
+    .getByLabel("Chọn ảnh đại diện trong hộp thoại")
     .setInputFiles({ name: "avatar.png", mimeType: "image/png", buffer: png });
+  await page.getByRole("dialog").getByRole("button", { name: "Hoàn tất", exact: true }).click();
   await expect(page.locator(".tiptap img.cv-avatar")).toBeVisible();
   page.once("dialog", (dialog) => dialog.accept());
   const downloadPromise = page.waitForEvent("download");
@@ -811,13 +821,26 @@ test("holding real drag handles moves sections and items; photo editing opens on
     buffer: image,
   });
   await expect(modal.getByAltText("Ảnh xem trước trên CV")).toBeVisible();
+  await expect(modal.locator('[data-ready="true"]')).toBeVisible();
+  await expect(modal.getByRole("slider")).toHaveCount(2);
+  await expect(page.locator('input[type="file"]')).toHaveCount(1);
+  await expect(modal.getByText("Ảnh gốc", { exact: true })).toHaveCount(0);
   await modal.getByRole("slider", { name: "Thu phóng ảnh" }).focus();
   await modal
     .getByRole("slider", { name: "Thu phóng ảnh" })
     .press("ArrowRight");
+  const cropper = modal.getByLabel("Kéo để căn ảnh đại diện");
+  const bounds = (await cropper.boundingBox())!;
+  await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(bounds.x + bounds.width / 2 + 8, bounds.y + bounds.height / 2 + 8, { steps: 6 });
+  await page.mouse.up();
   await page.screenshot({ path: info.outputPath("avatar-editor-dialog.png") });
   await modal.getByRole("button", { name: "Hoàn tất", exact: true }).click();
   await expect(modal).toHaveCount(0);
+  const appliedFrame = await readAvatarFrame(page);
+  expect(appliedFrame.positionX).toBeLessThan(50);
+  expect(appliedFrame.positionY).toBeLessThan(50);
   await expect(page.locator(".tiptap .cv-avatar-block img")).toBeVisible();
   await page.getByRole("button", { name: "Lưu", exact: true }).click();
   await expect(page.locator(".cv-editor-message")).toContainText("Đã lưu CV");
@@ -827,12 +850,114 @@ test("holding real drag handles moves sections and items; photo editing opens on
     "transform",
     /1\.1/,
   );
+  await page.getByRole("button", { name: "Cập nhật ảnh đại diện", exact: true }).click();
+  await expect(page.locator('.cv-avatar-crop-viewport[data-ready="true"]')).toBeVisible();
+  await page.getByRole("dialog").getByRole("slider", { name: "Độ rộng ảnh" }).focus();
+  await page.getByRole("dialog").getByRole("slider", { name: "Độ rộng ảnh" }).press("Home");
+  await page.getByRole("dialog").getByRole("button", { name: "Hoàn tất", exact: true }).click();
+  const restoredFrame = await readAvatarFrame(page);
+  expect(restoredFrame.widthPercent).toBe(40);
+  // Browser layout rounds viewport dimensions to subpixels during resizing.
+  expect(Math.abs(restoredFrame.positionX - appliedFrame.positionX)).toBeLessThan(0.02);
+  expect(Math.abs(restoredFrame.positionY - appliedFrame.positionY)).toBeLessThan(0.02);
   await page.locator(".tiptap .cv-avatar-block").hover();
   await page.getByRole("button", { name: "Xóa ảnh đại diện", exact: true }).click();
   await expect(page.locator(".tiptap .cv-avatar-block")).toHaveCount(0);
-  await expect(page.locator('.cv-upload-avatar input[type="file"]')).toBeDisabled();
-  await page.getByRole("button", { name: "Thêm mục ảnh vào CV", exact: true }).click();
+  await expect(page.locator('input[type="file"]')).toHaveCount(0);
+  await page.getByRole("button", { name: "Thêm mục", exact: true }).click();
+  await page.locator(".cv-editor-sidebar").getByRole("button", { name: "Ảnh đại diện", exact: true }).click();
   await page.getByRole("button", { name: "+ Chèn Ảnh đại diện tại đây", exact: true }).first().click();
   await expect(page.locator(".tiptap .cv-avatar-block")).toHaveCount(1);
-  await expect(page.locator('.cv-upload-avatar input[type="file"]')).toBeEnabled();
+  await page.getByRole("button", { name: "Cập nhật ảnh đại diện", exact: true }).click();
+  await expect(page.locator('input[type="file"]')).toHaveCount(1);
+  await page.keyboard.press("Escape");
+});
+
+test("one photo picker handles invalid files, wheel zoom, cancelled edits and upload retry", async ({ page }, info) => {
+  await page.setViewportSize({ width: 1440, height: 1050 });
+  await openEditor(page);
+  let uploads = 0;
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().includes("/assets/avatar")) uploads++;
+  });
+  const original = await readAvatarFrame(page);
+  await page.getByRole("button", { name: "Cập nhật ảnh đại diện", exact: true }).click();
+  const modal = page.getByRole("dialog");
+  const input = modal.getByLabel("Chọn ảnh đại diện trong hộp thoại");
+  const apply = modal.getByRole("button", { name: "Hoàn tất", exact: true });
+  await expect(page.locator('input[type="file"]')).toHaveCount(1);
+  await expect(apply).toBeDisabled();
+  await input.setInputFiles({ name: "not-an-image.svg", mimeType: "image/svg+xml", buffer: Buffer.from("<svg/>") });
+  await expect(modal.getByRole("alert")).toContainText("JPEG, PNG hoặc WebP");
+  await input.setInputFiles({ name: "broken.png", mimeType: "image/png", buffer: Buffer.from("invalid image bytes") });
+  await expect(modal.getByRole("alert")).toContainText("Không đọc được ảnh");
+  await expect(apply).toBeDisabled();
+  const image = await sharp(Buffer.from('<svg width="600" height="400" xmlns="http://www.w3.org/2000/svg"><rect width="300" height="400" fill="#6525c5"/><rect x="300" width="300" height="400" fill="#f59e0b"/><circle cx="300" cy="200" r="80" fill="white"/></svg>')).png().toBuffer();
+  const fileDrop = await page.evaluateHandle((bytes) => {
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([new Uint8Array(bytes)], "crop-test.png", { type: "image/png" }));
+    return transfer;
+  }, [...image]);
+  await modal.locator(".cv-avatar-upload-area").dispatchEvent("drop", { dataTransfer: fileDrop });
+  await expect(page.locator('.cv-avatar-crop-viewport[data-ready="true"]')).toBeVisible();
+  await expect(modal.getByRole("slider")).toHaveCount(2);
+  const cropper = modal.getByLabel("Kéo để căn ảnh đại diện");
+  await cropper.hover();
+  await page.mouse.wheel(0, -100);
+  await expect.poll(async () => Number(await modal.getByRole("slider", { name: "Thu phóng ảnh" }).inputValue())).toBeGreaterThan(1);
+  await cropper.focus();
+  await cropper.press("ArrowRight");
+  await page.screenshot({ path: info.outputPath("photo-crop-desktop.png") });
+  await modal.getByRole("slider", { name: "Độ rộng ảnh" }).focus();
+  await modal.getByRole("slider", { name: "Độ rộng ảnh" }).press("Home");
+  await expect(modal.getByRole("slider", { name: "Độ rộng ảnh" })).toHaveValue("40");
+  expect(uploads).toBe(0);
+  await modal.getByRole("button", { name: "Đóng lại", exact: true }).click();
+  expect(await readAvatarFrame(page)).toEqual(original);
+  await expect(page.locator(".tiptap .cv-avatar-block img")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Cập nhật ảnh đại diện", exact: true }).click();
+  await input.setInputFiles({ name: "crop-test.png", mimeType: "image/png", buffer: image });
+  await page.route("**/assets/avatar", (route) => route.fulfill({ status: 503, json: { error: { code: "SERVICE_UNAVAILABLE", message: "Unavailable" } } }));
+  await apply.click();
+  await expect(modal.getByRole("alert")).toContainText("Không cập nhật được ảnh");
+  await expect(modal.getByAltText("Ảnh xem trước trên CV")).toBeVisible();
+  await expect(apply).toBeEnabled();
+  expect(await readAvatarFrame(page)).toEqual(original);
+  await page.unroute("**/assets/avatar");
+  await apply.click();
+  await expect(modal).toHaveCount(0);
+  expect(uploads).toBe(2);
+  await expect(page.locator(".tiptap .cv-avatar-block img")).toBeVisible();
+});
+
+test("mobile photo crop supports a round frame, touch dragging and pinch zoom", async ({ page }, info) => {
+  await openEditor(page, 1);
+  await page.setViewportSize({ width: 375, height: 950 });
+  await page.getByRole("button", { name: "Cập nhật ảnh đại diện", exact: true }).click();
+  const modal = page.getByRole("dialog");
+  const image = await sharp({ create: { width: 600, height: 300, channels: 3, background: "#6525c5" } }).png().toBuffer();
+  await modal.getByLabel("Chọn ảnh đại diện trong hộp thoại").setInputFiles({ name: "touch.png", mimeType: "image/png", buffer: image });
+  await expect(modal.locator('.cv-avatar-crop-viewport[data-ready="true"][data-round="true"]')).toBeVisible();
+  const cropper = modal.getByLabel("Kéo để căn ảnh đại diện");
+  const bounds = (await cropper.boundingBox())!;
+  expect(Math.abs(bounds.width - bounds.height)).toBeLessThan(1);
+  const center = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+  const browserInput = await page.context().newCDPSession(page);
+  await browserInput.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 2 });
+  await browserInput.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 1, ...center }] });
+  await browserInput.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ id: 1, x: center.x + 20, y: center.y }] });
+  await browserInput.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await browserInput.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 1, x: center.x - 25, y: center.y }, { id: 2, x: center.x + 25, y: center.y }] });
+  await browserInput.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ id: 1, x: center.x - 45, y: center.y }, { id: 2, x: center.x + 45, y: center.y }] });
+  await browserInput.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await expect.poll(async () => Number(await modal.getByRole("slider", { name: "Thu phóng ảnh" }).inputValue())).toBeGreaterThan(1);
+  expect(await modal.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  await page.screenshot({ path: info.outputPath("photo-crop-mobile.png") });
+  await modal.getByRole("button", { name: "Hoàn tất", exact: true }).click();
+  await expect(modal).toHaveCount(0);
+  const frame = await readAvatarFrame(page);
+  expect(frame.scale).toBeGreaterThan(1);
+  expect(frame.positionX).toBeLessThan(50);
+  await browserInput.detach();
 });
