@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("hot jobs load from the API and preserve the filter in search", async ({ page, request }) => {
+test("hot jobs load from the API and preserve the filter in search", async ({ page, request }, info) => {
     const response = await request.get("/api/bff/jobs?hotOnly=true&pageSize=6");
     const { items } = await response.json();
     await page.goto("/");
@@ -9,6 +9,10 @@ test("hot jobs load from the API and preserve the filter in search", async ({ pa
     for (const item of items) {
         await expect(hot.getByRole("heading", { name: item.title, exact: true })).toBeVisible();
     }
+    await hot.screenshot({ path: info.outputPath("hot-cards-desktop.png") });
+    await page.setViewportSize({ width: 375, height: 900 });
+    await hot.locator("article").first().screenshot({ path: info.outputPath("hot-card-mobile.png") });
+    await page.setViewportSize({ width: 1280, height: 900 });
 
     await hot.getByRole("button", { name: "An Giang", exact: true }).click();
     await expect(hot.locator("article")).toHaveCount(1);

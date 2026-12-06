@@ -1,5 +1,52 @@
 # Trạng thái triển khai
 
+## Thống kê việc làm đã lưu trên dashboard ứng viên (2026-12-06)
+
+- Thay “Lượt xem hồ sơ” chưa có nguồn dữ liệu bằng “Việc làm đã lưu”, icon BookmarkCheck và liên kết mở danh sách. Dùng hook `useSavedJobs` hiện có qua public API của feature jobs; đếm đầy đủ các trang và dùng chung cache với thao tác lưu/bỏ lưu.
+- Đang tải hiện “…”, danh sách rỗng hiện 0, lỗi hiện “—” và tham gia thông báo/nút thử lại chung của dashboard. Không tạo số liệu giả hay thêm endpoint.
+- Typecheck/lint, 21 unit test liên quan, build và 3 E2E saved jobs pass; E2E xác nhận tổng 9, liên kết, loading/empty/error/retry cùng hành vi lưu/bỏ lưu hiện có. Đã xem ảnh thẻ desktop/mobile.
+
+## Nhãn HOT và nền cam nhẹ cho thẻ việc làm (2026-12-06)
+
+- Thẻ việc làm hot có icon Flame và nhãn HOT ở góc trên phải, nền kem pha cam nhẹ, viền và thông tin lương nhấn cam. Chừa khoảng riêng trong tiêu đề để tránh chồng nhãn trên mobile; dùng token màu trong `globals.css`.
+- Áp dụng cho `JobCard` dạng công khai khi `isHot=true` hoặc ở bộ sưu tập `hotOnly`; không đổi API, bộ lọc, liên kết, hành vi lưu tin hay các biến thể thẻ ứng tuyển/đã lưu/recruiter.
+- Typecheck/lint, 17 unit test liên quan, build production và 3 E2E pass (lọc hot/địa điểm, loading/empty/error/retry, responsive 375–1920px). Đã xem ảnh riêng của khu vực hot desktop và thẻ mobile.
+
+## Cố định chiều cao các cột pipeline (2026-12-06)
+
+- Theo xác nhận mới nhất: toàn bộ cột cao cố định 430px bằng nhau, không dài theo số hồ sơ. Danh sách thẻ cuộn dọc riêng, tiêu đề cột đứng yên; ô trống giãn theo khoảng còn lại. Giữ nguyên màu sắc, khoảng cách, trạng thái và optimistic update.
+- Typecheck/lint, 6 unit test pipeline, build production và E2E pipeline pass; ảnh desktop xác nhận cột 1 thẻ, 2 thẻ và cột trống có chiều cao bằng nhau.
+
+## Hiệu chỉnh cột pipeline sát ảnh mẫu (2026-12-06)
+
+- Cột desktop tối thiểu 300px, cao tối thiểu 430px và tự dài theo số thẻ; bỏ ép mọi cột cao bằng nhau. Đầu cột 46px, padding danh sách 10px, ô trống nét đứt tối thiểu 360px. Bỏ giới hạn 1600px bị CSS shell ghi đè trên riêng trang pipeline.
+- E2E dùng ba hồ sơ theo bố cục ảnh mẫu (1 Đã nộp, 2 Đang xem xét), chụp desktop 1800/1280 và mobile 375 có thẻ. Kéo thả cập nhật ngay, version và rollback 409/503 vẫn pass. Typecheck/lint/build và toàn bộ 111 file / 908 unit test pass.
+- Đã xác minh và khởi động lại đúng tiến trình Next `start -p 5173` của repo để nạp build mới. `/jobs` và CSS pipeline mới HTTP 200; nội dung CSS xác nhận cột tự dài và khung trống 360px. Log: `tmp/pipeline-style-runtime.stdout.log`, `tmp/pipeline-style-runtime.stderr.log`.
+
+## Bảng ứng viên theo ảnh tham chiếu mới (2026-12-06)
+
+- Breadcrumb, tiêu đề và nút quay lại nằm ngoài khung lọc trắng. Bỏ dải thống kê; tổng hồ sơ ở cạnh Làm mới, bộ đếm từng cột đổi ngay khi kéo thả.
+- Cột nền xanh xám, viền màu mảnh/chấm trạng thái, thẻ trắng và ô trống nét đứt; căn lại chiều cao và khoảng cách theo ảnh. Select trên thẻ hiển thị trạng thái hiện tại. Giữ nguyên tám trạng thái, thứ tự và optimistic update.
+- Không tạo điểm phần trăm minh họa vì `JobApplicant` chưa có điểm đối sánh; tìm kiếm tiếp tục theo tên/email. Token màu đặt trong `globals.css`, chỉ sử dụng ở bảng này.
+- Typecheck/lint và build production pass. Lượt unit có 907/908 test pass, test kiến trúc bị timeout khi chạy cùng build; chạy lại riêng test kiến trúc đạt 2/2. E2E pipeline pass trên bản build cuối, gồm kéo thả trước phản hồi, rollback 409/503, version, đổi tin và empty/error/retry. Đã xem ảnh 1800px và 375px, chụp thêm 1280px. Không khởi động lại server 5173.
+
+## Kanban cập nhật ngay khi thả thẻ (2026-12-06)
+
+- Card và bộ đếm hiển thị trạng thái đích ngay khi thả/chọn trạng thái; lưu backend chạy ngầm và khóa thao tác tiếp trong lúc chờ. Trạng thái tạm nằm riêng ở UI, không tự tăng version API; thành công nhận bản đã lưu, lỗi/xung đột bỏ trạng thái tạm sau khi đồng bộ lại dữ liệu.
+- Hiển thị “Đang lưu…” trong hàng điều khiển hiện có, bỏ dòng chèn phía trên bảng để tránh đẩy bảng xuống khi lưu.
+- 908 unit test, build production và E2E Chromium pass: giữ phản hồi PATCH để kiểm tra UI đổi trước, kiểm tra vị trí bảng, version và rollback 409/503; dùng backend mock ở 3100. Agent không mở thêm server 5173; cuối lượt phát hiện cổng này đang có tiến trình ngoài lượt kiểm thử và giữ nguyên.
+
+## Thu gọn bộ lọc lịch sử thanh toán (2026-12-06)
+
+- Gộp số giao dịch, bộ lọc trạng thái, Làm mới và phân trang thành một hàng trên desktop; bỏ khung bộ lọc riêng và đưa nhãn cạnh select. Mobile tự xuống hàng, giữ tên truy cập của bộ lọc và không tràn ngang.
+- Typecheck/lint, 908 unit test, E2E lịch sử thanh toán hiện có (1280/375px, lọc/phân trang/error/retry/mở đơn) và build production pass. E2E chạy bản production với dữ liệu mock tại 3100; đã cập nhật server 5173 và kiểm tra HTTP 200.
+
+## Card Kanban không đổi cột sau cập nhật (2026-12-06)
+
+- Xác minh backend đã lưu nhưng task CDC Application bị `FAILED` do lỗi DNS tới Neon, khiến danh sách đọc Elasticsearch giữ trạng thái cũ. Đã khởi động lại riêng task; trạng thái `RUNNING` và bản cập nhật đã xuất hiện trong index. Không sửa trạng thái hồ sơ trực tiếp.
+- Kanban cập nhật cache từ phản hồi PATCH thành công, đồng bộ card/bộ đếm và giữ phiên bản đã xác nhận khi danh sách trả version thấp hơn. Vẫn nhận version mới và refetch khi xung đột; không retry ghi.
+- Typecheck/lint, 111 file / 908 unit test, E2E Chromium pipeline và build production pass (kéo thả/select, danh sách trễ, bộ đếm, reload, xung đột, đổi tin, empty/error/retry và 375px). Đã build/restart `npm start` cổng 5173 bằng bản mới; `/jobs` HTTP 200, pipeline chưa đăng nhập trả 307, task CDC vẫn RUNNING. Chi tiết: [recruiter-job-applicants-integration.md](recruiter-job-applicants-integration.md).
+
 ## Sidebar editor và xem trước CV (2026-12-06)
 
 - Ba panel editor có sidebar rộng 340–392px, chữ lớn hơn, thẻ nền trắng và nhấn tím nhẹ. Tên khối trong sơ đồ bố cục xuống dòng; nút chuyển cột ở hàng riêng.

@@ -1,3 +1,9 @@
+export const candidateDashboardMessages = {
+  savedJobs: 'Việc làm đã lưu',
+  viewSavedJobs: 'Xem danh sách',
+  viewSavedJobsLabel: 'Xem việc làm đã lưu',
+} as const;
+
 export const recruiterAnalysisMessages = { RecruiterAI: {
   heading: 'Sàng lọc & xếp hạng ứng viên', open: 'Sàng lọc AI', close: 'Thu gọn',
   run: 'Chạy sàng lọc', running: 'Đang sàng lọc…', rerun: 'Sàng lọc hồ sơ chưa có điểm',

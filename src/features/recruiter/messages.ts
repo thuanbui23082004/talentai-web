@@ -38,7 +38,7 @@ export const recruiterMessages = {
         role: "Trưởng phòng Nhân sự",
         menu: "Mở menu",
         notifications: "Thông báo",
-        copyright: "© 2026 - Bản quyền thuộc về SieuViet Group",
+        copyright: "© 2026 - Bản quyền thuộc về TalentAI",
         about: "Về chúng tôi",
         terms: "Điều khoản sử dụng",
         privacy: "Chính sách bảo mật",
@@ -89,7 +89,8 @@ export const recruiterMessages = {
         jobSearch: "Tìm tin đăng trong trang hiện tại",
         jobSearchPlaceholder: "Tìm tiêu đề trong trang…",
         jobSearchResults: "Tìm thấy {count} / {total} tin trong trang",
-        jobSearchEmpty: "Không có tiêu đề phù hợp trong trang này. Thử từ khóa khác hoặc xóa tìm kiếm.",
+        jobSearchEmpty:
+            "Không có tiêu đề phù hợp trong trang này. Thử từ khóa khác hoặc xóa tìm kiếm.",
         jobCountsError: "Chưa tải đủ số liệu thống kê.",
         jobSubtitle:
             "Quản lý tin tuyển dụng, kết nối với ứng viên phù hợp cùng AI",
@@ -195,8 +196,7 @@ export const recruiterMessages = {
         closed: "Đã đóng",
         detailShare: "Chia sẻ",
         detailCopied: "Đã sao chép",
-        detailCopiedNotice:
-            "Đã sao chép liên kết tin tuyển dụng công khai.",
+        detailCopiedNotice: "Đã sao chép liên kết tin tuyển dụng công khai.",
         detailShareUnavailable:
             "Chỉ có thể chia sẻ tin đang tuyển và còn hiển thị công khai.",
         detailCopyFailed:

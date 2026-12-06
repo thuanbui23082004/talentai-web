@@ -1,6 +1,7 @@
 export const homeJobMessages = {
     latest: "Việc làm mới nhất",
     hot: "Việc làm hot",
+    hotBadge: "HOT",
     loading: "Đang tải việc làm",
     error: "Chưa thể tải việc làm",
     retry: "Thử lại",

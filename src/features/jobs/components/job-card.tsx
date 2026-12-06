@@ -2,16 +2,20 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { Flame } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatDeadline, formatSalaryRange } from "@/lib/utils";
 import type { Job } from "../types";
 import { WORK_TYPE_LABELS, WORK_MODE_LABELS, experienceLabel } from "../constants/labels";
+import { homeJobMessages } from "../constants/messages";
 import { JobHoverPreview } from "./job-hover-preview";
 import { SaveJobButton } from "./save-job-button";
+import "./job-card.css";
 
 export function JobCard({
     job,
     variant = "default",
+    hot = job.isHot === true,
     footer,
     onUnsave,
     onSelect,
@@ -19,11 +23,13 @@ export function JobCard({
 }: {
     job: Job;
     variant?: "default" | "application" | "saved" | "recruiter";
+    hot?: boolean;
     footer?: ReactNode;
     onUnsave?: () => void;
     onSelect?: () => void;
     className?: string;
 }) {
+    const highlightHot = variant === "default" && hot;
     const wordmark =
         variant === "recruiter"
             ? job.company.name
@@ -41,8 +47,15 @@ export function JobCard({
             onClick={onSelect}
             onKeyDown={onSelect ? (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelect(); } } : undefined}
             data-job-card-variant={variant}
-            className={`group flex min-w-0 flex-col gap-3 rounded-xl border border-border/60 bg-card p-3.5 shadow-card transition hover:border-primary/30 hover:shadow-float ${variant !== "default" ? "h-full" : ""} ${onSelect ? "cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" : ""} ${className}`}
+            data-job-hot={highlightHot || undefined}
+            className={`group relative flex min-w-0 flex-col gap-3 rounded-xl border border-border/60 bg-card p-3.5 shadow-card transition hover:border-primary/30 hover:shadow-float ${variant !== "default" ? "h-full" : ""} ${onSelect ? "cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" : ""} ${className}`}
         >
+            {highlightHot && (
+                <span className="job-card-hot-badge" title={homeJobMessages.hot}>
+                    <Flame size={14} aria-hidden="true" />
+                    {homeJobMessages.hotBadge}
+                </span>
+            )}
             <div className="flex min-w-0 items-start gap-3">
                 <span
                     aria-hidden="true"

@@ -1,0 +1,370 @@
+{
+  "title": "TalentAI — system architecture",
+  "reviewedAt": "2026-12-06",
+  "scope": "Source implementation plus current local environment; production Nginx presence confirmed in preceding investigation. Not a production health certification.",
+  "repositories": [
+    "talentai-web",
+    "talentai-backend/BE_TALENT_AI",
+    "talentai-mobile/ai-matching-cv-mobile",
+    "ai/AI-CV"
+  ],
+  "evidence": {
+    "bff": [
+      "src/app/api/bff/[...path]/route.ts",
+      "src/server/bff/handler.ts",
+      "src/server/bff/auth/cookies.ts",
+      "src/server/bff/notifications/stream.ts",
+      "src/server/bff/notifications/stomp-connection.ts"
+    ],
+    "gateway": [
+      "gateway/src/config/routes.js",
+      "gateway/src/routes/index.js",
+      "gateway/src/middleware/notificationWebSocketProxy.js",
+      "gateway/src/middleware/tokenBlacklist.js"
+    ],
+    "infrastructure": [
+      "docker-compose.yml",
+      "docker-compose.infra.yml",
+      "infrastructure/debezium/application-connector.json",
+      "infrastructure/debezium/company-connector.json",
+      "infrastructure/debezium/jobs-connector.json"
+    ],
+    "messaging": [
+      "services/auth-service/src/main/java/com/searchjob/auth/adapter/out/messaging/AuthOutboxPublisher.java",
+      "services/company-service/src/main/java/com/searchjob/company/adapter/out/messaging/CompanyOutboxPublisher.java",
+      "services/application-service/src/main/java/com/searchjob/application/infrastructure/messaging/ApplicationOutboxPublisher.java",
+      "services/job-posting-service/src/main/java/com/searchjob/jobpostingservice/infrastructure/messaging/HotPostOutboxRelay.java",
+      "services/job-posting-service/src/main/java/com/searchjob/jobpostingservice/infrastructure/messaging/CompanyAndUserEventsConsumer.java",
+      "services/job-posting-service/src/main/java/com/searchjob/jobpostingservice/infrastructure/messaging/HotPostDecisionConsumer.java",
+      "services/notification-service/src/main/java/com/searchjob/notification/event/KafkaNotificationConsumer.java",
+      "services/payment-service/src/main/java/com/searchjob/payment/adapter/in/messaging/SubscriptionCompensationConsumer.java",
+      "services/subscription-service/src/main/java/com/searchjob/subscription/adapter/in/messaging/PaymentEventConsumer.java",
+      "services/subscription-service/src/main/java/com/searchjob/subscription/adapter/in/messaging/HotPostRequestConsumer.java",
+      "services/ai-matching-service/src/adapters/in/kafka/application-event.consumer.ts"
+    ],
+    "ai": [
+      "services/ai-matching-service/src/core/application/candidate-preview.service.ts",
+      "services/ai-matching-service/prisma/schema.prisma",
+      "AI-CV/api.py",
+      "AI-CV/ai_cv/llm/groq_generation.py",
+      "AI-CV/ai_cv/llm/fallback_generation.py",
+      "AI-CV/ai_cv/matching/skill_match.py"
+    ],
+    "mobile": [
+      "src/constants/api.ts",
+      "package.json",
+      "local API origin configuration (values omitted)"
+    ],
+    "storage": [
+      "Service-specific datasource settings, Flyway migrations, MongoDB @Document mappings, and Prisma schema; sanitized local configuration."
+    ]
+  },
+  "verifiedLocalConfiguration": {
+    "postgres": {
+      "provider": "Neon PostgreSQL",
+      "database": "neondb",
+      "schemas": [
+        "auth",
+        "company",
+        "jobs",
+        "application",
+        "matching",
+        "payment",
+        "subscription"
+      ],
+      "sharedNeonEndpointIgnoringPooler": true
+    },
+    "mongo": {
+      "provider": "MongoDB Atlas",
+      "databases": [
+        "searchjob_profiles",
+        "searchjob_notifications"
+      ]
+    },
+    "readStores": {
+      "company": "postgres",
+      "jobs": "postgres",
+      "application": "elasticsearch"
+    },
+    "elasticsearchIndices": [
+      "searchjob_applications_neon_v1",
+      "searchjob_application_history_neon_v1"
+    ],
+    "cdc": {
+      "connector": "application-postgres-cdc",
+      "connectorState": "RUNNING",
+      "taskState": "FAILED",
+      "companyAndJobsCdcConsumersEnabled": false
+    },
+    "mobile": "Local origins point directly to service ports 3001–3005; no mobile BFF. Production routing not verified.",
+    "profileKafka": "Environment advertises a broker, but no executable Kafka producer/consumer adapter was found.",
+    "vectorDatabase": "VECTOR_DB_* variables exist, but no active Milvus/vector-store adapter was found; omitted from diagram."
+  },
+  "services": [
+    {
+      "id": "B02",
+      "name": "Auth",
+      "port": 3001,
+      "role": "Tài khoản · JWT · phân quyền · social login",
+      "db": "neondb / auth",
+      "records": "users · refresh_tokens · roles · outbox",
+      "notes": [
+        "Redis: thu hồi token, giới hạn đăng nhập",
+        "P K1 · Google/Facebook · SMTP"
+      ],
+      "publish": [
+        "K1"
+      ],
+      "consume": []
+    },
+    {
+      "id": "B03",
+      "name": "Profile",
+      "port": 3002,
+      "role": "Hồ sơ ứng viên · học vấn · CV / phiên bản",
+      "mongo": true,
+      "db": "searchjob_profiles",
+      "records": "profiles · resumes · educations",
+      "records2": "experiences · certificates",
+      "notes": [
+        "Cloudinary lưu file; MongoDB lưu metadata",
+        "gRPC :50052 · đồng bộ avatar sang Auth"
+      ],
+      "publish": [],
+      "consume": []
+    },
+    {
+      "id": "B04",
+      "name": "Company",
+      "port": 3003,
+      "role": "Doanh nghiệp · xác minh · danh mục · kiểm duyệt",
+      "db": "neondb / company",
+      "records": "companies · industries · locations · outbox",
+      "notes": [
+        "Hiện đọc PostgreSQL; CDC/ES đang tắt",
+        "P K2 · Cloudinary · Casso IDKit (có khóa)"
+      ],
+      "publish": [
+        "K2"
+      ],
+      "consume": []
+    },
+    {
+      "id": "B05",
+      "name": "Job Posting",
+      "port": 3004,
+      "role": "Tin tuyển dụng · tìm việc · lưu việc · việc làm hot",
+      "db": "neondb / jobs",
+      "records": "job_posts · saved_jobs · hot_outbox",
+      "notes": [
+        "Hiện đọc PostgreSQL; CDC/ES đang tắt",
+        "P K6 / C K1,K2,K5 · gRPC :50054"
+      ],
+      "publish": [
+        "K6"
+      ],
+      "consume": [
+        "K1",
+        "K2",
+        "K5"
+      ]
+    },
+    {
+      "id": "B06",
+      "name": "Application",
+      "port": 3005,
+      "role": "Nộp hồ sơ · trạng thái · lịch sử · snapshot",
+      "db": "neondb / application",
+      "records": "applications · status_history · outbox",
+      "notes": [
+        "Ghi PostgreSQL; truy vấn qua Elasticsearch",
+        "P K3 · gRPC :50055 · Cloudinary copy CV"
+      ],
+      "publish": [
+        "K3"
+      ],
+      "consume": []
+    },
+    {
+      "id": "B07",
+      "name": "AI Matching",
+      "port": 3006,
+      "role": "Chấm CV–JD · preview · matching · xếp hạng",
+      "db": "neondb / matching",
+      "records": "match_results · ranking_tasks",
+      "records2": "ranking_task_items",
+      "nest": true,
+      "notes": [
+        "C K3,K7 / P K7 · gọi AI Server qua HTTP",
+        "Preview đồng bộ; ứng tuyển qua Kafka"
+      ],
+      "publish": [
+        "K7"
+      ],
+      "consume": [
+        "K3",
+        "K7"
+      ]
+    },
+    {
+      "id": "B08",
+      "name": "Notification",
+      "port": 3007,
+      "role": "Thông báo trong ứng dụng · email · realtime",
+      "mongo": true,
+      "db": "searchjob_notifications",
+      "records": "notifications · notification_devices",
+      "records2": "email_deliveries · push_deliveries · …",
+      "notes": [
+        "C K2,K3,K4,K5,K8 · Redis Pub/Sub",
+        "WSS/STOMP · SMTP · FCM tùy cấu hình"
+      ],
+      "publish": [],
+      "consume": [
+        "K2",
+        "K3",
+        "K4",
+        "K5",
+        "K8"
+      ]
+    },
+    {
+      "id": "B09",
+      "name": "Payment",
+      "port": 3008,
+      "role": "Đơn hàng · thanh toán · webhook · hoàn tiền",
+      "db": "neondb / payment",
+      "records": "orders · transactions · refunds · outbox",
+      "notes": [
+        "P K4 / C K5 · bù trừ khi kích hoạt lỗi",
+        "VietQR / Casso · MoMo · ZaloPay"
+      ],
+      "publish": [
+        "K4"
+      ],
+      "consume": [
+        "K5"
+      ]
+    },
+    {
+      "id": "B10",
+      "name": "Subscription",
+      "port": 3009,
+      "role": "Gói dịch vụ · quyền sử dụng · hạn mức · hot grant",
+      "db": "neondb / subscription",
+      "records": "plans · company_accounts · periods",
+      "records2": "hot_grants · processed_events · outbox",
+      "notes": [
+        "P K5 / C K4,K6 · kích hoạt gói, cấp quyền hot",
+        "Kiểm tra hạn mức và quyền AI Matching"
+      ],
+      "publish": [
+        "K5"
+      ],
+      "consume": [
+        "K4",
+        "K6"
+      ]
+    }
+  ],
+  "topics": [
+    [
+      "K1",
+      "Auth",
+      "auth-events",
+      "Job Posting",
+      "Khóa / mở khóa tài khoản → đồng bộ khả năng hiển thị tin"
+    ],
+    [
+      "K2",
+      "Company",
+      "searchjob.company.events",
+      "Jobs + Notification",
+      "Trạng thái doanh nghiệp; đồng bộ ngành nghề; thông báo"
+    ],
+    [
+      "K3",
+      "Application",
+      "searchjob.application.events",
+      "AI + Notification",
+      "application.created → chấm hồ sơ; sự kiện trạng thái → thông báo"
+    ],
+    [
+      "K4",
+      "Payment",
+      "searchjob.payment.events",
+      "Subscription + Notification",
+      "Thanh toán / hoàn tiền → cập nhật gói và thông báo"
+    ],
+    [
+      "K5",
+      "Subscription",
+      "searchjob.subscription.events",
+      "Jobs + Payment + Notification",
+      "Quyết định hot; gói; kích hoạt lỗi → luồng bù trừ thanh toán"
+    ],
+    [
+      "K6",
+      "Job Posting",
+      "searchjob.hot-post.requests",
+      "Subscription",
+      "Yêu cầu cấp / thu hồi quyền việc làm hot theo hạn mức"
+    ],
+    [
+      "K7",
+      "AI Matching",
+      "searchjob.matching.retry.{1m,5m,15m}",
+      "AI Matching",
+      "Retry có trì hoãn; lỗi cuối → searchjob.matching.dlq"
+    ],
+    [
+      "K8",
+      "Chưa thấy producer",
+      "searchjob.notification.commands",
+      "Notification",
+      "Consumer có trong code; chưa xác nhận luồng phát lệnh"
+    ]
+  ],
+  "internalCalls": [
+    [
+      "Application → Profile",
+      "gRPC :50052",
+      "Snapshot hồ sơ + metadata CV lúc ứng tuyển"
+    ],
+    [
+      "Application + AI → Jobs",
+      "gRPC :50054",
+      "Trạng thái / snapshot JD; AI đọc JD hiện tại"
+    ],
+    [
+      "AI → Application",
+      "gRPC :50055 + REST :3005",
+      "Input matching từ snapshot; kiểm tra quyền recruiter"
+    ],
+    [
+      "AI → Profile / Subscription",
+      "REST :3002 / :3009",
+      "CV sở hữu bởi ứng viên / quyền AI của recruiter"
+    ],
+    [
+      "Auth, Jobs, App, Pay, Sub → Company",
+      "REST :3003",
+      "Kiểm tra doanh nghiệp và quyền sở hữu"
+    ],
+    [
+      "Company → Jobs",
+      "REST :3004",
+      "Xử lý tin bị báo cáo / kiểm duyệt liên quan"
+    ],
+    [
+      "Profile → Auth",
+      "REST :3001",
+      "Đọc / đồng bộ avatar tài khoản"
+    ],
+    [
+      "Payment → Subscription",
+      "REST :3009",
+      "Đọc danh mục gói và giá phía server"
+    ]
+  ]
+}

@@ -1,5 +1,28 @@
 # Danh sách ứng viên theo tin tuyển dụng
 
+## Giao diện bảng theo ảnh tham chiếu (2026-12-06)
+
+- Cập nhật theo xác nhận của người dùng: mọi cột cao cố định 430px bằng nhau; nhiều thẻ cuộn dọc trong danh sách riêng, đầu cột đứng yên. Ô trống giãn trong chiều cao còn lại. Đầu cột 46px, padding danh sách 10px, cột desktop tối thiểu 300px. Tăng độ ưu tiên phạm vi trang để bỏ giới hạn 1600px do CSS shell ghi đè, chỉ áp dụng cho bảng này.
+- Breadcrumb và tiêu đề nằm ngoài khung lọc trắng; bỏ dải thẻ thống kê. Tổng số hồ sơ ở cạnh nút Làm mới, số từng trạng thái nằm trên đầu cột và đổi ngay khi kéo thả.
+- Cột dùng nền xanh xám nhạt, viền màu mảnh phía trên và chấm trạng thái; ô trống có viền nét đứt cùng hướng dẫn kéo vào cột. Giữ đủ tám trạng thái, thứ tự và các chuyển tiếp theo contract hiện có.
+- Thẻ trắng hiển thị ảnh/tên/email, vị trí, ngày nộp, nút CV và select trạng thái hiện tại; các trạng thái kết thúc có select khóa. Dấu ba chấm là tay nắm kéo với tên truy cập rõ ràng, select vẫn là cách chuyển bằng bàn phím.
+- API `JobApplicant` chưa có điểm đối sánh nên không tạo badge phần trăm như dữ liệu minh họa trong ảnh. Ô tìm kiếm tiếp tục chỉ lọc tên/email. Không đổi API, dữ liệu backend hoặc cơ chế optimistic update.
+
+## Di chuyển card trước phản hồi backend (2026-12-06)
+
+- `JobPipelineBoard` hiển thị một trạng thái tạm ngay trong sự kiện thả thẻ/chọn trạng thái. Card và thống kê cùng dùng dữ liệu này; version gửi PATCH vẫn là version đã đọc từ backend. Trong lúc chờ, khóa chuyển tiếp để tránh gửi nhiều thay đổi bằng một version.
+- Trạng thái tạm không ghi đè cache đã xác nhận và không bị GET nền kéo về cột cũ. Sau khi mutation/refetch hoàn tất, bỏ trạng thái tạm: thành công dùng cache từ phản hồi PATCH; lỗi dùng lại trạng thái đã biết/kết quả đọc mới nhất và báo lỗi. Không retry ghi.
+- “Đang lưu…” thay số lượng ở hàng điều khiển trong lúc chờ, không chèn thêm hàng gây dịch chuyển bảng. E2E chặn phản hồi PATCH bằng promise, xác nhận card/count đổi trước phản hồi, vị trí bảng ổn định và rollback 409/503; 908 unit test và build production pass. Test dùng server mock riêng ở 3100; agent không mở thêm server 5173 và giữ nguyên tiến trình ngoài lượt kiểm thử đang dùng cổng này.
+
+## Sửa card Kanban giữ cột cũ sau cập nhật (2026-12-06)
+
+- Nguyên nhân runtime đã xác minh: task `0` của connector `application-postgres-cdc` ở trạng thái `FAILED`, trace `UnknownHostException` tới Neon. PATCH lưu vào PostgreSQL thành công, còn GET danh sách đọc Elasticsearch chưa nhận cập nhật. DNS đã hoạt động lại; khởi động lại riêng task qua `POST http://localhost:18083/connectors/application-postgres-cdc/tasks/0/restart` trả 204, task chuyển `RUNNING` và Elasticsearch đã nhận trạng thái `reviewing`, version 1. Không sửa trực tiếp trạng thái hồ sơ.
+- `useJobPipelineMove` cập nhật cache Kanban và chi tiết từ kết quả PATCH trước khi invalidate danh sách. Card và bộ đếm dùng cùng dữ liệu nên cập nhật đồng thời. Query key nằm trong factory và tách theo tài khoản/tin.
+- Khi GET danh sách trả cùng hồ sơ ở version thấp hơn, giữ bản đã được backend xác nhận; nhận bản bằng hoặc cao hơn khi projection bắt kịp hoặc người khác thay đổi. Không khôi phục hồ sơ đã vắng khỏi danh sách và không tạo điểm/trạng thái mẫu.
+- Lỗi/xung đột tiếp tục tải lại bảng, không retry PATCH. Unit bao phủ version cũ/mới và dữ liệu bị loại khỏi danh sách; E2E mô phỏng projection trễ cho kéo thả, select, làm mới, reload, xung đột và mobile. Kiểm thử UI dùng auth stub và dữ liệu kiểm soát, không đổi hồ sơ thật.
+- Xác minh: `typecheck`, `lint`, 111 file / 908 unit test, E2E Chromium pipeline và build production pass. Lượt E2E dùng server mock tách biệt tại 3100; server `npm start` tại 5173 đã được build/restart bằng bản mới (`/jobs` HTTP 200, pipeline chưa đăng nhập trả 307). Việc khôi phục CDC đã áp dụng cho backend đang chạy và task vẫn RUNNING sau các kiểm tra.
+- Bản build trước được sao lưu trong `node_modules/.cache/kanban-runtime-backup-20261206-1753`, ngoài phạm vi quét của TypeScript và ESLint. Lượt build đầu bị TypeScript quét nhầm type từ backup; đã chuyển backup ra khỏi phạm vi glob, chạy lại typecheck/build pass. Log lượt nghiệm thu Kanban: `tmp/kanban-runtime.stdout.log`, `tmp/kanban-runtime.stderr.log`.
+
 API thật: GET `http://localhost:3005/api/v1/recruiter/jobs/{id}/applications`.
 Snapshot Swagger: `contracts/upstream/recruiter-job-applicants.openapi.json`.
 

@@ -142,6 +142,11 @@
   --warning: #f07818;
   --warning-soft: #fff3e8;
   --warning-foreground: #ac4d08;
+  --job-hot-bg: #fff8f3;
+  --job-hot-bg-end: #fffdfb;
+  --job-hot-border: #f4dfd0;
+  --job-hot-accent: #ed6b19;
+  --job-hot-foreground: #a8410c;
   --rank-gold: #936209;
   --rank-gold-soft: #fff3c4;
   --rank-gold-border: #dfbf65;

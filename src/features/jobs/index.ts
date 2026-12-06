@@ -7,6 +7,7 @@ export { SavedJobsPage } from "./components/saved-jobs-page";
 export { JobDetailPage } from "./components/job-detail-page";
 export { HomeJobCollections } from "./components/home-job-collections";
 export { useJobCategories, useJobs } from "./hooks/use-jobs";
+export { useSavedJobs } from "./hooks/use-saved-jobs";
 export type { Job } from "./types";
 
 export { CreateJobForm } from './components/recruiter/job-posting-form';

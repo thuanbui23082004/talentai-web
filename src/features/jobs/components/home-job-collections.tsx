@@ -144,7 +144,7 @@ function Collection({
             ) : jobs.length ? (
                 <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
                     {jobs.map((job) => (
-                        <JobCard key={job.id} job={job} />
+                        <JobCard key={job.id} job={job} hot={hotOnly || job.isHot === true} />
                     ))}
                 </div>
             ) : (

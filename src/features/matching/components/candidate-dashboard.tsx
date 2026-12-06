@@ -6,8 +6,8 @@ import { PageDescription } from "@/components/shared/page-heading";
 import Link from "next/link";
 import {
     ArrowRight,
-    AudioLines,
     Bookmark,
+    BookmarkCheck,
     Send,
     Sparkles,
     Users,
@@ -16,9 +16,11 @@ import {
 import { AvailabilityButton } from "@/components/shared/availability-button";
 import { ApplicationButton } from "@/features/applications";
 import { useCandidateTracking, useInterviews } from "@/features/applications";
+import { useSavedJobs } from "@/features/jobs";
 import { Button, Card } from "@/components/ui";
 import type { AuthUser } from "@/features/auth";
 import { formatSalaryRange } from "@/lib/utils";
+import { candidateDashboardMessages as copy } from "../messages";
 
 // Các thẻ gợi ý bên dưới vẫn là dữ liệu minh họa cho đến khi API matching sẵn sàng.
 const PREVIEW_JOBS = [
@@ -88,6 +90,7 @@ function MiniChart({ line = false }: { line?: boolean }) {
 export function CandidateDashboard({ user }: { user: AuthUser }) {
     const applications = useCandidateTracking(1);
     const interviews = useInterviews();
+    const savedJobs = useSavedJobs();
     const pendingInvitations = interviews.data?.filter(
         (item) =>
             item.status === "scheduled" && item.invitationStatus === "pending",
@@ -151,20 +154,21 @@ export function CandidateDashboard({ user }: { user: AuthUser }) {
                     </div>
                     <MiniChart />
                 </Card>
-                <Card className="flex min-h-25 items-center gap-4 border-0 px-5 py-5 shadow-none">
+                <Card role="group" aria-label={copy.savedJobs} className="flex min-h-25 items-center gap-4 border-0 px-5 py-5 shadow-none">
                     <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-secondary/60 text-primary">
-                        <AudioLines className="size-5" aria-hidden="true" />
+                        <BookmarkCheck className="size-5" aria-hidden="true" />
                     </span>
                     <div>
                         <p className="text-xs text-muted-foreground">
-                            Lượt xem hồ sơ
+                            {copy.savedJobs}
                         </p>
-                        <p className="mt-1 text-3xl font-semibold tracking-tight text-brand-deep">
-                            —
+                        <p className="mt-1 text-3xl font-semibold tracking-tight text-brand-deep" aria-busy={savedJobs.isPending}>
+                            {savedJobs.isPending ? "…" : savedJobs.isError ? "—" : (savedJobs.data?.length ?? "—")}
                         </p>
-                        <p className="text-xs text-muted-foreground">
-                            Chưa có dữ liệu từ API
-                        </p>
+                        <Link href="/candidate/saved-jobs" aria-label={copy.viewSavedJobsLabel} className="inline-flex min-h-11 items-center gap-1 text-xs font-medium text-primary hover:underline sm:min-h-6">
+                            {copy.viewSavedJobs}
+                            <ArrowRight className="size-3" aria-hidden="true" />
+                        </Link>
                     </div>
                 </Card>
                 <Card className="flex min-h-25 items-center gap-4 border-0 px-5 py-5 shadow-none">
@@ -189,7 +193,7 @@ export function CandidateDashboard({ user }: { user: AuthUser }) {
                     </span>
                 </Card>
             </div>
-            {(applications.isError || interviews.isError) && (
+            {(applications.isError || interviews.isError || savedJobs.isError) && (
                 <div
                     role="alert"
                     className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm"
@@ -202,6 +206,7 @@ export function CandidateDashboard({ user }: { user: AuthUser }) {
                             if (applications.isError)
                                 void applications.refetch();
                             if (interviews.isError) void interviews.refetch();
+                            if (savedJobs.isError) void savedJobs.refetch();
                         }}
                     >
                         Thử lại
@@ -356,8 +361,8 @@ export function CandidateDashboard({ user }: { user: AuthUser }) {
                 </Link>
                 <p className="mt-4 text-xs text-muted-foreground">
                     Các việc làm và điểm phù hợp trong mục này là dữ liệu minh
-                    họa; phần thống kê phía trên lấy từ API ứng tuyển và phỏng
-                    vấn.
+                    họa; phần thống kê phía trên lấy từ dữ liệu ứng tuyển, việc
+                    làm đã lưu và phỏng vấn của bạn.
                 </p>
             </section>
         </div>
