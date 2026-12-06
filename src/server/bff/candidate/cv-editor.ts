@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { avatarAssetIds } from "@/lib/cv-document/layout";
 import { createHash } from "node:crypto";
 import { getServerEnv } from "@/lib/env";
 import {
@@ -9,7 +10,7 @@ import {
   type CvAsset,
   type CvDocument,
 } from "@/lib/cv-document/model";
-import { cvTemplateCatalog, seedCvContent } from "@/mocks/fixtures/cv-editor";
+import { cvTemplateCatalog, createTemplateContent } from "@/mocks/fixtures/cv-editor";
 import { readRequestIdentity } from "../auth/session";
 import { hasValidCsrf, isTrustedOrigin } from "../auth/cookies";
 import { apiError } from "../responses";
@@ -121,9 +122,7 @@ export async function handleCvEditorRequest(
         .filter(
           (entry) =>
             entry.ownerId === identity.userId &&
-            document.content.content?.some(
-              (node) => node.attrs?.avatarAssetId === entry.asset.id,
-            ),
+            avatarAssetIds(document.content).includes(entry.asset.id),
         )
         .map((entry) => ({
           ...entry.asset,
@@ -292,12 +291,8 @@ export async function handleCvEditorRequest(
           "CV_TEMPLATE_IMMUTABLE",
           "Không thể đổi mẫu của CV đã tạo.",
         );
-      for (const header of input.content.content ?? [])
-        if (
-          header.attrs?.avatarAssetId &&
-          state.assets.get(header.attrs.avatarAssetId)?.ownerId !==
-            identity.userId
-        )
+      for (const assetId of avatarAssetIds(input.content))
+        if (state.assets.get(assetId)?.ownerId !== identity.userId)
           return apiError(422, "CV_ASSET_INVALID", "Ảnh không hợp lệ.");
       // No await between version check and mutation: mock mirrors atomic CAS.
       if (
@@ -349,15 +344,11 @@ export async function handleCvEditorRequest(
     const createdContent =
       "source" in input
         ? input.source.kind === "template"
-          ? seedCvContent(input.source.templateId, input.source.locale)
+          ? createTemplateContent(input.source.templateId, input.source.locale)
           : contentSchema.parse(input.source.content)
         : structuredClone(current!.content);
-    for (const header of createdContent.content ?? [])
-      if (
-        header.attrs?.avatarAssetId &&
-        state.assets.get(header.attrs.avatarAssetId)?.ownerId !==
-          identity.userId
-      )
+    for (const assetId of avatarAssetIds(createdContent))
+      if (state.assets.get(assetId)?.ownerId !== identity.userId)
         return apiError(422, "CV_ASSET_INVALID", "Ảnh không hợp lệ.");
     const createdId = (++state.sequence).toString(16).padStart(24, "0");
     const now = new Date().toISOString();

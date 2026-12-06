@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
 import {
   contentSchema,
   changeLocale,
@@ -9,9 +10,18 @@ import {
   canAddSection,
   upgradeLegacyCvContent,
   contactLabel,
+  documentSchema,
+  saveSchema,
 } from "@/lib/cv-document/model";
 import { renderCvHtml } from "@/lib/cv-document/renderer";
-import { seedCvContent } from "@/mocks/fixtures/cv-editor";
+import { seedCvContent, createTemplateContent } from "@/mocks/fixtures/cv-editor";
+import { CV_TEMPLATES } from "@/lib/cv-document/templates";
+import {
+  upgradeCvLayout,
+  changeCvLayout,
+  documentBlocks,
+  avatarAssetIds,
+} from "@/lib/cv-document/layout";
 import { handleCvEditorRequest } from "@/server/bff/candidate/cv-editor";
 import { csrfTokenFor } from "@/server/bff/auth/cookies";
 
@@ -69,6 +79,65 @@ afterEach(() => {
 });
 
 describe("CV document model", () => {
+  it("validates the document and save examples with the same content and version", () => {
+    const document = documentSchema.parse(JSON.parse(readFileSync("contracts/examples/cv-editor-document.json", "utf8")));
+    const save = saveSchema.parse(JSON.parse(readFileSync("contracts/examples/cv-editor-save.json", "utf8")));
+    expect(save.expectedVersion).toBe(document.version);
+    expect(save.content).toEqual(document.content);
+  });
+  it.each(CV_TEMPLATES)("creates $id with valid preset regions without resetting saved content", (template) => {
+    const content = createTemplateContent(template.id, "vi");
+    expect(contentSchema.safeParse(content).success).toBe(true);
+    const originalBlocks = documentBlocks(content).map((node) => node.attrs!.id).sort();
+    const collapsed = changeCvLayout(content, "one-column");
+    expect(contentSchema.safeParse(collapsed).success).toBe(true);
+    expect(documentBlocks(collapsed).map((node) => node.attrs!.id).sort()).toEqual(originalBlocks);
+    const expanded = changeCvLayout(collapsed, "two-column");
+    expect(contentSchema.safeParse(expanded).success).toBe(true);
+    expect(documentBlocks(expanded).map((node) => node.attrs!.id).sort()).toEqual(originalBlocks);
+    expect(upgradeCvLayout(content)).toEqual(content);
+  });
+  it("upgrades flat CVs to stable columns and preserves blocks through layout changes", () => {
+    const original = seedCvContent("modern-1", "vi");
+    original.content![0].attrs!.avatarAssetId = "owned-photo";
+    const upgraded = upgradeCvLayout(original);
+    expect(upgraded).toEqual(upgradeCvLayout(original));
+    expect(contentSchema.safeParse(upgraded).success).toBe(true);
+    expect(avatarAssetIds(upgraded)).toEqual(["owned-photo"]);
+    const twoColumns = changeCvLayout(upgraded, "two-column");
+    expect(twoColumns.content!.map((column) => column.attrs?.key)).toEqual([
+      "left",
+      "right",
+    ]);
+    expect(contentSchema.safeParse(twoColumns).success).toBe(true);
+    const sort = (content: typeof original) =>
+      documentBlocks(content)
+        .map((node) => JSON.stringify(node))
+        .sort();
+    expect(sort(twoColumns)).toEqual(sort(upgraded));
+    expect(sort(changeCvLayout(twoColumns, "one-column"))).toEqual(
+      sort(upgraded),
+    );
+    expect(renderCvHtml(twoColumns)).toContain('data-layout="two-column"');
+  });
+  it("rejects invalid column sizing, duplicate cards and unsafe photo framing", () => {
+    const content = upgradeCvLayout(seedCvContent("modern-5", "vi"));
+    content.attrs!.layout!.leftWidthPercent = 90;
+    expect(contentSchema.safeParse(content).success).toBe(false);
+    content.attrs!.layout!.leftWidthPercent = 35;
+    const avatar = documentBlocks(content).find(
+      (node) => node.type === "cvAvatar",
+    )!;
+    avatar.attrs!.frame!.scale = 100;
+    expect(contentSchema.safeParse(content).success).toBe(false);
+    avatar.attrs!.frame!.scale = 1;
+    const card = structuredClone(
+      documentBlocks(content).find((node) => node.type === "cvHeader")!,
+    );
+    card.attrs!.id = crypto.randomUUID();
+    content.content![0].content!.push(card);
+    expect(contentSchema.safeParse(content).success).toBe(false);
+  });
   it("hides contact fields without deleting content, and keeps placeholders out of rendered output", () => {
     const content = seedCvContent("modern-5", "vi");
     const phone = content.content![1].content![1].content!.find(
@@ -180,6 +249,22 @@ describe("CV document model", () => {
 });
 
 describe("CV editor mock API", () => {
+  it("validates photo ownership recursively inside columns", async () => {
+    networkIdentity();
+    const { document } = await create();
+    const content = upgradeCvLayout(document.content);
+    documentBlocks(content).find(
+      (node) => node.type === "cvAvatar",
+    )!.attrs!.avatarAssetId = "someone-elses-photo";
+    const response = await request(`/cv-documents/${document.id}`, "PUT", {
+      expectedVersion: document.version,
+      schemaVersion: 1,
+      title: document.title,
+      content,
+    });
+    expect(response.status).toBe(422);
+    expect((await response.json()).error.code).toBe("CV_ASSET_INVALID");
+  });
   it("replays create keys, saves a whole document and rejects a stale parallel save", async () => {
     networkIdentity();
     const { input, document } = await create();

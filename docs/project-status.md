@@ -1,5 +1,21 @@
 # Trạng thái triển khai
 
+## Năm mẫu CV theo ảnh tham chiếu (2026-12-06)
+
+- Thay phong cách năm mẫu đầu: tối–cam, tiêu đề dải xám, xanh ngọc, xanh than và trắng tối giản. Mỗi mẫu có bố cục/màu mặc định riêng khi tạo CV; giữ mẫu thứ sáu và bố cục/nội dung người dùng đã lưu. Editor, preview và PDF dùng chung stylesheet.
+- Thư viện dùng thumbnail WebP lấy từ renderer thật. Metadata mẫu ở `templates.ts`, CSS chia từng mẫu ở `template-styles.ts`; không thêm thư viện hoặc engine mới.
+- Tái sử dụng `cvColumn(key=top)` làm vùng đầu trải ngang cho mẫu 03/04; cột trái cho phép 25–75%. Không thêm endpoint hoặc đổi CAS/version. BE cần chấp nhận vùng top tùy chọn và giới hạn độ rộng mới trong validator.
+- Chi tiết mẫu, thứ tự đọc code, cách tạo lại thumbnail và tác động BE ở đầu [cv-editor-review.md](cv-editor-review.md).
+- Kiểm tra: toàn suite 110 file / 888 unit test pass; bộ CV có thêm test example và chạy lại 24 test pass. 17 E2E Chromium pass; các mẫu và catalog chạy lại sau chỉnh cuối pass. Typecheck/lint/build production mock pass; contract lint còn 4 warning sẵn có. Đã kiểm tra hình render PDF và thư viện 375px.
+
+## Bố cục CV, Danh thiếp và sửa ảnh trực tiếp (2026-12-06)
+
+- Tab Bố cục CV có sơ đồ tổng quát một/hai cột, kéo thẻ và chuyển khối giữa các cột, slider và đường chia để chỉnh độ rộng cột trái 25–50%. Khối tên/chức danh được gọi là Danh thiếp. Ảnh đại diện là khối riêng, bấm trên giấy để chọn/kéo file và căn ảnh qua hộp thoại.
+- Handle `::` chuyển sang pointer drag để tránh xung đột selection của contenteditable; có khoảng trống chèn, tự cuộn và Escape hủy. Mục nhỏ chỉ di chuyển trong section chứa nó. Sửa CSS React NodeView gây section một cột bị chảy vào cột ảnh.
+- JSON thêm `cvColumn`, `cvAvatar`, `doc.attrs.layout` và khung ảnh số `frame`; tự đọc/nâng cấp cấu trúc phẳng cũ tại FE, giữ ID/nội dung. BFF mock kiểm tra ownership asset bằng cách duyệt cây. Không thêm endpoint hoặc đổi CAS/version; BE cần cập nhật validator theo contract. Chưa nối MongoDB/storage thật.
+- Cách chạy thử, thứ tự review code, luồng FE và bảng dữ liệu bàn giao BE nằm ở đầu [cv-editor-review.md](cv-editor-review.md). Các mục bên dưới là lịch sử.
+- Kiểm tra: 110 file / 882 unit test, 11 E2E Chromium và bài bố cục mở rộng chạy lại pass; typecheck/lint/build production mock pass; contract lint pass với 4 warning có sẵn.
+
 ## Hoàn thiện Thông tin cơ bản và vị trí thả CV (2026-12-06)
 
 - Thông tin cơ bản thành section `basics` độc lập, thêm/xóa/di chuyển qua sidebar và giấy CV. Dùng lại một item với sáu contact field cố định; header giữ tên, chức danh và ảnh. CV cũ được chuyển field từ header khi đọc, giữ ID/nội dung/marks/hidden, không tự gọi lưu.

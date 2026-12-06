@@ -1405,6 +1405,8 @@
             "enum": [
               "doc",
               "cvHeader",
+              "cvColumn",
+              "cvAvatar",
               "cvSection",
               "cvItem",
               "cvField",
@@ -1472,6 +1474,12 @@
                   "right",
                   "justify"
                 ]
+              },
+              "layout": {
+                "$ref": "#/components/schemas/CvEditorLayout"
+              },
+              "frame": {
+                "$ref": "#/components/schemas/CvAvatarFrame"
               }
             }
           },
@@ -1490,7 +1498,8 @@
               "$ref": "#/components/schemas/CvEditorMark"
             }
           }
-        }
+        },
+        "description": "Canonical doc contains one cvColumn (key main), or two body cvColumns (keys left/right) optionally preceded by a full-width cvColumn (key top). Columns contain cvHeader (business card, exactly one per document), cvAvatar (at most one), and cvSection nodes. Column children array defines visual order within each region; template CSS defines the profile arrangement. Legacy flat doc/header photos remain readable and are upgraded locally. Layout and avatar framing use numeric allowlists; never HTML or arbitrary CSS."
       },
       "CvAvatarAsset": {
         "type": "object",
@@ -1846,6 +1855,60 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 150
+          }
+        }
+      },
+      "CvEditorLayout": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "mode",
+          "leftWidthPercent"
+        ],
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "one-column",
+              "two-column"
+            ]
+          },
+          "leftWidthPercent": {
+            "type": "number",
+            "minimum": 25,
+            "maximum": 75
+          }
+        }
+      },
+      "CvAvatarFrame": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "widthPercent",
+          "scale",
+          "positionX",
+          "positionY"
+        ],
+        "properties": {
+          "widthPercent": {
+            "type": "number",
+            "minimum": 40,
+            "maximum": 100
+          },
+          "scale": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 3
+          },
+          "positionX": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "positionY": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
           }
         }
       }

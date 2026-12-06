@@ -1,11 +1,14 @@
 import {
   createSection,
+  createItem,
   DEFAULT_DESIGN,
   field,
   TEMPLATE_NAMES,
   type CvLocale,
   type CvNode,
 } from "@/lib/cv-document/model";
+import { applyTemplateLayout } from "@/lib/cv-document/layout";
+import { CV_TEMPLATES, templateDesign } from "@/lib/cv-document/templates";
 import type { components } from "@/lib/api/generated/schema";
 
 export const cvTemplateCatalog: components["schemas"]["CvTemplateCatalog"] = {
@@ -15,7 +18,7 @@ export const cvTemplateCatalog: components["schemas"]["CvTemplateCatalog"] = {
     name,
     previewAssetKey: `cv/modern-${index + 1}`,
     supportedLocales: ["vi", "en", "ja", "zh"],
-    defaultDesign: { ...DEFAULT_DESIGN },
+    defaultDesign: templateDesign(CV_TEMPLATES[index].id),
   })),
 };
 
@@ -99,4 +102,98 @@ export function seedCvContent(templateId: string, locale: CvLocale): CvNode {
       ),
     ],
   };
+}
+
+/** New documents get their template's layout once; saved layouts are never reset. */
+export function createTemplateContent(
+  templateId: string,
+  locale: CvLocale,
+): CvNode {
+  const content = seedCvContent(templateId, locale);
+  content.attrs!.design = templateDesign(templateId);
+  if (templateId !== "modern-5" && templateId !== "modern-6") {
+    let sequence = 1000;
+    const createId = () =>
+      `00000000-0000-4000-8000-${(++sequence).toString().padStart(12, "0")}`;
+    const sections = content.content!;
+    const contacts = sections.find((node) => node.attrs?.kind === "basics")!.content![1].content!;
+    for (const contact of contacts) {
+      const key = contact.attrs!.key!;
+      if (["dateOfBirth", "gender"].includes(key)) {
+        contact.content = field(key, key === "gender" ? "Nam" : "06/12/2002", createId).content;
+        if (["modern-1", "modern-4"].includes(templateId)) contact.attrs!.hidden = true;
+      }
+    }
+    const skills = sections.find((node) => node.attrs?.kind === "skills")!;
+    skills.content!.push(
+      createItem(
+        "skills",
+        {
+          head: "Phối hợp và tổ chức",
+          desc: "Làm việc nhóm, quản lý thời gian, trình bày ý tưởng và giải quyết vấn đề.",
+        },
+        createId,
+      ),
+      createItem(
+        "skills",
+        {
+          head: "Ngoại ngữ",
+          desc: "Tiếng Anh: đọc hiểu tài liệu chuyên ngành và giao tiếp trong công việc.",
+        },
+        createId,
+      ),
+    );
+    sections.push(
+      createSection(
+        "awards",
+        locale,
+        {
+          timeStart: "2024",
+          timeEnd: "2025",
+          head: "Học bổng khuyến khích học tập",
+          desc: "Thành tích học tập và hoạt động nổi bật trong năm học.",
+        },
+        createId,
+      ),
+      createSection(
+        "certificates",
+        locale,
+        {
+          timeStart: "2024",
+          head: "Chứng chỉ chuyên môn",
+          subhead: "Khóa học phát triển kỹ năng nghề nghiệp",
+          desc: "Hoàn thành chương trình thực hành và dự án cuối khóa.",
+        },
+        createId,
+      ),
+      createSection(
+        "activities",
+        locale,
+        {
+          timeStart: "2022",
+          timeEnd: "2024",
+          head: "Câu lạc bộ Công nghệ và Sáng tạo",
+          subhead: "Thành viên ban tổ chức",
+          desc: "Phối hợp tổ chức các buổi chia sẻ chuyên môn, hướng dẫn thành viên mới và tham gia dự án phục vụ cộng đồng.",
+        },
+        createId,
+      ),
+    );
+    if (templateId === "modern-1")
+      sections.splice(3, 0, createSection("custom", locale, {}, createId));
+    if (templateId === "modern-2") {
+      const index = sections.findIndex((node) => node.attrs?.kind === "activities");
+      const activities = sections.splice(index, 1)[0];
+      sections.splice(
+        sections.findIndex((node) => node.attrs?.kind === "experience"),
+        0,
+        activities,
+      );
+    }
+  }
+  const result = applyTemplateLayout(content);
+  for (const column of result.content ?? [])
+    for (const block of column.content ?? [])
+      if (block.type === "cvAvatar") block.attrs!.frame!.widthPercent = 100;
+  return result;
 }

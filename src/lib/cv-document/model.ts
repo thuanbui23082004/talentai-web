@@ -1,19 +1,14 @@
 import { z } from "zod";
 import type { components } from "@/lib/api/generated/schema";
+import { documentBlocks, upgradeCvLayout } from "./layout";
+import { CV_TEMPLATES } from "./templates";
 
 export type CvNode = components["schemas"]["CvEditorNode"];
 export type CvDocument = components["schemas"]["CvEditorDocument"];
 export type CvDesign = components["schemas"]["CvEditorDesign"];
 export type CvAsset = components["schemas"]["CvAvatarAsset"];
 export type CvLocale = "vi" | "en" | "ja" | "zh";
-export const TEMPLATE_NAMES = [
-  "Chuyên nghiệp tối",
-  "Thanh lịch",
-  "Sáng tạo",
-  "Hiện đại",
-  "Tinh gọn",
-  "Xanh dịu",
-];
+export const TEMPLATE_NAMES = CV_TEMPLATES.map((template) => template.name);
 export const DEFAULT_DESIGN: CvDesign = {
   fontFamily: "Inter",
   fontSizePx: 13,
@@ -89,8 +84,9 @@ export function contactLabel(key: string, locale: CvLocale) {
   return CONTACT_TRANSLATIONS[key]?.[locale];
 }
 export function canAddSection(content: CvNode, kind: string) {
-  const sections =
-    content.content?.filter((node) => node.type === "cvSection") ?? [];
+  const sections = documentBlocks(content).filter(
+    (node) => node.type === "cvSection",
+  );
   return (
     Object.hasOwn(SECTION_LABELS, kind) &&
     sections.length < 20 &&
@@ -209,7 +205,7 @@ export function nodeText(node: CvNode): string {
 export function changeLocale(content: CvNode, locale: CvLocale): CvNode {
   const next = structuredClone(content);
   next.attrs = { ...next.attrs, locale };
-  for (const section of next.content ?? []) {
+  for (const section of documentBlocks(next)) {
     if (section.type !== "cvSection") continue;
     const heading = section.content?.[0];
     if (heading?.attrs?.labelMode !== "custom") {
@@ -295,6 +291,20 @@ export const designSchema = z
   })
   .strict();
 const localeSchema = z.enum(["vi", "en", "ja", "zh"]);
+export const layoutSchema = z
+  .object({
+    mode: z.enum(["one-column", "two-column"]),
+    leftWidthPercent: z.number().min(25).max(75),
+  })
+  .strict();
+export const avatarFrameSchema = z
+  .object({
+    widthPercent: z.number().min(40).max(100),
+    scale: z.number().min(1).max(3),
+    positionX: z.number().min(0).max(100),
+    positionY: z.number().min(0).max(100),
+  })
+  .strict();
 const attributes = z
   .object({
     id: z.uuid().optional(),
@@ -310,6 +320,8 @@ const attributes = z
       .optional(),
     locale: localeSchema.optional(),
     design: designSchema.optional(),
+    layout: layoutSchema.optional(),
+    frame: avatarFrameSchema.optional(),
     textAlign: z.enum(["left", "center", "right", "justify"]).optional(),
   })
   .strict();
@@ -338,6 +350,8 @@ const nodeSchema: z.ZodType<CvNode> = z.lazy(() =>
       type: z.enum([
         "doc",
         "cvHeader",
+        "cvColumn",
+        "cvAvatar",
         "cvSection",
         "cvItem",
         "cvField",
@@ -364,7 +378,9 @@ export const contentSchema = nodeSchema.superRefine((root, context) => {
   const sectionKinds = new Set<string>();
   let count = 0,
     characters = 0,
-    items = 0;
+    items = 0,
+    headers = 0,
+    avatars = 0;
   function visit(
     node: CvNode,
     depth: number,
@@ -396,18 +412,40 @@ export const contentSchema = nodeSchema.superRefine((root, context) => {
           !node.attrs?.design ||
           !node.attrs.templateId ||
           !node.attrs.locale ||
-          children[0]?.type !== "cvHeader" ||
-          children.slice(1).some((child) => child.type !== "cvSection") ||
-          children.length > 21
+          (children[0]?.type === "cvColumn"
+            ? !node.attrs.layout ||
+              !all(["cvColumn"]) ||
+              !(node.attrs.layout.mode === "one-column"
+                ? ["main"]
+                : ["left,right", "top,left,right"]
+              ).includes(children.map((child) => child.attrs?.key).join(","))
+            : children[0]?.type !== "cvHeader" ||
+              children.slice(1).some((child) => child.type !== "cvSection") ||
+              children.length > 21)
         )
           fail("Cấu trúc CV không hợp lệ.");
         break;
+      case "cvColumn":
+        if (parentType !== "doc" || !all(["cvHeader", "cvAvatar", "cvSection"]))
+          fail("Cột CV không hợp lệ.");
+        break;
+      case "cvAvatar":
+        avatars++;
+        if (parentType !== "cvColumn" || children.length || !node.attrs?.frame)
+          fail("Khối ảnh không hợp lệ.");
+        break;
       case "cvHeader":
+        headers++;
         if (
           !children.length ||
           !all(["cvField"]) ||
           children.some(
-            (child) => !HEADER_KEYS.includes(child.attrs?.key ?? ""),
+            (child) =>
+              !(
+                parentType === "cvColumn"
+                  ? ["fullName", "headline"]
+                  : HEADER_KEYS
+              ).includes(child.attrs?.key ?? ""),
           ) ||
           new Set(children.map((child) => child.attrs?.key)).size !==
             children.length
@@ -483,7 +521,15 @@ export const contentSchema = nodeSchema.superRefine((root, context) => {
       visit(child, depth + 1, sectionKind, node.type);
   }
   visit(root, 0);
-  if (root.type !== "doc" || characters > 100_000 || items > 200)
+  if (
+    root.type !== "doc" ||
+    characters > 100_000 ||
+    items > 200 ||
+    headers !== 1 ||
+    avatars > 1 ||
+    sectionKinds.size > 20 ||
+    documentBlocks(root).filter((node) => node.type === "cvSection").length > 20
+  )
     fail("CV vượt giới hạn cho phép.");
 });
 export const assetSchema = z.object({
@@ -500,7 +546,7 @@ export const documentSchema = z.object({
   schemaVersion: z.literal(1),
   title: z.string().trim().min(1).max(150),
   content: contentSchema
-    .transform(upgradeLegacyCvContent)
+    .transform((content) => upgradeCvLayout(upgradeLegacyCvContent(content)))
     .refine(
       (content) => contentSchema.safeParse(content).success,
       "Cấu trúc CV sau chuyển đổi không hợp lệ.",

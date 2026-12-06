@@ -9063,6 +9063,10 @@ components:
       $ref: './cv-editor.json#/components/schemas/CvEditorMark'
     CvEditorNode:
       $ref: './cv-editor.json#/components/schemas/CvEditorNode'
+    CvEditorLayout:
+      $ref: './cv-editor.json#/components/schemas/CvEditorLayout'
+    CvAvatarFrame:
+      $ref: './cv-editor.json#/components/schemas/CvAvatarFrame'
     CvAvatarAsset:
       $ref: './cv-editor.json#/components/schemas/CvAvatarAsset'
     CvEditorDocument:

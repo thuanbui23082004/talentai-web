@@ -4259,9 +4259,10 @@ export interface components {
                 color?: string;
             };
         };
+        /** @description Canonical doc contains one cvColumn (key main), or two body cvColumns (keys left/right) optionally preceded by a full-width cvColumn (key top). Columns contain cvHeader (business card, exactly one per document), cvAvatar (at most one), and cvSection nodes. Column children array defines visual order within each region; template CSS defines the profile arrangement. Legacy flat doc/header photos remain readable and are upgraded locally. Layout and avatar framing use numeric allowlists; never HTML or arbitrary CSS. */
         CvEditorNode: {
             /** @enum {string} */
-            type: "doc" | "cvHeader" | "cvSection" | "cvItem" | "cvField" | "paragraph" | "bulletList" | "orderedList" | "listItem" | "text" | "hardBreak";
+            type: "doc" | "cvHeader" | "cvColumn" | "cvAvatar" | "cvSection" | "cvItem" | "cvField" | "paragraph" | "bulletList" | "orderedList" | "listItem" | "text" | "hardBreak";
             attrs?: {
                 id?: string;
                 key?: string;
@@ -4279,10 +4280,23 @@ export interface components {
                 design?: components["schemas"]["CvEditorDesign"];
                 /** @enum {string} */
                 textAlign?: "left" | "center" | "right" | "justify";
+                layout?: components["schemas"]["CvEditorLayout"];
+                frame?: components["schemas"]["CvAvatarFrame"];
             };
             content?: components["schemas"]["CvEditorNode"][];
             text?: string;
             marks?: components["schemas"]["CvEditorMark"][];
+        };
+        CvEditorLayout: {
+            /** @enum {string} */
+            mode: "one-column" | "two-column";
+            leftWidthPercent: number;
+        };
+        CvAvatarFrame: {
+            widthPercent: number;
+            scale: number;
+            positionX: number;
+            positionY: number;
         };
         CvAvatarAsset: {
             id: string;

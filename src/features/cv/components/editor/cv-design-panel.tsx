@@ -1,5 +1,6 @@
 "use client";
 import { snapshotContent } from "@/lib/cv-document/renderer";
+import { documentBlocks } from "@/lib/cv-document/layout";
 import { useId } from "react";
 import { useEditorState, type Editor } from "@tiptap/react";
 import { GripVertical, Upload, X } from "lucide-react";
@@ -16,7 +17,11 @@ import {
   updateDesign,
   updateLocale,
 } from "../../editor/extensions";
-import { chooseSectionPosition, startCvDrag } from "../../editor/drag-and-drop";
+import {
+  chooseSectionPosition,
+  chooseAvatarPosition,
+  startCvDrag,
+} from "../../editor/drag-and-drop";
 
 export function CvDesignPanel({
   editor,
@@ -28,7 +33,7 @@ export function CvDesignPanel({
   editor: Editor;
   panel: "design" | "sections";
   uploading: boolean;
-  upload: (file: File) => Promise<void>;
+  upload: (file: File) => Promise<boolean | undefined>;
   onChoosePosition: () => void;
 }) {
   const panelId = useId();
@@ -37,15 +42,19 @@ export function CvDesignPanel({
     selector: ({ editor }) => ({
       design: editor.state.doc.attrs.design as CvDesign,
       locale: editor.state.doc.attrs.locale as CvLocale,
-      count: editor.state.doc.childCount - 1,
+      count: documentBlocks(snapshotContent(editor.getJSON())).filter(
+        (node) => node.type === "cvSection",
+      ).length,
       sections:
-        editor
-          .getJSON()
-          .content?.filter((node) => node.type === "cvSection")
+        documentBlocks(snapshotContent(editor.getJSON()))
+          .filter((node) => node.type === "cvSection")
           .map((node) => ({
             id: String(node.attrs?.id),
             kind: String(node.attrs?.kind),
           })) ?? [],
+      hasAvatar: documentBlocks(snapshotContent(editor.getJSON())).some(
+        (node) => node.type === "cvAvatar",
+      ),
     }),
   });
   const design = values.design ?? DEFAULT_DESIGN;
@@ -58,6 +67,18 @@ export function CvDesignPanel({
         </p>
         <h3 className="mt-5 text-sm font-semibold">Mục có thể thêm</h3>
         <div className="mt-5 space-y-2">
+          {!values.hasAvatar && (
+            <button
+              type="button"
+              className="cv-section-choice"
+              onClick={() => {
+                chooseAvatarPosition(editor);
+                onChoosePosition();
+              }}
+            >
+              Ảnh đại diện
+            </button>
+          )}
           {Object.entries(SECTION_LABELS)
             .filter(([kind]) =>
               canAddSection(snapshotContent(editor.getJSON()), kind),
@@ -89,13 +110,51 @@ export function CvDesignPanel({
           Mục đã sử dụng
         </h3>
         <div className="space-y-2">
+          <button
+            type="button"
+            className="cv-section-choice"
+            onClick={() => {
+              editor.state.doc.descendants((node, position) => {
+                if (node.type.name === "cvHeader")
+                  editor
+                    .chain()
+                    .focus()
+                    .setTextSelection(position + 3)
+                    .scrollIntoView()
+                    .run();
+              });
+              onChoosePosition();
+            }}
+          >
+            Danh thiếp
+          </button>
+          {values.hasAvatar && (
+            <button
+              type="button"
+              className="cv-section-choice"
+              onClick={() => {
+                editor.state.doc.descendants((node, position) => {
+                  if (node.type.name === "cvAvatar")
+                    editor
+                      .chain()
+                      .focus()
+                      .setNodeSelection(position)
+                      .scrollIntoView()
+                      .run();
+                });
+                onChoosePosition();
+              }}
+            >
+              Ảnh đại diện
+            </button>
+          )}
           {values.sections.map((section) => (
             <button
               key={section.id}
               type="button"
               className="cv-section-choice"
               onClick={() => {
-                editor.state.doc.forEach((node, position) => {
+                editor.state.doc.descendants((node, position) => {
                   if (node.attrs.id === section.id)
                     editor
                       .chain()
@@ -238,7 +297,7 @@ export function CvDesignPanel({
             className="sr-only"
             type="file"
             accept="image/png,image/jpeg,image/webp"
-            disabled={uploading}
+            disabled={uploading || !values.hasAvatar}
             onChange={(event) => {
               const file = event.target.files?.[0];
               if (file) void upload(file);
@@ -246,9 +305,22 @@ export function CvDesignPanel({
             }}
           />
         </label>
+        {!values.hasAvatar && (
+          <Button
+            variant="outline"
+            className="mt-2 w-full"
+            onClick={() => {
+              chooseAvatarPosition(editor);
+              onChoosePosition();
+            }}
+          >
+            Thêm mục ảnh vào CV
+          </Button>
+        )}
         <Button
           variant="ghost"
           className="mt-2 w-full"
+          disabled={!values.hasAvatar || uploading}
           onClick={() => updateAvatar(editor, null)}
         >
           <X size={14} />

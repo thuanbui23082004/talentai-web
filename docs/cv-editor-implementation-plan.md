@@ -1,5 +1,9 @@
 # Kế hoạch triển khai CV Editor — TalentAI
 
+> Năm mẫu mới theo ảnh tham chiếu 06/12/2026: thay style `modern-1`…`modern-5`, giữ mẫu thứ sáu. Mẫu 03/04 có vùng `cvColumn(key=top)` trước hai cột nội dung; mở rộng tỷ lệ cột trái thành 25–75%. Không thêm endpoint/node type, không đổi mẫu trong editor, không áp lại bố cục mặc định lên CV đã lưu. Xem bảng đối chiếu và bàn giao BE ở đầu [cv-editor-review.md](cv-editor-review.md).
+
+> Bổ sung theo yêu cầu 06/12/2026: đã triển khai tab **Bố cục CV**, sơ đồ khối một/hai cột và chỉnh tỷ lệ cột trái 25–50% bằng slider hoặc kéo đường chia. Khối tên/chức danh là **Danh thiếp**; ảnh đại diện là khối riêng có hộp thoại sửa trực tiếp trên giấy. Canonical JSON dùng `doc → cvColumn → cvHeader | cvAvatar | cvSection`, thêm `layout` và `frame`; đọc được CV phẳng cũ. Không thêm endpoint, mọi thao tác bố cục vẫn local và dùng cùng undo/redo. Chi tiết dữ liệu, tác động BE và cách review ở đầu [cv-editor-review.md](cv-editor-review.md). Nội dung này thay thế các giới hạn một luồng dọc/chưa chỉnh cột của bản plan ban đầu.
+
 > Phản hồi mới nhất 06/12/2026: Thông tin cơ bản thành `cvSection(kind=basics)` độc lập; một item chứa sáu field liên hệ. Ngôn ngữ đổi cả nhãn các field này, giữ nguyên giá trị. Mỗi kind chỉ có một section trừ custom. Vùng thả tạo khoảng trống thật và tắt Dropcursor mặc định. Đây là quyết định hiện hành thay cho các mô tả header phẳng/không dịch nhãn ở mốc cũ. Contract/examples và [review triển khai](cv-editor-review.md) đã cập nhật.
 
 > Cập nhật tương tác 06/12/2026: thêm kéo thả vào các khoảng chèn, placeholder theo mục, viền selection, nav tím/toolbar một hàng và nhóm thông tin cơ bản có ẩn/hiện. Xem [review cập nhật](cv-editor-review.md). Header vẫn dùng các field phẳng; contract thêm `hidden` tùy chọn và hai key Ngày sinh/Giới tính, không đổi endpoint/version.
@@ -22,7 +26,7 @@
 8. PDF xuất tại **Node BFF bằng Chromium/Playwright**, dùng renderer và CSS dùng chung với preview. profile-service chỉ cần quản lý dữ liệu/ảnh; không phải viết lại sáu mẫu bằng Java.
 9. “CV của tôi” hiển thị cả **CV tải lên** và **CV tạo từ mẫu**, phân biệt bằng loại. Giữ nguyên API upload đang hoạt động.
 
-**Không đưa vào đợt này:** cộng tác thời gian thực, Yjs/CRDT, lưu từng phím gõ, API riêng cho item, lịch sử phiên bản lưu trên server, dịch nội dung bằng AI, tự tạo nội dung bằng AI, nhập DOCX/PDF thành nội dung editor, canvas tự do, thay đổi cột bằng kéo đường chia và dịch vụ PDF riêng.
+**Không đưa vào đợt này:** cộng tác thời gian thực, Yjs/CRDT, lưu từng phím gõ, API riêng cho item, lịch sử phiên bản lưu trên server, dịch nội dung bằng AI, tự tạo nội dung bằng AI, nhập DOCX/PDF thành nội dung editor, canvas tự do và dịch vụ PDF riêng.
 
 Các thao tác bắt buộc của task vẫn được làm đầy đủ. Những phần loại khỏi đợt này là các khả năng bổ sung, không cần để hoàn thành editor được mô tả.
 
@@ -62,7 +66,7 @@ Chọn mẫu trong thư viện → tạo document → điều hướng tới edi
 ### 3.2. Bố cục editor
 
 - Thanh trên: Trở về, tên CV, trạng thái lưu, Undo, Redo, Xem trước, Lưu, Tải PDF. Không có nút Đổi mẫu.
-- Panel trái có hai tab: **Thiết kế & Font** và **Thêm mục**. Đổi ngôn ngữ nằm trong Thiết kế & Font, chỉ tác động tiêu đề mục lớn.
+- Panel trái có ba tab: **Thiết kế & Font**, **Thêm mục**, **Bố cục CV**. Đổi ngôn ngữ nằm trong Thiết kế & Font, tác động tiêu đề mục lớn và nhãn các field Thông tin cơ bản. Bố cục CV hiển thị sơ đồ, chuyển khối giữa các cột và chỉnh tỷ lệ cột trái.
 - Ở giữa: khổ giấy A4, nội dung chỉnh trực tiếp; ô đang focus có viền chỉ dành cho editor.
 - Toolbar văn bản bám theo lựa chọn: B/I/U, font, cỡ chữ, màu, bullet/numbered list, trái/giữa/phải/đều.
 - Mỗi mục lớn có tiêu đề và danh sách mục nhỏ. Nút **+ Thêm** ở mục lớn chèn một mục nhỏ được thiết kế sẵn vào chính mục đó; không thêm một mục lớn mới. Panel Thêm mục dùng để thêm mục lớn.

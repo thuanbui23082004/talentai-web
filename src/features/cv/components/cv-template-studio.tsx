@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Copy, FileText, Pencil, Plus, Trash2 } from "lucide-react";
@@ -17,7 +18,7 @@ import {
   saveEditorDocument,
 } from "../services/cv-documents";
 import type { components } from "@/lib/api/generated/schema";
-import { CV_DOCUMENT_CSS } from "@/lib/cv-document/renderer";
+import { cvTemplate } from "@/lib/cv-document/templates";
 
 type Summary = components["schemas"]["CvDocumentSummary"];
 type DocumentAction = {
@@ -114,7 +115,6 @@ export function CvTemplateStudio({ userId }: { userId: string }) {
   }
   return (
     <div className="space-y-8">
-      <style>{CV_DOCUMENT_CSS}</style>
       {message && (
         <div
           role="alert"
@@ -293,7 +293,7 @@ export function CvTemplateStudio({ userId }: { userId: string }) {
                 <div>
                   <h3 className="text-sm font-semibold">{template.name}</h3>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Mẫu 0{index + 1} · Có nội dung gợi ý
+                    Mẫu 0{index + 1} · {cvTemplate(template.id).description}
                   </p>
                 </div>
                 <Button
@@ -358,45 +358,16 @@ export function CvTemplateStudio({ userId }: { userId: string }) {
 function TemplateThumbnail({ templateId }: { templateId: string }) {
   return (
     <div className="bg-secondary/40 p-6" aria-hidden="true">
-      <div className="mx-auto h-60 max-w-48 overflow-hidden rounded-sm bg-white shadow-card">
-        <article
-          className="cv-editor-paper"
-          data-template={templateId}
-          style={
-            {
-              zoom: 0.24,
-              "--cv-accent": "var(--primary)",
-            } as React.CSSProperties
-          }
-        >
-          <header className="cv-header">
-            <div data-key="fullName">Nguyễn Minh An</div>
-            <div data-key="headline">Frontend Developer</div>
-            <p>minhan@example.com</p>
-            <p>Đà Nẵng, Việt Nam</p>
-            <div className="cv-avatar" />
-          </header>
-          {[
-            "Mục tiêu nghề nghiệp",
-            "Học vấn",
-            "Kinh nghiệm làm việc",
-            "Kỹ năng",
-            "Dự án",
-          ].map((label) => (
-            <section className="cv-section" key={label}>
-              <div data-key="heading">{label}</div>
-              <div className="cv-item">
-                <div className="cv-item-content">
-                  <div data-key="head">Nội dung CV của bạn</div>
-                  <div data-key="desc">
-                    Trình bày kinh nghiệm, học vấn và những điểm mạnh của bạn
-                    một cách rõ ràng, chuyên nghiệp.
-                  </div>
-                </div>
-              </div>
-            </section>
-          ))}
-        </article>
+      <div className="mx-auto h-72 max-w-52 overflow-hidden rounded-sm bg-white shadow-card">
+        <Image
+          unoptimized
+          src={`/cv-templates/${templateId}.webp`}
+          alt=""
+          width={794}
+          height={1123}
+          className="h-full w-full object-cover object-top"
+          sizes="(max-width: 639px) 208px, 240px"
+        />
       </div>
     </div>
   );

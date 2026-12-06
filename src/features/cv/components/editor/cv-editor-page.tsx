@@ -10,6 +10,7 @@ import {
   Eye,
   FileText,
   Palette,
+  Columns2,
   Plus,
   Redo2,
   Save,
@@ -34,6 +35,8 @@ import { openEditorDocument } from "../../services/cv-documents";
 import {
   cvEditorExtensions,
   CvAssetsContext,
+  CvEditorActionsContext,
+  updateAvatar,
   sanitizePastedHtml,
 } from "../../editor/extensions";
 import {
@@ -43,6 +46,14 @@ import {
 } from "../../editor/session";
 import { CvEditorToolbar } from "./cv-editor-toolbar";
 import { CvDesignPanel } from "./cv-design-panel";
+import { CvLayoutPanel } from "./cv-layout-panel";
+import { CvAvatarDialog } from "./cv-avatar-dialog";
+import {
+  DEFAULT_LAYOUT,
+  DEFAULT_AVATAR_FRAME,
+  documentBlocks,
+  type CvLayout,
+} from "@/lib/cv-document/layout";
 import "./cv-editor.css";
 
 export function CvEditorPage({ id, userId }: { id: string; userId: string }) {
@@ -84,9 +95,13 @@ function EditorWorkspace({
   const [store] = useState(() => createEditorSession(initial));
   const router = useRouter();
   const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
+  const [avatarOpen, setAvatarOpen] = useState(false);
   const [paperWidth, setPaperWidth] = useState(900);
   const [design, setDesign] = useState(
     initial.content.attrs?.design ?? DEFAULT_DESIGN,
+  );
+  const [layout, setLayout] = useState<CvLayout>(
+    initial.content.attrs?.layout ?? DEFAULT_LAYOUT,
   );
   const canvasRef = useRef<HTMLDivElement>(null);
   const editor = useEditor({
@@ -96,6 +111,12 @@ function EditorWorkspace({
     shouldRerenderOnTransaction: false,
     onUpdate: ({ editor }) => {
       syncDirty(store, editor);
+      setLayout((previous) =>
+        JSON.stringify(previous) ===
+        JSON.stringify(editor.state.doc.attrs.layout)
+          ? previous
+          : editor.state.doc.attrs.layout,
+      );
       setDesign((previous) =>
         JSON.stringify(previous) ===
         JSON.stringify(editor.state.doc.attrs.design)
@@ -104,7 +125,11 @@ function EditorWorkspace({
       );
     },
     editorProps: {
-      attributes: { "aria-label": "Nội dung CV", spellcheck: "false" },
+      attributes: {
+        "aria-label": "Nội dung CV",
+        spellcheck: "false",
+        class: "cv-layout",
+      },
       transformPastedHTML: sanitizePastedHtml,
     },
   });
@@ -129,14 +154,32 @@ function EditorWorkspace({
   const zoom =
     state.zoom ?? Math.min(0.85, Math.max(0.25, (paperWidth - 32) / 794));
   if (!editor) return <p role="status">Đang chuẩn bị editor…</p>;
-  const panel = (
-    <CvDesignPanel
-      editor={editor}
-      panel={state.panel ?? "design"}
-      uploading={state.uploading}
-      upload={session.upload}
-      onChoosePosition={() => setMobilePanelOpen(false)}
-    />
+  const panel =
+    state.panel === "layout" ? (
+      <CvLayoutPanel
+        editor={editor}
+        onChoosePosition={() => setMobilePanelOpen(false)}
+      />
+    ) : (
+      <CvDesignPanel
+        editor={editor}
+        panel={state.panel ?? "design"}
+        uploading={state.uploading}
+        upload={session.upload}
+        onChoosePosition={() => setMobilePanelOpen(false)}
+      />
+    );
+  const panelTitle =
+    state.panel === "layout"
+      ? "Bố cục CV"
+      : state.panel === "sections"
+        ? "Thêm mục lớn"
+        : "Thiết kế & Font";
+  const avatarNode = documentBlocks(snapshotContent(editor.getJSON())).find(
+    (node) => node.type === "cvAvatar",
+  );
+  const avatarAsset = state.assets.find(
+    (asset) => asset.id === avatarNode?.attrs?.avatarAssetId,
   );
   const templateName =
     TEMPLATE_NAMES[Number(initial.content.attrs?.templateId?.slice(-1)) - 1];
@@ -260,6 +303,15 @@ function EditorWorkspace({
               <Plus size={16} />
               Thêm mục
             </button>
+            <button
+              className={state.panel === "layout" ? "active" : ""}
+              onClick={() => {
+                store.setState({ panel: "layout" });
+                setMobilePanelOpen(true);
+              }}
+            >
+              <Columns2 size={16} /> Bố cục CV
+            </button>
           </div>
         </div>
         <CvEditorToolbar editor={editor} disabled={state.exporting} />
@@ -295,7 +347,7 @@ function EditorWorkspace({
       <div className="cv-editor-body" inert={state.exporting}>
         <aside className="cv-editor-sidebar">
           <div className="cv-panel-heading">
-            {state.panel === "sections" ? "Thêm mục lớn" : "Thiết kế & Font"}
+            {panelTitle}
             <span>Toàn CV</span>
           </div>
           {panel}
@@ -312,10 +364,20 @@ function EditorWorkspace({
             <div
               className="cv-editor-paper"
               data-template={initial.content.attrs!.templateId}
-              style={designVariables(design) as CSSProperties}
+              data-layout={layout.mode}
+              style={
+                {
+                  ...designVariables(design),
+                  "--cv-left-width": `${layout.leftWidthPercent}%`,
+                } as CSSProperties
+              }
             >
               <CvAssetsContext.Provider value={state.assets}>
-                <EditorContent editor={editor} />
+                <CvEditorActionsContext.Provider
+                  value={{ editAvatar: () => setAvatarOpen(true) }}
+                >
+                  <EditorContent editor={editor} />
+                </CvEditorActionsContext.Provider>
               </CvAssetsContext.Provider>
             </div>
           </div>
@@ -347,14 +409,25 @@ function EditorWorkspace({
         }
         onOpenChange={setMobilePanelOpen}
       >
-        <ModalContent
-          title={
-            state.panel === "sections" ? "Thêm mục lớn" : "Thiết kế & Font"
-          }
-        >
-          {panel}
-        </ModalContent>
+        <ModalContent title={panelTitle}>{panel}</ModalContent>
       </Modal>
+      {avatarOpen && avatarNode && (
+        <CvAvatarDialog
+          asset={avatarAsset}
+          initialFrame={avatarNode.attrs?.frame ?? DEFAULT_AVATAR_FRAME}
+          uploading={state.uploading}
+          onClose={() => setAvatarOpen(false)}
+          onApply={async (file, frame) => {
+            if (file) return !!(await session.upload(file, frame));
+            updateAvatar(
+              editor,
+              avatarNode.attrs?.avatarAssetId ?? null,
+              frame,
+            );
+            return true;
+          }}
+        />
+      )}
       <Modal
         open={state.previewOpen}
         onOpenChange={(previewOpen) => store.setState({ previewOpen })}

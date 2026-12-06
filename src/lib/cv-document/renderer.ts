@@ -7,6 +7,13 @@ import {
   type CvDesign,
   type CvNode,
 } from "./model";
+import {
+  DEFAULT_AVATAR_FRAME,
+  DEFAULT_LAYOUT,
+  hasProfileGroup,
+  upgradeCvLayout,
+} from "./layout";
+import { CV_TEMPLATE_CSS } from "./template-styles";
 
 export const CV_DOCUMENT_CSS = `
 
@@ -146,53 +153,6 @@ export const CV_DOCUMENT_CSS = `
 .cv-editor-paper .cv-field {
   min-width: 0;
 }
-.cv-editor-paper[data-template="modern-1"] .cv-header {
-  background: #252134;
-  color: white;
-  padding: 22px 140px 22px 22px;
-  border-radius: 8px;
-}
-.cv-editor-paper[data-template="modern-1"] [data-key="headline"] {
-  color: #c4b5fd;
-}
-.cv-editor-paper[data-template="modern-1"] .cv-avatar {
-  top: 18px;
-  right: 18px;
-}
-.cv-editor-paper[data-template="modern-2"] .cv-header {
-  text-align: center;
-  padding-right: 0;
-  padding-top: 120px;
-}
-.cv-editor-paper[data-template="modern-2"] .cv-avatar {
-  left: 50%;
-  transform: translateX(-50%);
-}
-.cv-editor-paper[data-template="modern-3"] [data-key="heading"] {
-  border: 0;
-  border-left: 4px solid var(--cv-accent);
-  padding: 4px 10px;
-  background: #f6f2fc;
-}
-.cv-editor-paper[data-template="modern-4"] .cv-header {
-  border-top: 6px solid var(--cv-accent);
-  padding-top: 18px;
-}
-.cv-editor-paper[data-template="modern-4"] .cv-avatar {
-  top: 18px;
-}
-.cv-editor-paper[data-template="modern-5"] [data-key="heading"] {
-  color: #252134;
-  border-bottom-color: #252134;
-}
-.cv-editor-paper[data-template="modern-6"] .cv-header {
-  background: #f1f7f8;
-  padding: 20px 135px 20px 20px;
-}
-.cv-editor-paper[data-template="modern-6"] .cv-avatar {
-  top: 16px;
-  right: 16px;
-}
 .cv-editor-paper .cv-item-content > [data-node-view-content-react] {
   display: contents;
 }
@@ -206,6 +166,28 @@ export const CV_DOCUMENT_CSS = `
   size: A4;
   margin: 12mm;
 }
+.cv-editor-paper .cv-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: stretch; }
+.cv-editor-paper .cv-column { min-width: 0; position: relative; }
+.cv-editor-paper .cv-column-content { display: grid; grid-template-columns: minmax(0, 1fr) 120px; column-gap: 20px; align-items: start; }
+.cv-editor-paper .cv-column-content > [data-node-view-content-react] { display: contents; }
+.cv-editor-paper .cv-column-content > [data-node-view-content-react] > .react-renderer { display: contents; }
+.cv-editor-paper .cv-column-content .cv-section { grid-column: 1 / -1; }
+.cv-editor-paper .cv-column-content .cv-header { grid-column: 1; padding: 18px; min-height: 128px; }
+.cv-editor-paper .cv-avatar-block { position: relative; min-width: 0; grid-column: 2; padding: 0 4px 12px; }
+.cv-editor-paper .cv-avatar-frame { aspect-ratio: 4 / 5; overflow: hidden; margin-inline: auto; position: relative; background: #f3f0f8; border-radius: 6px; }
+.cv-editor-paper .cv-avatar-block .cv-avatar { position: static; width: 100%; height: 100%; object-fit: cover; border-radius: 0; display: block; transform: none; }
+.cv-editor-paper .cv-column-content .cv-drop-slot,
+.cv-editor-paper .cv-column-content .cv-insert-target { grid-column: 1 / -1; }
+.cv-editor-paper[data-layout="two-column"] .cv-layout { grid-template-columns: minmax(0, var(--cv-left-width)) minmax(0, 1fr); }
+.cv-editor-paper[data-layout="two-column"] .cv-column-content { display: block; }
+.cv-editor-paper[data-layout="two-column"] .cv-header { min-height: 0; padding: 12px 0; margin-bottom: 12px; }
+.cv-editor-paper[data-layout="two-column"] .cv-avatar-block { padding-top: 8px; }
+.cv-editor-paper[data-layout="two-column"] .cv-item-content:has([data-key="timeStart"]) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.cv-editor-paper[data-layout="two-column"] .cv-item-content [data-key="timeStart"] { grid-column: 1; grid-row: 1; }
+.cv-editor-paper[data-layout="two-column"] .cv-item-content [data-key="timeEnd"] { grid-column: 2; grid-row: 1; }
+.cv-editor-paper[data-layout="two-column"] .cv-item-content [data-key="head"] { grid-column: 1 / -1; grid-row: 2; }
+.cv-editor-paper[data-layout="two-column"] .cv-item-content [data-key="subhead"] { grid-column: 1 / -1; grid-row: 3; }
+.cv-editor-paper[data-layout="two-column"] .cv-item-content [data-key="desc"] { grid-column: 1 / -1; grid-row: 4; }
 @media print {
   .cv-editor-paper {
     width: auto;
@@ -215,8 +197,15 @@ export const CV_DOCUMENT_CSS = `
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-  .cv-section > [data-key="heading"] {
+  .cv-section [data-key="heading"] {
     break-after: avoid;
+    break-inside: avoid;
+  }
+  .cv-section:not(:has(> .cv-item ~ .cv-item)) {
+    break-inside: avoid;
+  }
+  .cv-section:has(.cv-long-item) {
+    break-inside: auto;
   }
   .cv-item {
     break-inside: avoid;
@@ -226,7 +215,7 @@ export const CV_DOCUMENT_CSS = `
   }
 }
 
-`;
+` + CV_TEMPLATE_CSS;
 
 export function designVariables(
   design: CvDesign = DEFAULT_DESIGN,
@@ -252,7 +241,7 @@ export function escapeHtml(value: string) {
   );
 }
 export function renderCvHtml(content: CvNode, assets: CvAsset[] = []): string {
-  const normalized = upgradeLegacyCvContent(content);
+  const normalized = upgradeCvLayout(upgradeLegacyCvContent(content));
   const locale = normalized.attrs?.locale as CvLocale;
   function render(node: CvNode): string {
     const children = (node.content ?? []).map(render).join("");
@@ -288,12 +277,23 @@ export function renderCvHtml(content: CvNode, assets: CvAsset[] = []): string {
       if (node.attrs?.hidden) return "";
       const key = node.attrs?.key ?? "";
       const label = contactLabel(key, locale);
-      return `<div class="cv-field" data-key="${escapeHtml(key)}"${label ? ` data-label="${escapeHtml(label)}"` : ""}>${children}</div>`;
+      return `<div class="cv-field" data-key="${escapeHtml(key)}"${label ? ` data-label="${escapeHtml(label)}" aria-label="${escapeHtml(label)}"` : ""}>${children}</div>`;
     }
     if (node.type === "cvItem")
       return `<div class="cv-item"><div class="cv-item-content">${children}</div></div>`;
     if (node.type === "cvSection")
       return `<section class="cv-section" data-section-kind="${escapeHtml(node.attrs?.kind ?? "")}">${children}</section>`;
+    if (node.type === "cvColumn") {
+      const profile = ["modern-2", "modern-5"].includes(normalized.attrs!.templateId!) && hasProfileGroup(node);
+      return `<div class="cv-column" data-column="${escapeHtml(node.attrs?.key ?? "main")}" data-profile="${profile}"><div class="cv-column-content">${children}</div></div>`;
+    }
+    if (node.type === "cvAvatar") {
+      const asset = assets.find(
+        (item) => item.id === node.attrs?.avatarAssetId,
+      );
+      const frame = node.attrs?.frame ?? DEFAULT_AVATAR_FRAME;
+      return `<div class="cv-avatar-block"><div class="cv-avatar-frame" style="width:${frame.widthPercent}%">${asset ? `<img class="cv-avatar" alt="Ảnh đại diện" src="${escapeHtml(asset.url)}" style="object-position:${frame.positionX}% ${frame.positionY}%;transform:scale(${frame.scale});transform-origin:${frame.positionX}% ${frame.positionY}%">` : '<div class="cv-avatar-empty"></div>'}</div></div>`;
+    }
     if (node.type === "cvHeader") {
       const asset = assets.find(
         (item) => item.id === node.attrs?.avatarAssetId,
@@ -306,7 +306,8 @@ export function renderCvHtml(content: CvNode, assets: CvAsset[] = []): string {
           `${key === "fontFamily" ? "font-family" : key}:${value}`,
       )
       .join(";");
-    return `<article class="cv-editor-paper" data-template="${escapeHtml(node.attrs?.templateId ?? "modern-5")}" style="${escapeHtml(style)}">${children}</article>`;
+    const layout = node.attrs?.layout ?? DEFAULT_LAYOUT;
+    return `<article class="cv-editor-paper" data-template="${escapeHtml(node.attrs?.templateId ?? "modern-5")}" data-layout="${layout.mode}" style="${escapeHtml(style)};--cv-left-width:${layout.leftWidthPercent}%"><div class="cv-layout">${children}</div></article>`;
   }
   return render(normalized);
 }
@@ -315,8 +316,7 @@ export function renderCvHtml(content: CvNode, assets: CvAsset[] = []): string {
 export function snapshotContent(value: unknown): CvNode {
   return JSON.parse(
     JSON.stringify(value, (key, entry) =>
-      (entry === null && key !== "avatarAssetId") ||
-      (key === "textAlign" && entry === "left")
+      entry === null && key !== "avatarAssetId"
         ? undefined
         : entry,
     ),

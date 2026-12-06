@@ -26,6 +26,7 @@ import {
   uploadEditorAvatar,
 } from "../services/cv-documents";
 import { updateAvatar } from "./extensions";
+import type { CvAvatarFrame } from "@/lib/cv-document/layout";
 
 type SessionState = {
   baseline: CvDocument;
@@ -35,7 +36,7 @@ type SessionState = {
   status: "idle" | "saving" | "conflict" | "unknown";
   message: string;
   previewOpen: boolean;
-  panel: "design" | "sections" | null;
+  panel: "design" | "sections" | "layout" | null;
   zoom: number | null;
   exporting: boolean;
   uploading: boolean;
@@ -328,7 +329,7 @@ export function useEditorSession(
       });
     }
   }
-  async function upload(file: File) {
+  async function upload(file: File, frame?: CvAvatarFrame) {
     if (!editor) return;
     if (
       !file.size ||
@@ -342,12 +343,14 @@ export function useEditorSession(
     try {
       const asset = await uploadEditorAvatar(state.baseline.id, file);
       store.setState({ assets: [...store.getState().assets, asset] });
-      updateAvatar(editor, asset.id);
+      updateAvatar(editor, asset.id, frame);
+      return true;
     } catch {
       store.setState({
         message:
           "Không tải được ảnh. Ảnh cũ được giữ nguyên; hãy chọn lại để thử.",
       });
+      return false;
     } finally {
       store.setState({ uploading: false });
     }

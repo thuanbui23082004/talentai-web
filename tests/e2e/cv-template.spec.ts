@@ -1,4 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { readFile, writeFile } from "node:fs/promises";
+import type { Editor } from "@tiptap/core";
+import type { CvNode } from "@/lib/cv-document/model";
+import { CV_TEMPLATES } from "@/lib/cv-document/templates";
+import { CV_DOCUMENT_CSS, renderCvHtml, snapshotContent } from "@/lib/cv-document/renderer";
 import { startSubscriptionAuthServer } from "../support/subscription-auth-server";
 
 let stopAuth: (() => Promise<void>) | undefined;
@@ -8,13 +13,79 @@ test.beforeAll(async () => {
     displayName: "CV Templates Test",
   });
 });
+
+for (const [index, template] of CV_TEMPLATES.entries()) {
+  test(`${template.id} keeps its reference layout through editing, preview and PDF`, async ({ page, context }, info) => {
+    test.setTimeout(120_000);
+    await page.request.post("/api/bff/auth/register", {
+      timeout: 90_000,
+      data: {
+        email: `cv-style-${index}@example.test`,
+        password: "TalentAI123!",
+        fullName: "CV Templates Test",
+        role: "candidate",
+        acceptedPrivacyPolicy: true,
+      },
+    });
+    await page.setViewportSize({ width: 1440, height: 1100 });
+    await page.goto("/candidate/cv");
+    await page.locator("#cv-template-library").getByRole("button", { name: /Dùng mẫu/ }).nth(index).click();
+    await expect(page).toHaveURL(/\/cv\/editor\/[a-f0-9]{24}$/, { timeout: 60_000 });
+    await expect(page.locator(".tiptap")).toBeVisible({ timeout: 60_000 });
+    const content = snapshotContent(await page.locator(".tiptap").evaluate((element) =>
+      (element as HTMLElement & { editor: Editor }).editor.getJSON() as CvNode,
+    ));
+    expect(content.attrs!.layout).toEqual({ mode: template.mode, leftWidthPercent: template.leftWidthPercent });
+    expect(content.content!.map((column) => column.attrs!.key)).toEqual(
+      template.mode === "one-column" ? ["main"] : template.top.length ? ["top", "left", "right"] : ["left", "right"],
+    );
+    await writeFile(info.outputPath(`${template.id}.json`), JSON.stringify(content, null, 2));
+    if (["modern-3", "modern-4"].includes(template.id)) {
+      const summary = (await page.locator('.tiptap [data-section-kind="summary"]').boundingBox())!;
+      const avatar = (await page.locator('.tiptap .cv-avatar-block').boundingBox())!;
+      if (template.id === "modern-3") expect(summary.x + summary.width).toBeLessThanOrEqual(avatar.x);
+      else expect(avatar.x + avatar.width).toBeLessThanOrEqual(summary.x);
+    }
+    if (template.id === "modern-2") {
+      await expect(page.locator('.tiptap [data-section-kind="education"] [data-key="heading"] p')).toHaveCSS("text-align", "center");
+    }
+    let calls = 0;
+    page.on("request", (request) => { if (/\/api\/bff\/cv-(documents|templates)/.test(request.url())) calls++; });
+    const name = page.locator('.tiptap [data-key="fullName"]');
+    await name.click();
+    await name.fill("Nguyễn Minh An — Đã chỉnh sửa");
+    await page.getByRole("button", { name: "Bố cục CV", exact: true }).click();
+    if (template.top.length) await expect(page.locator('.cv-layout-list[data-column="top"]')).toContainText("Đầu trang");
+    await page.screenshot({ path: info.outputPath(`${template.id}-editor.png`) });
+    await page.getByRole("button", { name: "Xem trước CV" }).click();
+    const preview = page.getByRole("dialog");
+    await expect(preview).toContainText("Nguyễn Minh An — Đã chỉnh sửa");
+    await expect(preview.locator(".cv-node-actions")).toHaveCount(0);
+    expect(calls).toBe(0);
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Lưu", exact: true }).click();
+    await expect(page.locator(".cv-editor-message")).toContainText("Đã lưu CV");
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Tải PDF", exact: true }).click();
+    await (await downloadPromise).saveAs(info.outputPath(`${template.id}.pdf`));
+    await page.reload();
+    await expect(name).toHaveText("Nguyễn Minh An — Đã chỉnh sửa");
+    const cleanPage = await context.newPage();
+    const font = await readFile("src/assets/fonts/inter-variable.ttf");
+    await cleanPage.setViewportSize({ width: 820, height: 1150 });
+    await cleanPage.setContent(`<style>@font-face{font-family:Inter;font-weight:100 900;src:url(data:font/ttf;base64,${font.toString("base64")})}body{margin:0}${CV_DOCUMENT_CSS}</style>${renderCvHtml(content)}`);
+    await cleanPage.evaluate(() => document.fonts.ready);
+    await cleanPage.locator(".cv-editor-paper").screenshot({ path: info.outputPath(`${template.id}.png`) });
+    await cleanPage.close();
+  });
+}
 test.afterAll(async () => {
   await stopAuth?.();
 });
 
 test("template catalog has six choices, handles an API error and retries", async ({
   page,
-}) => {
+}, info) => {
   await page.request.post("/api/bff/auth/register", {
     data: {
       email: "cv-catalog@example.test",
@@ -39,4 +110,13 @@ test("template catalog has six choices, handles an API error and retries", async
     6,
   );
   await expect(catalog.getByRole("article")).toHaveCount(6);
+  await expect(catalog.locator("img")).toHaveCount(6);
+  await expect.poll(() => catalog.locator("img").evaluateAll((images) =>
+    images.every((image) => image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0),
+  )).toBe(true);
+  await catalog.screenshot({ path: info.outputPath("cv-template-catalog.png") });
+  await page.setViewportSize({ width: 375, height: 900 });
+  await catalog.scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await page.screenshot({ path: info.outputPath("cv-template-catalog-mobile.png") });
 });
