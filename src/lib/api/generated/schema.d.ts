@@ -1228,6 +1228,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tax-lookup/{taxCode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tra cứu thông tin doanh nghiệp theo mã số thuế
+         * @description Trả về thông tin thực do backend tra cứu; FE không dùng dữ liệu công ty mẫu khi tra cứu thất bại.
+         *
+         *     **Quyền:** Nhà tuyển dụng.
+         */
+        get: operations["lookupTaxCode"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tax-lookup/industry/{taxCode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tra cứu ngành nghề theo mã số thuế
+         * @description Trả về dữ liệu ngành nghề thực; FE không dùng ngành nghề mẫu khi tra cứu thất bại.
+         *
+         *     **Quyền:** Nhà tuyển dụng.
+         */
+        get: operations["lookupTaxCodeIndustry"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tax-lookup/household-business/{taxCode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tra cứu hộ kinh doanh theo MST hoặc Căn cước
+         * @description MST hoặc Căn cước phải gồm đúng 12 chữ số. Dữ liệu trả về là dữ liệu thực từ backend.
+         *
+         *     **Quyền:** Nhà tuyển dụng.
+         */
+        get: operations["lookupHouseholdBusiness"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/catalogs": {
         parameters: {
             query?: never;
@@ -2577,8 +2643,12 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * Xóa tài khoản
-         * @description **Quyền:** Quản trị viên.
+         * Xóa mềm tài khoản người dùng
+         * @description Chuyển tài khoản sang trạng thái `deleted`; thu hồi phiên/token, ghi audit và phát sự kiện để job-posting ẩn nội dung của người dùng. Giữ nguyên dữ liệu tài khoản và lịch sử, không xóa vật lý.
+         *
+         *     Không thể tự xóa tài khoản, xóa quản trị viên cuối cùng hoặc thao tác chỉnh sửa/khóa lại tài khoản đã xóa.
+         *
+         *     **Quyền:** Quản trị viên.
          */
         delete: operations["adminDeleteUser"];
         options?: never;
@@ -3332,10 +3402,10 @@ export interface components {
          */
         Role: "candidate" | "recruiter" | "admin";
         /**
-         * @description Trạng thái tài khoản. locked = bị admin khóa hoặc bị khóa tạm do đăng nhập sai nhiều lần.
+         * @description Trạng thái tài khoản. locked = bị admin khóa hoặc bị khóa tạm do đăng nhập sai nhiều lần; deleted = đã xóa mềm.
          * @enum {string}
          */
-        AccountStatus: "active" | "locked";
+        AccountStatus: "active" | "locked" | "deleted";
         /**
          * @description Trạng thái tin tuyển dụng.
          *     - draft: nháp. pending_review: chờ admin kiểm duyệt. rejected: admin từ chối.
@@ -3427,12 +3497,13 @@ export interface components {
          *     | Tài khoản | EMAIL_ALREADY_EXISTS, INVALID_CREDENTIALS, ACCOUNT_LOCKED, SESSION_EXPIRED, INVALID_RESET_TOKEN, CURRENT_PASSWORD_INCORRECT |
          *     | CV | CV_INVALID_FORMAT, CV_FILE_TOO_LARGE, CV_UNREADABLE, CV_IN_USE |
          *     | AI | JD_INSUFFICIENT, AI_ANALYSIS_FAILED, AI_TASK_NOT_READY |
+         *     | Tra cứu MST | CASSO_LOOKUP_FAILED, CASSO_INDUSTRY_LOOKUP_FAILED, CASSO_HOUSEHOLD_LOOKUP_FAILED |
          *     | Tuyển dụng | JOB_CLOSED, JOB_NOT_OPEN, ALREADY_APPLIED, APPLICATION_NOT_WITHDRAWABLE, INVALID_STATUS_TRANSITION, COMPANY_REQUIRED, COMPANY_NOT_VERIFIED |
          *     | Phỏng vấn | INTERVIEW_TIME_CONFLICT, INTERVIEW_ALREADY_RESPONDED |
          *     | Danh mục | CATALOG_ITEM_IN_USE |
          * @enum {string}
          */
-        ErrorCode: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "RATE_LIMITED" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "CSRF_TOKEN_INVALID" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR" | "EMAIL_ALREADY_EXISTS" | "INVALID_CREDENTIALS" | "AUTH_ROLE_MISMATCH" | "ACCOUNT_LOCKED" | "SESSION_EXPIRED" | "INVALID_RESET_TOKEN" | "CURRENT_PASSWORD_INCORRECT" | "CV_INVALID_FORMAT" | "CV_FILE_TOO_LARGE" | "CV_UNREADABLE" | "CV_IN_USE" | "CV_NOT_FOUND" | "PROFILE_INCOMPLETE" | "JOB_NOT_FOUND" | "JD_INSUFFICIENT" | "AI_ANALYSIS_FAILED" | "AI_TASK_NOT_READY" | "JOB_CLOSED" | "JOB_NOT_OPEN" | "ALREADY_APPLIED" | "APPLICATION_NOT_WITHDRAWABLE" | "INVALID_STATUS_TRANSITION" | "COMPANY_REQUIRED" | "COMPANY_NOT_VERIFIED" | "INTERVIEW_TIME_CONFLICT" | "INTERVIEW_ALREADY_RESPONDED" | "CATALOG_ITEM_IN_USE";
+        ErrorCode: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "RATE_LIMITED" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "CSRF_TOKEN_INVALID" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR" | "EMAIL_ALREADY_EXISTS" | "INVALID_CREDENTIALS" | "AUTH_ROLE_MISMATCH" | "ACCOUNT_LOCKED" | "SESSION_EXPIRED" | "INVALID_RESET_TOKEN" | "CURRENT_PASSWORD_INCORRECT" | "CV_INVALID_FORMAT" | "CV_FILE_TOO_LARGE" | "CV_UNREADABLE" | "CV_IN_USE" | "CV_NOT_FOUND" | "PROFILE_INCOMPLETE" | "JOB_NOT_FOUND" | "JD_INSUFFICIENT" | "AI_ANALYSIS_FAILED" | "AI_TASK_NOT_READY" | "JOB_CLOSED" | "JOB_NOT_OPEN" | "ALREADY_APPLIED" | "APPLICATION_NOT_WITHDRAWABLE" | "INVALID_STATUS_TRANSITION" | "COMPANY_REQUIRED" | "COMPANY_NOT_VERIFIED" | "INTERVIEW_TIME_CONFLICT" | "INTERVIEW_ALREADY_RESPONDED" | "CATALOG_ITEM_IN_USE" | "CASSO_LOOKUP_FAILED" | "CASSO_INDUSTRY_LOOKUP_FAILED" | "CASSO_HOUSEHOLD_LOOKUP_FAILED";
         /** Format: uuid */
         Id: string;
         FieldError: {
@@ -4297,6 +4368,22 @@ export interface components {
             contactPhone?: string;
             /** @description Mã số thuế, dùng cho xác thực doanh nghiệp. Không công khai. */
             taxCode?: string;
+        };
+        TaxLookupResult: {
+            taxCode: string;
+            /** @description Tên doanh nghiệp hoặc hộ kinh doanh do backend tra cứu. */
+            name: string;
+            address?: string;
+            representative?: string;
+            industry?: string;
+        };
+        TaxLookupIndustryResult: {
+            taxCode: string;
+            industries: string[];
+        };
+        AdminDeleteUserRequest: {
+            /** @description Lý do xóa mềm tài khoản, được ghi vào audit. */
+            reason: string;
         };
         Company: {
             /** Format: uri */
@@ -7529,6 +7616,111 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    lookupTaxCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thông tin doanh nghiệp tra cứu được. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxLookupResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+            /** @description Casso không thể tra cứu mã số thuế (CASSO_LOOKUP_FAILED). */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    lookupTaxCodeIndustry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ngành nghề tra cứu được. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxLookupIndustryResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+            /** @description Casso không thể tra cứu ngành nghề (CASSO_INDUSTRY_LOOKUP_FAILED). */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    lookupHouseholdBusiness: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thông tin hộ kinh doanh tra cứu được. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxLookupResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+            /** @description Casso không thể tra cứu hộ kinh doanh (CASSO_HOUSEHOLD_LOOKUP_FAILED). */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     getCompanyCatalogs: {
         parameters: {
             query?: never;
@@ -9692,18 +9884,20 @@ export interface operations {
     };
     adminDeleteUser: {
         parameters: {
-            query?: {
-                reason?: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 userId: components["schemas"]["Id"];
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminDeleteUserRequest"];
+            };
+        };
         responses: {
-            /** @description Đã xóa. */
+            /** @description Tài khoản đã chuyển sang trạng thái deleted. */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -9713,6 +9907,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
         };

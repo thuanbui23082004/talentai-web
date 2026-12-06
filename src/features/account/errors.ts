@@ -22,7 +22,10 @@ const errorBodySchema = z.object({
 const errorKeys: Record<string, string> = {
     UNAUTHENTICATED: "session", SESSION_EXPIRED: "session", CSRF_TOKEN_INVALID: "session",
     FORBIDDEN: "forbidden", ACCOUNT_LOCKED: "locked", CURRENT_PASSWORD_INCORRECT: "passwordIncorrect",
-    VALIDATION_FAILED: "invalid", CONFLICT: "conflict", PAYLOAD_TOO_LARGE: "fileSize", UNSUPPORTED_MEDIA_TYPE: "imageType",
+    VALIDATION_FAILED: "invalid", BAD_REQUEST: "invalid", CONFLICT: "conflict", RATE_LIMITED: "rateLimited",
+    CASSO_LOOKUP_FAILED: "taxLookupFailed", CASSO_INDUSTRY_LOOKUP_FAILED: "taxIndustryLookupFailed",
+    CASSO_HOUSEHOLD_LOOKUP_FAILED: "householdLookupFailed",
+    PAYLOAD_TOO_LARGE: "fileSize", UNSUPPORTED_MEDIA_TYPE: "imageType",
 };
 
 export function settingsError(error: unknown, status?: number) {

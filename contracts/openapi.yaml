@@ -50,6 +50,8 @@ tags:
   description: Tìm kiếm, lọc, xem chi tiết việc làm.
 - name: Companies
   description: Hồ sơ doanh nghiệp công khai.
+- name: Tax Lookup
+  description: Tra cứu thông tin mã số thuế bằng dữ liệu thực từ backend.
 - name: Saved Jobs & History
   description: Việc làm đã lưu, đã xem, lịch sử tìm kiếm.
 - name: Applications
@@ -2836,6 +2838,134 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
+  /tax-lookup/{taxCode}:
+    get:
+      tags:
+      - Tax Lookup
+      operationId: lookupTaxCode
+      summary: Tra cứu thông tin doanh nghiệp theo mã số thuế
+      description: |-
+        Trả về thông tin thực do backend tra cứu; FE không dùng dữ liệu công ty mẫu khi tra cứu thất bại.
+
+        **Quyền:** Nhà tuyển dụng.
+      security:
+      - cookieAuth: []
+      x-roles:
+      - recruiter
+      parameters:
+      - name: taxCode
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: '^\d{10}(?:-?\d{3})?$'
+          example: '0800660085'
+      responses:
+        '200':
+          description: Thông tin doanh nghiệp tra cứu được.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxLookupResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '502':
+          description: Casso không thể tra cứu mã số thuế (CASSO_LOOKUP_FAILED).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /tax-lookup/industry/{taxCode}:
+    get:
+      tags:
+      - Tax Lookup
+      operationId: lookupTaxCodeIndustry
+      summary: Tra cứu ngành nghề theo mã số thuế
+      description: |-
+        Trả về dữ liệu ngành nghề thực; FE không dùng ngành nghề mẫu khi tra cứu thất bại.
+
+        **Quyền:** Nhà tuyển dụng.
+      security:
+      - cookieAuth: []
+      x-roles:
+      - recruiter
+      parameters:
+      - name: taxCode
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: '^\d{10}(?:-?\d{3})?$'
+      responses:
+        '200':
+          description: Ngành nghề tra cứu được.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxLookupIndustryResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '502':
+          description: Casso không thể tra cứu ngành nghề (CASSO_INDUSTRY_LOOKUP_FAILED).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /tax-lookup/household-business/{taxCode}:
+    get:
+      tags:
+      - Tax Lookup
+      operationId: lookupHouseholdBusiness
+      summary: Tra cứu hộ kinh doanh theo MST hoặc Căn cước
+      description: |-
+        MST hoặc Căn cước phải gồm đúng 12 chữ số. Dữ liệu trả về là dữ liệu thực từ backend.
+
+        **Quyền:** Nhà tuyển dụng.
+      security:
+      - cookieAuth: []
+      x-roles:
+      - recruiter
+      parameters:
+      - name: taxCode
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: '^\d{12}$'
+          example: '080066008592'
+      responses:
+        '200':
+          description: Thông tin hộ kinh doanh tra cứu được.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxLookupResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '502':
+          description: Casso không thể tra cứu hộ kinh doanh (CASSO_HOUSEHOLD_LOOKUP_FAILED).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
   /companies/catalogs:
     get:
       tags:
@@ -5742,8 +5872,13 @@ paths:
       tags:
       - Admin Users
       operationId: adminDeleteUser
-      summary: Xóa tài khoản
-      description: '**Quyền:** Quản trị viên.'
+      summary: Xóa mềm tài khoản người dùng
+      description: |-
+        Chuyển tài khoản sang trạng thái `deleted`; thu hồi phiên/token, ghi audit và phát sự kiện để job-posting ẩn nội dung của người dùng. Giữ nguyên dữ liệu tài khoản và lịch sử, không xóa vật lý.
+
+        Không thể tự xóa tài khoản, xóa quản trị viên cuối cùng hoặc thao tác chỉnh sửa/khóa lại tài khoản đã xóa.
+
+        **Quyền:** Quản trị viên.
       security:
       - cookieAuth: []
         csrfToken: []
@@ -5755,19 +5890,23 @@ paths:
         required: true
         schema:
           $ref: '#/components/schemas/Id'
-      - name: reason
-        in: query
-        schema:
-          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminDeleteUserRequest'
       responses:
         '204':
-          description: Đã xóa.
+          description: Tài khoản đã chuyển sang trạng thái deleted.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/ValidationError'
         '500':
@@ -7532,7 +7671,8 @@ components:
       enum:
       - active
       - locked
-      description: Trạng thái tài khoản. locked = bị admin khóa hoặc bị khóa tạm do đăng nhập sai nhiều lần.
+      - deleted
+      description: Trạng thái tài khoản. locked = bị admin khóa hoặc bị khóa tạm do đăng nhập sai nhiều lần; deleted = đã xóa mềm.
     JobStatus:
       type: string
       enum:
@@ -7745,6 +7885,7 @@ components:
         | Tài khoản | EMAIL_ALREADY_EXISTS, INVALID_CREDENTIALS, ACCOUNT_LOCKED, SESSION_EXPIRED, INVALID_RESET_TOKEN, CURRENT_PASSWORD_INCORRECT |
         | CV | CV_INVALID_FORMAT, CV_FILE_TOO_LARGE, CV_UNREADABLE, CV_IN_USE |
         | AI | JD_INSUFFICIENT, AI_ANALYSIS_FAILED, AI_TASK_NOT_READY |
+        | Tra cứu MST | CASSO_LOOKUP_FAILED, CASSO_INDUSTRY_LOOKUP_FAILED, CASSO_HOUSEHOLD_LOOKUP_FAILED |
         | Tuyển dụng | JOB_CLOSED, JOB_NOT_OPEN, ALREADY_APPLIED, APPLICATION_NOT_WITHDRAWABLE, INVALID_STATUS_TRANSITION, COMPANY_REQUIRED, COMPANY_NOT_VERIFIED |
         | Phỏng vấn | INTERVIEW_TIME_CONFLICT, INTERVIEW_ALREADY_RESPONDED |
         | Danh mục | CATALOG_ITEM_IN_USE |
@@ -7788,6 +7929,9 @@ components:
       - INTERVIEW_TIME_CONFLICT
       - INTERVIEW_ALREADY_RESPONDED
       - CATALOG_ITEM_IN_USE
+      - CASSO_LOOKUP_FAILED
+      - CASSO_INDUSTRY_LOOKUP_FAILED
+      - CASSO_HOUSEHOLD_LOOKUP_FAILED
     Id:
       type: string
       format: uuid
@@ -9564,6 +9708,44 @@ components:
         taxCode:
           type: string
           description: Mã số thuế, dùng cho xác thực doanh nghiệp. Không công khai.
+    TaxLookupResult:
+      type: object
+      required:
+      - taxCode
+      - name
+      properties:
+        taxCode:
+          type: string
+        name:
+          type: string
+          description: Tên doanh nghiệp hoặc hộ kinh doanh do backend tra cứu.
+        address:
+          type: string
+        representative:
+          type: string
+        industry:
+          type: string
+    TaxLookupIndustryResult:
+      type: object
+      required:
+      - taxCode
+      - industries
+      properties:
+        taxCode:
+          type: string
+        industries:
+          type: array
+          items:
+            type: string
+    AdminDeleteUserRequest:
+      type: object
+      required:
+      - reason
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          description: Lý do xóa mềm tài khoản, được ghi vào audit.
     Company:
       type: object
       required:

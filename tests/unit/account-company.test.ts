@@ -11,6 +11,11 @@ import {
     companySchema,
     companyToInput,
 } from "@/features/company/schemas/company";
+import {
+    companyTaxCodeSchema,
+    householdBusinessTaxCodeSchema,
+} from "@/features/company/schemas/tax-lookup";
+import { adminDeleteUserRequestSchema } from "@/features/admin/services/users";
 import { mockRecruiterAccount } from "@/mocks/fixtures/recruiter-account";
 import { recruiterCompany } from "@/mocks/fixtures/recruiter-company";
 import { mockJobs } from "@/mocks/fixtures/recruiter-jobs";
@@ -88,6 +93,30 @@ function imageData() {
 }
 
 describe("settings schemas", () => {
+    it("validates company and household-business lookup identifiers separately", () => {
+        expect(companyTaxCodeSchema.safeParse("0101234567").success).toBe(true);
+        expect(companyTaxCodeSchema.safeParse("0101234567-001").success).toBe(
+            true,
+        );
+        expect(householdBusinessTaxCodeSchema.safeParse("080066008592").success)
+            .toBe(true);
+        expect(householdBusinessTaxCodeSchema.safeParse("0800660085").success)
+            .toBe(false);
+    });
+    it("requires a UUID and non-empty reason for admin soft deletion", () => {
+        expect(
+            adminDeleteUserRequestSchema.safeParse({
+                userId: "123e4567-e89b-12d3-a456-426614174000",
+                reason: "Vi phạm chính sách",
+            }).success,
+        ).toBe(true);
+        expect(
+            adminDeleteUserRequestSchema.safeParse({
+                userId: "123e4567-e89b-12d3-a456-426614174000",
+                reason: " ",
+            }).success,
+        ).toBe(false);
+    });
     it("validates account fields and actual password rules", () => {
         expect(
             accountInputSchema.safeParse({
