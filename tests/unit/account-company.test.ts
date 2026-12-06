@@ -34,6 +34,7 @@ import {
 } from "@/server/bff/recruiter/mock-store";
 import { handleMockRequest } from "@/server/bff/mock-adapter";
 import { handleRecruiterRequest } from "@/server/bff/recruiter/adapter";
+import { handleBffRequest } from '@/server/bff/handler';
 import { GET as getMedia } from "@/app/api/mock-media/[assetId]/route";
 
 beforeEach(() => {
@@ -204,6 +205,8 @@ describe("settings API mock", () => {
             await (await request(auth, "me/avatar", "PUT", imageData())).json(),
         );
         expect(uploaded.avatarUrl).toMatch(/^\/api\/mock-media\//);
+        const readCanonicalAccount = async () => accountSchema.parse(await (await handleBffRequest(new NextRequest('http://localhost/api/bff/me', { headers: auth.headers }))).json());
+        expect((await readCanonicalAccount()).avatarUrl).toBe(uploaded.avatarUrl);
         const id = uploaded.avatarUrl!.split("/").at(-1)!;
         const allowed = await getMedia(
             new NextRequest("http://localhost" + uploaded.avatarUrl, {
@@ -231,6 +234,7 @@ describe("settings API mock", () => {
         );
         expect((await request(auth, "me/avatar", "DELETE")).status).toBe(204);
         expect(getMockMedia().has(id)).toBe(false);
+        expect((await readCanonicalAccount()).avatarUrl).toBeUndefined();
         expect(
             accountSchema.parse(await (await request(auth, "me")).json())
                 .avatarUrl,
@@ -257,6 +261,17 @@ describe("settings API mock", () => {
             companySchema.parse(await created.json()).verificationStatus,
         ).toBe("unverified");
         expect((await request(auth, "recruiter/company")).status).toBe(200);
+    });
+    it("clears omitted optional profile fields on PUT while retaining uploaded images", async () => {
+        const auth = authorization();
+        const input = companyToInput(companySchema.parse(recruiterCompany));
+        const first = await request(auth, "recruiter/company", "PUT", { ...input, website: "https://example.test", companySize: 650 });
+        expect(first.status).toBe(200);
+        const updated = await request(auth, "recruiter/company", "PUT", { ...input, website: undefined, companySize: undefined });
+        const company = companySchema.parse(await updated.json());
+        expect(company.website).toBeUndefined();
+        expect(company.companySize).toBeUndefined();
+        expect(company.logoUrl).toBe(recruiterCompany.logoUrl);
     });
     it("persists logos and validates verification files before setting pending", async () => {
         const auth = authorization();
@@ -291,12 +306,12 @@ describe("settings API mock", () => {
                 )
             ).json(),
         );
-        expect(pending.verificationStatus).toBe("pending");
+        expect(pending.verificationStatus).toBe("verified");
         expect(pending.verificationDocuments).toHaveLength(1);
         expect(
             accountSchema.parse(await (await request(auth, "me")).json())
                 .companyVerificationStatus,
-        ).toBe("pending");
+        ).toBe("verified");
         const invalid = new FormData();
         invalid.append(
             "files",

@@ -8,11 +8,12 @@ import {
     LayoutGrid,
     MapPin,
     Plus,
-    Star,
     UsersRound,
 } from "lucide-react";
 import { AvailabilityButton } from "@/components/shared/availability-button";
+import { CandidateAction } from "@/features/auth";
 import { CompanyCard } from "@/components/shared/company-card";
+import { ReportButton } from "@/features/reports";
 import { LocationMap } from "@/components/shared/location-map";
 import { AppDownloadBanner } from "@/components/shared/app-download-banner";
 import { CompanyIntroduction } from "./company-introduction";
@@ -77,14 +78,14 @@ export function CompanyDetailPage({
                     />
                 </div>
                 <div className="relative flex flex-col gap-4 px-5 pt-4 pb-5 sm:flex-row sm:items-start sm:gap-6 sm:px-6 sm:pb-6">
-                    <div className="relative -mt-14 flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/60 bg-card p-3 text-center text-base font-extrabold text-primary shadow-card sm:-mt-16 sm:size-32 sm:text-xl">
+                    <div className="relative -mt-14 flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/60 bg-card text-center text-base font-extrabold text-primary shadow-card sm:-mt-16 sm:size-32 sm:text-xl">
                         {company.logoUrl ? (
                             <Image
                                 src={company.logoUrl}
                                 alt={company.name}
                                 fill
                                 unoptimized
-                                className="object-contain p-3"
+                                className="object-contain"
                             />
                         ) : (
                             company.name
@@ -119,16 +120,19 @@ export function CompanyDetailPage({
                                 </span>
                             )}
                         </div>
+                        <div className="mt-4">
+                            <ReportButton target="companies" targetId={company.id} targetTitle={company.name} />
+                        </div>
                     </div>
-                    <div className="grid grid-cols-2 gap-2 sm:self-end">
-                        <AvailabilityButton
+                    <div className="flex flex-wrap gap-2 sm:self-end">
+                        <CandidateAction><AvailabilityButton
                             title="Theo dõi công ty"
                             description="Tính năng theo dõi công ty đang được hoàn thiện. Bạn có thể xem các vị trí đang tuyển ngay trên trang này."
                             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-white hover:bg-brand-deep"
                         >
                             <Plus className="size-4" />
                             Theo dõi
-                        </AvailabilityButton>
+                        </AvailabilityButton></CandidateAction>
                         <CompanyShare name={company.name} compact />
                     </div>
                 </div>
@@ -139,9 +143,7 @@ export function CompanyDetailPage({
                         name={company.name}
                         description={company.description}
                     />
-                    {company.openJobsCount !== undefined && (
-                        <CompanyJobs companyId={company.id} />
-                    )}
+                    <CompanyJobs companyId={company.id} />
                     <section aria-labelledby="similar-companies-title">
                         <h2
                             id="similar-companies-title"

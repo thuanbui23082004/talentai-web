@@ -2,6 +2,23 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+.admin-app {
+  --admin-bg: #f8f7fd;
+  --admin-surface: #ffffff;
+  --admin-text: #1a1a1a;
+  --admin-muted: #657084;
+  --admin-border: #eeedf5;
+  --admin-primary: #5817ba;
+  --admin-accent: #793fff;
+  --admin-soft: #f3ebff;
+  --admin-danger: #b42344;
+  --admin-shadow: #25204a0a;
+  --admin-font-body: 14px;
+  --admin-font-title: 20px;
+  --admin-font-section: 18px;
+  --admin-font-subheading: 16px;
+}
+
 /* Tokens scoped to the recruiter preview; other role layouts are unaffected. */
 .recruiter-app {
   --recruiter-bg: #f7f8fc;
@@ -9,12 +26,12 @@
   --recruiter-text: #252336;
   --recruiter-muted: #697386;
   --recruiter-font-body: 14px;
-  --recruiter-font-title: 20px;
+  --recruiter-font-title: var(--page-title-size);
   --recruiter-font-section: 18px;
   --recruiter-font-subheading: 16px;
   --recruiter-border: #eeedf5;
-  --recruiter-primary: #5817ba;
-  --recruiter-accent: #793fff;
+  --recruiter-primary: var(--primary);
+  --recruiter-accent: var(--primary);
   --recruiter-soft: #f3ebff;
   --recruiter-danger: #f05b7d;
   --recruiter-shadow: #25204a0a;
@@ -24,12 +41,24 @@
   --recruiter-panel-radius: 14px;
   --recruiter-success: #187653;
   --recruiter-calendar-bg: #faf5ff;
-  --recruiter-calendar-line: #b28aff;
-  --recruiter-sidebar-active: #f0f2ff;
+  --recruiter-calendar-line: color-mix(in srgb, var(--primary) 45%, var(--card));
+  --recruiter-sidebar-active: var(--secondary);
+  --pipeline-bg: #f8fafc;
+  --pipeline-surface: #f2f6fa;
+  --pipeline-border: #dfe7f1;
+  --pipeline-text: #0f2340;
+  --pipeline-muted: #60748f;
+  --pipeline-icon: #91a2ba;
+  --pipeline-submitted: #0ea5e9;
+  --pipeline-reviewing: #f59e0b;
+  --pipeline-shortlisted: #8b5cf6;
+  --pipeline-interview: #706bff;
+  --pipeline-offered: #10b981;
 }
 
 .recruiter-app .ui-button {
   font-size: var(--recruiter-font-body);
+  font-weight: 500;
 }
 
 @custom-variant dark (&:is(.dark *));
@@ -83,6 +112,14 @@
   color-scheme: light;
   --background: #f7f8fc;
   --foreground: #252134;
+  --page-title-size: 24px;
+  --page-title-line-height: 32px;
+  --page-title-weight: 600;
+  --page-title-tracking: -0.6px;
+  --page-description-size: 14px;
+  --page-description-line-height: 22px;
+  --page-description-gap: 8px;
+  --page-description-inverse: rgb(255 255 255 / 82%);
   --card: #ffffff;
   --brand-deep: #46009b;
   --brand-bright: #7c3aed;
@@ -105,6 +142,26 @@
   --warning: #f07818;
   --warning-soft: #fff3e8;
   --warning-foreground: #ac4d08;
+  --job-hot-bg: #fff8f3;
+  --job-hot-bg-end: #fffdfb;
+  --job-hot-border: #f4dfd0;
+  --job-hot-accent: #ed6b19;
+  --job-hot-foreground: #a8410c;
+  --rank-gold: #936209;
+  --rank-gold-soft: #fff3c4;
+  --rank-gold-border: #dfbf65;
+  --illustration-gold: #f5c542;
+  --illustration-gold-light: #fff2ad;
+  --illustration-gold-deep: #d99b16;
+  --home-ai-city-roof: #e8ecf0;
+  --home-ai-city-light: #f1f3f6;
+  --home-ai-city-shade: #e5e9ef;
+  --rank-silver: #526176;
+  --rank-silver-soft: #edf1f7;
+  --rank-silver-border: #bfcad9;
+  --rank-copper: #92502c;
+  --rank-copper-soft: #fbe9dc;
+  --rank-copper-border: #d7ab8d;
   --shadow-card: 0 2px 8px rgb(37 20 68 / 4%), 0 1px 2px rgb(37 20 68 / 3%);
   --shadow-float: 0 12px 40px rgb(70 0 155 / 10%);
   --shadow-button: 0 3px 6px rgb(101 37 197 / 12%);
@@ -139,7 +196,9 @@
   .ui-option { @apply relative flex cursor-pointer items-center gap-2 rounded-lg py-2.5 pr-9 pl-3 text-sm outline-none data-highlighted:bg-secondary data-highlighted:text-primary data-disabled:cursor-not-allowed data-disabled:opacity-40; }
   .ui-section-heading { @apply text-xl font-bold tracking-tight sm:text-2xl; }
   .hero-surface { background: radial-gradient(ellipse at 90% 65%, rgb(124 58 237 / 13%), transparent 45%), radial-gradient(ellipse at 10% 80%, rgb(124 58 237 / 10%), transparent 40%), linear-gradient(180deg, #fff, #fdfbff); }
-  .ui-toast { @apply relative flex gap-3 rounded-xl border border-border bg-card p-4 shadow-float transition duration-200 data-ending:translate-x-8 data-ending:opacity-0 data-limited:hidden; }
+  .ui-toast { @apply relative flex gap-3 rounded-xl border border-border bg-card p-4 text-foreground shadow-float transition duration-200 data-ending:translate-x-8 data-ending:opacity-0 data-limited:hidden; }
+  .ui-toast[data-type="error"] { @apply border-destructive/20 bg-destructive-soft text-destructive; }
+  .ui-toast[data-type="success"] { @apply border-success/20 bg-success-soft text-success-foreground; }
   .home-hero { background: radial-gradient(ellipse at 100% 70%, rgb(101 37 197 / 19%), transparent 36%), linear-gradient(180deg, #fff 5%, transparent 45%, #fff 95%), repeating-linear-gradient(90deg, #faf7ff 0 52px, #fff 52px 104px); }
   .home-gradient { background: linear-gradient(115deg, var(--brand-deep), var(--brand-bright)); }
   .home-cv-surface { background: linear-gradient(110deg, var(--brand-deep), var(--primary), #9876cb); }

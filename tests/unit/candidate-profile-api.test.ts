@@ -20,6 +20,57 @@ function network(reply: () => Response | Promise<Response>, role = "CANDIDATE", 
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); resetMockProfile(); });
 
 describe("candidate profile BFF", () => {
+    function avatarRequest(file?: File, csrf = true) {
+        const data = new FormData();
+        if (file) data.set("file", file);
+        return new Request("http://localhost/api/bff/candidate/avatar", {
+            method: file ? "POST" : "DELETE",
+            headers: { cookie: `access_token=${token}`, ...(csrf ? { "x-csrf-token": csrfTokenFor({ access: token }) } : {}) },
+            ...(file ? { body: data } : {}),
+        });
+    }
+    const avatarFile = () => new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], "avatar.png", { type: "image/png" });
+
+    it("forwards avatar multipart and deletion with the updated profile and no private metadata", async () => {
+        const fetch = network(() => Response.json({ success: true, data: { ...personal, avatarPublicId: "private", privacy: { isSearchable: true, showEmail: false, showPhone: false } } }));
+        const response = await handleProfileRequest(avatarRequest(avatarFile()), base);
+        expect(response.status).toBe(200);
+        expect(await response.json()).not.toHaveProperty("avatarPublicId");
+        expect(String(fetch.mock.calls[1][0])).toBe(`${base}/candidate/avatar`);
+        expect(fetch.mock.calls[1][1]?.body).toBeInstanceOf(FormData);
+        expect(new Headers(fetch.mock.calls[1][1]?.headers).has("Content-Type")).toBe(false);
+        expect((await handleProfileRequest(avatarRequest(), base)).status).toBe(200);
+        expect(fetch.mock.calls.at(-1)?.[1]?.method).toBe("DELETE");
+    });
+    it("checks avatar size, type, contents, role and CSRF before forwarding a write", async () => {
+        const fetch = network(() => Response.json({}));
+        for (const file of [
+            new File(["bad"], "avatar.png", { type: "image/png" }),
+            new File([new Uint8Array(5 * 1024 * 1024 + 1)], "avatar.png", { type: "image/png" }),
+            new File(["<svg/>"], "avatar.svg", { type: "image/svg+xml" }),
+        ]) expect((await handleProfileRequest(avatarRequest(file), base)).status).toBe(422);
+        expect((await handleProfileRequest(avatarRequest(avatarFile(), false), base)).status).toBe(403);
+        expect(fetch.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(0);
+        vi.restoreAllMocks();
+        network(() => Response.json({}), "RECRUITER");
+        expect((await handleProfileRequest(avatarRequest(avatarFile()), base)).status).toBe(403);
+    });
+    it("does not retry a failed avatar upload", async () => {
+        const fetch = network(() => { throw new Error("private storage failure"); });
+        const response = await handleProfileRequest(avatarRequest(avatarFile()), base);
+        expect(response.status).toBe(503);
+        expect(fetch).toHaveBeenCalledTimes(2);
+        expect(await response.text()).not.toContain("private storage failure");
+    });
+    it("persists mock avatar changes in the profile and clears the image on deletion", async () => {
+        network(() => Response.json({}));
+        const upload = await handleProfileRequest(avatarRequest(avatarFile()));
+        const profile = await upload.json();
+        expect(profile.avatarUrl).toMatch(/^\/api\/mock-media\//);
+        expect(await (await handleProfileRequest(request("profile"))).json()).toMatchObject({ avatarUrl: profile.avatarUrl });
+        expect(await (await handleProfileRequest(avatarRequest())).json()).toMatchObject({ avatarUrl: null });
+        expect(await (await handleProfileRequest(request("profile"))).json()).toMatchObject({ avatarUrl: null });
+    });
     it("forwards job preference fields without modifying personal information", async () => {
         const { desiredIndustries, experienceLevel, salaryNegotiable, desiredLocations, currentSeniorityLevels, employmentTypes, workPreferences } = personal;
         const input = { desiredIndustries, experienceLevel, salaryNegotiable, desiredLocations, currentSeniorityLevels, employmentTypes, workPreferences, desiredJobTitle: "Frontend Developer", minDesiredSalary: 15500000, maxDesiredSalary: 20750000, currency: "VND" };

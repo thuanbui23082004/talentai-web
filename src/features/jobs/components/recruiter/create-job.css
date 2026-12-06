@@ -1,12 +1,96 @@
-.job-created-success { max-width: 760px; margin: 0 auto; padding: 64px 20px; text-align: center; }
-.job-created-icon { display: grid; place-items: center; width: 96px; height: 96px; margin: 0 auto 24px; border-radius: 50%; background: var(--success-soft); color: var(--success); }
-.job-created-success h1 { margin: 0 0 10px; color: var(--primary); font-size: 20px; font-weight: 600; overflow-wrap: anywhere; }
-.job-created-description { margin-bottom: 32px; font-size: 16px; }
-.job-created-management .job-management-buttons { justify-content: center; gap: 12px; }
-.job-created-management > .job-management-buttons > .ui-button { flex: 1; min-height: 44px; }
-.job-created-management .job-management-confirm { text-align: left; }
-.job-created-tip { display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-top: 24px; padding: 10px 16px; border-radius: 12px; background: var(--warning-soft); color: var(--warning-foreground); font-size: 13px; }
-@media (max-width: 640px) { .job-created-success { padding: 40px 0; } .job-created-management > .job-management-buttons { flex-direction: column; align-items: stretch; } }
+.job-created-success {
+  width: 100%;
+  max-width: 800px;
+  margin: 32px auto;
+  padding: 40px;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  text-align: center;
+}
+.job-created-icon {
+  display: grid;
+  place-items: center;
+  width: 80px;
+  height: 80px;
+  margin: 0 auto 20px;
+  border-radius: 50%;
+  background: var(--success-soft);
+  color: var(--success);
+}
+.job-created-icon > svg { width: 42px; height: 42px; }
+.job-created-success h1 { max-width: 620px; margin: 0 auto 8px; overflow-wrap: anywhere; }
+.job-created-success > .job-created-description { margin: 0; }
+.job-created-success > .job-created-management {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+  margin: 28px 0 0;
+}
+.job-created-management > .job-management-buttons {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: nowrap;
+  gap: 12px;
+}
+.job-created-management > .job-management-buttons > .ui-button {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  height: auto;
+  padding: 11px 14px;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: normal;
+}
+.job-created-management > .job-management-buttons > a {
+  border-color: var(--border);
+  background: var(--card);
+  color: var(--primary);
+}
+.job-created-management > .job-management-buttons > a:hover { background: var(--secondary); }
+.job-created-management > .job-management-confirm {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--secondary) 35%, var(--card));
+  box-shadow: none;
+  text-align: left;
+}
+.job-created-management .job-management-confirm > h2 { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.5; }
+.job-created-management .job-management-confirm > p { margin: 0; color: var(--muted-foreground); font-size: 14px; line-height: 1.75; overflow-wrap: anywhere; }
+.job-created-management .job-management-confirm > .job-management-buttons { justify-content: flex-end; gap: 10px; margin-top: 10px; }
+.job-created-management .job-management-confirm .ui-button { min-height: 44px; height: auto; padding: 10px 18px; font-size: 14px; }
+.job-created-success > .job-created-tip {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 100%;
+  margin: 24px 0 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--warning-soft);
+  color: var(--warning-foreground);
+  font-size: 13px;
+  line-height: 1.7;
+  text-align: left;
+}
+.job-created-tip > svg { flex-shrink: 0; margin-top: 2px; }
+@media (max-width: 640px) {
+  .job-created-success { margin: 16px auto; padding: 28px 18px; border-radius: 20px; }
+  .job-created-icon { width: 64px; height: 64px; margin-bottom: 16px; }
+  .job-created-icon > svg { width: 36px; height: 36px; }
+  .job-created-success > .job-created-management { gap: 20px; margin-top: 24px; }
+  .job-created-management > .job-management-buttons { flex-direction: column; gap: 10px; }
+  .job-created-management > .job-management-confirm { padding: 18px 16px; }
+  .job-created-management .job-management-confirm > .job-management-buttons { flex-direction: column; align-items: stretch; }
+  .job-created-management .job-management-confirm .ui-button { width: 100%; }
+}
 .recruiter-main:has(.create-job-page){background:var(--recruiter-bg)}
 .recruiter-main .create-job-page { max-width: var(--recruiter-content-width); padding-inline: 0; }
 .recruiter-main .create-job-side { top: calc(var(--recruiter-header-height) + var(--recruiter-gutter)); }

@@ -24,6 +24,13 @@ export async function resetPassword(body: components["schemas"]["ResetPasswordRe
     return result.data;
 }
 
+export async function verifyPasswordResetOtp(body: components["schemas"]["VerifyOtpRequest"]) {
+    const result = await apiClient.POST("/auth/verify-otp", { body });
+    if (!result.data || result.error)
+        throw toApiError(result.response.status, result.error);
+    return result.data;
+}
+
 export async function login(body: components["schemas"]["LoginRequest"]) {
     const result = await apiClient.POST("/auth/login", { body });
     if (!result.data || result.error)
@@ -42,7 +49,7 @@ export async function logout() {
     let csrf = await apiClient.GET("/auth/csrf");
     if (csrf.response.status === 401) {
         const renewed = await refreshSession();
-        if (!renewed) return;
+        if (!renewed) { clearLocalCvDrafts(); return; }
         csrf = await apiClient.GET("/auth/csrf");
     }
     if (!csrf.data || csrf.error)
@@ -53,6 +60,14 @@ export async function logout() {
     });
     if (!result.response.ok && result.response.status !== 401)
         throw toApiError(result.response.status, result.error);
+    clearLocalCvDrafts();
+}
+
+function clearLocalCvDrafts() {
+    if (typeof window === "undefined") return;
+    try {
+        for (const key of Object.keys(sessionStorage)) if (key.startsWith("talentai:cv:")) sessionStorage.removeItem(key);
+    } catch { /* Storage may be disabled; logout must still succeed. */ }
 }
 
 export function refreshSession() {

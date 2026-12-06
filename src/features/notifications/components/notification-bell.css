@@ -1,0 +1,52 @@
+.notification-bell {
+    --notification-attention-color: var(--warning);
+}
+
+.notification-bell[data-audience="recruiter"] {
+    --notification-attention-color: var(--primary);
+}
+
+.notification-bell__motion {
+    display: inline-flex;
+    transform-origin: 50% 15%;
+}
+
+.notification-bell__halo {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    border: 2px solid var(--notification-attention-color);
+    border-radius: inherit;
+    animation: notification-halo 1s ease-out 2 both;
+}
+
+.notification-bell[data-new-notification] .notification-bell__motion {
+    animation: notification-ring 850ms ease-in-out 2;
+}
+
+.notification-bell[data-new-notification] .notification-bell__badge {
+    animation: notification-badge 450ms ease-out 2;
+}
+
+@keyframes notification-ring {
+    0%, 100% { transform: rotate(0); }
+    15%, 45% { transform: rotate(18deg); }
+    30%, 60% { transform: rotate(-14deg); }
+    75% { transform: rotate(7deg); }
+}
+
+@keyframes notification-halo {
+    from { opacity: 0.75; transform: scale(0.9); }
+    to { opacity: 0; transform: scale(1.65); }
+}
+
+@keyframes notification-badge {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.2); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .notification-bell__halo { display: none; }
+    .notification-bell[data-new-notification] .notification-bell__motion,
+    .notification-bell[data-new-notification] .notification-bell__badge { animation: none; }
+}

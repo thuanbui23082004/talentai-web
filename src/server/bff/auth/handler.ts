@@ -1,14 +1,15 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import type { components } from "@/lib/api/generated/schema";
-import { getAuthApiUrl } from "@/lib/env";
+import { getAuthApiUrl, getServerEnv } from "@/lib/env";
+import { withMockAccountProfile } from '../recruiter/account-store';
 import { apiError } from "../responses";
+import { authRetryAfter } from './service-error';
 import {
     authSchema,
     callAuth,
     mapUser,
     messageSchema,
-    passwordResetSchema,
     profileSchema,
     refreshSchema,
 } from "./backend";
@@ -35,6 +36,7 @@ const ROUTES: Record<string, string> = {
     "/me": "GET",
     "/auth/change-password": "POST",
     "/auth/reset-password": "POST",
+    "/auth/verify-otp": "POST",
     "/auth/forgot-password": "POST",
 };
 
@@ -88,6 +90,7 @@ const bodySchemas = {
     "/auth/register": registerInput,
     "/auth/change-password": changePasswordInput,
     "/auth/reset-password": resetPasswordInput,
+    "/auth/verify-otp": z.object({ token: z.string().regex(/^\d{6}$/) }).strict(),
     "/auth/forgot-password": z.object({ email: z.string().min(1) }),
 } as const;
 
@@ -146,7 +149,9 @@ async function upstreamError(upstream: Response, path: string) {
     if (status === 401)
         return apiError(
             401,
-            path === "/auth/login" || path === "/auth/social-login" ? "INVALID_CREDENTIALS" : "SESSION_EXPIRED",
+            path === "/auth/login" || path === "/auth/social-login"
+                ? "INVALID_CREDENTIALS"
+                : "SESSION_EXPIRED",
             "Thông tin xác thực không hợp lệ.",
         );
 
@@ -159,8 +164,11 @@ async function upstreamError(upstream: Response, path: string) {
             "Bạn không có quyền thực hiện thao tác này.",
         );
 
-    if (status === 429)
-        return apiError(429, "RATE_LIMITED", "Bạn thao tác quá nhanh.");
+    if (status === 429) {
+        const response = apiError(429, "RATE_LIMITED", "Bạn thao tác quá nhanh.");
+        response.headers.set('Retry-After', String(authRetryAfter(upstream.headers.get('Retry-After'), 60)));
+        return response;
+    }
 
     if (code === "INVALID_PASSWORD" && path === "/auth/change-password")
         return apiError(
@@ -169,8 +177,15 @@ async function upstreamError(upstream: Response, path: string) {
             "Mật khẩu hiện tại không đúng.",
         );
 
-    if (code === "PASSWORD_RESET_TOKEN_INVALID" && path === "/auth/reset-password")
-        return apiError(400, "INVALID_RESET_TOKEN", "Liên kết không hợp lệ hoặc đã hết hạn.");
+    if (
+        code === "PASSWORD_RESET_TOKEN_INVALID" &&
+        (path === "/auth/reset-password" || path === "/auth/verify-otp")
+    )
+        return apiError(
+            400,
+            "INVALID_RESET_TOKEN",
+            "Mã xác thực không hợp lệ hoặc đã hết hạn.",
+        );
 
     if (status === 400 || status === 422)
         return apiError(
@@ -217,6 +232,9 @@ async function refreshTokens(backend: string, refreshToken: string) {
 
 /** GET /auth/csrf: cấp CSRF token cho trình duyệt (không chứng minh danh tính). */
 function handleCsrf(cookies: AuthCookies) {
+    // Cookie readiness only, not authentication. Expired access cookies are
+    // removed by the browser; the client can refresh before sending a write.
+    if (!cookies.access) return missingSession(cookies.refresh);
     const csrfToken = csrfTokenFor(cookies);
     return csrfToken
         ? NextResponse.json({ csrfToken }, { headers: NO_STORE })
@@ -235,7 +253,9 @@ async function handleMe(backend: string, cookies: AuthCookies) {
     );
     if (!user) return unavailable();
 
-    return NextResponse.json(user, { headers: NO_STORE });
+    // Authentication and permissions always come from Java. Mock account edits
+    // must also appear in the canonical GET /me used after uploads and reloads.
+    return NextResponse.json(getServerEnv().DATA_MODE === 'mock' ? withMockAccountProfile(user) : user, { headers: NO_STORE });
 }
 
 /** POST /auth/refresh: đổi refresh token lấy cặp token mới và set lại cookie. */
@@ -251,7 +271,10 @@ async function handleRefresh(
         result = await refreshTokens(backend, cookies.refresh);
     } catch (error) {
         if (error instanceof Response && error.status === 401) {
-            return setAuthCookies(NextResponse.json(await error.clone().json(), { status: 401 }), request);
+            return setAuthCookies(
+                NextResponse.json(await error.clone().json(), { status: 401 }),
+                request,
+            );
         }
         throw error;
     }
@@ -355,7 +378,14 @@ async function handleJsonRoute(
         path === "/auth/register"
             ? toRegisterPayload(body.data as z.infer<typeof registerInput>)
             : path === "/auth/social-login"
-              ? { ...body.data, role: (body.data as z.infer<typeof bodySchemas["/auth/social-login"]>).role.toUpperCase() }
+              ? {
+                    ...body.data,
+                    role: (
+                        body.data as z.infer<
+                            (typeof bodySchemas)["/auth/social-login"]
+                        >
+                    ).role.toUpperCase(),
+                }
               : path === "/auth/login"
                 ? toLoginPayload(body.data as z.infer<typeof loginInput>)
                 : body.data;
@@ -368,20 +398,30 @@ async function handleJsonRoute(
     );
     if (!upstream.ok) return upstreamError(upstream, path);
 
-    if (path === "/auth/login" || path === "/auth/register" || path === "/auth/social-login")
-        return handleLoginOrRegisterSuccess(request, upstream, path, backend, "role" in body.data ? body.data.role : undefined);
+    if (
+        path === "/auth/login" ||
+        path === "/auth/register" ||
+        path === "/auth/social-login"
+    )
+        return handleLoginOrRegisterSuccess(
+            request,
+            upstream,
+            path,
+            backend,
+            "role" in body.data ? body.data.role : undefined,
+        );
 
     if (path === "/auth/forgot-password") {
-        const result = passwordResetSchema.parse(await upstream.json());
+        messageSchema.parse(await upstream.json());
         const response: components["schemas"]["ForgotPasswordResponse"] = {
             message: "Yêu cầu khôi phục mật khẩu đã được tiếp nhận.",
-            // Java currently returns a test token instead of sending email.
-            // Only expose that development flow when running `next dev`.
-            ...(process.env.NODE_ENV === "development" && result.resetToken
-                ? { resetToken: result.resetToken }
-                : {}),
         };
         return NextResponse.json(response, { headers: NO_STORE });
+    }
+
+    if (path === "/auth/verify-otp") {
+        messageSchema.parse(await upstream.json());
+        return NextResponse.json({ message: "Mã OTP hợp lệ." }, { headers: NO_STORE });
     }
 
     // change-password / reset-password: backend chỉ trả về một thông điệp.
@@ -397,9 +437,7 @@ async function handleJsonRoute(
     );
 
     // Chỉ xóa cookie của trình duyệt này. Việc thu hồi ở các trình duyệt khác do backend lo.
-    return path === "/auth/change-password"
-        ? setAuthCookies(response, request)
-        : response;
+    return setAuthCookies(response, request);
 }
 
 /** Phản hồi thành công của login / register. */
@@ -417,8 +455,14 @@ async function handleLoginOrRegisterSuccess(
     const tokens = result.data.tokens;
     if (expectedRole && user.role !== expectedRole) {
         // Revoke only the newly issued session; never replace the browser's existing cookies.
-        await callAuth(backend, "logout", { refreshToken: tokens.refreshToken }).catch(() => undefined);
-        return apiError(403, "AUTH_ROLE_MISMATCH", "Tài khoản không thuộc loại tài khoản đang chọn. Vui lòng chọn đúng loại tài khoản để đăng nhập.");
+        await callAuth(backend, "logout", {
+            refreshToken: tokens.refreshToken,
+        }).catch(() => undefined);
+        return apiError(
+            403,
+            "AUTH_ROLE_MISMATCH",
+            "Tài khoản không thuộc loại tài khoản đang chọn. Vui lòng chọn đúng loại tài khoản để đăng nhập.",
+        );
     }
     const session: components["schemas"]["AuthSessionResponse"] = {
         user,
@@ -426,7 +470,13 @@ async function handleLoginOrRegisterSuccess(
         csrfToken: csrfTokenFor({ refresh: tokens.refreshToken }),
         redirectTo: path === "/auth/register" ? "/" : `/${user.role}/dashboard`,
     };
-    return setAuthCookies(NextResponse.json(session, { status: path === "/auth/register" ? 201 : 200 }), request, tokens);
+    return setAuthCookies(
+        NextResponse.json(session, {
+            status: path === "/auth/register" ? 201 : 200,
+        }),
+        request,
+        tokens,
+    );
 }
 
 /* ------------------------------------------------------------------ */

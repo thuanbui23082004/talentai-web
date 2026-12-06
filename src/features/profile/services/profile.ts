@@ -1,4 +1,5 @@
 import { apiClient, ensureApiSession } from "@/lib/api";
+import { prepareCandidateAvatar } from "./prepare-avatar";
 import { toApiError } from "@/lib/api/errors";
 import type { components } from "@/lib/api/generated/schema";
 import { experienceSchema, educationSchema, certificateSchema, profileSkillsSchema, personalProfileSchema } from "@/lib/api/profile-schemas";
@@ -12,6 +13,21 @@ export async function getPersonalProfile(signal?: AbortSignal) {
 export async function savePersonalProfile(body: PersonalProfileInput) {
     const headers = { "X-CSRF-Token": await ensureApiSession() };
     return personalProfileSchema.parse(unwrap(await apiClient.PUT("/candidate/profile", { body, headers })));
+}
+
+export async function uploadCandidateAvatar(file: File) {
+    const prepared = await prepareCandidateAvatar(file);
+    const data = new FormData();
+    data.set("file", prepared);
+    const headers = { "X-CSRF-Token": await ensureApiSession() };
+    return personalProfileSchema.parse(unwrap(await apiClient.POST("/candidate/avatar", {
+        body: { file: prepared.name }, bodySerializer: () => data, headers,
+    })));
+}
+
+export async function deleteCandidateAvatar() {
+    const headers = { "X-CSRF-Token": await ensureApiSession() };
+    return personalProfileSchema.parse(unwrap(await apiClient.DELETE("/candidate/avatar", { headers })));
 }
 
 function unwrap<T>({ data, error, response }: { data?: T; error?: components["schemas"]["ApiError"]; response: Response }): T {

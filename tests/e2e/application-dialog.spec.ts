@@ -23,7 +23,15 @@ test("single location defaults, CV selection and preview-only submission", async
     await expect(dialog.getByText("Vui lòng xác nhận thỏa thuận sử dụng dữ liệu.", { exact: true })).toBeVisible();
     await dialog.getByRole("checkbox").nth(1).check();
     await dialog.getByRole("button", { name: "Nộp hồ sơ ứng tuyển", exact: true }).click();
-    await expect(dialog.getByRole("status")).toContainText("Chưa gửi hồ sơ");
+    const notice = page.locator('.ui-toast[data-type="info"]').filter({ hasText: "Chưa gửi hồ sơ" });
+    await expect(notice).toBeVisible();
+    await expect(notice).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(dialog.getByText("Chưa gửi hồ sơ", { exact: true })).toHaveCount(0);
+    const noticeBox = await notice.boundingBox();
+    expect(noticeBox!.x).toBeGreaterThan(640);
+    expect(noticeBox!.y).toBeGreaterThan(480);
+    await notice.getByRole("button", { name: "Đóng thông báo", exact: true }).click();
+    await expect(notice).toHaveCount(0);
     expect(mutations).toEqual([]);
     await page.screenshot({ path: testInfo.outputPath("application-desktop.png") });
     await page.keyboard.press("Escape");

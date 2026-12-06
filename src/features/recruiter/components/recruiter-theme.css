@@ -1,0 +1,126 @@
+/* Use the candidate primary palette, including overlays portaled outside the shell.
+   The body selector stops matching automatically when the recruiter shell unmounts. */
+.recruiter-app :where(strong, b) {
+    font-weight: 600;
+}
+
+body:has(.recruiter-app) {
+    --brand-bright: var(--primary);
+    --recruiter-interaction: var(--primary-hover);
+    --recruiter-selected: var(--primary);
+    --recruiter-on-interaction: var(--card);
+}
+
+body:has(.recruiter-app)
+    .ui-button:not(
+        [data-variant="destructive"],
+        [data-variant="link"],
+        .text-destructive,
+        .settings-delete-image,
+        .job-delete-button,
+        .company-remove-logo
+    ):not(:disabled, [aria-disabled="true"], [data-disabled]):is(:hover, :focus-visible) {
+    background: var(--recruiter-interaction);
+    border-color: var(--recruiter-interaction);
+    color: var(--recruiter-on-interaction);
+    box-shadow: var(--shadow-button);
+}
+
+body:has(.recruiter-app)
+    :is(.ui-button[aria-pressed="true"], [role="tab"][aria-selected="true"]):not(:disabled, [aria-disabled="true"], [data-disabled]) {
+    background: var(--recruiter-selected);
+    border-color: var(--recruiter-selected);
+    color: var(--recruiter-on-interaction);
+}
+
+body:has(.recruiter-app)
+    :is(.ui-option, [role="menuitem"], [role="tab"]):not([data-disabled], :disabled):is(:hover, :focus-visible, [data-highlighted]) {
+    background: var(--recruiter-interaction);
+    color: var(--recruiter-on-interaction);
+}
+
+body:has(.recruiter-app) .ui-option[data-selected]:not([data-highlighted], [data-disabled]) {
+    background: var(--recruiter-selected);
+    color: var(--recruiter-on-interaction);
+}
+
+body:has(.recruiter-app)
+    :is(
+        .pricing-benefits-button,
+        .service-start-free,
+        .history-view-order,
+        .service-primary-link,
+        .detail-applicants-button,
+        .job-edit-link,
+        .candidate-detail-link,
+        .job-applicant-view-cv,
+        .ui-input-action,
+        .recruiter-account-menu nav > a,
+        .recruiter-account-menu nav > button,
+        .recruiter-account-menu section > a,
+        .recruiter-account-menu section > button,
+        .header-search-results li > a,
+        a[class*="hover:bg-secondary"]:not(:has(h2, h3, p)),
+        button[class*="hover:bg-secondary"]:not(:has(h2, h3, p))
+    ):not(:disabled, [aria-disabled="true"], .text-destructive, .settings-delete-image, .job-delete-button, .company-remove-logo):is(:hover, :focus-visible) {
+    background: var(--recruiter-interaction);
+    border-color: var(--recruiter-interaction);
+    color: var(--recruiter-on-interaction);
+}
+
+body:has(.recruiter-app)
+    :is(.ui-button, .ui-option, [role="menuitem"], [role="tab"]):is(:hover, :focus-visible, [aria-pressed="true"], [aria-selected="true"], [data-highlighted], [data-selected]) > :is(svg, span) {
+    color: inherit;
+}
+
+body:has(.recruiter-app) fieldset label:has(> input[type="radio"]:checked):not(:has(input:disabled)) {
+    border-color: var(--recruiter-selected);
+    background: var(--recruiter-selected);
+    color: var(--recruiter-on-interaction);
+}
+
+body:has(.recruiter-app) fieldset label:has(> input[type="radio"]:checked):not(:has(input:disabled)) .text-muted-foreground {
+    color: var(--recruiter-on-interaction);
+}
+
+body:has(.recruiter-app) fieldset label:not(:has(input:disabled)) > input[type="radio"]:checked {
+    accent-color: var(--recruiter-on-interaction);
+}
+
+body:has(.recruiter-app) .recruiter-app .recruiter-sidebar .sidebar-link:is(:hover, :focus-visible) {
+    color: var(--recruiter-primary);
+}
+
+body:has(.recruiter-app) .recruiter-app .recruiter-sidebar .sidebar-link:is(:hover, :focus-visible) > span,
+body:has(.recruiter-app) .recruiter-app .recruiter-sidebar .sidebar-link.active > span {
+    background: var(--recruiter-selected);
+    color: var(--recruiter-on-interaction);
+}
+
+body:has(.recruiter-app) .recruiter-app[data-sidebar="expanded"] .recruiter-sidebar .sidebar-link:is(.active, :hover, :focus-visible),
+body:has(.recruiter-app) .recruiter-app.recruiter-mobile-navigation .sidebar-link:is(.active, :hover, :focus-visible) {
+    background: var(--recruiter-selected);
+    color: var(--recruiter-on-interaction);
+}
+
+.recruiter-app .recruiter-header-nav > a:is(:hover, :focus-visible) {
+    color: var(--primary-hover);
+}
+
+.recruiter-app .header-search-results li > a:is(:hover, :focus-visible) small {
+    color: var(--recruiter-on-interaction);
+}
+
+.recruiter-app .company-industry-picker .settings-industries > label:is(:hover, :focus-within) {
+    background: var(--recruiter-interaction);
+    color: var(--recruiter-on-interaction);
+}
+
+.recruiter-app :is(.recruiter-job-card-link, .job-applicant-card, .history-order, .help-guides article):hover {
+    border-color: var(--primary);
+    box-shadow: var(--shadow-float);
+}
+
+body:has(.recruiter-app) :is(button, a, summary, input, select, textarea, [tabindex]):focus-visible {
+    outline-color: var(--primary);
+}

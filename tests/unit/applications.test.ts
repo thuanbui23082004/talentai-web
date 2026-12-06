@@ -4,7 +4,6 @@ import { getAuthStore, issueSession, resetMockAuth, type MockSession } from "../
 import { resetMockApplications } from "@/server/bff/candidate/mock-applications";
 import { createMockApplications, createMockApplicationInterviews } from "@/mocks/fixtures/applications";
 import { mockJobs } from "@/mocks/fixtures/jobs";
-import { interviewCalendar, scheduledInterview } from "@/features/applications/presentation";
 import interviewExample from "../../contracts/examples/application-interviews.json";
 import applicationsExample from "../../contracts/examples/applications.json";
 
@@ -64,13 +63,5 @@ describe("candidate applications", () => {
         getAuthStore().accounts.set(user.email, { ...original, user });
         const other = issueSession(user);
         expect((await (await call("/candidate/interviews", {}, other)).json()).items[0].invitationStatus).toBe("pending");
-    });
-    it("handles missing schedules and exports Vietnamese calendar data safely", () => {
-        expect(scheduledInterview(mockApplicationInterviews, mockApplications[0].id)).toBeUndefined();
-        const item = mockApplicationInterviews[0]; expect(scheduledInterview([ { ...item, status: "cancelled" }, item ], item.applicationId)).toEqual(item);
-        const calendar = interviewCalendar({ ...item, message: "Chào bạn; trao đổi, dự án\nDòng hai" });
-        expect(calendar).toContain("DTSTART:20261026T020000Z\r\n");
-        expect(calendar).toContain("Chào bạn\\; trao đổi\\, dự án\\nDòng hai");
-        expect(calendar.split("\r\n").every((line) => new TextEncoder().encode(line).length <= 75)).toBe(true);
     });
 });

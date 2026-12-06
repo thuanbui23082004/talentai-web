@@ -1,0 +1,735 @@
+{
+  "note": "Complete frontend DTO examples; Java wraps JSON success as {success:true,data:DTO}, BFF unwraps it.",
+  "createFromTemplate": {
+    "clientRequestId": "894a0cf8-0a50-4e92-a0cf-46bbac1dbcc6",
+    "title": "CV của tôi",
+    "source": {
+      "kind": "template",
+      "templateId": "modern-5",
+      "locale": "vi"
+    }
+  },
+  "createFromContent": {
+    "clientRequestId": "45c04215-718d-467f-973a-989ab367f2cb",
+    "title": "CV của tôi - bản giữ nội dung local",
+    "source": {
+      "kind": "content",
+      "schemaVersion": 1,
+      "content": {
+        "type": "doc",
+        "attrs": {
+          "templateId": "modern-2",
+          "locale": "vi",
+          "design": {
+            "fontFamily": "Inter",
+            "fontSizePx": 13,
+            "lineHeight": 1.5,
+            "accentColor": "#19354A",
+            "sectionSpacingPx": 24
+          },
+          "layout": {
+            "mode": "one-column",
+            "leftWidthPercent": 35
+          }
+        },
+        "content": [
+          {
+            "type": "cvColumn",
+            "attrs": {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "key": "main"
+            },
+            "content": [
+              {
+                "type": "cvHeader",
+                "attrs": {
+                  "id": "00000000-0000-4000-8000-000000000002"
+                },
+                "content": [
+                  {
+                    "type": "cvField",
+                    "attrs": {
+                      "id": "00000000-0000-4000-8000-000000000003",
+                      "key": "fullName"
+                    },
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Nguyễn Minh An"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "cvField",
+                    "attrs": {
+                      "id": "00000000-0000-4000-8000-000000000004",
+                      "key": "headline"
+                    },
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Frontend Developer"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "cvAvatar",
+                "attrs": {
+                  "id": "00000000-0000-4000-8000-000000000005",
+                  "avatarAssetId": null,
+                  "frame": {
+                    "widthPercent": 100,
+                    "scale": 1,
+                    "positionX": 50,
+                    "positionY": 50
+                  }
+                }
+              },
+              {
+                "type": "cvSection",
+                "attrs": {
+                  "id": "00000000-0000-4000-8000-000000000006",
+                  "kind": "education"
+                },
+                "content": [
+                  {
+                    "type": "cvField",
+                    "attrs": {
+                      "id": "00000000-0000-4000-8000-000000000007",
+                      "key": "heading",
+                      "labelKey": "education",
+                      "labelMode": "auto"
+                    },
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Học vấn"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "cvItem",
+                    "attrs": {
+                      "id": "00000000-0000-4000-8000-000000000008"
+                    },
+                    "content": [
+                      {
+                        "type": "cvField",
+                        "attrs": {
+                          "id": "00000000-0000-4000-8000-000000000009",
+                          "key": "timeStart"
+                        },
+                        "content": [
+                          {
+                            "type": "paragraph",
+                            "content": [
+                              {
+                                "type": "text",
+                                "text": "2020"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "cvField",
+                        "attrs": {
+                          "id": "00000000-0000-4000-8000-00000000000a",
+                          "key": "timeEnd"
+                        },
+                        "content": [
+                          {
+                            "type": "paragraph",
+                            "content": [
+                              {
+                                "type": "text",
+                                "text": "2025"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "cvField",
+                        "attrs": {
+                          "id": "00000000-0000-4000-8000-00000000000b",
+                          "key": "head"
+                        },
+                        "content": [
+                          {
+                            "type": "paragraph",
+                            "content": [
+                              {
+                                "type": "text",
+                                "text": "Trường Đại học Minh Họa"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "cvField",
+                        "attrs": {
+                          "id": "00000000-0000-4000-8000-00000000000c",
+                          "key": "subhead"
+                        },
+                        "content": [
+                          {
+                            "type": "paragraph",
+                            "content": [
+                              {
+                                "type": "text",
+                                "text": "Công nghệ phần mềm"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "cvField",
+                        "attrs": {
+                          "id": "00000000-0000-4000-8000-00000000000d",
+                          "key": "desc"
+                        },
+                        "content": [
+                          {
+                            "type": "paragraph",
+                            "content": [
+                              {
+                                "type": "text",
+                                "text": "GPA: 3.4/4.0",
+                                "marks": [
+                                  {
+                                    "type": "bold"
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "save": {
+    "expectedVersion": 7,
+    "schemaVersion": 1,
+    "title": "CV Frontend - cập nhật",
+    "content": {
+      "type": "doc",
+      "attrs": {
+        "templateId": "modern-2",
+        "locale": "vi",
+        "design": {
+          "fontFamily": "Inter",
+          "fontSizePx": 13,
+          "lineHeight": 1.5,
+          "accentColor": "#19354A",
+          "sectionSpacingPx": 24
+        },
+        "layout": {
+          "mode": "one-column",
+          "leftWidthPercent": 35
+        }
+      },
+      "content": [
+        {
+          "type": "cvColumn",
+          "attrs": {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "key": "main"
+          },
+          "content": [
+            {
+              "type": "cvHeader",
+              "attrs": {
+                "id": "00000000-0000-4000-8000-000000000002"
+              },
+              "content": [
+                {
+                  "type": "cvField",
+                  "attrs": {
+                    "id": "00000000-0000-4000-8000-000000000003",
+                    "key": "fullName"
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Nguyễn Minh An"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "cvField",
+                  "attrs": {
+                    "id": "00000000-0000-4000-8000-000000000004",
+                    "key": "headline"
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Frontend Developer"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "cvAvatar",
+              "attrs": {
+                "id": "00000000-0000-4000-8000-000000000005",
+                "avatarAssetId": null,
+                "frame": {
+                  "widthPercent": 100,
+                  "scale": 1,
+                  "positionX": 50,
+                  "positionY": 50
+                }
+              }
+            },
+            {
+              "type": "cvSection",
+              "attrs": {
+                "id": "00000000-0000-4000-8000-000000000006",
+                "kind": "education"
+              },
+              "content": [
+                {
+                  "type": "cvField",
+                  "attrs": {
+                    "id": "00000000-0000-4000-8000-000000000007",
+                    "key": "heading",
+                    "labelKey": "education",
+                    "labelMode": "auto"
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Học vấn"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "cvItem",
+                  "attrs": {
+                    "id": "00000000-0000-4000-8000-000000000008"
+                  },
+                  "content": [
+                    {
+                      "type": "cvField",
+                      "attrs": {
+                        "id": "00000000-0000-4000-8000-000000000009",
+                        "key": "timeStart"
+                      },
+                      "content": [
+                        {
+                          "type": "paragraph",
+                          "content": [
+                            {
+                              "type": "text",
+                              "text": "2020"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "cvField",
+                      "attrs": {
+                        "id": "00000000-0000-4000-8000-00000000000a",
+                        "key": "timeEnd"
+                      },
+                      "content": [
+                        {
+                          "type": "paragraph",
+                          "content": [
+                            {
+                              "type": "text",
+                              "text": "2025"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "cvField",
+                      "attrs": {
+                        "id": "00000000-0000-4000-8000-00000000000b",
+                        "key": "head"
+                      },
+                      "content": [
+                        {
+                          "type": "paragraph",
+                          "content": [
+                            {
+                              "type": "text",
+                              "text": "Trường Đại học Minh Họa"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "cvField",
+                      "attrs": {
+                        "id": "00000000-0000-4000-8000-00000000000c",
+                        "key": "subhead"
+                      },
+                      "content": [
+                        {
+                          "type": "paragraph",
+                          "content": [
+                            {
+                              "type": "text",
+                              "text": "Công nghệ phần mềm"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "cvField",
+                      "attrs": {
+                        "id": "00000000-0000-4000-8000-00000000000d",
+                        "key": "desc"
+                      },
+                      "content": [
+                        {
+                          "type": "paragraph",
+                          "content": [
+                            {
+                              "type": "text",
+                              "text": "GPA: 3.4/4.0",
+                              "marks": [
+                                {
+                                  "type": "bold"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "duplicate": {
+    "expectedVersion": 7,
+    "clientRequestId": "d1de029a-ffed-44b6-a487-c66334866a17",
+    "title": "CV Frontend - bản sao"
+  },
+  "exportPdf": {
+    "expectedVersion": 7
+  },
+  "document": {
+    "id": "507f1f77bcf86cd799439011",
+    "version": 7,
+    "schemaVersion": 1,
+    "title": "CV Frontend",
+    "content": {
+      "type": "doc",
+      "attrs": {
+        "templateId": "modern-2",
+        "locale": "vi",
+        "design": {
+          "fontFamily": "Inter",
+          "fontSizePx": 13,
+          "lineHeight": 1.5,
+          "accentColor": "#19354A",
+          "sectionSpacingPx": 24
+        },
+        "layout": {
+          "mode": "one-column",
+          "leftWidthPercent": 35
+        }
+      },
+      "content": [
+        {
+          "type": "cvColumn",
+          "attrs": {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "key": "main"
+          },
+          "content": [
+            {
+              "type": "cvHeader",
+              "attrs": {
+                "id": "00000000-0000-4000-8000-000000000002"
+              },
+              "content": [
+                {
+                  "type": "cvField",
+                  "attrs": {
+                    "id": "00000000-0000-4000-8000-000000000003",
+                    "key": "fullName"
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Nguyễn Minh An"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "cvField",
+                  "attrs": {
+                    "id": "00000000-0000-4000-8000-000000000004",
+                    "key": "headline"
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Frontend Developer"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "cvAvatar",
+              "attrs": {
+                "id": "00000000-0000-4000-8000-000000000005",
+                "avatarAssetId": null,
+                "frame": {
+                  "widthPercent": 100,
+                  "scale": 1,
+                  "positionX": 50,
+                  "positionY": 50
+                }
+              }
+            },
+            {
+              "type": "cvSection",
+              "attrs": {
+                "id": "00000000-0000-4000-8000-000000000006",
+                "kind": "education"
+              },
+              "content": [
+                {
+                  "type": "cvField",
+                  "attrs": {
+                    "id": "00000000-0000-4000-8000-000000000007",
+                    "key": "heading",
+                    "labelKey": "education",
+                    "labelMode": "auto"
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Học vấn"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "cvItem",
+                  "attrs": {
+                    "id": "00000000-0000-4000-8000-000000000008"
+                  },
+                  "content": [
+                    {
+                      "type": "cvField",
+                      "attrs": {
+                        "id": "00000000-0000-4000-8000-000000000009",
+                        "key": "timeStart"
+                      },
+                      "content": [
+                        {
+                          "type": "paragraph",
+                          "content": [
+                            {
+                              "type": "text",
+                              "text": "2020"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "cvField",
+                      "attrs": {
+                        "id": "00000000-0000-4000-8000-00000000000a",
+                        "key": "timeEnd"
+                      },
+                      "content": [
+                        {
+                          "type": "paragraph",
+                          "content": [
+                            {
+                              "type": "text",
+                              "text": "2025"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "cvField",
+                      "attrs": {
+                        "id": "00000000-0000-4000-8000-00000000000b",
+                        "key": "head"
+                      },
+                      "content": [
+                        {
+                          "type": "paragraph",
+                          "content": [
+                            {
+                              "type": "text",
+                              "text": "Trường Đại học Minh Họa"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "cvField",
+                      "attrs": {
+                        "id": "00000000-0000-4000-8000-00000000000c",
+                        "key": "subhead"
+                      },
+                      "content": [
+                        {
+                          "type": "paragraph",
+                          "content": [
+                            {
+                              "type": "text",
+                              "text": "Công nghệ phần mềm"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "cvField",
+                      "attrs": {
+                        "id": "00000000-0000-4000-8000-00000000000d",
+                        "key": "desc"
+                      },
+                      "content": [
+                        {
+                          "type": "paragraph",
+                          "content": [
+                            {
+                              "type": "text",
+                              "text": "GPA: 3.4/4.0",
+                              "marks": [
+                                {
+                                  "type": "bold"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "assets": [],
+    "createdAt": "2026-12-06T07:00:00.000Z",
+    "updatedAt": "2026-12-06T08:00:00.000Z"
+  },
+  "list": {
+    "items": [
+      {
+        "id": "507f1f77bcf86cd799439011",
+        "source": "editor",
+        "title": "CV Frontend",
+        "templateId": "modern-2",
+        "locale": "vi",
+        "version": 7,
+        "createdAt": "2026-12-06T07:00:00.000Z",
+        "updatedAt": "2026-12-06T08:00:00.000Z"
+      }
+    ],
+    "meta": {
+      "page": 1,
+      "pageSize": 20,
+      "totalItems": 1,
+      "totalPages": 1
+    }
+  },
+  "asset": {
+    "id": "avatar_abc123",
+    "url": "/api/bff/cv-documents/507f1f77bcf86cd799439011/media/avatar_abc123",
+    "mimeType": "image/webp",
+    "width": 800,
+    "height": 1000,
+    "sizeBytes": 82431
+  },
+  "conflict": {
+    "error": {
+      "code": "CV_VERSION_CONFLICT",
+      "message": "CV đã thay đổi ở phiên khác.",
+      "details": {
+        "documentId": "507f1f77bcf86cd799439011",
+        "expectedVersion": 7,
+        "currentVersion": 8
+      }
+    }
+  }
+}

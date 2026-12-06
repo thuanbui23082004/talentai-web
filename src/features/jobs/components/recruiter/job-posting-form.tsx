@@ -1,4 +1,5 @@
 "use client";
+import { PageTitle, PageDescription } from "@/components/shared/page-heading";
 
 import Link from "next/link";
 import { useRef, useState } from "react";
@@ -46,8 +47,9 @@ import {
     toJobPostingInput,
     type JobPostingFormValues,
 } from "../../schemas/job-posting-form";
-import { JOB_SEARCH_FILTERS } from "../../search-options";
-import { JobRequestError } from "../../errors";
+import { JOB_SEARCH_FILTERS } from "../../constants/search-options";
+import { JobRequestError } from "../../services/errors";
+import { useToast } from '@/components/ui/toast';
 import type { RecruiterJob } from "../../types";
 import { JobFormSection } from "./job-form-section";
 import { JobEditor } from "./job-editor";
@@ -304,6 +306,7 @@ function HeadcountField() {
 
 export function CreateJobForm({ job }: { job?: RecruiterJob }) {
     const t = useTranslations("JobForm");
+    const { toast } = useToast();
     const router = useRouter();
     const options = useJobPostingOptions();
     const mutation = useSaveJob(job?.id);
@@ -331,10 +334,10 @@ export function CreateJobForm({ job }: { job?: RecruiterJob }) {
             const saved = await mutation.mutateAsync(
                 toJobPostingInput(value, job?.posting?.version),
             );
-            if (job) router.push(`/recruiter/jobs/${saved.id}`);
+            if (job) { toast({ title: t('changesSaved') }); router.push(`/recruiter/jobs/${saved.id}`); }
             else setCreatedJob(saved);
-        } catch {
-            /* The mutation error is rendered below and the entered data stays intact. */
+        } catch (error) {
+            toast({ title: t(`errors.${error instanceof JobRequestError ? error.messageKey : 'requestFailed'}`), variant: 'error' });
         } finally {
             saving.current = false;
         }
@@ -367,7 +370,7 @@ export function CreateJobForm({ job }: { job?: RecruiterJob }) {
         <FormProvider {...form}>
             <div className="create-job-page">
                 <header className="create-job-heading">
-                    <h1>{t(job ? "editHeading" : "heading")}</h1>
+                    <div><PageTitle>{t(job ? "editHeading" : "heading")}</PageTitle><PageDescription>{t(job ? 'editSubtitle' : 'createSubtitle')}</PageDescription></div>
                     <Button
                         type="button"
                         variant="ghost"
@@ -445,6 +448,11 @@ export function CreateJobForm({ job }: { job?: RecruiterJob }) {
                                                 />
                                             )}
                                         />
+                                        {form.formState.errors.applicationDeadline && (
+                                            <p role="alert" className="field-error">
+                                                {t(`validation.${form.formState.errors.applicationDeadline.message === "futureDate" ? "futureDate" : "date"}`)}
+                                            </p>
+                                        )}
                                     </div>
                                 </div>
                                 <fieldset className="salary-group">
@@ -513,6 +521,8 @@ export function CreateJobForm({ job }: { job?: RecruiterJob }) {
                                             <MultiSelect
                                                 id="job-skillIds"
                                                 label={t("skills")}
+                                                searchable
+                                                searchPlaceholder={t("searchSkills")}
                                                 value={field.value}
                                                 onValueChange={field.onChange}
                                                 maxSelections={100}
@@ -594,16 +604,6 @@ export function CreateJobForm({ job }: { job?: RecruiterJob }) {
                             {!job && (
                                 <p className="create-job-agreement">
                                     {t("agreement")}
-                                </p>
-                            )}
-                            {mutation.isError && (
-                                <p
-                                    className="field-error submit-error"
-                                    role="alert"
-                                >
-                                    {t(
-                                        `errors.${mutation.error instanceof JobRequestError ? mutation.error.messageKey : "requestFailed"}`,
-                                    )}
                                 </p>
                             )}
                             <div className="create-job-actions">

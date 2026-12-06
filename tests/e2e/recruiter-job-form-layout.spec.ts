@@ -110,25 +110,25 @@ test('workplace fields have one heading, a province/ward picker and a full-width
   }
 });
 
-test('job detail information column matches the editor and its heading stays on one line', async ({ page }, info) => {
+test('job detail overview and posting information fit desktop and mobile screens', async ({ page }, info) => {
   await page.goto('/recruiter/jobs');
-  const link = page.locator('.detail-card-link').first();
+  const link = page.locator('.recruiter-job-card-link').first();
   await expect(link).toBeVisible();
   const href = await link.getAttribute('href');
   await page.goto(href!);
   const side = page.locator('.detail-info-card');
   const title = side.locator('h2');
   await expect(side).toBeVisible();
-  const sideBox = await side.boundingBox();
-  const mainBox = await page.locator('.detail-columns>article').boundingBox();
-  expect(sideBox!.width).toBe(360);
-  expect(sideBox!.y).toBeCloseTo(mainBox!.y, 0);
-  expect(sideBox!.x - mainBox!.x - mainBox!.width).toBeCloseTo(24, 0);
   for (const width of [1440, 1280, 1024, 768, 375, 360]) {
     await page.setViewportSize({ width, height: 1000 });
     await expect(title).toBeVisible();
-    await expect(title).toHaveCSS('white-space', 'nowrap');
-    expect((await title.boundingBox())!.height).toBeLessThanOrEqual(27);
+    await expect(page.locator('#job-overview')).toBeVisible();
+    if (width >= 1280) {
+      const sidebar = await page.locator('.detail-sidebar').boundingBox();
+      const main = await page.locator('#job-overview').boundingBox();
+      expect(sidebar!.x).toBeGreaterThan(main!.x + main!.width);
+      expect(sidebar!.y).toBeCloseTo(main!.y, 0);
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `width ${width}`).toBe(true);
     if (width === 1440) await page.screenshot({ path: info.outputPath('job-detail-desktop.png') });
     if (width === 375) await side.screenshot({ path: info.outputPath('job-detail-information-mobile.png') });

@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "PAYMENT_GATEWAY_ERROR",
+    "message": "Không tạo được đơn thanh toán. Bạn có thể chọn phương thức khác."
+  }
+}

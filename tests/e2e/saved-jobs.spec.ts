@@ -1,5 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { test, expect, type Page } from "@playwright/test";
+import { startSubscriptionAuthServer } from "../support/subscription-auth-server";
+
+let closeAuthServer: (() => Promise<void>) | undefined;
+test.beforeAll(async () => {
+    if (process.env.SUBSCRIPTION_E2E_AUTH_STUB === "1") closeAuthServer = await startSubscriptionAuthServer({ role: "CANDIDATE", displayName: "Ứng viên việc làm đã lưu" });
+});
+test.afterAll(async () => { await closeAuthServer?.(); });
 
 async function login(page: Page) {
     const email = `saved-${randomUUID()}@example.com`; const password = "TalentAI123!";
@@ -10,7 +17,9 @@ async function login(page: Page) {
 test("saved jobs reuse cards, filter, paginate and persist remove/undo", async ({ page }, testInfo) => {
     await login(page); await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto("/candidate/dashboard");
-    await page.getByRole("link", { name: "Việc làm đã lưu", exact: true }).click();
+    const savedStat = page.getByRole("group", { name: "Việc làm đã lưu", exact: true });
+    await expect(savedStat.getByText("9", { exact: true })).toBeVisible();
+    await savedStat.getByRole("link", { name: "Xem việc làm đã lưu", exact: true }).click();
     await expect(page).toHaveURL(/\/candidate\/saved-jobs$/);
     await expect(page.getByRole("heading", { name: "Việc làm đã lưu", exact: true })).toBeVisible();
     await expect(page.getByText("Hiển thị", { exact: false })).toContainText("1–6 trong 9 việc làm");
@@ -81,10 +90,32 @@ test("saved button works from search cards and failed removals keep the item", a
     await page.goto("/candidate/saved-jobs"); await expect(page.getByText("Hiển thị", { exact: false })).toContainText("9 việc làm");
 });
 
-test("empty list and private route are handled", async ({ page }) => {
+test("empty list and private route are handled", async ({ page }, info) => {
     await page.goto("/candidate/saved-jobs"); await expect(page).toHaveURL(/\/login$/);
     expect((await page.request.get("/api/bff/candidate/saved-jobs")).status()).toBe(401);
     await login(page);
-    await page.route("**/api/bff/candidate/saved-jobs?**", (route) => route.fulfill({ json: { items: [], meta: { page: 1, pageSize: 100, totalItems: 0, totalPages: 0 } } }));
+    let releaseSavedJobs: () => void = () => {};
+    const savedJobsGate = new Promise<void>(resolve => { releaseSavedJobs = resolve; });
+    await page.route("**/api/bff/candidate/saved-jobs?**", async route => {
+        await savedJobsGate;
+        await route.fulfill({ json: { items: [], meta: { page: 1, pageSize: 100, totalItems: 0, totalPages: 0 } } });
+    });
+    await page.goto("/candidate/dashboard");
+    const savedStat = page.getByRole("group", { name: "Việc làm đã lưu", exact: true });
+    await expect(savedStat.getByText("…", { exact: true })).toBeVisible();
+    releaseSavedJobs();
+    await expect(savedStat.getByText("0", { exact: true })).toBeVisible();
     await page.goto("/candidate/saved-jobs"); await expect(page.getByRole("heading", { name: "Chưa có việc làm đã lưu" })).toBeVisible();
+    await page.unroute("**/api/bff/candidate/saved-jobs?**");
+    await page.route("**/api/bff/candidate/saved-jobs?**", route => route.fulfill({ status: 503, json: { error: { code: "SERVICE_UNAVAILABLE" } } }));
+    await page.goto("/candidate/dashboard");
+    await expect(savedStat.getByText("—", { exact: true })).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: "Chưa tải được một số thống kê" })).toBeVisible();
+    await page.unroute("**/api/bff/candidate/saved-jobs?**");
+    await page.getByRole("button", { name: "Thử lại", exact: true }).click();
+    await expect(savedStat.getByText("9", { exact: true })).toBeVisible();
+    await savedStat.screenshot({ path: info.outputPath("dashboard-saved-stat-desktop.png") });
+    await page.setViewportSize({ width: 375, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await savedStat.screenshot({ path: info.outputPath("dashboard-saved-stat-mobile.png") });
 });

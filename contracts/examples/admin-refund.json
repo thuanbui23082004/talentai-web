@@ -1,0 +1,13 @@
+{
+  "id": "10000000-0000-4000-8000-000000000021",
+  "orderId": "10000000-0000-4000-8000-000000000010",
+  "orderCode": "1795600000000",
+  "userId": "10000000-0000-4000-8000-000000000011",
+  "amount": 100000,
+  "currency": "VND",
+  "provider": "VIETQR",
+  "reason": "Yêu cầu test minh họa contract",
+  "source": "ADMIN_API",
+  "status": "MANUAL_REQUIRED",
+  "createdAt": "2026-11-27T10:00:00Z"
+}

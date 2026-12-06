@@ -6,7 +6,7 @@ Snapshot endpoint/schema liên quan: `contracts/upstream/job-posting.openapi.jso
 ## Thứ tự review
 
 1. `src/server/bff/public/job-service.ts`: toàn bộ HTTP request, đổi tham số và đổi response nằm trong một file.
-2. `src/features/jobs/components/job-search.tsx` và `search-options.ts`: các bộ lọc khớp enum backend.
+2. `src/features/jobs/components/job-search.tsx` và `src/features/jobs/constants/search-options.ts`: các bộ lọc khớp enum backend.
 3. `src/lib/jobs/validation.ts`: validation trước khi gọi backend.
 4. `src/server/bff/handler.ts`, `src/lib/env.ts`: chọn job service thật, không ảnh hưởng chế độ của company/auth/nghiệp vụ riêng tư.
 5. `contracts/openapi.yaml` và generated types: đồng bộ contract, không sửa tay file sinh tự động.

@@ -20,10 +20,11 @@ export const companyKey = ["recruiter-company"] as const;
 export function useCompanyBusy() {
     return useIsMutating({ mutationKey: companyKey }) > 0;
 }
-export function useCompany() {
+export function useCompany(enabled = true) {
     return useQuery({
         queryKey: companyKey,
         queryFn: getCompany,
+        enabled,
         retry: false,
     });
 }

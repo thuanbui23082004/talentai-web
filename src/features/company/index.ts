@@ -7,3 +7,4 @@ export { companySchema } from './schemas/company';
 export { companyImageFileSchema } from './schemas/onboarding';
 export { companyTaxCodeSchema, householdBusinessTaxCodeSchema } from './schemas/tax-lookup';
 export { lookupTaxCode, lookupTaxCodeIndustry, lookupHouseholdBusiness } from './services/tax-lookup';
+export { useCompany } from './hooks/use-company';

@@ -20,6 +20,7 @@ function network(role = "RECRUITER", companyResponse = () => Response.json({ dat
         if (path.endsWith("/auth/me")) return Response.json({ success: true, data: { profile: { id, email: "test@example.com", displayName: "Recruiter", status: "ACTIVE", roles: [role] } } });
         if (path.endsWith("/industries")) return Response.json({ data: [company.industry] });
         if (path.endsWith("/locations")) return Response.json({ data: [company.location] });
+        if (path.endsWith("/recruiter/company/documents")) return Response.json({ data: [] });
         expect(new Headers(init?.headers).get("Authorization")).toBe(`Bearer ${token}`);
         return companyResponse();
     });
@@ -89,7 +90,7 @@ describe("real recruiter company adapter", () => {
         expect(response.status).toBe(422);
         const body = await response.json();
         expect(JSON.stringify(body)).not.toContain("private database details");
-        expect(settingsError(body, 422).fieldErrors).toEqual([{ field: "taxCode", message: "Mã số thuế đã được một công ty khác sử dụng." }]);
+        expect(settingsError(body, 422).fieldErrors).toEqual([{ field: "taxCode", code: "CONFLICT", message: "Mã số thuế đã được một công ty khác sử dụng." }]);
     });
     it("preserves missing-company and expired-session responses and never retries a save", async () => {
         for (const status of [401, 403, 404, 500]) {

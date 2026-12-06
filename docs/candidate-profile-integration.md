@@ -36,7 +36,8 @@ Thông tin cá nhân và giới thiệu đã lưu thật qua GET/PUT profile:
 - Giới thiệu bản thân → `summary`, tối đa 5.000 ký tự. Chỉ gửi trường thuộc nhóm đang sửa để tránh ghi đè phần khác.
 - Backend nhận `searchable`, `showEmail`, `showPhone` nhưng trả `privacy.isSearchable`, `privacy.showEmail`, `privacy.showPhone`. BFF chuyển sang cờ phẳng theo contract FE, loại bỏ các metadata lưu trữ nội bộ.
 - Kiểm tra trực tiếp ngày 2026-11-05: backend bỏ qua giá trị null khi cập nhật. Form chặn để trống ngày sinh đã có giá trị và báo lỗi tại trường đó. Chưa có API xóa giá trị này; chuỗi có thể cập nhật thành rỗng.
-- Popup này không chỉnh sửa ảnh đại diện. Luồng upload file `/candidate/avatar` riêng chưa tích hợp trong tác vụ thông tin cá nhân này.
+- Popup này không chỉnh sửa ảnh đại diện. Thay/xóa ảnh tại `/candidate/settings` qua POST/DELETE `/candidate/avatar`; JPG/PNG/WebP tối đa 5 MB. BFF dùng session/CSRF và Profile Service theo `PROFILE_DATA_MODE`; kết quả cập nhật cùng cache hồ sơ và menu tài khoản. Backend nguồn: `ProfileController.uploadAvatar/deleteAvatar`, `CloudinaryServiceImpl` (đối chiếu 2026-11-30). Chưa nghiệm thu kết nối Cloudinary thực tế.
+- Trước khi gửi, trình duyệt thu nhỏ ảnh về cạnh dài tối đa 512px, WebP chất lượng 0,85 nếu giảm được dung lượng; không phóng to ảnh nhỏ. BFF chờ upload tối đa 30 giây, không retry ghi. Khi mất kết nối/lỗi dịch vụ, đọc lại hồ sơ và cho kiểm tra ảnh đã lưu; không khẳng định upload thất bại hay thành công khi kết quả chưa xác định. Log local ngày 2026-11-30 cho thấy Cloudinary tải ảnh khoảng 1,6 MB thành công sau 21,93 giây nhưng gateway ghi request avatar chưa có phản hồi hoàn tất; cần kiểm tra độ trễ phía backend/lưu trữ nếu tiếp diễn.
 
 Dự án và chọn CV vẫn là bản xem trước, có nhãn rõ. Mục ngoại ngữ đã bỏ khỏi giao diện.
 

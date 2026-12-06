@@ -1,3 +1,4 @@
+import { handleAdminMockRequest } from './admin/admin-adapter';
 import { NextRequest } from 'next/server';
 import { handleRecruiterRequest } from './recruiter/adapter';
 export { mockProblem } from './recruiter/adapter';
@@ -9,21 +10,27 @@ import { createMockJobDetails } from "@/mocks/fixtures/job-details";
 import { mockJobs } from "@/mocks/fixtures/jobs";
 import { jobCategories } from "@/mocks/fixtures/job-categories";
 import { searchMockCompanies, getMockCompany, getMockCompanyJobs, getMockCompanyCatalogs } from "./public/mock-companies";
-import { handleMockNotifications } from "./candidate/mock-notifications";
 import { handleMockApplications } from "./candidate/mock-applications";
 import { handleMockSavedJobs } from "./candidate/mock-saved-jobs";
+import { handleCurrentSubscription, handleSubscriptionOrder, isSubscriptionOrderRequest } from './recruiter/subscription-checkout';
 
 const mockJobDetails = createMockJobDetails(mockJobs);
 
 export async function handleMockRequest(request: Request, _targetPath?: string): Promise<Response> {
+  if (new URL(request.url).pathname === '/api/bff/subscriptions/me') return handleCurrentSubscription(request);
+  if (isSubscriptionOrderRequest(request)) return handleSubscriptionOrder(request);
   void _targetPath;
   const targetPath = new URL(request.url).pathname.replace('/api/bff/', '');
+  const nextRequest = new NextRequest(request.url, {
+    method: request.method,
+    headers: request.headers,
+    ...(request.method === 'GET' || request.method === 'HEAD' ? {} : { body: request.body }),
+  });
+  if (targetPath.startsWith('admin/') || request.headers.get('X-TalentAI-Workspace') === 'admin') return handleAdminMockRequest(nextRequest, targetPath);
   if (isAuthRequest(request)) return handleAuthRequest(request);
   if (/^(recruiter\/|catalog\/|analysis-tasks\/|me\/|auth\/change-password)/.test(targetPath) || (targetPath === 'me' && request.method !== 'GET')) {
-    return handleRecruiterRequest(new NextRequest(request), targetPath);
+    return handleRecruiterRequest(nextRequest, targetPath);
   }
-  const notifications = await handleMockNotifications(request);
-  if (notifications) return notifications;
   const applications = await handleMockApplications(request);
   if (applications) return applications;
   const savedJobs = await handleMockSavedJobs(request);

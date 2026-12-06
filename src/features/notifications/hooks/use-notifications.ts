@@ -13,7 +13,10 @@ export function useNotifications(filters: NotificationFilters, enabled = true) {
 
 export function useUnreadCount() {
     const { user } = useSession();
-    return useQuery({ queryKey: notificationKeys.count(user?.id), queryFn: ({ signal }) => getUnreadCount(signal), enabled: !!user });
+    return useQuery({
+        queryKey: notificationKeys.count(user?.id), queryFn: ({ signal }) => getUnreadCount(signal), enabled: !!user,
+        refetchOnMount: "always", refetchOnWindowFocus: "always",
+    });
 }
 
 export function useNotificationActions() {

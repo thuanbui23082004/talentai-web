@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getPersonalProfile, savePersonalProfile } from "../services/profile";
+import { deleteCandidateAvatar, getPersonalProfile, savePersonalProfile, uploadCandidateAvatar } from "../services/profile";
 import { personalPayload } from "../personal-mapping";
 import { profileKeys } from "../query-keys";
 import type { ProfileDraftValues } from "../schemas/profile-editor";
@@ -7,7 +7,24 @@ import type { PersonalProfile } from "../types";
 import { ApiError } from "@/lib/api/errors";
 
 export function usePersonalProfile(userId: string) {
-    return useQuery({ queryKey: profileKeys.personal(userId), queryFn: ({ signal }) => getPersonalProfile(signal), retry: false });
+    return useQuery({ queryKey: profileKeys.personal(userId), queryFn: ({ signal }) => getPersonalProfile(signal), retry: false, staleTime: 60000 });
+}
+
+export function useCandidateAvatarActions(userId: string) {
+    const client = useQueryClient();
+    const queryKey = profileKeys.personal(userId);
+    const update = async (profile: PersonalProfile) => {
+        await client.cancelQueries({ queryKey });
+        client.setQueryData(queryKey, profile);
+    };
+    const reconcile = (error: unknown) => {
+        if (error instanceof TypeError || error instanceof ApiError && error.status >= 500)
+            void client.invalidateQueries({ queryKey });
+    };
+    return {
+        upload: useMutation({ mutationFn: uploadCandidateAvatar, onSuccess: update, onError: reconcile, retry: false, gcTime: 0 }),
+        remove: useMutation({ mutationFn: deleteCandidateAvatar, onSuccess: update, onError: reconcile, retry: false }),
+    };
 }
 
 export function useSavePersonalProfile(userId: string) {

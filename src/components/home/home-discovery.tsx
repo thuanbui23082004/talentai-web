@@ -125,18 +125,16 @@ export function HomeIndustries({
                         <Link
                             key={category.name}
                             href={`/jobs?q=${encodeURIComponent(category.query)}`}
-                            className={`group border p-5 transition sm:p-6 ${category.icon === "marketing" ? "border-primary bg-primary text-white" : "border-border bg-card hover:border-primary hover:bg-primary hover:text-white"}`}
+                            className="group border border-border bg-card p-5 transition hover:border-primary hover:bg-primary hover:text-white sm:p-6"
                         >
                             <Icon
-                                className={`size-8 ${category.icon === "marketing" ? "text-white" : "text-brand-bright group-hover:text-white"}`}
+                                className="size-8 text-brand-bright group-hover:text-white"
                                 strokeWidth={1.7}
                             />
                             <h3 className="mt-7 text-base font-semibold sm:text-lg">
                                 {category.name}
                             </h3>
-                            <p
-                                className={`mt-2 flex flex-wrap items-center justify-between gap-1 text-xs sm:text-sm ${category.icon === "marketing" ? "text-white/85" : "text-muted-foreground group-hover:text-white/85"}`}
-                            >
+                            <p className="mt-2 flex flex-wrap items-center justify-between gap-1 text-xs text-muted-foreground group-hover:text-white/85 sm:text-sm">
                                 {category.count} cơ hội mẫu
                                 <ArrowRight className="size-4" />
                             </p>
@@ -175,19 +173,23 @@ export function HomeCompanies({
                     <ArrowRight className="size-3.5" />
                 </Link>
             </div>
-            {status ? <div className="mt-7 text-sm text-white">{status}</div> : <div className="mt-7 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-                {companies.map((company, index) => (
-                    <CompanyCard
-                        key={company.id}
-                        name={company.name}
-                        wordmark={company.wordmark}
-                        logo={company.logo}
-                        count={company.count}
-                        href={`/companies/${company.id}`}
-                        tone={index}
-                    />
-                ))}
-            </div>}
+            {status ? (
+                <div className="mt-7 text-sm text-white">{status}</div>
+            ) : (
+                <div className="mt-7 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+                    {companies.map((company, index) => (
+                        <CompanyCard
+                            key={company.id}
+                            name={company.name}
+                            wordmark={company.wordmark}
+                            logo={company.logo}
+                            count={company.count}
+                            href={`/companies/${company.id}`}
+                            tone={index}
+                        />
+                    ))}
+                </div>
+            )}
         </section>
     );
 }
@@ -214,7 +216,7 @@ export function HomeCvBanner() {
                 <AvailabilityButton
                     title="TalentAI WowCV"
                     description="Công cụ tạo CV đang được hoàn thiện. Bạn có thể tạo tài khoản và khám phá việc làm trước khi tính năng được mở."
-                    className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-lg bg-warning px-6 text-sm font-semibold text-foreground shadow-button hover:bg-warning-soft"
+                    className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-lg bg-warning px-6 text-sm font-semibold text-white shadow-button "
                 >
                     Tạo CV ngay
                     <ArrowRight className="size-4" />

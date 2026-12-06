@@ -4,6 +4,128 @@
  */
 
 export interface paths {
+    "/cv-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listCvEditorTemplates */
+        get: operations["listCvEditorTemplates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cv-documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listCvEditorDocuments */
+        get: operations["listCvEditorDocuments"];
+        put?: never;
+        /** createCvEditorDocument */
+        post: operations["createCvEditorDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cv-documents/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getCvEditorDocument */
+        get: operations["getCvEditorDocument"];
+        /** saveCvEditorDocument */
+        put: operations["saveCvEditorDocument"];
+        post?: never;
+        /** deleteCvEditorDocument */
+        delete: operations["deleteCvEditorDocument"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cv-documents/{id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** duplicateCvEditorDocument */
+        post: operations["duplicateCvEditorDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cv-documents/{id}/assets/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** uploadCvEditorAvatar */
+        post: operations["uploadCvEditorAvatar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cv-documents/{id}/export-pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** exportCvEditorPdf */
+        post: operations["exportCvEditorPdf"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lưu bản nháp CV từ mẫu (mock) */
+        post: operations["saveCvTemplateDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/register": {
         parameters: {
             query?: never;
@@ -162,13 +284,32 @@ export interface paths {
         put?: never;
         /**
          * Yêu cầu khôi phục mật khẩu
-         * @description Chuyển yêu cầu tới Java POST /api/v1/auth/forgot-password. Backend hiện chưa gửi email.
-         *     Trả 200 dù email có tồn tại hay không. Khi chạy development, có thể trả resetToken
-         *     do Java cấp để thử reset-password; production luôn loại bỏ token khỏi response.
+         * @description Chuyển yêu cầu tới Java POST /api/v1/auth/forgot-password. Backend gửi mã OTP khôi phục
+         *     qua email nếu tài khoản hợp lệ. Trả cùng một thông báo dù email có tồn tại hay không.
          *
          *     **Quyền:** công khai (không cần đăng nhập).
          */
         post: operations["forgotPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/verify-otp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Xác thực mã OTP trước khi nhập mật khẩu mới
+         * @description Kiểm tra mã tại Java POST /api/v1/auth/verify-otp; không tiêu thụ mã và không cấp phiên đăng nhập. Backend kiểm tra lại mã khi đặt mật khẩu.
+         */
+        post: operations["verifyPasswordResetOtp"];
         delete?: never;
         options?: never;
         head?: never;
@@ -185,14 +326,13 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Đặt lại mật khẩu bằng token
-         * @description Đặt mật khẩu mới từ token khôi phục do Java cấp. Token dùng một lần, hạn 15 phút.
-         *     Hiện Java trả token qua forgot-password để thử nghiệm, chưa gửi email.
+         * Đặt lại mật khẩu bằng mã OTP
+         * @description Đặt mật khẩu mới bằng mã OTP nhận qua email, gửi trong trường `token` theo API Java. Mã dùng một lần, hạn 5 phút theo PasswordService.
          *
          *     **Quyền:** công khai (không cần đăng nhập).
          *
          *     **Lỗi nghiệp vụ:**
-         *     - `400 INVALID_RESET_TOKEN`: Token không hợp lệ hoặc đã hết hạn.
+         *     - `400 INVALID_RESET_TOKEN`: Mã OTP không hợp lệ hoặc đã hết hạn.
          */
         post: operations["resetPassword"];
         delete?: never;
@@ -491,6 +631,30 @@ export interface paths {
         put: operations["setProfileSkills"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/candidate/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Thay ảnh đại diện ứng viên
+         * @description Ảnh JPEG, PNG hoặc WebP tối đa 5 MB. BFF gọi POST /candidate/avatar của Profile Service. Quyền: Ứng viên.
+         */
+        post: operations["uploadCandidateAvatar"];
+        /**
+         * Xóa ảnh đại diện ứng viên
+         * @description Trả hồ sơ với avatarUrl rỗng. Quyền: Ứng viên.
+         */
+        delete: operations["deleteCandidateAvatar"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1058,6 +1222,199 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/matching/applications/{applicationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kết quả AI đã lưu cho một hồ sơ ứng tuyển */
+        get: operations["getRecruiterApplicationMatch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/matching/applications/results:batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lấy kết quả AI cho tối đa 100 hồ sơ thuộc một tin */
+        post: operations["getRecruiterApplicationMatches"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/matching/jobs/{jobId}/rankings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bảng xếp hạng AI của một tin tuyển dụng */
+        get: operations["getRecruiterMatchRankings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/my": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lịch sử đơn hàng của tài khoản hiện tại */
+        get: operations["listMyPaymentOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tạo đơn mua gói qua Payment Service, chưa kích hoạt thuê bao */
+        post: operations["createSubscriptionOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** Chi tiết đơn từ Payment Service */
+        get: operations["getSubscriptionOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** Kiểm tra trạng thái thanh toán để polling */
+        get: operations["getSubscriptionOrderStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hủy đơn đang chờ thanh toán */
+        post: operations["cancelSubscriptionOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/subscriptions/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gói hiện tại và hạn mức từ Subscription Service */
+        get: operations["getMySubscription"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách gói tuyển dụng đang hoạt động */
+        get: operations["listSubscriptionPlans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/matching/previews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chấm CV của ứng viên với một tin tuyển dụng */
+        post: operations["previewCandidateMatching"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/matching": {
         parameters: {
             query?: never;
@@ -1516,6 +1873,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/candidate/application-tracking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Theo dõi hồ sơ ứng tuyển của ứng viên
+         * @description BFF chuyển GET /api/v1/applications của application-service; phân trang từ 1 ở trình duyệt sang 0 ở backend.
+         */
+        get: operations["listCandidateApplicationTracking"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/candidate/application-tracking/{applicationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chi tiết hồ sơ đã ứng tuyển */
+        get: operations["getCandidateApplicationTracking"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/candidate/application-tracking/{applicationId}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lịch sử trạng thái của hồ sơ đã ứng tuyển */
+        get: operations["getCandidateApplicationTrackingHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/applications/{applicationId}/withdraw": {
         parameters: {
             query?: never;
@@ -1734,6 +2145,26 @@ export interface paths {
         };
         /** Job posting categories and skills */
         get: operations["getJobPostingOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recruiter/jobs/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tổng số tin và số tin theo trạng thái
+         * @description BFF tổng hợp metadata từ các truy vấn trạng thái, xác thực một lần cho yêu cầu này. Không phải endpoint thống kê mới của Java.
+         */
+        get: operations["getRecruiterJobCounts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2412,6 +2843,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notifications/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Nhận tín hiệu cập nhật thông báo realtime
+         * @description Endpoint BFF dùng cookie HttpOnly để xác thực rồi kết nối STOMP tới backend. Mỗi SSE data là JSON NotificationChangeEvent. Nhận tín hiệu sau khi kết nối và khi có thông báo mới; client tải lại danh sách và số chưa đọc qua REST. Stream không chứa access token hoặc nội dung thông báo. Kết nối có thời hạn; client kết nối lại để xác thực phiên mới. Thông báo luôn dùng backend thật, độc lập DATA_MODE. Không có endpoint SSE tương ứng ở notification-service.
+         */
+        get: operations["streamNotificationChanges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notifications/unread-count": {
         parameters: {
             query?: never;
@@ -2518,6 +2969,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/reports/companies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Báo cáo doanh nghiệp */
+        post: operations["reportCompanyViolation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Báo cáo tin tuyển dụng */
+        post: operations["reportJobViolation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/my": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách báo cáo của tôi */
+        get: operations["listMyViolationReports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/reports": {
         parameters: {
             query?: never;
@@ -2608,6 +3110,206 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/integration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Khả năng tích hợp từng màn hình quản trị
+         * @description Chỉ mô tả khả năng đã triển khai; không cam kết upstream đang khỏe. Mock được ghi nhãn rõ ràng, tính năng thiếu API có trạng thái unavailable.
+         */
+        get: operations["adminIntegrationStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Danh sách đơn hàng thật
+         * @description BFF chuyển phân trang từ 1 sang 0; backend GET /api/v1/admin/orders yêu cầu ADMIN. Không trả link thanh toán hoặc thông tin đối soát giả. Chỉ bật khi ADMIN_DATA_MODE=real; mock trả 503.
+         */
+        get: operations["adminListOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/orders/{orderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chi tiết đơn hàng cho quản trị viên
+         * @description BFF kiểm tra ADMIN trước khi gọi GET /api/v1/orders/{orderId}; backend cho phép ADMIN xem đơn hàng của mọi người dùng.
+         */
+        get: operations["adminGetOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/orders/statistics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Thống kê đơn hàng
+         * @description Qua BFF tới Payment gateway; yêu cầu ADMIN. Không fallback mock. Dữ liệu thật, bỏ thông tin thanh toán nhạy cảm.
+         */
+        get: operations["adminGetOrderStatistics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/orders/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Danh sách yêu cầu hoàn tiền
+         * @description Qua BFF tới Payment gateway; yêu cầu ADMIN. Không fallback mock. Dữ liệu thật, bỏ thông tin thanh toán nhạy cảm.
+         */
+        get: operations["adminListRefunds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/orders/{orderId}/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lịch sử hoàn tiền của đơn hàng
+         * @description Qua BFF tới Payment gateway; yêu cầu ADMIN. Không fallback mock. Dữ liệu thật, bỏ thông tin thanh toán nhạy cảm.
+         */
+        get: operations["adminGetOrderRefunds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/orders/{orderId}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Yêu cầu hoàn toàn bộ giá trị đơn
+         * @description Qua BFF tới Payment gateway; yêu cầu ADMIN. Không fallback mock. Kiểm tra Origin/CSRF; không tự retry thao tác ghi.
+         */
+        post: operations["adminRefundOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/orders/{orderId}/refund/complete-manual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Xác nhận chuyển khoản hoàn tiền đã thực hiện
+         * @description Qua BFF tới Payment gateway; yêu cầu ADMIN. Không fallback mock. Kiểm tra Origin/CSRF; không tự retry thao tác ghi.
+         */
+        post: operations["adminCompleteManualRefund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/orders/{orderId}/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lịch sử giao dịch của đơn hàng
+         * @description Qua BFF tới Payment gateway; yêu cầu ADMIN. Không fallback mock. Dữ liệu thật, bỏ thông tin thanh toán nhạy cảm.
+         */
+        get: operations["adminGetOrderTransactions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/orders/{orderId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hủy đơn CREATED hoặc PENDING
+         * @description Qua BFF tới Payment gateway; yêu cầu ADMIN. Không fallback mock. Kiểm tra Origin/CSRF; không tự retry thao tác ghi.
+         */
+        post: operations["adminCancelOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/users": {
         parameters: {
             query?: never;
@@ -2617,7 +3319,7 @@ export interface paths {
         };
         /**
          * Danh sách tài khoản
-         * @description **Quyền:** Quản trị viên.
+         * @description **Quyền:** Quản trị viên. Real BFF maps page/pageSize to zero-based page/size; no mock fallback.
          */
         get: operations["adminListUsers"];
         put?: never;
@@ -2667,9 +3369,7 @@ export interface paths {
         put?: never;
         /**
          * Khóa tài khoản / xử lý vi phạm
-         * @description Ghi nhận lý do và loại vi phạm; thu hồi phiên của người dùng.
-         *
-         *     **Quyền:** Quản trị viên.
+         * @description Admin lock; forwards reason only, revokes sessions in Auth. Backend rejects locking self/admin/already disabled accounts.
          */
         post: operations["adminLockUser"];
         delete?: never;
@@ -2708,7 +3408,7 @@ export interface paths {
         get?: never;
         /**
          * Phân quyền người dùng
-         * @description Mọi thay đổi quyền được ghi vào nhật ký và có thể sinh cảnh báo bất thường.
+         * @description Cập nhật tập vai trò cùng lý do (5–500 ký tự). Backend lưu lịch sử, thu hồi phiên, kiểm tra Admin cuối cùng, tự hạ quyền và doanh nghiệp đang sở hữu.
          *
          *     **Quyền:** Quản trị viên.
          */
@@ -2729,7 +3429,7 @@ export interface paths {
         };
         /**
          * Lịch sử hoạt động của người dùng
-         * @description **Quyền:** Quản trị viên.
+         * @description Returns only persisted account moderation events (LOCK, UNLOCK, ROLE_UPDATE), with backend pagination. No general login/activity feed.
          */
         get: operations["adminListUserActivity"];
         put?: never;
@@ -2800,6 +3500,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/tax-lookup/industries/{taxCode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tra cứu ngành nghề đăng ký theo MST
+         * @description Chỉ tra cứu tham khảo. Backend có fallback mô phỏng và chưa đánh dấu nguồn dữ liệu; không sử dụng riêng phản hồi để xác minh pháp lý.
+         */
+        get: operations["adminLookupTaxIndustries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/tax-lookup/household-business/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tra cứu hộ kinh doanh
+         * @description Chỉ tra cứu tham khảo. Backend có fallback mô phỏng và chưa đánh dấu nguồn dữ liệu; không sử dụng riêng phản hồi để xác minh pháp lý.
+         */
+        get: operations["adminLookupHouseholdBusiness"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/companies/{companyId}/tax-lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tra cứu mã số thuế của doanh nghiệp đang xét duyệt */
+        get: operations["adminLookupCompanyTax"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/companies/{companyId}/documents/{documentId}/verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Duyệt hoặc từ chối tài liệu doanh nghiệp */
+        patch: operations["adminReviewCompanyDocument"];
+        trace?: never;
+    };
     "/admin/companies/{companyId}/verify": {
         parameters: {
             query?: never;
@@ -2851,9 +3625,7 @@ export interface paths {
         put?: never;
         /**
          * Đình chỉ doanh nghiệp vi phạm
-         * @description Ẩn các tin đang tuyển của doanh nghiệp.
-         *
-         *     **Quyền:** Quản trị viên.
+         * @description Sets company status to SUSPENDED independently of verification status. ADMIN required; reason 5-500 characters.
          */
         post: operations["adminSuspendCompany"];
         delete?: never;
@@ -2891,7 +3663,7 @@ export interface paths {
         };
         /**
          * Danh sách tin tuyển dụng
-         * @description **Quyền:** Quản trị viên.
+         * @description **Quyền:** Quản trị viên. Real BFF maps page/pageSize to zero-based page/size; no mock fallback.
          */
         get: operations["adminListJobs"];
         put?: never;
@@ -2937,12 +3709,7 @@ export interface paths {
         put?: never;
         /**
          * Duyệt tin
-         * @description Chuyển `pending_review` sang `open`.
-         *
-         *     **Quyền:** Quản trị viên.
-         *
-         *     **Lỗi nghiệp vụ:**
-         *     - `409 INVALID_STATUS_TRANSITION`: Tin không ở trạng thái chờ duyệt.
+         * @description PENDING_REVIEW to ACTIVE (open). Optional note, up to 500 characters. ADMIN required.
          */
         post: operations["adminApproveJob"];
         delete?: never;
@@ -3005,7 +3772,7 @@ export interface paths {
         put?: never;
         /**
          * Khóa tin vi phạm
-         * @description **Quyền:** Quản trị viên.
+         * @description Real backend maps this existing UI action to hide (HIDDEN); no distinct permanent lock status. ADMIN required.
          */
         post: operations["adminLockJob"];
         delete?: never;
@@ -3024,8 +3791,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Khôi phục tin bị ẩn/khóa
-         * @description **Quyền:** Quản trị viên.
+         * Mở ẩn tin HIDDEN về PAUSED
+         * @description Mở ẩn chỉ áp dụng cho tin HIDDEN chưa xóa mềm. Tin chuyển về PAUSED, không tự đăng công khai. Quyền ADMIN.
          */
         post: operations["adminRestoreJob"];
         delete?: never;
@@ -3068,7 +3835,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Chi tiết danh mục; địa điểm Company được tra ID từ danh sách tham chiếu. */
+        get: operations["adminGetCatalogItem"];
         /**
          * Sửa mục danh mục
          * @description **Quyền:** Quản trị viên.
@@ -3086,6 +3854,43 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/admin/violation-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách báo cáo vi phạm cho quản trị viên */
+        get: operations["listAdminViolationReports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/violation-reports/{reportId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reportId: string;
+            };
+            cookie?: never;
+        };
+        /** Chi tiết báo cáo vi phạm cho quản trị viên */
+        get: operations["getAdminViolationReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Cập nhật trạng thái báo cáo vi phạm */
+        patch: operations["updateAdminViolationReport"];
         trace?: never;
     };
     "/admin/reports": {
@@ -3190,6 +3995,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/activity-logs/{logId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Xem chi tiết nhật ký quản trị
+         * @description Gọi API chi tiết company-service qua gateway. Chỉ trả trường dùng bởi giao diện hiện có; không trả payload thay đổi hoặc thông tin kỹ thuật nhạy cảm.
+         */
+        get: operations["adminGetActivityLog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/activity-logs": {
         parameters: {
             query?: never;
@@ -3268,6 +4093,57 @@ export interface paths {
          * @description **Quyền:** Quản trị viên.
          */
         patch: operations["adminUpdateAnomaly"];
+        trace?: never;
+    };
+    "/admin/monitoring/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trạng thái Gateway và Redis được Gateway kiểm tra; không đại diện toàn bộ microservice. */
+        get: operations["adminGetHealthSnapshot"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/catalog/administrative-locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Địa giới hành chính Jobs, chỉ đọc; ID tách biệt địa điểm Company. */
+        get: operations["adminGetAdministrativeLocations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/stats/breakdown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Thống kê theo trạng thái từ totalElements của các API Admin và thống kê Payment. */
+        get: operations["adminGetStatusBreakdown"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/admin/stats/overview": {
@@ -3392,10 +4268,243 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/jobs/{jobId}/soft-delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Xóa mềm tin vi phạm, giữ dữ liệu làm bằng chứng
+         * @description **Quyền:** Quản trị viên.
+         */
+        post: operations["adminSoftDeleteJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin yêu cầu tạo một thông báo trong ứng dụng cho một tài khoản
+         * @description ADMIN, phiên và CSRF/Origin bắt buộc.201 chỉ xác nhận tiếp nhận, không bảo đảm lưu/giao/đọc. Không gửi hàng loạt hoặc email/push.
+         */
+        post: operations["createAdminNotification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        CvEditorDesign: {
+            /** @enum {string} */
+            fontFamily: "Inter" | "Georgia" | "Arial";
+            fontSizePx: number;
+            lineHeight: number;
+            accentColor: string;
+            sectionSpacingPx: number;
+        };
+        CvEditorMark: {
+            /** @enum {string} */
+            type: "bold" | "italic" | "underline" | "textStyle";
+            attrs?: {
+                fontFamily?: string;
+                fontSize?: string;
+                color?: string;
+            };
+        };
+        /** @description Canonical doc contains one cvColumn (key main), or two body cvColumns (keys left/right) optionally preceded by a full-width cvColumn (key top). Columns contain cvHeader (business card, exactly one per document), cvAvatar (at most one), and cvSection nodes. Column children array defines visual order within each region; template CSS defines the profile arrangement. Legacy flat doc/header photos remain readable and are upgraded locally. Layout and avatar framing use numeric allowlists; never HTML or arbitrary CSS. */
+        CvEditorNode: {
+            /** @enum {string} */
+            type: "doc" | "cvHeader" | "cvColumn" | "cvAvatar" | "cvSection" | "cvItem" | "cvField" | "paragraph" | "bulletList" | "orderedList" | "listItem" | "text" | "hardBreak";
+            attrs?: {
+                id?: string;
+                key?: string;
+                /** @description Optional on contact cvField nodes in the unique basics section (or a legacy cvHeader). True hides a field without deleting its content. Missing means visible. */
+                hidden?: boolean;
+                /** @description Section kind: basics, summary, education, experience, skills, projects, certificates, languages, activities, awards, custom. Each kind may appear once per document except custom. basics has one cvItem containing dateOfBirth, gender, phone, email, website, address. */
+                kind?: string;
+                labelKey?: string;
+                /** @enum {string} */
+                labelMode?: "auto" | "custom";
+                avatarAssetId?: string | null;
+                templateId?: string;
+                /** @enum {string} */
+                locale?: "vi" | "en" | "ja" | "zh";
+                design?: components["schemas"]["CvEditorDesign"];
+                /** @enum {string} */
+                textAlign?: "left" | "center" | "right" | "justify";
+                layout?: components["schemas"]["CvEditorLayout"];
+                frame?: components["schemas"]["CvAvatarFrame"];
+            };
+            content?: components["schemas"]["CvEditorNode"][];
+            text?: string;
+            marks?: components["schemas"]["CvEditorMark"][];
+        };
+        CvEditorLayout: {
+            /** @enum {string} */
+            mode: "one-column" | "two-column";
+            leftWidthPercent: number;
+        };
+        CvAvatarFrame: {
+            widthPercent: number;
+            scale: number;
+            positionX: number;
+            positionY: number;
+        };
+        CvAvatarAsset: {
+            id: string;
+            url: string;
+            mimeType: string;
+            width: number;
+            height: number;
+            sizeBytes: number;
+        };
+        CvEditorDocument: {
+            id: string;
+            version: number;
+            /** @enum {integer} */
+            schemaVersion: 1;
+            title: string;
+            content: components["schemas"]["CvEditorNode"];
+            assets: components["schemas"]["CvAvatarAsset"][];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CvDocumentSummary: {
+            id: string;
+            /** @enum {string} */
+            source: "editor";
+            title: string;
+            templateId: string;
+            locale: string;
+            version: number;
+            createdAt: string;
+            updatedAt: string;
+        };
+        CvDocumentList: {
+            items: components["schemas"]["CvDocumentSummary"][];
+            meta: {
+                page: number;
+                pageSize: number;
+                totalItems: number;
+                totalPages: number;
+            };
+        };
+        CvTemplateCatalog: {
+            /** @enum {integer} */
+            schemaVersion: 1;
+            items: {
+                id: string;
+                name: string;
+                previewAssetKey: string;
+                supportedLocales: string[];
+                defaultDesign: components["schemas"]["CvEditorDesign"];
+            }[];
+        };
+        CvDocumentCreateRequest: {
+            /** Format: uuid */
+            clientRequestId: string;
+            title: string;
+            source: {
+                /** @enum {string} */
+                kind: "template";
+                templateId: string;
+                /** @enum {string} */
+                locale: "vi" | "en" | "ja" | "zh";
+            } | {
+                /** @enum {string} */
+                kind: "content";
+                /** @enum {integer} */
+                schemaVersion: 1;
+                content: components["schemas"]["CvEditorNode"];
+            };
+        };
+        CvDocumentSaveRequest: {
+            expectedVersion: number;
+            /** @enum {integer} */
+            schemaVersion: 1;
+            title: string;
+            content: components["schemas"]["CvEditorNode"];
+        };
+        CvDocumentDuplicateRequest: {
+            expectedVersion: number;
+            /** Format: uuid */
+            clientRequestId: string;
+            title: string;
+        };
+        CVPayload: {
+            templateId: string;
+            theme: {
+                primaryColor: string;
+                backgroundId: string;
+            };
+            data: {
+                basics: {
+                    fullName: string;
+                    title: string;
+                    email: string;
+                    phone: string;
+                    address: string;
+                    avatarUrl: string;
+                    summary: string;
+                };
+                education: {
+                    school: string;
+                    degree: string;
+                    startDate: string;
+                    endDate: string;
+                    description: string;
+                }[];
+                experience: {
+                    company: string;
+                    position: string;
+                    startDate: string;
+                    endDate: string;
+                    current: boolean;
+                    description: string;
+                }[];
+                skills: {
+                    name: string;
+                    level: number;
+                }[];
+                projects: {
+                    name: string;
+                    role: string;
+                    link: string;
+                    description: string;
+                }[];
+                certificates: {
+                    name: string;
+                    issuer: string;
+                    date: string;
+                }[];
+                languages: {
+                    name: string;
+                    level: string;
+                }[];
+            };
+            /** Format: date-time */
+            updatedAt: string;
+        };
         /**
          * @description Vai trò. Khi đăng ký chỉ được chọn candidate hoặc recruiter.
          * @enum {string}
@@ -3485,8 +4594,89 @@ export interface components {
         ReportCategory: "spam" | "fraud" | "inappropriate_content" | "discrimination" | "fake_company" | "harassment" | "other" | "feedback" | "bug";
         /** @enum {string} */
         ReportTargetType: "job" | "company" | "user" | "application" | "system";
+        /** @description Phạm vi FE mua gói. Bỏ amount để Payment Service quyết định giá; bỏ paymentMethod để dùng VietQR mặc định. */
+        CreateSubscriptionOrder: {
+            /** @enum {string} */
+            itemType: "SUBSCRIPTION";
+            /** Format: uuid */
+            itemId: string;
+            /** @enum {string} */
+            paymentMethod?: "MOMO" | "ZALOPAY";
+            /** Format: uri */
+            returnUrl: string;
+            /** Format: uri */
+            cancelUrl: string;
+        };
+        PaymentOrderPage: {
+            items: components["schemas"]["SubscriptionOrder"][];
+            meta: components["schemas"]["PageMeta"];
+        };
         /** @enum {string} */
-        NotificationType: "application_submitted" | "application_status_changed" | "application_withdrawn" | "interview_invited" | "interview_updated" | "interview_cancelled" | "interview_response" | "interview_result" | "job_recommended" | "job_moderated" | "company_verification" | "account_locked" | "report_update" | "ai_task_completed" | "system";
+        SubscriptionOrderState: "CREATED" | "PENDING" | "PAID" | "FAILED" | "CANCELLED" | "EXPIRED" | "REFUNDED";
+        SubscriptionOrderStatus: {
+            /** Format: uuid */
+            orderId: string;
+            /** Format: int64 */
+            orderCode?: number;
+            status: components["schemas"]["SubscriptionOrderState"];
+            paymentUrl?: string | null;
+            qrCodeUrl?: string | null;
+            /** Format: date-time */
+            expiresAt?: string | null;
+        };
+        SubscriptionOrder: components["schemas"]["SubscriptionOrderStatus"] & {
+            /** Format: uuid */
+            userId?: string;
+            /** @enum {string} */
+            itemType: "SUBSCRIPTION" | "JOB_BOOST" | "CV_VIEW_CREDITS";
+            itemId: string;
+            amount: number;
+            currency: string;
+            paymentProvider?: string;
+            description?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
+        /** @description Theo SubscriptionResponse của Subscription Service; có thể chưa có bản ghi thuê bao. */
+        CurrentSubscription: {
+            /** Format: uuid */
+            subscriptionId?: string | null;
+            plan?: {
+                code?: string;
+                name?: string;
+            } | null;
+            /** @description ACTIVE, EXPIRED hoặc CANCELLED */
+            status?: string | null;
+            /** Format: date-time */
+            startedAt?: string | null;
+            /** Format: date-time */
+            expiresAt?: string | null;
+            daysRemaining?: number | null;
+            quotas?: {
+                [key: string]: {
+                    limit?: unknown;
+                    used?: number;
+                    remaining?: unknown;
+                };
+            };
+        };
+        SubscriptionPlan: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            description?: string | null;
+            price: number;
+            currency: string;
+            durationDays: number;
+            features: {
+                [key: string]: number | boolean | string;
+            };
+        };
+        /** @enum {string} */
+        NotificationType: "recruiter_new_application" | "payment_completed" | "payment_failed" | "subscription_activated" | "subscription_expired" | "subscription_expiring" | "auth_otp_requested" | "password_changed" | "application_submitted" | "application_status_changed" | "application_withdrawn" | "interview_invited" | "interview_updated" | "interview_cancelled" | "interview_response" | "interview_result" | "job_recommended" | "job_moderated" | "company_verification" | "account_locked" | "report_update" | "ai_task_completed" | "system";
         /** @enum {string} */
         Gender: "male" | "female" | "other";
         /**
@@ -3503,7 +4693,7 @@ export interface components {
          *     | Danh mục | CATALOG_ITEM_IN_USE |
          * @enum {string}
          */
-        ErrorCode: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "RATE_LIMITED" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "CSRF_TOKEN_INVALID" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR" | "EMAIL_ALREADY_EXISTS" | "INVALID_CREDENTIALS" | "AUTH_ROLE_MISMATCH" | "ACCOUNT_LOCKED" | "SESSION_EXPIRED" | "INVALID_RESET_TOKEN" | "CURRENT_PASSWORD_INCORRECT" | "CV_INVALID_FORMAT" | "CV_FILE_TOO_LARGE" | "CV_UNREADABLE" | "CV_IN_USE" | "CV_NOT_FOUND" | "PROFILE_INCOMPLETE" | "JOB_NOT_FOUND" | "JD_INSUFFICIENT" | "AI_ANALYSIS_FAILED" | "AI_TASK_NOT_READY" | "JOB_CLOSED" | "JOB_NOT_OPEN" | "ALREADY_APPLIED" | "APPLICATION_NOT_WITHDRAWABLE" | "INVALID_STATUS_TRANSITION" | "COMPANY_REQUIRED" | "COMPANY_NOT_VERIFIED" | "INTERVIEW_TIME_CONFLICT" | "INTERVIEW_ALREADY_RESPONDED" | "CATALOG_ITEM_IN_USE" | "CASSO_LOOKUP_FAILED" | "CASSO_INDUSTRY_LOOKUP_FAILED" | "CASSO_HOUSEHOLD_LOOKUP_FAILED";
+        ErrorCode: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "RATE_LIMITED" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "CSRF_TOKEN_INVALID" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR" | "PAYMENT_GATEWAY_ERROR" | "EMAIL_ALREADY_EXISTS" | "INVALID_CREDENTIALS" | "AUTH_ROLE_MISMATCH" | "ACCOUNT_LOCKED" | "SESSION_EXPIRED" | "INVALID_RESET_TOKEN" | "CURRENT_PASSWORD_INCORRECT" | "CV_INVALID_FORMAT" | "CV_FILE_TOO_LARGE" | "CV_UNREADABLE" | "CV_IN_USE" | "CV_NOT_FOUND" | "CV_DOCUMENT_NOT_FOUND" | "CV_VERSION_CONFLICT" | "CV_REQUEST_KEY_REUSED" | "CV_SCHEMA_UNSUPPORTED" | "CV_TEMPLATE_UNSUPPORTED" | "CV_TEMPLATE_IMMUTABLE" | "CV_LOCALE_UNSUPPORTED" | "CV_ASSET_INVALID" | "CV_PDF_UNAVAILABLE" | "PROFILE_INCOMPLETE" | "JOB_NOT_FOUND" | "JD_INSUFFICIENT" | "AI_ANALYSIS_FAILED" | "AI_TASK_NOT_READY" | "JOB_CLOSED" | "JOB_NOT_OPEN" | "ALREADY_APPLIED" | "APPLICATION_NOT_WITHDRAWABLE" | "INVALID_STATUS_TRANSITION" | "COMPANY_REQUIRED" | "COMPANY_NOT_VERIFIED" | "INTERVIEW_TIME_CONFLICT" | "INTERVIEW_ALREADY_RESPONDED" | "CATALOG_ITEM_IN_USE" | "CASSO_LOOKUP_FAILED" | "CASSO_INDUSTRY_LOOKUP_FAILED" | "CASSO_HOUSEHOLD_LOOKUP_FAILED";
         /** Format: uuid */
         Id: string;
         FieldError: {
@@ -3580,6 +4770,12 @@ export interface components {
             sizeBytes: number;
             /** Format: date-time */
             uploadedAt?: string;
+            documentType?: string;
+            /** @enum {string} */
+            status?: "pending" | "verified" | "rejected";
+            rejectionReason?: string;
+            /** Format: date-time */
+            verifiedAt?: string;
             /** @description Đường dẫn tải có xác thực (đi qua BFF). Không phải URL công khai. */
             downloadUrl?: string;
         };
@@ -3725,11 +4921,13 @@ export interface components {
         };
         ForgotPasswordResponse: {
             message: string;
-            /** @description Chỉ trả trong development nếu Java cấp token. Dùng một lần, hạn 15 phút; không lưu vào storage. */
-            resetToken?: string;
+        };
+        VerifyOtpRequest: {
+            /** @description Mã OTP 6 chữ số; BE kiểm tra thời hạn, trạng thái sử dụng và trạng thái tài khoản. */
+            token: string;
         };
         ResetPasswordRequest: {
-            /** @description Token do Java forgot-password cấp, dùng một lần, hạn 15 phút. */
+            /** @description Mã OTP nhận qua email, dùng một lần, hạn 5 phút. Tên trường `token` theo API Java. */
             token: string;
             /** @description Quy tắc reset-password của Java; không áp dụng PasswordRules đăng ký. */
             newPassword: string;
@@ -3737,7 +4935,7 @@ export interface components {
         };
         ChangePasswordRequest: {
             currentPassword: string;
-            newPassword: components["schemas"]["PasswordRules"];
+            newPassword: string;
             confirmPassword: string;
         };
         UpdateMeRequest: {
@@ -4240,6 +5438,53 @@ export interface components {
             education?: number;
             other?: number;
         };
+        RecruiterMatchResult: {
+            applicationId: components["schemas"]["Id"];
+            jobId: components["schemas"]["Id"];
+            /** @enum {string} */
+            status: "SCORED" | "NOT_SCORED";
+            score: number | null;
+            details: components["schemas"]["RecruiterMatchDetails"] | null;
+            /** Format: date-time */
+            scoredAt: string | null;
+        };
+        RecruiterMatchDetails: {
+            score: number;
+            semantic_score: number;
+            skill_score: number;
+            matched_skills: string[];
+            missing_skills: string[];
+            explanation: string;
+            field_scores: {
+                [key: string]: components["schemas"]["RecruiterMatchFieldScore"];
+            };
+        };
+        RecruiterMatchFieldScore: {
+            score: number;
+            status: string;
+            evidence: string;
+            requirement: string;
+            reason: string;
+            model: string;
+        };
+        RecruiterMatchBatchRequest: {
+            jobId: components["schemas"]["Id"];
+            applicationIds: components["schemas"]["Id"][];
+        };
+        RecruiterMatchRankingPage: {
+            jobId: components["schemas"]["Id"];
+            page: number;
+            size: number;
+            total: number;
+            items: components["schemas"]["RecruiterMatchRank"][];
+        };
+        RecruiterMatchRank: {
+            rank: number;
+            applicationId: components["schemas"]["Id"];
+            score: number;
+            /** Format: date-time */
+            scoredAt: string;
+        };
         /**
          * @description Kết quả đối sánh CV–JD. Đây là gợi ý hỗ trợ ra quyết định, không phải quyết định tuyển dụng.
          * @example {
@@ -4339,6 +5584,37 @@ export interface components {
         };
         CvAnalysisRequest: {
             versionId?: components["schemas"]["Id"];
+        };
+        MatchingPreviewRequest: {
+            cvId: components["schemas"]["Id"];
+            jobId: components["schemas"]["Id"];
+        };
+        MatchingPreview: {
+            matchId: components["schemas"]["Id"];
+            cvId: components["schemas"]["Id"];
+            jobId: components["schemas"]["Id"];
+            jobVersion: number;
+            /** @enum {string} */
+            status: "SCORED" | "FAILED";
+            score?: number;
+            semantic_score?: number;
+            skill_score?: number;
+            matched_skills?: string[];
+            missing_skills?: string[];
+            explanation?: string;
+            field_scores?: {
+                [key: string]: components["schemas"]["MatchingPreviewFieldScore"];
+            };
+            /** @enum {string} */
+            errorCode?: "AI_UNAVAILABLE";
+        };
+        MatchingPreviewFieldScore: {
+            score: number;
+            reason: string;
+            status: string;
+            evidence: string;
+            requirement: string;
+            model?: string;
         };
         MatchingRequest: {
             cvId: components["schemas"]["Id"];
@@ -4513,7 +5789,7 @@ export interface components {
             /** Format: date-time */
             deadline?: string;
             /** @enum {string} */
-            status: "DRAFT" | "ACTIVE" | "PAUSED" | "CLOSED" | "EXPIRED";
+            status: "DRAFT" | "PENDING_REVIEW" | "ACTIVE" | "REJECTED" | "PAUSED" | "CLOSED" | "EXPIRED" | "HIDDEN";
             /** Format: date-time */
             createdAt?: string;
             /** Format: date-time */
@@ -4616,6 +5892,8 @@ export interface components {
         /** @enum {string} */
         PublicJobWorkMode: "ONSITE" | "HYBRID" | "REMOTE";
         JobSummary: {
+            /** @description Trạng thái hot còn hiệu lực tại thời điểm truy vấn, do backend xác định. */
+            isHot?: boolean;
             id: components["schemas"]["Id"];
             title: string;
             company: components["schemas"]["CompanySummary"];
@@ -4697,6 +5975,19 @@ export interface components {
             /** @description Gợi ý nới rộng tiêu chí khi không có kết quả. */
             suggestions?: string[];
         };
+        RecruiterJobCounts: {
+            total: number;
+            byStatus: {
+                DRAFT: number;
+                PENDING_REVIEW: number;
+                REJECTED: number;
+                HIDDEN: number;
+                ACTIVE: number;
+                PAUSED: number;
+                CLOSED: number;
+                EXPIRED: number;
+            };
+        };
         RecruiterJobPage: {
             items: components["schemas"]["RecruiterJob"][];
             meta: components["schemas"]["PageMeta"];
@@ -4735,22 +6026,142 @@ export interface components {
         SearchHistoryList: {
             items: components["schemas"]["SearchHistoryItem"][];
         };
+        AdminIntegration: {
+            /** @enum {string} */
+            orders: "mock" | "real";
+            areas: {
+                area: string;
+                /** @enum {string} */
+                state: "mock" | "real" | "unavailable";
+                message: string;
+            }[];
+            catalog: {
+                type: components["schemas"]["CatalogType"];
+                writable: boolean;
+                status: boolean;
+                description: boolean;
+                message: string;
+            }[];
+        };
+        /** @enum {string} */
+        AdminRefundStatus: "PENDING" | "COMPLETED" | "MANUAL_REQUIRED" | "FAILED";
+        AdminRefund: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            orderId: string;
+            orderCode: string;
+            /** Format: uuid */
+            userId: string;
+            /** Format: uuid */
+            initiatedBy?: string;
+            amount: number;
+            currency: string;
+            provider: string;
+            providerRefundId?: string;
+            reason: string;
+            /** @enum {string} */
+            source: "ADMIN_API" | "SAGA_COMPENSATION";
+            status: components["schemas"]["AdminRefundStatus"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
+        AdminRefundPage: {
+            items: components["schemas"]["AdminRefund"][];
+            meta: components["schemas"]["PageMeta"];
+        };
+        AdminRefundInput: {
+            /** @description Chỉ hỗ trợ toàn phần; bỏ trống để dùng toàn bộ giá trị đơn. */
+            amount?: number;
+            reason: string;
+        };
+        AdminManualRefundInput: {
+            providerRefundId: string;
+            note?: string;
+        };
+        AdminOrderTransaction: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            orderId: string;
+            provider: string;
+            providerTxnId?: string;
+            providerOrderId?: string;
+            amount: number;
+            currency: string;
+            /** @enum {string} */
+            status: "SUCCESS" | "FAILED" | "PENDING" | "REFUNDED";
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AdminOrderStatistics: {
+            totalOrders: number;
+            paidOrders: number;
+            pendingOrders: number;
+            cancelledOrders: number;
+            failedOrders: number;
+            refundedOrders: number;
+            refundPendingOrders: number;
+            totalRevenue: number;
+            revenueByProvider: {
+                [key: string]: number;
+            };
+        };
+        /** @enum {string} */
+        AdminOrderStatus: "CREATED" | "PENDING" | "PAID" | "CANCELLED" | "FAILED" | "EXPIRED" | "REFUND_PENDING" | "REFUNDED";
+        AdminOrder: {
+            /** Format: uuid */
+            id: string;
+            /** @description Mã đơn số được chuyển thành chuỗi để hiển thị */
+            orderCode: string;
+            /** Format: uuid */
+            userId: string;
+            /** @enum {string} */
+            itemType: "SUBSCRIPTION" | "JOB_BOOST" | "CV_VIEW_CREDITS";
+            itemId: string;
+            provider?: string;
+            amount: number;
+            currency: string;
+            description?: string;
+            status: components["schemas"]["AdminOrderStatus"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+        };
+        AdminOrderPage: {
+            items: components["schemas"]["AdminOrder"][];
+            meta: components["schemas"]["PageMeta"];
+        };
         CatalogItemInput: {
             name: string;
-            parentId?: components["schemas"]["Id"];
-            industryId?: components["schemas"]["Id"];
+            /** @description Vùng của địa điểm Company; chỉ dùng với catalogType locations. */
+            region?: string;
+            description?: string;
+            /** @description Catalog identifier (UUID in mock data; numeric string for backend job positions). */
+            parentId?: string;
+            /** @description Company industry identifier. */
+            industryId?: string;
             /** @description Tên gọi khác/đồng nghĩa, dùng chuẩn hóa kỹ năng cho AI (ví dụ ReactJS, React.js → React). */
             aliases?: string[];
             /** @default true */
             isActive: boolean;
         };
         CatalogItem: {
-            id: components["schemas"]["Id"];
+            /** @description Vùng địa lý Company trả về, không phải cấp cha của Jobs. */
+            region?: string;
+            id: string;
             type?: components["schemas"]["CatalogType"];
             name: string;
+            description?: string;
             slug?: string;
-            parentId?: components["schemas"]["Id"];
-            industryId?: components["schemas"]["Id"];
+            parentId?: string;
+            industryId?: string;
+            industryName?: string;
             aliases?: string[];
             isActive: boolean;
             /** @description Số tin/hồ sơ đang dùng mục này (chỉ trả cho admin). */
@@ -4830,6 +6241,35 @@ export interface components {
             items: components["schemas"]["Application"][];
             meta: components["schemas"]["PageMeta"];
         };
+        CandidateApplicationTracking: {
+            id: components["schemas"]["Id"];
+            jobId: components["schemas"]["Id"];
+            resumeId: components["schemas"]["Id"];
+            jobTitle?: string;
+            companyName?: string;
+            /** Format: uri */
+            companyLogoUrl?: string;
+            resumeFileName?: string;
+            coverLetter?: string;
+            status: components["schemas"]["JobApplicantStatus"];
+            /** Format: date-time */
+            appliedAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            version: number;
+        };
+        CandidateApplicationTrackingPage: {
+            items: components["schemas"]["CandidateApplicationTracking"][];
+            meta: components["schemas"]["PageMeta"];
+        };
+        CandidateApplicationTrackingHistory: {
+            status: components["schemas"]["JobApplicantStatus"];
+            previousStatus?: components["schemas"]["JobApplicantStatus"];
+            /** Format: date-time */
+            changedAt: string;
+            version: number;
+            note?: string;
+        };
         WithdrawRequest: {
             reason?: string;
         };
@@ -4847,6 +6287,8 @@ export interface components {
             id: components["schemas"]["Id"];
             jobId: components["schemas"]["Id"];
             applicantId: components["schemas"]["Id"];
+            /** @description URL ảnh đại diện do hồ sơ ứng tuyển cung cấp; vắng khi nguồn dữ liệu chưa có ảnh. */
+            avatarUrl?: string;
             resumeId: components["schemas"]["Id"];
             email?: string;
             phone?: string;
@@ -4857,10 +6299,46 @@ export interface components {
             jobTitle?: string;
             resumeFileName?: string;
             coverLetter?: string;
+            applicantSnapshot?: components["schemas"]["JobApplicantSnapshot"];
             status: components["schemas"]["JobApplicantStatus"];
             version: number;
             /** Format: date-time */
             appliedAt: string;
+        };
+        /** @description Thông tin ứng viên được lưu tại thời điểm ứng tuyển. */
+        JobApplicantSnapshot: {
+            skills?: string[];
+            yearsOfExperience?: number;
+            educations?: components["schemas"]["JobApplicantEducation"][];
+            experiences?: components["schemas"]["JobApplicantExperience"][];
+            certificates?: components["schemas"]["JobApplicantCertificate"][];
+        };
+        JobApplicantEducation: {
+            id?: string;
+            school?: string;
+            degree?: string;
+            fieldOfStudy?: string;
+            description?: string;
+            startDate?: string;
+            endDate?: string;
+            isStudying?: boolean;
+        };
+        JobApplicantExperience: {
+            id?: string;
+            company?: string;
+            title?: string;
+            location?: string;
+            description?: string;
+            startDate?: string;
+            endDate?: string;
+            current?: boolean;
+        };
+        JobApplicantCertificate: {
+            id?: string;
+            name?: string;
+            issuer?: string;
+            issuedAt?: string;
+            expiresAt?: string;
         };
         JobApplicantStatusUpdate: {
             status: components["schemas"]["JobApplicantStatus"];
@@ -5024,6 +6502,10 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        NotificationChangeEvent: {
+            /** @enum {string} */
+            type: "notifications.changed";
+        };
         NotificationPage: {
             items: components["schemas"]["Notification"][];
             meta: components["schemas"]["PageMeta"];
@@ -5035,6 +6517,44 @@ export interface components {
             /** @default true */
             inApp: boolean;
             mutedTypes?: components["schemas"]["NotificationType"][];
+        };
+        AdminViolationReportUpdate: {
+            /** @enum {string} */
+            status: "INVESTIGATING" | "RESOLVED" | "DISMISSED";
+            adminNote?: string;
+        };
+        ViolationReportInput: {
+            targetId: string;
+            targetTitle?: string;
+            /** @enum {string} */
+            reason: "FRAUD" | "SPAM" | "FAKE_INFO" | "SALARY_SCAM" | "INAPPROPRIATE_CONTENT" | "OTHER";
+            description: string;
+            /** Format: uri */
+            evidenceUrl?: string;
+        };
+        ViolationReport: {
+            id: string;
+            reporterUserId?: string;
+            /** @enum {string} */
+            targetType: "JOB" | "COMPANY";
+            targetId: string;
+            targetTitle?: string;
+            reason: components["schemas"]["ViolationReportInput"]["reason"];
+            description: string;
+            evidenceUrl?: string;
+            /** @enum {string} */
+            status: "PENDING" | "INVESTIGATING" | "RESOLVED" | "DISMISSED";
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            adminNote?: string;
+            /** Format: date-time */
+            resolvedAt?: string;
+        };
+        ViolationReportPage: {
+            items: components["schemas"]["ViolationReport"][];
+            meta: components["schemas"]["PageMeta"];
         };
         ReportCreateRequest: {
             category: components["schemas"]["ReportCategory"];
@@ -5146,6 +6666,12 @@ export interface components {
             }[];
         };
         AdminOverviewStats: {
+            /** @description Doanh thu thực nhận từ đơn đã thanh toán, khi payment-service cung cấp. */
+            revenue?: {
+                total?: number;
+            };
+            /** @description Các chỉ số chuỗi thời gian có dữ liệu trong nguồn hiện tại. */
+            availableMetrics?: ("new_users" | "new_companies" | "jobs_posted" | "applications")[];
             users?: {
                 total?: number;
                 candidates?: number;
@@ -5200,8 +6726,83 @@ export interface components {
             }[];
             averageTimeToHireDays?: number;
         };
-        /** @description Chỉ số hoạt động hệ thống (mục tiêu: uptime >= 99.0%/tháng, lỗi < 0.1%, 2.000 người dùng đồng thời). */
+        AdminHealthSnapshot: {
+            /** @enum {string} */
+            scope: "gateway-readiness";
+            /** Format: date-time */
+            checkedAt: string;
+            services: {
+                /** @enum {string} */
+                id: "gateway" | "redis";
+                name: string;
+                /** @enum {string} */
+                status: "UP" | "DOWN" | "UNKNOWN" | "UNAVAILABLE";
+                /** Format: date-time */
+                checkedAt: string;
+                responseTimeMs?: number;
+                /** @enum {string} */
+                source: "gateway-liveness" | "gateway-readiness";
+            }[];
+        };
+        AdminAdministrativeLocation: {
+            id: string;
+            code: string;
+            name: string;
+            /** @enum {string} */
+            type: "PROVINCE" | "WARD";
+            parentId?: string;
+        };
+        AdminAdministrativeLocations: {
+            /** @enum {string} */
+            source: "jobs-administrative-locations";
+            items: components["schemas"]["AdminAdministrativeLocation"][];
+        };
+        /** @description Snapshot toàn thời gian. Mỗi nhóm có thể không khả dụng độc lập; roles có thể chồng lấn, không cộng để suy ra tổng. Không thống kê ứng tuyển từ số tin. */
+        AdminStatusBreakdown: {
+            /** Format: date-time */
+            collectedAt: string;
+            unavailableSections: ("users" | "companies" | "jobs" | "industries" | "finance")[];
+            users?: {
+                total: number;
+                candidates: number;
+                recruiters: number;
+                admins: number;
+                active: number;
+                locked: number;
+                disabled: number;
+            };
+            companies?: {
+                total: number;
+                verified: number;
+                pending: number;
+                rejected: number;
+                unverified: number;
+                suspended: number;
+            };
+            jobs?: {
+                total: number;
+                includingDeleted: number;
+                softDeleted: number;
+                byStatus: {
+                    [key: string]: number;
+                };
+            };
+            industries?: {
+                id: string;
+                name: string;
+                companyCount?: number;
+            }[];
+            finance?: components["schemas"]["AdminOrderStatistics"];
+        };
+        /** @description Snapshot nguồn đo thực tế. Khi source=gateway, chỉ phản ánh Gateway kể từ lần khởi động; lỗi là HTTP5xx, không có p95/CPU/RAM nếu nguồn không trả. */
         SystemMetrics: {
+            /** @enum {string} */
+            source?: "gateway";
+            /** @enum {string} */
+            scope?: "process-lifetime";
+            requestCount?: number;
+            serverErrorCount?: number;
+            averageLatencyMs?: number;
             uptimePercent?: number;
             apiErrorRate?: number;
             p95LatencyMs?: number;
@@ -5233,6 +6834,9 @@ export interface components {
             /** Format: date-time */
             lockedUntil?: string;
             violationCount?: number;
+            roles?: components["schemas"]["Role"][];
+            /** @description True only when the backend identifies an administrator lock. */
+            canUnlock?: boolean;
         };
         AdminUserPage: {
             items: components["schemas"]["AdminUser"][];
@@ -5248,13 +6852,6 @@ export interface components {
         };
         LockUserRequest: {
             reason: string;
-            /** @description Loại vi phạm (nếu xử lý tài khoản vi phạm). */
-            violationType?: string;
-            /**
-             * Format: date-time
-             * @description Vắng = khóa vô thời hạn tới khi mở khóa.
-             */
-            lockedUntil?: string;
         };
         NoteRequest: {
             note?: string;
@@ -5263,15 +6860,53 @@ export interface components {
             reason: string;
         };
         UpdateRoleRequest: {
-            role: components["schemas"]["Role"];
+            roles: components["schemas"]["Role"][];
+            reason: string;
         };
         AdminCompany: components["schemas"]["Company"] & {
+            availableActions?: ("verify" | "reject" | "suspend" | "restore")[];
+            /** @description Whether persisted company audit history was loaded successfully. */
+            historyAvailable?: boolean;
+            /** @description Whether the real Admin jobs total was loaded successfully. */
+            jobCountAvailable?: boolean;
+            supportsModerationNotes?: boolean;
             owner?: {
                 id?: components["schemas"]["Id"];
                 fullName?: string;
                 email?: string;
             };
             jobCount?: number;
+        };
+        CompanyDocumentDecision: {
+            /** @enum {string} */
+            status: "verified" | "rejected";
+            rejectionReason?: string;
+        };
+        /** @description Ngành nghề do API tra cứu trả về; chưa xác nhận nguồn dữ liệu. */
+        AdminTaxIndustry: {
+            code: string;
+            name: string;
+            isMain: boolean;
+        };
+        /** @description Kết quả tra cứu tham khảo; isActive là giá trị backend trả về, không phải kết luận pháp lý. */
+        AdminHouseholdBusiness: {
+            code: string;
+            name: string;
+            ownerName?: string;
+            address?: string;
+            taxDepartment?: string;
+            status?: string;
+            isActive: boolean;
+        };
+        CompanyTaxLookup: {
+            taxCode: string;
+            name: string;
+            address?: string;
+            status?: string;
+            isActive?: boolean;
+            representative?: string;
+            foundedDate?: string;
+            taxDepartment?: string;
         };
         AdminCompanyPage: {
             items: components["schemas"]["AdminCompany"][];
@@ -5280,8 +6915,69 @@ export interface components {
         AdminCompanyDetail: components["schemas"]["AdminCompany"] & {
             history?: components["schemas"]["ModerationEntry"][];
         };
-        AdminJob: components["schemas"]["RecruiterJob"] & {
+        AdminJob: {
+            id: components["schemas"]["Id"];
+            title: string;
+            company: {
+                /** @description Canonical Java UUID, including legacy version and variant values. */
+                id: string;
+                name: string;
+                logoUrl?: string;
+            } & {
+                [key: string]: unknown;
+            };
+            location: components["schemas"]["JobLocation"];
+            salary?: components["schemas"]["SalaryRange"];
+            workType?: components["schemas"]["WorkType"];
+            experienceLevel?: components["schemas"]["PublicJobExperienceLevel"];
+            jobType?: components["schemas"]["PublicJobType"];
+            workMode?: components["schemas"]["PublicJobWorkMode"];
+            /** @enum {string} */
+            level?: "intern" | "fresher" | "junior" | "middle" | "senior" | "lead" | "manager" | "director" | "expert";
+            industry?: components["schemas"]["CatalogRef"];
+            minExperienceYears?: number;
+            /** @description Các kỹ năng chính. */
+            skills?: string[];
+            /** @enum {string} */
+            status: "draft" | "pending_review" | "rejected" | "open" | "paused" | "closed" | "hidden" | "locked" | "expired";
+            /** Format: date-time */
+            postedAt?: string;
+            /** Format: date */
+            applicationDeadline?: string;
+            /** @description Chỉ có khi ứng viên đăng nhập và đã có kết quả đối sánh với CV mặc định. */
+            matchScore?: number;
+            /** @description Chỉ có khi ứng viên đăng nhập. */
+            isSaved?: boolean;
+            /** @description Chỉ có khi ứng viên đăng nhập. */
+            hasApplied?: boolean;
+            position?: components["schemas"]["CatalogRef"];
+            description: string;
+            requirements: string;
+            benefits?: string;
+            educationLevel?: components["schemas"]["EducationLevel"];
+            maxExperienceYears?: number;
+            headcount?: number;
+            requiredSkills?: components["schemas"]["JobSkill"][];
+            hiringRounds?: string[];
+            viewCount?: number;
+            /** @description Chỉ khi ứng viên đã ứng tuyển. */
+            myApplication?: {
+                id: components["schemas"]["Id"];
+                status: components["schemas"]["ApplicationStatus"];
+            };
+            posting?: components["schemas"]["JobPostingRecord"];
+            moderation?: components["schemas"]["ModerationInfo"];
+            stats?: components["schemas"]["JobStats"];
+            /** @enum {string} */
+            analysisStatus?: "none" | "pending" | "completed" | "failed";
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
             history?: components["schemas"]["ModerationEntry"][];
+            /** @description Backend soft-delete flag; deleted jobs are read-only. */
+            isDeleted?: boolean;
+            availableActions?: ("approve" | "reject" | "hide" | "lock" | "unhide" | "delete")[];
         };
         AdminJobPage: {
             items: components["schemas"]["AdminJob"][];
@@ -5289,6 +6985,11 @@ export interface components {
         };
         /** @description Nhật ký hoạt động người dùng / thao tác quan trọng (đăng nhập, đổi thông tin, phân quyền, xóa dữ liệu). Lưu tối thiểu 12 tháng. Không chứa mật khẩu hay token. */
         ActivityLog: {
+            /** @description Chỉ mã trạng thái được BFF cho phép, không trả snapshot hoặc metadata thô. */
+            stateChange?: {
+                before?: string;
+                after?: string;
+            };
             id: components["schemas"]["Id"];
             /** Format: date-time */
             occurredAt: string;
@@ -5297,6 +6998,8 @@ export interface components {
             actorRole?: components["schemas"]["Role"];
             /** @example auth.login */
             action: string;
+            /** @description Mô tả thao tác từ nhật ký backend khi có. */
+            description?: string;
             targetType?: string;
             targetId?: string;
             ip?: string;
@@ -5362,6 +7065,31 @@ export interface components {
             dependencies?: {
                 [key: string]: "ok" | "degraded" | "down";
             };
+        };
+        AdminNotificationInput: {
+            /** Format: uuid */
+            recipientId: string;
+            /** @enum {string} */
+            type: "application_submitted" | "application_status_changed" | "recruiter_new_application" | "application_withdrawn" | "interview_invited" | "interview_updated" | "interview_cancelled" | "interview_response" | "interview_result" | "job_recommended" | "job_moderated" | "payment_completed" | "payment_failed" | "subscription_activated" | "subscription_expiring" | "subscription_expired" | "auth_otp_requested" | "password_changed" | "account_locked" | "company_verification" | "report_update" | "system";
+            /** @enum {string} */
+            channel: "in_app";
+            title: string;
+            body: string;
+        };
+        AdminNotificationReceipt: {
+            id: string;
+            /** Format: uuid */
+            recipientId: string;
+            /** @enum {string} */
+            type: "application_submitted" | "application_status_changed" | "recruiter_new_application" | "application_withdrawn" | "interview_invited" | "interview_updated" | "interview_cancelled" | "interview_response" | "interview_result" | "job_recommended" | "job_moderated" | "payment_completed" | "payment_failed" | "subscription_activated" | "subscription_expiring" | "subscription_expired" | "auth_otp_requested" | "password_changed" | "account_locked" | "company_verification" | "report_update" | "system";
+            /** Format: date-time */
+            createdAt: string;
+            /** @enum {string} */
+            outcome: "accepted";
+            /** @enum {string} */
+            persistence: "unverified";
+            /** @enum {string} */
+            delivery: "unverified";
         };
     };
     responses: {
@@ -5494,6 +7222,1081 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    listCvEditorTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CvTemplateCatalog"];
+                };
+            };
+            /** @description Request failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    listCvEditorDocuments: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CvDocumentList"];
+                };
+            };
+            /** @description Request failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    createCvEditorDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CvDocumentCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Idempotent replay */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CvEditorDocument"];
+                };
+            };
+            /** @description Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CvEditorDocument"];
+                };
+            };
+            /** @description Request failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getCvEditorDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CvEditorDocument"];
+                };
+            };
+            /** @description Request failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    saveCvEditorDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CvDocumentSaveRequest"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CvEditorDocument"];
+                };
+            };
+            /** @description Request failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    deleteCvEditorDocument: {
+        parameters: {
+            query: {
+                expectedVersion: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Request failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    duplicateCvEditorDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CvDocumentDuplicateRequest"];
+            };
+        };
+        responses: {
+            /** @description Idempotent replay */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CvEditorDocument"];
+                };
+            };
+            /** @description Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CvEditorDocument"];
+                };
+            };
+            /** @description Request failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    uploadCvEditorAvatar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CvAvatarAsset"];
+                };
+            };
+            /** @description Request failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    exportCvEditorPdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedVersion: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            /** @description Request failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request failed */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    saveCvTemplateDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CVPayload"];
+            };
+        };
+        responses: {
+            /** @description Đã lưu */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CVPayload"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
     register: {
         parameters: {
             query?: never;
@@ -5679,6 +8482,35 @@ export interface operations {
             423: components["responses"]["Locked"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
+        };
+    };
+    verifyPasswordResetOtp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyOtpRequest"];
+            };
+        };
+        responses: {
+            /** @description Mã hợp lệ */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            422: components["responses"]["ValidationError"];
+            423: components["responses"]["Locked"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     resetPassword: {
@@ -6309,6 +9141,60 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    uploadCandidateAvatar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Hồ sơ sau khi cập nhật ảnh. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonalProfile"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    deleteCandidateAvatar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hồ sơ sau khi xóa ảnh. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonalProfile"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };
@@ -7357,6 +10243,310 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    getRecruiterApplicationMatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                applicationId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kết quả mới nhất hoặc trạng thái chưa chấm */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecruiterMatchResult"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getRecruiterApplicationMatches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecruiterMatchBatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Kết quả theo thứ tự applicationIds */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecruiterMatchResult"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getRecruiterMatchRankings: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                jobId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Chỉ gồm hồ sơ đã chấm điểm */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecruiterMatchRankingPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listMyPaymentOrders: {
+        parameters: {
+            query?: {
+                /** @description Trang (từ 1). */
+                page?: components["parameters"]["Page"];
+                /** @description Số phần tử mỗi trang. */
+                pageSize?: components["parameters"]["PageSize"];
+                status?: components["schemas"]["SubscriptionOrderState"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh sách đơn hàng, mới nhất trước; BFF chuyển phân trang Spring sang 1-based */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOrderPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createSubscriptionOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Giữ nguyên khóa khi thử lại cùng một lần mua. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSubscriptionOrder"];
+            };
+        };
+        responses: {
+            /** @description Đơn hàng kèm link hoặc mã QR */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionOrder"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            /** @description PAYMENT_GATEWAY_ERROR xác nhận tạo đơn thất bại và đã rollback; SERVICE_UNAVAILABLE là kết quả chưa xác định, phải giữ khóa lần mua. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getSubscriptionOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Đơn hàng của tài khoản hiện tại */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionOrder"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getSubscriptionOrderStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Trạng thái do Payment Service xác nhận */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionOrderStatus"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    cancelSubscriptionOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Đơn sau khi hủy */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionOrder"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getMySubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thuê bao hiện tại */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrentSubscription"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listSubscriptionPlans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh sách gói từ Subscription Service */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionPlan"][];
+                };
+            };
+            422: components["responses"]["ValidationError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    previewCandidateMatching: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MatchingPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Kết quả chấm hoặc lỗi AI trong nội dung phản hồi */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchingPreview"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     startMatching: {
         parameters: {
             query?: never;
@@ -7518,12 +10708,15 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            429: components["responses"]["TooManyRequests"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };
     searchJobs: {
         parameters: {
             query?: {
+                /** @description Chỉ trả việc làm đang có hiệu lực hiển thị hot; backend kiểm tra thời hạn và trạng thái công khai. */
+                hotOnly?: boolean;
                 categoryId?: number;
                 experienceLevel?: components["schemas"]["PublicJobExperienceLevel"];
                 jobType?: components["schemas"]["PublicJobType"];
@@ -7545,6 +10738,10 @@ export interface operations {
                 provinceCode?: string;
                 /** @description Mã phường/xã/đặc khu hiện hành, gồm 5 chữ số. Phải đi cùng provinceCode và thuộc tỉnh đã chọn. */
                 wardCode?: string;
+                /** @description Danh sách mã tỉnh/thành để tìm nhiều địa điểm; dùng dấu phẩy phân tách. */
+                provinceCodes?: string[];
+                /** @description Danh sách mã phường/xã thuộc các tỉnh đã chọn; dùng dấu phẩy phân tách. */
+                wardCodes?: string[];
                 salaryMin?: number;
                 salaryMax?: number;
                 /**
@@ -7613,6 +10810,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -7740,6 +10938,7 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            429: components["responses"]["TooManyRequests"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };
@@ -7774,6 +10973,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -7798,6 +10998,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -8093,6 +11294,88 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Application"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listCandidateApplicationTracking: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["JobApplicantStatus"];
+                /** @description Trang (từ 1). */
+                page?: components["parameters"]["Page"];
+                /** @description Số phần tử mỗi trang. */
+                pageSize?: components["parameters"]["PageSize"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh sách hồ sơ của tài khoản hiện tại */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateApplicationTrackingPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getCandidateApplicationTracking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                applicationId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Chi tiết hồ sơ thuộc tài khoản hiện tại */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateApplicationTracking"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getCandidateApplicationTrackingHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                applicationId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lịch sử theo phiên bản tăng dần */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateApplicationTrackingHistory"][];
                 };
             };
             401: components["responses"]["Unauthorized"];
@@ -8466,10 +11749,35 @@ export interface operations {
             403: components["responses"]["Forbidden"];
         };
     };
+    getRecruiterJobCounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Số lượng tin thuộc doanh nghiệp của nhà tuyển dụng */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecruiterJobCounts"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     listMyJobs: {
         parameters: {
             query?: {
-                status?: "DRAFT" | "ACTIVE" | "PAUSED" | "CLOSED" | "EXPIRED";
+                status?: "DRAFT" | "PENDING_REVIEW" | "ACTIVE" | "REJECTED" | "PAUSED" | "CLOSED" | "EXPIRED" | "HIDDEN";
                 q?: string;
                 sort?: "newest" | "oldest" | "applications_desc" | "deadline";
                 /** @description Trang (từ 1). */
@@ -9508,7 +12816,6 @@ export interface operations {
         parameters: {
             query?: {
                 isRead?: boolean;
-                type?: components["schemas"]["NotificationType"];
                 /** @description Trang (từ 1). */
                 page?: components["parameters"]["Page"];
                 /** @description Số phần tử mỗi trang. */
@@ -9533,6 +12840,42 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+        };
+    };
+    streamNotificationChanges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Luồng SSE; schema mô tả JSON trong mỗi data frame, comment heartbeat giữ kết nối. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "notifications.changed"
+                     *     }
+                     */
+                    "text/event-stream": components["schemas"]["NotificationChangeEvent"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description Không thể xác thực phiên hoặc kết nối notification-service. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
         };
     };
     getUnreadCount: {
@@ -9680,6 +13023,75 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    reportCompanyViolation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ViolationReportInput"];
+            };
+        };
+        responses: {
+            /** @description Đã gửi báo cáo */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reportJobViolation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ViolationReportInput"];
+            };
+        };
+        responses: {
+            /** @description Đã gửi báo cáo */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listMyViolationReports: {
+        parameters: {
+            query?: {
+                /** @description Trang (từ 1). */
+                page?: components["parameters"]["Page"];
+                /** @description Số phần tử mỗi trang. */
+                pageSize?: components["parameters"]["PageSize"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh sách báo cáo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ViolationReportPage"];
+                };
+            };
+        };
+    };
     listMyReports: {
         parameters: {
             query?: {
@@ -9820,6 +13232,305 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    adminIntegrationStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Khả năng tích hợp hiện tại */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminIntegration"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    adminListOrders: {
+        parameters: {
+            query?: {
+                /** @description Trang (từ 1). */
+                page?: components["parameters"]["Page"];
+                /** @description Số phần tử mỗi trang. */
+                pageSize?: components["parameters"]["PageSize"];
+                sort?: "newest" | "oldest";
+                status?: components["schemas"]["AdminOrderStatus"];
+                userId?: string;
+                provider?: "MOMO" | "ZALOPAY" | "VIETQR";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh sách đơn hàng */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrderPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    adminGetOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Chi tiết đơn hàng */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrder"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    adminGetOrderStatistics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrderStatistics"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    adminListRefunds: {
+        parameters: {
+            query?: {
+                /** @description Trang (từ 1). */
+                page?: components["parameters"]["Page"];
+                /** @description Số phần tử mỗi trang. */
+                pageSize?: components["parameters"]["PageSize"];
+                status?: components["schemas"]["AdminRefundStatus"];
+                sort?: "newest" | "oldest";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminRefundPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    adminGetOrderRefunds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminRefund"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    adminRefundOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminRefundInput"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminRefund"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    adminCompleteManualRefund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminManualRefundInput"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminRefund"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    adminGetOrderTransactions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrderTransaction"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    adminCancelOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrder"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     adminListUsers: {
         parameters: {
             query?: {
@@ -9854,6 +13565,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminGetUser: {
@@ -9880,6 +13592,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminDeleteUser: {
@@ -9910,6 +13623,7 @@ export interface operations {
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminLockUser: {
@@ -9939,8 +13653,10 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminUnlockUser: {
@@ -9954,7 +13670,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["NoteRequest"];
+                "application/json": {
+                    note: string;
+                };
             };
         };
         responses: {
@@ -9970,8 +13688,10 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminUpdateUserRole: {
@@ -10003,13 +13723,12 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminListUserActivity: {
         parameters: {
             query?: {
-                from?: string;
-                to?: string;
                 /** @description Trang (từ 1). */
                 page?: components["parameters"]["Page"];
                 /** @description Số phần tử mỗi trang. */
@@ -10037,6 +13756,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminListCompanies: {
@@ -10068,6 +13788,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminGetCompany: {
@@ -10094,6 +13815,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminDownloadCompanyDocument: {
@@ -10123,6 +13845,116 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    adminLookupTaxIndustries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kết quả backend, chưa xác nhận nguồn đăng ký thật */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminTaxIndustry"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    adminLookupHouseholdBusiness: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kết quả backend, chưa xác nhận nguồn đăng ký thật */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminHouseholdBusiness"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    adminLookupCompanyTax: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thông tin đăng ký thuế */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyTaxLookup"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    adminReviewCompanyDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: components["schemas"]["Id"];
+                documentId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanyDocumentDecision"];
+            };
+        };
+        responses: {
+            /** @description Hồ sơ doanh nghiệp đã cập nhật */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCompanyDetail"];
+                };
+            };
+            422: components["responses"]["ValidationError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminVerifyCompany: {
@@ -10154,6 +13986,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminRejectCompany: {
@@ -10185,6 +14018,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminSuspendCompany: {
@@ -10198,7 +14032,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReasonRequest"];
+                "application/json": {
+                    reason: string;
+                };
             };
         };
         responses: {
@@ -10214,8 +14050,10 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminRestoreCompany: {
@@ -10229,7 +14067,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["NoteRequest"];
+                "application/json": {
+                    note: string;
+                };
             };
         };
         responses: {
@@ -10245,15 +14085,19 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminListJobs: {
         parameters: {
             query?: {
+                /** @description Gồm tin đã xóa mềm; chỉ đọc, không khôi phục hay xóa vật lý. */
+                includeDeleted?: boolean;
                 q?: string;
-                status?: components["schemas"]["JobStatus"][];
+                status?: ("draft" | "pending_review" | "rejected" | "open" | "paused" | "closed" | "hidden" | "locked" | "expired")[];
                 companyId?: string;
                 sort?: "newest" | "oldest" | "reports_desc";
                 /** @description Trang (từ 1). */
@@ -10280,6 +14124,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminGetJob: {
@@ -10306,6 +14151,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminDeleteJob: {
@@ -10333,6 +14179,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminApproveJob: {
@@ -10346,7 +14193,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["NoteRequest"];
+                "application/json": {
+                    note?: string;
+                };
             };
         };
         responses: {
@@ -10365,6 +14214,7 @@ export interface operations {
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminRejectJob: {
@@ -10378,7 +14228,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReasonRequest"];
+                "application/json": {
+                    reason: string;
+                };
             };
         };
         responses: {
@@ -10397,6 +14249,7 @@ export interface operations {
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminHideJob: {
@@ -10410,7 +14263,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReasonRequest"];
+                "application/json": {
+                    reason: string;
+                };
             };
         };
         responses: {
@@ -10426,8 +14281,10 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminLockJob: {
@@ -10441,7 +14298,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReasonRequest"];
+                "application/json": {
+                    reason: string;
+                };
             };
         };
         responses: {
@@ -10457,8 +14316,10 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminRestoreJob: {
@@ -10472,7 +14333,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["NoteRequest"];
+                "application/json": {
+                    note: string;
+                };
             };
         };
         responses: {
@@ -10490,6 +14353,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminListCatalog: {
@@ -10526,6 +14390,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminCreateCatalogItem: {
@@ -10558,6 +14423,41 @@ export interface operations {
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    adminGetCatalogItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                catalogType: components["schemas"]["CatalogType"];
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dữ liệu thật theo phạm vi nguồn đã xác minh. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogItem"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description Không tìm thấy danh mục. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: components["responses"]["ValidationError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminUpdateCatalogItem: {
@@ -10566,7 +14466,7 @@ export interface operations {
             header?: never;
             path: {
                 catalogType: components["schemas"]["CatalogType"];
-                itemId: components["schemas"]["Id"];
+                itemId: string;
             };
             cookie?: never;
         };
@@ -10590,6 +14490,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminDeleteCatalogItem: {
@@ -10598,7 +14499,7 @@ export interface operations {
             header?: never;
             path: {
                 catalogType: components["schemas"]["CatalogType"];
-                itemId: components["schemas"]["Id"];
+                itemId: string;
             };
             cookie?: never;
         };
@@ -10616,6 +14517,87 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listAdminViolationReports: {
+        parameters: {
+            query?: {
+                targetType?: "JOB" | "COMPANY";
+                status?: "PENDING" | "INVESTIGATING" | "RESOLVED" | "DISMISSED";
+                /** @description Trang (từ 1). */
+                page?: components["parameters"]["Page"];
+                /** @description Số phần tử mỗi trang. */
+                pageSize?: components["parameters"]["PageSize"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh sách báo cáo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ViolationReportPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getAdminViolationReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reportId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Chi tiết báo cáo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ViolationReport"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateAdminViolationReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reportId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminViolationReportUpdate"];
+            };
+        };
+        responses: {
+            /** @description Đã cập nhật báo cáo */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Forbidden"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminListReports: {
@@ -10649,6 +14631,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminGetReport: {
@@ -10675,6 +14658,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminStartReportReview: {
@@ -10706,6 +14690,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminResolveReport: {
@@ -10737,6 +14722,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminListReportHistory: {
@@ -10763,6 +14749,34 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    adminGetActivityLog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                logId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Chi tiết nhật ký */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityLog"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminListActivityLogs: {
@@ -10799,6 +14813,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminListSystemLogs: {
@@ -10833,6 +14848,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminListAnomalies: {
@@ -10865,6 +14881,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminUpdateAnomaly: {
@@ -10896,6 +14913,81 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    adminGetHealthSnapshot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dữ liệu thật theo phạm vi nguồn đã xác minh. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminHealthSnapshot"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    adminGetAdministrativeLocations: {
+        parameters: {
+            query?: {
+                parentId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dữ liệu thật theo phạm vi nguồn đã xác minh. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAdministrativeLocations"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    adminGetStatusBreakdown: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dữ liệu thật theo phạm vi nguồn đã xác minh. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminStatusBreakdown"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminGetOverview: {
@@ -10923,6 +15015,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminGetTimeseries: {
@@ -10952,6 +15045,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminGetApplicationStats: {
@@ -10980,6 +15074,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminGetRecruitmentStats: {
@@ -11007,6 +15102,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminGetSystemMetrics: {
@@ -11030,6 +15126,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     getHealth: {
@@ -11052,6 +15149,69 @@ export interface operations {
             };
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
+        };
+    };
+    adminSoftDeleteJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jobId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Đã xóa. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createAdminNotification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminNotificationInput"];
+            };
+        };
+        responses: {
+            /** @description API tiếp nhận; việc lưu và giao chưa được xác nhận */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminNotificationReceipt"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
 }

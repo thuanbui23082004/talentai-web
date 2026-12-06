@@ -1,6 +1,7 @@
 "use client";
+import { PageTitle, PageDescription } from "@/components/shared/page-heading";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { z } from "zod";
@@ -12,9 +13,11 @@ import {
     Kanban,
     RotateCcw,
     SlidersHorizontal,
+    Sparkles,
     Users,
 } from "lucide-react";
 import { Alert, Button, Select } from "@/components/ui";
+import { CandidateAvatar } from '@/components/shared/candidate-avatar';
 import { useRecruiterJobs } from "@/features/jobs";
 import { ApiError } from "@/lib/api/errors";
 import { formatDate } from "@/lib/utils";
@@ -26,6 +29,8 @@ import {
 } from "../../job-applicant-messages";
 import { JobApplicantCvDialog } from "./job-applicant-cv-dialog";
 import type { JobApplicant } from "../../types";
+import { useApplicationMatches, type RecruiterMatchResult } from "@/features/matching";
+import { AiMatchingUpgradeDialog, useAiMatchingAccess } from "@/features/recruiter-services";
 import "./recruiter-candidates.css";
 import "./job-applicants.css";
 
@@ -34,14 +39,7 @@ function ApplicantIdentity({ item }: { item: JobApplicant }) {
     const employment = item.employmentType && JOB_EMPLOYMENT_LABELS[item.employmentType];
     return (
         <div className="candidate-identity">
-            <span className="candidate-avatar" aria-hidden="true">
-                {name
-                    .trim()
-                    .split(/\s+/)
-                    .slice(-2)
-                    .map((word) => word[0])
-                    .join("")}
-            </span>
+            <CandidateAvatar className="candidate-avatar" name={name} src={item.avatarUrl} />
             <div>
                 <div className="job-applicant-name-row">
                     <h2>{name}</h2>
@@ -61,10 +59,18 @@ function ApplicantCard({
     item,
     jobTitle,
     onViewCv,
+    match,
+    matchLoading,
+    matchError,
+    showMatch,
 }: {
     item: JobApplicant;
     jobTitle?: string;
     onViewCv: (item: JobApplicant) => void;
+    match?: RecruiterMatchResult;
+    matchLoading: boolean;
+    matchError: boolean;
+    showMatch: boolean;
 }) {
     return (
         <article className="job-applicant-card">
@@ -78,6 +84,7 @@ function ApplicantCard({
             </Link>
             <div className="job-applicant-card-intro">
                 <ApplicantIdentity item={item} />
+                {showMatch && <span className="job-applicant-ai-score">Gợi ý từ AI · {matchLoading ? "Đang tải điểm…" : matchError ? 'Không tải được điểm' : match?.status === 'SCORED' && match.score !== null ? `${Math.round(match.score)}% phù hợp` : 'Chưa có điểm'}</span>}
             </div>
             <dl className="job-applicant-card-info">
                 <div>
@@ -130,9 +137,19 @@ export function RecruiterCandidates() {
     const [requireJob, setRequireJob] = useState(false);
     const [jobPage, setJobPage] = useState(1);
     const [activeCv, setActiveCv] = useState<JobApplicant | null>(null);
+    const aiAccess = useAiMatchingAccess();
+    const [upgradeOpen, setUpgradeOpen] = useState(false);
+    const [accessError, setAccessError] = useState(false);
     const jobs = useRecruiterJobs({ page: jobPage, pageSize: 100 });
+    useEffect(() => {
+        if (jobId || !jobs.isSuccess || !jobs.data.items.length) return;
+        const next = new URLSearchParams(params);
+        next.set("jobId", jobs.data.items[0].id);
+        router.replace(`/recruiter/candidates?${next}`, { scroll: false });
+    }, [jobId, jobs.isSuccess, jobs.data, params, router]);
     const applications = useJobApplicants(jobId, query, valid);
     const data = applications.data;
+    const matches = useApplicationMatches(jobId, data?.items.map(item => item.id) ?? [], aiAccess.allowed);
     const page = query.page;
     const total = data?.meta.totalItems ?? 0;
     const items = jobs.data?.items ?? [];
@@ -171,10 +188,10 @@ export function RecruiterCandidates() {
         <div className="candidates-page job-applicants-page">
             <header className="candidates-page-heading">
                 <div>
-                    <h1>Ứng viên</h1>
-                    <p>
+                    <PageTitle>Ứng viên</PageTitle>
+                    <PageDescription>
                         Theo dõi hồ sơ và tìm ứng viên phù hợp cho từng vị trí.
-                    </p>
+                    </PageDescription>
                 </div>
             </header>
             <section
@@ -291,6 +308,12 @@ export function RecruiterCandidates() {
                         </span>
                     )}
                 </div>
+                <div className="job-applicants-heading-actions">
+                {jobId && valid && <Button variant="outline" className="job-applicants-ai-link" loading={aiAccess.isPending} onClick={() => {
+                    if (aiAccess.isError) { setAccessError(true); return; }
+                    if (aiAccess.allowed) router.push(`/recruiter/candidates/ai?jobId=${encodeURIComponent(jobId)}`);
+                    else setUpgradeOpen(true);
+                }}><Sparkles size={17} aria-hidden="true" />Bảng xếp hạng AI</Button>}
                 <div
                     className="candidate-view-toggle"
                     aria-label="Kiểu hiển thị"
@@ -318,6 +341,7 @@ export function RecruiterCandidates() {
                         <LayoutGrid size={15} aria-hidden="true" />
                         Dạng thẻ
                     </Button>
+                </div>
                 </div>
             </div>
             {!valid ? (
@@ -364,9 +388,14 @@ export function RecruiterCandidates() {
                     aria-label="Danh sách ứng viên"
                     className="job-applicants-results"
                 >
+                    {aiAccess.allowed && matches.isError && <Alert variant="error" title="Không tải được điểm AI"><Button variant="outline" onClick={() => void matches.refetch()}>Thử lại</Button></Alert>}
                     {data.items.map((item) => (
                         <ApplicantCard
                             item={item}
+                            match={matches.data?.find(match => match.applicationId === item.id)}
+                            matchLoading={matches.isPending}
+                            matchError={matches.isError}
+                            showMatch={aiAccess.allowed}
                             jobTitle={
                                 items.find((job) => job.id === jobId)?.title
                             }
@@ -412,6 +441,8 @@ export function RecruiterCandidates() {
                     </nav>
                 </footer>
             )}
+            {accessError && aiAccess.isError && <Alert variant="error" title="Chưa kiểm tra được gói dịch vụ"><Button variant="outline" loading={aiAccess.isFetching} onClick={() => void aiAccess.refetch()}>Thử lại</Button></Alert>}
+            <AiMatchingUpgradeDialog open={upgradeOpen && aiAccess.isSuccess && !aiAccess.allowed} onOpenChange={setUpgradeOpen} />
         </div>
     );
 }

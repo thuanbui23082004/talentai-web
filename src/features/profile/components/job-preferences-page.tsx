@@ -1,6 +1,8 @@
 "use client";
+import { PageDescription } from "@/components/shared/page-heading";
 
 import { CandidatePageTitle } from "@/components/layout/candidate/candidate-page-title";
+import { useJobCategories } from "@/features/jobs";
 
 import { useState, type ReactNode } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
@@ -30,7 +32,6 @@ import {
 } from "../schemas/job-preferences";
 import {
     PREFERENCE_EXPERIENCE,
-    PREFERENCE_INDUSTRIES,
     PREFERENCE_LEVELS,
     PREFERENCE_LOCATIONS,
     PREFERENCE_WORK_TYPES,
@@ -69,28 +70,29 @@ function FieldLabel({
 
 export function JobPreferencesPage({ userId }: { userId: string }) {
     const profile = usePersonalProfile(userId);
+    const categories = useJobCategories();
     return (
         <div className="candidate-page">
             <header className="mb-5">
                 <CandidatePageTitle>Tiêu chí tìm việc</CandidatePageTitle>
-                <p className="mt-2 text-sm text-muted-foreground">
+                <PageDescription className="mt-2 text-sm text-muted-foreground">
                     Tối ưu hồ sơ năng lực, thu hút nhà tuyển dụng hàng đầu với
                     AI
-                </p>
+                </PageDescription>
             </header>
-            {profile.isPending ? (
+            {profile.isPending || categories.isPending ? (
                 <LoadingState title="Đang tải tiêu chí tìm việc" />
-            ) : profile.isError ? (
+            ) : profile.isError || categories.isError ? (
                 <Alert variant="error" title="Không tải được tiêu chí tìm việc">
                     <Button
                         variant="outline"
-                        onClick={() => void profile.refetch()}
+                        onClick={() => { void profile.refetch(); void categories.refetch(); }}
                     >
                         Thử lại
                     </Button>
                 </Alert>
             ) : (
-                <JobPreferencesForm userId={userId} profile={profile.data} />
+                <JobPreferencesForm userId={userId} profile={profile.data} industries={categories.data.map(item => ({ value: item.categoryName, label: item.categoryName }))} />
             )}
         </div>
     );
@@ -99,9 +101,11 @@ export function JobPreferencesPage({ userId }: { userId: string }) {
 function JobPreferencesForm({
     userId,
     profile,
+    industries,
 }: {
     userId: string;
     profile: PersonalProfile;
+    industries: { value: string; label: string }[];
 }) {
     const [advanced, setAdvanced] = useState(true);
     const [saved, setSaved] = useState<JobPreferencesDraft>(() =>
@@ -173,7 +177,7 @@ function JobPreferencesForm({
         <FormField
             label={label}
             error={errors[name]?.message}
-            className="[&>label]:sr-only"
+            className="min-w-0 space-y-0 [&>label]:sr-only"
         >
             {(field) => (
                 <Controller
@@ -187,13 +191,18 @@ function JobPreferencesForm({
                             inputMode="decimal"
                             autoComplete="off"
                             disabled={negotiable || isSubmitting}
-                            placeholder={name === "salaryMin" ? "Từ" : "Đến"}
-                            trailingIcon={
-                                <span className="flex h-9 items-center rounded-lg bg-muted px-3 text-xs text-muted-foreground">
-                                    Triệu
+                            placeholder={name === "salaryMin" ? "Ví dụ: 15" : "Ví dụ: 25"}
+                            leadingIcon={
+                                <span className="text-xs font-medium text-muted-foreground">
+                                    {name === "salaryMin" ? "Từ" : "Đến"}
                                 </span>
                             }
-                            className="[&_input]:pr-19"
+                            trailingIcon={
+                                <span className="flex h-5 items-center border-l border-border pl-2 text-xs font-medium text-muted-foreground">
+                                    triệu
+                                </span>
+                            }
+                            className="[&_input]:pl-10 [&_input]:pr-12 [&_input]:text-sm [&_input]:font-normal [&_input]:tabular-nums [&_input]:placeholder:text-xs [&_input]:placeholder:font-normal"
                         />
                     )}
                 />
@@ -256,7 +265,7 @@ function JobPreferencesForm({
                         "industries",
                         "Ngành nghề làm việc",
                         optionsWithSavedValues(
-                            PREFERENCE_INDUSTRIES,
+                            industries,
                             selections.industries ?? [],
                         ),
                         3,
@@ -339,6 +348,9 @@ function JobPreferencesForm({
                             {salaryInput("salaryMin", "Lương tối thiểu")}
                             {salaryInput("salaryMax", "Lương tối đa")}
                         </div>
+                        <p className="sr-only">
+                            {negotiable ? "Bạn đang chọn mức lương thỏa thuận." : "Đơn vị: triệu VNĐ."}
+                        </p>
                     </fieldset>
                 </div>
                 {multi(

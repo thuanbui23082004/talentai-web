@@ -7,7 +7,7 @@ test("submits the selected account CV once, retains input on errors and prevents
     expect(registered.status()).toBe(201);
     const { csrfToken } = await registered.json();
     const uploaded = await page.request.post("/api/bff/cvs", { headers: { "X-CSRF-Token": csrfToken }, multipart: { file: { name: "application-submit.pdf", mimeType: "application/pdf", buffer: pdfCv() } } });
-    expect(uploaded.status()).toBe(201);
+    expect(uploaded.status(), await uploaded.text()).toBe(201);
     const cv = await uploaded.json();
     const jobs = await (await page.request.get("/api/bff/jobs?pageSize=1")).json();
     expect(jobs.items.length).toBe(1);
@@ -24,7 +24,16 @@ test("submits the selected account CV once, retains input on errors and prevents
     const send = dialog.getByRole("button", { name: "Nộp hồ sơ ứng tuyển", exact: true });
     await page.route("**/api/bff/applications", route => route.request().method() === "POST" ? route.fulfill({ status: 503, json: { error: { code: "SERVICE_UNAVAILABLE" } } }) : route.continue());
     await send.click();
-    await expect(dialog.getByText("Chưa nộp được hồ sơ", { exact: true })).toBeVisible();
+    const errorToast = page.locator('.ui-toast[data-type="error"]').filter({ hasText: "Chưa nộp được hồ sơ" });
+    await expect(errorToast).toBeVisible();
+    await expect(errorToast).toHaveCSS("background-color", "rgb(255, 240, 242)");
+    await expect(errorToast).toHaveCSS("color", "rgb(194, 48, 70)");
+    await expect(dialog.getByText("Chưa nộp được hồ sơ", { exact: true })).toHaveCount(0);
+    await page.screenshot({ path: testInfo.outputPath("application-error-toast-mobile.png") });
+    await errorToast.getByRole("button", { name: "Đóng thông báo", exact: true }).click();
+    await send.click();
+    await expect(errorToast).toBeVisible();
+    await errorToast.getByRole("button", { name: "Đóng thông báo", exact: true }).click();
     await expect(dialog.getByLabel("Thư giới thiệu", { exact: true })).toHaveValue("Tôi mong muốn ứng tuyển vị trí này.");
     await page.unroute("**/api/bff/applications");
     let posted = 0;
@@ -47,20 +56,32 @@ test("submits the selected account CV once, retains input on errors and prevents
     if (response.status() !== 201) await page.request.delete(`/api/bff/cvs/${cv.id}`, { headers: { "X-CSRF-Token": csrfToken } });
     expect(response.status(), await response.text()).toBe(201);
     const application = await response.json();
-    await expect(dialog.getByText("Nộp hồ sơ thành công", { exact: true })).toBeVisible();
+    await expect(dialog).toBeHidden();
+    const successToast = page.locator('.ui-toast[data-type="success"]').filter({ hasText: "Nộp hồ sơ thành công" });
+    await expect(successToast).toBeVisible();
+    await expect(successToast).toHaveCSS("background-color", "rgb(234, 248, 240)");
+    await expect(successToast).toHaveCSS("color", "rgb(20, 108, 73)");
     for (const width of [1280, 375]) {
         await page.setViewportSize({ width, height: 900 });
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         await page.screenshot({ path: testInfo.outputPath(`application-success-${width}.png`) });
     }
     expect(posted).toBe(1);
-    await dialog.getByRole("button", { name: "Đóng", exact: true }).click();
     await expect(page.getByRole("button", { name: "Đã ứng tuyển", exact: true })).toBeDisabled();
     await page.unroute("**/api/bff/applications");
     const duplicate = await page.request.post("/api/bff/applications", { headers: { "X-CSRF-Token": csrfToken }, data: { jobId: job.id, resumeId: cv.id } });
     expect(duplicate.status()).toBe(409);
 
     if (process.env.APPLICATION_REAL_E2E === "1") {
+        const tracking = await page.request.get("/api/bff/candidate/application-tracking?page=1&pageSize=6");
+        expect(tracking.status()).toBe(200);
+        expect((await tracking.json()).items).toEqual(expect.arrayContaining([expect.objectContaining({ id: application.id, jobId: job.id, resumeId: cv.id, status: "submitted" })]));
+        const trackedDetail = await page.request.get(`/api/bff/candidate/application-tracking/${application.id}`);
+        expect(trackedDetail.status()).toBe(200);
+        expect(await trackedDetail.json()).toMatchObject({ id: application.id, jobId: job.id, resumeId: cv.id, status: "submitted" });
+        const trackedHistory = await page.request.get(`/api/bff/candidate/application-tracking/${application.id}/history`);
+        expect(trackedHistory.status()).toBe(200);
+        expect(Array.isArray(await trackedHistory.json())).toBe(true);
         const access = (await page.context().cookies()).find(cookie => cookie.name === "access_token")!.value;
         const headers = { Authorization: `Bearer ${access}` };
         const detail = await page.request.get(`http://localhost:3005/api/v1/applications/${application.id}`, { headers });

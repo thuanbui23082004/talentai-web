@@ -1,0 +1,1 @@
+{"orders":"real","areas":[{"area":"users","state":"unavailable","message":"Backend chưa có API quản trị người dùng."}],"catalog":[{"type":"industries","writable":true,"status":false,"description":true,"message":"Chỉ hỗ trợ tên và mô tả."}]}

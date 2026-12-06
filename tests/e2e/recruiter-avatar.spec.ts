@@ -1,0 +1,44 @@
+import { expect, test } from '@playwright/test';
+import { settingsPngBase64 } from '@/mocks/fixtures/settings-files';
+import { startSubscriptionAuthServer } from '../support/subscription-auth-server';
+
+let stopAuth: (() => Promise<void>) | undefined;
+test.beforeAll(async () => { stopAuth = await startSubscriptionAuthServer({ role: 'RECRUITER' }); });
+test.afterAll(async () => { await stopAuth?.(); });
+
+test('updates the recruiter avatar immediately, preserves it after reload and persists deletion', async ({ page }) => {
+    test.setTimeout(180000);
+    const signup = await page.request.post('/api/bff/auth/register', { data: { email: `avatar-${crypto.randomUUID()}@example.test`, password: 'TalentAI123!', fullName: 'Avatar test', role: 'recruiter' } });
+    expect(signup.status()).toBe(201);
+    const { csrfToken } = await signup.json();
+    const catalogs = await (await page.request.get('/api/bff/recruiter/company/catalogs')).json();
+    const existing = await page.request.get('/api/bff/recruiter/company');
+    expect((await page.request.fetch('/api/bff/recruiter/company', { method: existing.status() === 404 ? 'POST' : 'PUT', headers: { 'X-CSRF-Token': csrfToken }, data: { name: 'Avatar test', taxCode: '0123456789', description: 'Isolated avatar test company.', industryIds: [catalogs.industries[0].id], city: catalogs.locations[0].name } })).ok()).toBe(true);
+    await page.goto('/recruiter/account');
+    const photo = page.locator('.settings-image-preview img');
+    const menuPhoto = page.locator('.recruiter-user .user-avatar img');
+    await expect(page.locator('.settings-image-section')).toBeVisible();
+    await page.locator('.settings-file-input').setInputFiles({ name: 'avatar.png', mimeType: 'image/png', buffer: Buffer.from(settingsPngBase64, 'base64') });
+    await expect(photo).toBeVisible();
+    await expect.poll(() => photo.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    const savedUrl = await photo.getAttribute('src');
+    expect(savedUrl).toMatch(/^\/api\/mock-media\//);
+    await expect(menuPhoto).toHaveAttribute('src', savedUrl!);
+    expect((await (await page.request.get('/api/bff/me')).json()).avatarUrl).toBe(savedUrl);
+    await page.reload();
+    await expect(photo).toHaveAttribute('src', savedUrl!);
+    await expect.poll(() => photo.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    await expect(menuPhoto).toHaveAttribute('src', savedUrl!);
+    await page.getByRole('button', { name: 'Xóa ảnh', exact: true }).click();
+    await expect(photo).toHaveCount(0);
+    await expect(menuPhoto).toHaveCount(0);
+    expect((await (await page.request.get('/api/bff/me')).json()).avatarUrl).toBeUndefined();
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Xóa ảnh', exact: true })).toBeDisabled();
+    await expect(photo).toHaveCount(0);
+    const account = await (await page.request.get('/api/bff/me')).json();
+    await page.route('**/api/bff/me/avatar', route => route.fulfill({ json: account }));
+    await page.locator('.settings-file-input').setInputFiles({ name: 'avatar.png', mimeType: 'image/png', buffer: Buffer.from(settingsPngBase64, 'base64') });
+    await expect(page.locator('.ui-toast[data-type="error"]')).toContainText('Chưa xác nhận được ảnh mới');
+    await expect(photo).toHaveCount(0);
+});

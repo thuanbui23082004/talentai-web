@@ -4,17 +4,19 @@
     align-content: start;
     grid-auto-rows: max-content;
 }
+.job-applicant-ai-score { display: inline-flex; margin-top: 10px; padding: 5px 10px; border-radius: 999px; background: var(--recruiter-soft); color: var(--recruiter-primary); font-size: 12px; font-weight: 650; }
 .recruiter-app .job-applicants-page > .candidates-page-heading {
     margin: 0;
     flex-wrap: wrap;
 }
 .job-applicants-page .candidates-page-heading h1 {
-    font-size: 24px;
+    font-size: 20px;
     letter-spacing: -0.6px;
 }
 .job-applicants-page .candidates-page-heading p {
     margin-top: 6px;
     line-height: 1.6;
+    font-size: 13px;
 }
 .job-applicants-filter {
     padding: 20px 24px;
@@ -29,7 +31,7 @@
     gap: 8px;
     margin-bottom: 18px;
     color: var(--recruiter-text);
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 600;
 }
 .job-applicants-filter-title svg {
@@ -68,6 +70,7 @@
     justify-content: space-between;
     gap: 16px;
 }
+.job-applicants-heading-actions{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap}.job-applicants-ai-link{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;background:var(--recruiter-primary);color:var(--recruiter-surface);font-size:13px;font-weight:700;box-shadow:0 5px 14px var(--recruiter-shadow)}.job-applicants-ai-link:hover{background:var(--recruiter-accent);color:var(--recruiter-surface)}.job-applicants-ai-link:focus-visible{outline:3px solid var(--recruiter-accent);outline-offset:3px}
 .job-applicants-results-heading > div:first-child {
     display: flex;
     align-items: center;
@@ -76,7 +79,7 @@
 }
 .job-applicants-results-heading h2 {
     margin: 0;
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 600;
 }
 .job-applicants-results-heading h2 {
@@ -221,7 +224,7 @@
     color: var(--recruiter-primary);
 }
 .job-applicant-card .candidate-identity h2 {
-    font-size: 19px;
+    font-size: 16px;
     font-weight: 650;
     line-height: 1.4;
     overflow-wrap: anywhere;
@@ -256,7 +259,7 @@
     align-items: baseline;
     gap: 16px;
     min-width: 0;
-    font-size: 13px;
+    font-size: 12px;
     line-height: 1.6;
 }
 .job-applicant-card-info dt {
@@ -273,7 +276,7 @@
 }
 .job-applicant-card-info .job-applicant-position-name {
     font-weight: 650;
-    font-size: 14px;
+    font-size: 13px;
 }
 .job-applicant-reference {
     font-family: ui-monospace, monospace;
@@ -290,7 +293,7 @@
     border: 0;
     background: transparent;
     color: var(--recruiter-accent);
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 600;
     cursor: pointer;
     border-radius: 5px;

@@ -1,7 +1,6 @@
 import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
-import { RecruiterJobs } from '@/features/recruiter';
-import { JobDataState } from '@/features/jobs';
+import { RecruiterJobs, JobDataState } from '@/features/jobs';
 import { recruiterJobFiltersSchema } from '@/lib/jobs/recruiter-filters';
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 async function JobsContent({ searchParams }: { searchParams: SearchParams }) {

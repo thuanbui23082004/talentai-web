@@ -1,7 +1,7 @@
 "use client";
+import { PageTitle, PageDescription } from "@/components/shared/page-heading";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import {
     FileText,
@@ -20,11 +20,7 @@ import {
 import { CandidateCvViewer } from "@/features/applications";
 import { InterviewChoice } from "@/features/interviews";
 import { vietnamDay, shiftMonth } from "@/features/interviews";
-import {
-    getOverview,
-    getFunnel,
-    getTimeseries,
-} from "@/features/recruiter-stats/services";
+import { useRecruiterStats } from '../hooks/use-recruiter-stats';
 import { statsErrorKey } from "@/features/recruiter-stats/errors";
 import { metrics, type StatsQuery } from "@/features/recruiter-stats/schemas";
 import { DashboardChart } from "@/features/recruiter-stats/components/dashboard-chart";
@@ -82,18 +78,6 @@ export function StatisticsDashboard() {
     const [interval, setInterval] = useState<"day" | "week" | "month">("month");
     const [today] = useState(() => vietnamDay(new Date().toISOString()));
     const valid = !filters.from || !filters.to || filters.from <= filters.to;
-    const overview = useQuery({
-        queryKey: ["recruiter-stats", "overview", filters],
-        queryFn: ({ signal }) => getOverview(filters, signal),
-        retry: false,
-        enabled: valid,
-    });
-    const funnel = useQuery({
-        queryKey: ["recruiter-stats", "funnel", filters],
-        queryFn: ({ signal }) => getFunnel(filters, signal),
-        retry: false,
-        enabled: valid,
-    });
     const chartEnd =
         filters.to ??
         (filters.from && filters.from > today ? filters.from : today);
@@ -104,12 +88,7 @@ export function StatisticsDashboard() {
         metric,
         interval,
     };
-    const series = useQuery({
-        queryKey: ["recruiter-stats", "series", chartQuery],
-        queryFn: ({ signal }) => getTimeseries(chartQuery, signal),
-        retry: false,
-        enabled: valid && chartQuery.from <= chartQuery.to,
-    });
+    const { overview, funnel, series } = useRecruiterStats(filters, chartQuery);
     const recent = useRecruiterApplications({
         jobId: filters.jobId,
         status: tab !== "all" && tab !== "potential" ? [tab] : undefined,
@@ -167,7 +146,7 @@ export function StatisticsDashboard() {
     ] as const;
     return (
         <div className="stats-dashboard dashboard-figma">
-            <h1 className="sr-only">{t("heading")}</h1>
+            <header className="dashboard-page-heading"><div><PageTitle>{t("heading")}</PageTitle><PageDescription>{t("description")}</PageDescription></div></header>
             <div className="dashboard-figma-grid">
                 <div className="dashboard-main-column">
                     <section aria-label={t("overview")}>
@@ -338,7 +317,7 @@ export function StatisticsDashboard() {
                         >
                             {activeJobs.length ? (
                                 <div className="dashboard-job-cards">
-                                    {activeJobs.slice(0, 3).map((job) => (
+                                    {activeJobs.slice(0, 2).map((job) => (
                                         <JobCard
                                             key={job.id}
                                             job={job}

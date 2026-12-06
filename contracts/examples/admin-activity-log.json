@@ -1,0 +1,12 @@
+{
+  "id": "10000000-0000-4000-8000-000000000002",
+  "occurredAt": "2026-11-29T01:02:03Z",
+  "action": "UPDATE_INDUSTRY",
+  "actorRole": "admin",
+  "targetType": "catalog",
+  "targetId": "12",
+  "result": "success",
+  "metadata": {
+    "note": "Đã cập nhật mô tả ngành nghề."
+  }
+}

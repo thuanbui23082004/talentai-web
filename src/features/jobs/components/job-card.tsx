@@ -1,57 +1,82 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
+import { Flame } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatDeadline, formatSalaryRange } from "@/lib/utils";
 import type { Job } from "../types";
-import { WORK_TYPE_LABELS, WORK_MODE_LABELS, experienceLabel } from "../labels";
+import { WORK_TYPE_LABELS, WORK_MODE_LABELS, experienceLabel } from "../constants/labels";
+import { homeJobMessages } from "../constants/messages";
 import { JobHoverPreview } from "./job-hover-preview";
 import { SaveJobButton } from "./save-job-button";
+import "./job-card.css";
 
 export function JobCard({
     job,
     variant = "default",
+    hot = job.isHot === true,
     footer,
     onUnsave,
+    onSelect,
     className = "",
 }: {
     job: Job;
     variant?: "default" | "application" | "saved" | "recruiter";
+    hot?: boolean;
     footer?: ReactNode;
     onUnsave?: () => void;
+    onSelect?: () => void;
     className?: string;
 }) {
-    const wordmark = variant === "recruiter"
-        ? job.company.name
-            .replace(/^Công ty(?: mẫu)?\s*/i, "")
-            .split(/\s+/)
-            .slice(-2)
-            .map(word => word[0])
-            .join("")
-            .toLocaleUpperCase("vi")
-        : job.company.name.replace("Công ty mẫu ", "");
+    const highlightHot = variant === "default" && hot;
+    const wordmark =
+        variant === "recruiter"
+            ? job.company.name
+                  .replace(/^Công ty(?: mẫu)?\s*/i, "")
+                  .split(/\s+/)
+                  .slice(-2)
+                  .map((word) => word[0])
+                  .join("")
+                  .toLocaleUpperCase("vi")
+            : job.company.name.replace("Công ty mẫu ", "");
     const card = (
         <article
+            role={onSelect ? "button" : undefined}
+            tabIndex={onSelect ? 0 : undefined}
+            onClick={onSelect}
+            onKeyDown={onSelect ? (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelect(); } } : undefined}
             data-job-card-variant={variant}
-            className={`group flex min-w-0 flex-col gap-3 rounded-xl border border-border/60 bg-card p-3.5 shadow-card transition hover:border-primary/30 hover:shadow-float ${variant !== "default" ? "h-full" : ""} ${className}`}
+            data-job-hot={highlightHot || undefined}
+            className={`group relative flex min-w-0 flex-col gap-3 rounded-xl border border-border/60 bg-card p-3.5 shadow-card transition hover:border-primary/30 hover:shadow-float ${variant !== "default" ? "h-full" : ""} ${onSelect ? "cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" : ""} ${className}`}
         >
+            {highlightHot && (
+                <span className="job-card-hot-badge" title={homeJobMessages.hot}>
+                    <Flame size={14} aria-hidden="true" />
+                    {homeJobMessages.hotBadge}
+                </span>
+            )}
             <div className="flex min-w-0 items-start gap-3">
                 <span
                     aria-hidden="true"
                     data-slot="job-card-logo"
-                    className="flex size-16 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-secondary/15 px-1 text-center text-[13px] font-extrabold tracking-tight break-words text-primary sm:size-18"
+                    className="flex size-16 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-secondary/15 overflow-hidden text-center text-[13px] font-extrabold tracking-tight break-words text-primary sm:size-18"
                 >
-                    {wordmark}
+                    {job.company.logoUrl ? <Image src={job.company.logoUrl} alt="" width={72} height={72} unoptimized className="size-full object-contain" /> : wordmark}
                 </span>
                 <div className="min-w-0 flex-1">
                     <h3 className="min-w-0 text-[15px] font-semibold leading-5">
-                        {variant === "saved" && job.status !== "open" ? (
+                        {onSelect || (variant === "saved" && job.status !== "open") ? (
                             <span className="block truncate" title={job.title}>
                                 {job.title}
                             </span>
                         ) : (
                             <Link
-                                href={variant === "recruiter" ? `/recruiter/jobs/${job.id}` : `/jobs/${job.id}`}
+                                href={
+                                    variant === "recruiter"
+                                        ? `/recruiter/jobs/${job.id}`
+                                        : `/jobs/${job.id}`
+                                }
                                 className="block w-full truncate text-left hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                                 title={job.title}
                             >
@@ -66,7 +91,10 @@ export function JobCard({
                     >
                         {job.company.name}
                     </p>
-                    <div data-slot="job-card-salary-location" className="mt-1.5 flex items-center gap-x-2 text-[13px] leading-5 font-medium text-primary">
+                    <div
+                        data-slot="job-card-salary-location"
+                        className="mt-1.5 flex items-center gap-x-2 text-[13px] leading-5 font-medium text-primary"
+                    >
                         <span
                             className="shrink-0"
                             title={formatSalaryRange(job.salary)}
@@ -92,19 +120,28 @@ export function JobCard({
             <div
                 className={`flex items-end justify-between gap-3 ${variant === "default" ? "mt-auto" : ""}`}
             >
-                <div data-slot="job-card-tags" className="flex min-w-0 flex-wrap gap-1.5 text-xs leading-4 text-muted-foreground">
+                <div
+                    data-slot="job-card-tags"
+                    className="flex min-w-0 flex-wrap gap-1.5 text-xs leading-4 text-muted-foreground"
+                >
                     <span className="rounded-lg bg-muted px-2 py-1">
                         {WORK_TYPE_LABELS[job.workType]}
                     </span>
                     <span className="rounded-lg bg-muted px-2 py-1">
                         {experienceLabel(job)}
                     </span>
-                    {job.workMode && <span className="rounded-lg bg-muted px-2 py-1">{WORK_MODE_LABELS[job.workMode]}</span>}
+                    {job.workMode && (
+                        <span className="rounded-lg bg-muted px-2 py-1">
+                            {WORK_MODE_LABELS[job.workMode]}
+                        </span>
+                    )}
                     <span className="rounded-lg bg-muted px-2 py-1">
                         {formatDeadline(job.applicationDeadline)}
                     </span>
                 </div>
-                {variant !== "recruiter" && <SaveJobButton job={job} onUnsave={onUnsave} />}
+                {variant !== "recruiter" && !onSelect && (
+                    <SaveJobButton job={job} onUnsave={onUnsave} />
+                )}
             </div>
             {footer}
         </article>
@@ -112,6 +149,6 @@ export function JobCard({
     return variant !== "default" ? (
         card
     ) : (
-        <JobHoverPreview job={job}>{card}</JobHoverPreview>
+        <JobHoverPreview job={job} inModal={!!onSelect}>{card}</JobHoverPreview>
     );
 }

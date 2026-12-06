@@ -1,4 +1,5 @@
 export const interviewManagementMessages = { Interviews: {
+  pageSubtitle: 'Quản lý lịch phỏng vấn và theo dõi kết quả tuyển dụng.',
   filterTitle: 'Lọc lịch phỏng vấn', monthLabel: 'Tháng phỏng vấn',
   title: 'Quản lý phỏng vấn', detail: 'Chi tiết phỏng vấn', list: 'Danh sách', calendar: 'Lịch tháng',
   allStatus: 'Tất cả trạng thái', allInvitations: 'Tất cả lời mời', allJobs: 'Tất cả tin tuyển dụng',

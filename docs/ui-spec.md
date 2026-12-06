@@ -12,8 +12,8 @@ Danh sách và chi tiết tin đăng nhà tuyển dụng tái sử dụng `Searc
 chủ; các nút hành động và bộ lọc dùng `Button`, `Select` chung. Địa điểm tiếp tục
 dùng danh mục tìm kiếm hiện có của nhà tuyển dụng.
 
-Dashboard nhà tuyển dụng dùng biến thể gọn theo ảnh tham chiếu: bắt đầu trực tiếp
-bằng số liệu tổng quan, tiêu đề trang giữ cho trình đọc màn hình. Tiêu đề khối 15px,
+Dashboard nhà tuyển dụng dùng biến thể gọn theo ảnh tham chiếu: tiêu đề và mô tả
+trang nằm trên số liệu tổng quan, dùng chuẩn tiêu đề chung bên dưới. Tiêu đề khối 15px,
 nội dung 13px, bảng và thông tin phụ 12px; nhãn biểu đồ/badge 11px. Sidebar mặc định
 là rail rộng 76px; nút mũi tên tròn ở mép phải sidebar, bên dưới header, mở rộng
 thành menu 208px hoặc thu lại và tách khỏi vùng logo. Trên điện
@@ -39,13 +39,28 @@ dạng AM/PM; timeline có cột giờ riêng và hàng nền tím xen kẽ theo
 | Font | Inter variable, self-host; system-ui/sans-serif fallback |
 | Body | 14px; nội dung dài có thể 16px, line-height thoáng |
 | Metadata | 12–13px; ví dụ đặc biệt có thể nhỏ hơn, không dùng cho nội dung thiết yếu |
-| Heading | 16–24px; hero 28px mobile, 40–44px desktop |
+| Tiêu đề trang chức năng | 24px / line-height 32px, weight 600, letter-spacing -0.6px |
+| Mô tả dưới tiêu đề | 14px / line-height 22px, weight 400, màu chữ phụ; cách tiêu đề 8px |
+| Heading nội dung / hero công khai | 16–24px; hero 28px mobile, 40–44px desktop |
 | Radius | Input/button 12px, card/modal 16–20px; badge 6–8px, pill/avatar tròn |
 | Shadow | `shadow-card` nhẹ; `shadow-float` cho dropdown, modal, thanh tìm kiếm |
 | Layout | Căn giữa, max-width 1280px; gutter 20px mobile, 32px desktop; khoảng cách theo bước 4/8px |
 | Icon | Lucide React, line icon, thường 16–20px |
 
 Token nằm trong `src/app/globals.css`; không chép mã màu vào mỗi component.
+Các trang chức năng ứng viên và nhà tuyển dụng dùng `PageTitle` và
+`PageDescription` từ `src/components/shared/page-heading.tsx`, cùng một thang chữ
+trên mobile và desktop. `CandidatePageTitle` dùng lại `PageTitle`. Class của trang
+chỉ điều khiển vị trí/bố cục; màu chữ đảo chỉ dùng trên nền hero tối.
+Tiêu đề trang dùng bố cục chữ như trang Tiêu chí tìm việc, không đặt icon trang
+ở trước tiêu đề; nút điều hướng quay lại vẫn là thao tác riêng.
+Các trang recruiter ưu tiên weight 600 cho tiêu đề/tên và số liệu chính, 500 cho
+nhãn, badge và nút, 400 cho nội dung. Dùng cỡ chữ, khoảng cách và màu sắc để
+phân cấp; giữ các mức giá nhẹ hơn nếu đã được tinh chỉnh riêng.
+Bảng theo dõi hồ sơ recruiter dùng thanh chọn tin và tìm theo tên/email, thống kê từ
+toàn bộ hồ sơ của tin đang chọn. Các cột phân màu theo 8 giai đoạn, khoảng 4 cột
+trên desktop và cuộn ngang để xem tiếp; tìm kiếm chỉ lọc thẻ, giữ số tổng quan.
+Thẻ giữ thao tác xem CV, kéo thả và chuyển trạng thái theo workflow hiện có.
 Không dùng cam sáng cho chữ nhỏ trên trắng; dùng `warning-foreground` tối hơn để dễ đọc.
 Đơn vị UI là px/rem; 14pt không bằng 14px. Nền trang có thể xám nhạt, không bắt buộc toàn bộ trắng.
 Không tự bật dark mode hoặc tự thêm bộ lọc giới tính chỉ vì có trong ảnh tham chiếu.
@@ -80,7 +95,7 @@ Import trực tiếp từ `@/components/ui/<name>` hoặc public barrel `@/compo
 | Pagination | Controlled `page`, `totalPages`, `onPageChange`; biên trước/sau disabled, có ellipsis |
 | Skeleton | Placeholder trang trí; vùng chứa phải có role=status/tên thông báo loading |
 | EmptyState | Trong `components/shared`; title, description, icon, action |
-| Toast | `useToast().toast({title, description, variant})`; success/error/info; đóng thủ công hoặc sau 5 giây |
+| Toast | `useToast().toast({title, description, variant})`; success/error/info; góc phải dưới; đóng thủ công hoặc sau 5 giây |
 | Alert | info/success/warning/error; title và nội dung; lỗi dùng role=alert |
 
 `ToastProvider` và `TooltipProvider` được gắn tại root. Không tạo thêm provider cho mỗi feature.

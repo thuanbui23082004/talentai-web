@@ -2,18 +2,15 @@ import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { accountPatchSchema, imageFileSchema } from '@/features/account';
 import { companyInputSchema, logoFileSchema, companyImageFileSchema, verificationFilesSchema } from '@/features/company';
-import { recruiterIndustries } from '@/mocks/fixtures/recruiter-catalog';
+import { getCatalogItems } from '@/server/bff/catalog-store';
 import { getMockCompanies, getRecruiterMockStore, type RecruiterContext } from '@/server/bff/recruiter/mock-store';
 import type { components } from '@/lib/api/generated/schema';
+import { getVerificationFiles } from '@/server/bff/company-verification-store';
+import { getMockAccounts } from './account-store';
+export { getMockAccounts } from './account-store';
 
-type User = components['schemas']['User'];
-type AccountRecord = { user: User };
 type Media = { ownerId: string; ownerRole?: 'candidate' | 'recruiter'; bytes: Uint8Array; type: string };
-const shared = globalThis as typeof globalThis & { talentaiAccounts?: Map<string, AccountRecord>; talentaiMedia?: Map<string, Media> };
-export function getMockAccounts() {
-  shared.talentaiAccounts ??= new Map();
-  return shared.talentaiAccounts;
-}
+const shared = globalThis as typeof globalThis & { talentaiMedia?: Map<string, Media> };
 export function getMockMedia() { return shared.talentaiMedia ??= new Map<string, Media>(); }
 const problem = (status: number, code: string) => NextResponse.json({ error: { code, message: code } }, { status });
 const response = (value: unknown, status = 200) => NextResponse.json(value, { status, headers: { 'Cache-Control': 'private, no-store' } });
@@ -46,6 +43,7 @@ export async function handleAccountCompany(request: NextRequest, path: string, s
     const parsed = accountPatchSchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) return problem(422, 'VALIDATION_FAILED');
     Object.assign(account.user, parsed.data);
+    account.overrides = { ...account.overrides, ...parsed.data };
     return response({ ...ownedUser, ...parsed.data });
   }
 
@@ -55,17 +53,17 @@ export async function handleAccountCompany(request: NextRequest, path: string, s
     if (request.method === 'POST' && company) return problem(409, 'CONFLICT');
     if (request.method === 'PUT' && !company) return problem(404, 'NOT_FOUND');
     const parsed = companyInputSchema.safeParse(await request.json().catch(() => null));
-    if (!parsed.success || !parsed.data.industryIds.every(industry => recruiterIndustries.some(item => item.id === industry))) return problem(422, 'VALIDATION_FAILED');
+    if (!parsed.success || !parsed.data.industryIds.every(industry => getCatalogItems('industries').some(item => item.id === industry && (item.isActive || company?.industries?.some(existing => existing.id === industry))))) return problem(422, 'VALIDATION_FAILED');
     const { industryIds, ...fields } = parsed.data;
     const now = new Date().toISOString();
-    const updated: components['schemas']['Company'] = { ...(company ?? { id: randomUUID(), verificationStatus: 'unverified', createdAt: now }), ...fields, industries: recruiterIndustries.filter(item => industryIds.includes(item.id)).map(item => ({ id: item.id, name: item.name })), updatedAt: now };
+    const updated: components['schemas']['Company'] = { ...(company ?? { id: randomUUID(), verificationStatus: 'unverified', createdAt: now }), ...fields, website: fields.website, companySize: fields.companySize, foundedYear: fields.foundedYear, industries: getCatalogItems('industries').filter(item => industryIds.includes(item.id)).map(item => ({ id: item.id, name: item.name })), updatedAt: now };
     companies.set(updated.id, updated); session.companyId = updated.id; account.user.companyId = updated.id;
     syncCompany(updated);
     return response(updated, company ? 200 : 201);
   }
   if (path.startsWith('recruiter/company/') && !company) return problem(404, 'NOT_FOUND');
   if (request.method === 'DELETE' && (path === 'me/avatar' || path === 'recruiter/company/logo')) {
-    if (path === 'me/avatar') { deleteMedia(account.user.avatarUrl); delete account.user.avatarUrl; }
+    if (path === 'me/avatar') { deleteMedia(account.user.avatarUrl); delete account.user.avatarUrl; account.overrides = { ...account.overrides, avatarUrl: undefined }; }
     else if (company) { deleteMedia(company.logoUrl); delete company.logoUrl; syncCompany(company); }
     return new NextResponse(null, { status: 204 });
   }
@@ -81,16 +79,19 @@ export async function handleAccountCompany(request: NextRequest, path: string, s
     const mediaId = randomUUID();
     const url = `/api/mock-media/${mediaId}`;
     getMockMedia().set(mediaId, { ownerId: id, type: parsed.data.type, bytes: new Uint8Array(await parsed.data.arrayBuffer()) });
-    if (path === 'me/avatar') { deleteMedia(account.user.avatarUrl); account.user.avatarUrl = url; return response({ ...ownedUser, avatarUrl: url }); }
+    if (path === 'me/avatar') { deleteMedia(account.user.avatarUrl); account.user.avatarUrl = url; account.overrides = { ...account.overrides, avatarUrl: url }; return response({ ...ownedUser, avatarUrl: url }); }
     if (company) { const key = path.endsWith('/cover') ? 'coverImageUrl' : 'logoUrl'; deleteMedia(company[key]); company[key] = url; syncCompany(company); return response(company); }
   }
   if (path === 'recruiter/company/verification-documents' && request.method === 'POST' && company) {
+    if (company.verificationStatus === 'suspended') return problem(403, 'FORBIDDEN');
     const data = await request.formData().catch(() => null);
     const parsed = verificationFilesSchema.safeParse(data?.getAll('files'));
     if (!parsed.success) return problem(422, 'VALIDATION_FAILED');
     for (const file of parsed.data) if (!await validSignature(file)) return problem(422, 'VALIDATION_FAILED');
-    company.verificationDocuments = parsed.data.map((file, index) => ({ id: randomUUID(), fileName: `document-${index + 1}${file.type === 'application/pdf' ? '.pdf' : '.image'}`, mimeType: file.type, sizeBytes: file.size, uploadedAt: new Date().toISOString() }));
-    company.verificationStatus = 'pending'; delete company.rejectionReason; delete company.verifiedAt; syncCompany(company);
+    const files = await Promise.all(parsed.data.map(async (file, index) => ({ id: randomUUID(), fileName: `document-${index + 1}${file.type === 'application/pdf' ? '.pdf' : '.image'}`, mimeType: file.type, sizeBytes: file.size, uploadedAt: new Date().toISOString(), bytes: new Uint8Array(await file.arrayBuffer()) })));
+    company.verificationDocuments = [...(company.verificationDocuments ?? []), ...files.map(({ bytes, ...info }) => { getVerificationFiles().set(info.id, { companyId: company.id, type: info.mimeType, bytes }); return { ...info, documentType: 'BUSINESS_REGISTRATION', status: 'pending' as const }; })];
+    if (company.verificationStatus === 'unverified' || company.verificationStatus === 'rejected') { company.verificationStatus = 'pending'; delete company.rejectionReason; delete company.verifiedAt; }
+    syncCompany(company);
     return response(company);
   }
   return problem(405, 'BAD_REQUEST');

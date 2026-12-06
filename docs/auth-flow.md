@@ -1,17 +1,25 @@
 # Auth — BFF mỏng, Java quản lý xác thực
 
-Auth luôn gọi Java qua AUTH_API_URL, độc lập DATA_MODE. Không có tài khoản
+Auth luôn gọi Java qua gateway `BACKEND_API_URL`, độc lập DATA_MODE. Không có tài khoản
 mock trong runtime. Test double chỉ nằm trong tests/support.
 
 ## Cấu hình
 
 ```dotenv
 DATA_MODE=mock
-AUTH_API_URL=http://localhost:3001/api/v1
+BACKEND_API_URL=http://localhost:3000/api/v1
 ```
 
-DATA_MODE và BACKEND_API_URL chỉ áp dụng dữ liệu nghiệp vụ. Auth không đọc
-DATA_MODE để chọn nguồn danh tính.
+DATA_MODE chỉ áp dụng dữ liệu nghiệp vụ. Auth không đọc DATA_MODE để chọn nguồn danh tính.
+
+Đăng xuất từ menu gửi POST có CSRF rồi chuyển thẳng về `/login`; URL `/logout` cũ
+tự thực hiện thao tác này và chỉ hiện nút thử lại khi backend lỗi. Khôi phục mật khẩu:
+`/forgot-password` gửi email → hiển thị 6 ô OTP → POST `/auth/verify-otp` →
+chỉ khi BE trả thành công mới hiện mật khẩu mới và xác nhận mật khẩu. `/reset-password`
+trực tiếp cũng bắt đầu bằng OTP. BFF gửi mã trong trường `token`; BE kiểm tra lại và
+tiêu thụ mã khi lưu mật khẩu. Không lưu OTP hoặc cờ đã xác thực vào storage/cookie/URL.
+Refresh trang phải xác thực lại. Khi reset thành công, BFF xóa cookie đăng nhập của
+trình duyệt hiện tại; backend thu hồi refresh token theo chính sách Java.
 
 ## Trách nhiệm
 
@@ -68,6 +76,8 @@ HttpOnly; refresh đổi token thì CSRF cũng đổi. Không có CSRF/session s
 
 GET /auth/csrf chỉ cấp phương tiện bảo vệ request trình duyệt, không phải
 bằng chứng đã đăng nhập. Java vẫn xác thực JWT khi gọi endpoint được bảo vệ.
+Thiếu access cookie trả 401 để client refresh trước khi gửi thao tác ghi;
+không gọi `/me` riêng ở bước chuẩn bị thao tác.
 Request thay đổi dữ liệu được kiểm tra Origin/Fetch Metadata; logout/đổi mật
 khẩu và mutation nghiệp vụ còn yêu cầu X-CSRF-Token.
 
@@ -75,6 +85,10 @@ khẩu và mutation nghiệp vụ còn yêu cầu X-CSRF-Token.
 
 - Login: Java trả user/tokens → BFF đặt cookie → JSON user/expiresInSeconds/CSRF.
 - /me và guard: gọi Java /auth/me bằng Bearer JWT, không tin JWT decode cục bộ.
+- Proxy không gọi `/auth/me`; chỉ khôi phục access cookie bị thiếu bằng refresh.
+  Một lượt render chia sẻ kết quả kiểm tra giữa các guard, còn mỗi request BFF
+  độc lập vẫn xác thực/quyết định quyền tại ranh giới API. Không cache danh tính
+  đã xác thực giữa các request.
 - Refresh: chuyển refresh cookie tới Java → cập nhật cả hai cookie và CSRF.
   Chỉ gom request HTTP đang chạy cùng refresh token trong một process; không
   cache token sau khi call kết thúc. Java vẫn quyết định rotation/rejection.
@@ -96,13 +110,15 @@ quyền API cuối cùng do Java quyết định.
 
 ## Phần chưa tích hợp
 
-Forgot/reset-password đã nối Java theo Swagger: forgot nhận `{email}`, trả 200;
-reset nhận `{token,newPassword,confirmPassword}`. Chỉ development trả `resetToken`
-Java cấp để UI hiển thị liên kết thử nghiệm `/reset-password?token=...`; production
-loại bỏ token. Không lưu token vào localStorage/sessionStorage, không prefetch liên kết.
-Token một lần/hạn 15 phút do Java kiểm tra. Mật khẩu reset dài 8–100 ký tự.
-Java `PASSWORD_RESET_TOKEN_INVALID` → BFF `400 INVALID_RESET_TOKEN`.
-Backend chưa gửi email; giao diện không tuyên bố đã gửi thư.
+Forgot/verify/reset-password đã nối Java: forgot nhận `{email}`, verify nhận `{token}`,
+reset nhận `{token,newPassword,confirmPassword}`. Backend gửi OTP 6 số qua email;
+BFF không trả OTP. Query `token` cũ được xóa khỏi thanh địa chỉ và không được coi
+là bằng chứng đã xác thực. Mã một lần/hạn 5 phút theo `PasswordService` của Java.
+Gửi lại mã dùng email giữ trong bộ nhớ, có thời gian chờ 60 giây trên UI; đây là
+thời gian chờ gửi lại, không phải hạn mã hay cơ chế giới hạn request của backend.
+Lỗi mã hết hạn khi lưu đưa người dùng về bước OTP và xóa mật khẩu đang nhập.
+Mật khẩu reset dài 8–100 ký tự. Java `PASSWORD_RESET_TOKEN_INVALID` → BFF
+`400 INVALID_RESET_TOKEN`. Backend thật và email chưa nghiệm thu trong repo này.
 
 ## Đăng nhập Google/Facebook
 

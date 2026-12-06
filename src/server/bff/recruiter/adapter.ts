@@ -8,6 +8,7 @@ import { getMockCompanies } from './mock-store';
 import { matchesLocationName } from '@/features/jobs';
 import { handleAccountCompany, getMockAccounts } from '@/server/bff/recruiter/account-company-handler';
 import { recruiterIndustries, recruiterLocations } from '@/mocks/fixtures/recruiter-catalog';
+import { getCatalogItems } from '@/server/bff/catalog-store';
 import { createMockJob, getDeletedJobIds, getRecruiterMockStore } from '@/server/bff/recruiter/mock-store';
 import { handleJobManagement } from '@/server/bff/recruiter/job-management-handler';
 import { handleRecruiterAnalysis } from '@/server/bff/recruiter/analysis-handler';
@@ -18,6 +19,7 @@ import { createSyntheticCvPdf } from '@/server/bff/recruiter/cv-document';
 import { handleCandidateDetailRequest } from '@/server/bff/recruiter/candidate-detail-handler';
 import { handleInterviewManagement } from '@/server/bff/recruiter/interview-management-handler';
 import { handleRecruiterStats } from '@/server/bff/recruiter/stats-handler';
+import { countRecruiterJobs, recruiterPostingStatus } from './job-counts';
 export function mockProblem(status: number, code: string) {
   return NextResponse.json({ error: { code, message: code, requestId: randomUUID() } }, { status });
 }
@@ -88,8 +90,9 @@ export async function handleRecruiterRequest(request: NextRequest, path: string)
   }
   if (request.method === 'GET' && path.startsWith('catalog/')) {
     const catalog = path.split('/')[1];
-    if (!['industries', 'locations', 'skills', 'positions'].includes(catalog)) return mockProblem(404, 'NOT_FOUND');
-    const items = catalog === 'industries' ? recruiterIndustries : catalog === 'locations' ? recruiterLocations : [];
+    const type = (['industries', 'locations', 'skills', 'positions'] as const).find(value => value === catalog);
+    if (!type) return mockProblem(404, 'NOT_FOUND');
+    const items = getCatalogItems(type);
     return paged(items.filter(item => item.isActive && matchesLocationName(item.name, request.nextUrl.searchParams.get('q') ?? '')));
   }
   if (path === 'recruiter/jobs' && request.method === 'POST') {
@@ -110,12 +113,17 @@ export async function handleRecruiterRequest(request: NextRequest, path: string)
     if (!recruiterIndustries.some(item => item.id === result.data.industryId)) return mockProblem(422, 'VALIDATION_FAILED');
     return NextResponse.json(createMockJob(result.data, session.companyId), { status: 201 });
   }
+  if (path === 'recruiter/jobs/counts') {
+    if (request.method !== 'GET') return mockProblem(405, 'BAD_REQUEST');
+    if (request.nextUrl.search) return mockProblem(422, 'VALIDATION_FAILED');
+    const jobs = store.jobs.filter(job => job.company.id === session.companyId && !getDeletedJobIds().has(job.id));
+    return NextResponse.json(countRecruiterJobs(jobs), { headers: { 'Cache-Control': 'private, no-store' } });
+  }
   if (path === 'recruiter/jobs' && request.method === 'GET') {
     const filters = recruiterJobFiltersSchema.safeParse(Object.fromEntries(request.nextUrl.searchParams));
     if (!filters.success) return mockProblem(422, 'VALIDATION_FAILED');
-    const legacyStatuses = { draft: 'DRAFT', open: 'ACTIVE', paused: 'PAUSED', closed: 'CLOSED' };
     const values = store.jobs.filter(job => {
-      const status = job.posting?.status ?? legacyStatuses[job.status as keyof typeof legacyStatuses];
+      const status = recruiterPostingStatus(job);
       return !getDeletedJobIds().has(job.id) && job.company.id === session.companyId && (!filters.data.status || status === filters.data.status);
     }).sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
     return paged(values);

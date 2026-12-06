@@ -53,21 +53,24 @@ export function Button({
     type = "button",
     ...props
 }: ButtonProps) {
+    const iconLoading = loading && size?.startsWith("icon");
+
     return (
         <Primitive
             {...props}
             type={type}
+            data-variant={variant ?? "primary"}
             disabled={disabled || loading}
             aria-busy={loading || undefined}
-            className={cn(buttonVariants({ variant, size }), className)}
+            className={cn(buttonVariants({ variant, size }), iconLoading && "relative", className)}
         >
             {loading && (
                 <LoaderCircle
-                    className="animate-spin motion-reduce:animate-none"
+                    className={cn("animate-spin motion-reduce:animate-none", iconLoading && "absolute inset-0 m-auto")}
                     aria-hidden="true"
                 />
             )}
-            {children}
+            {iconLoading ? <span className="inline-flex opacity-0">{children}</span> : children}
         </Primitive>
     );
 }

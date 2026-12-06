@@ -1,0 +1,43 @@
+[data-job-card-variant="default"][data-job-hot="true"] {
+    border-color: var(--job-hot-border);
+    background: linear-gradient(115deg, var(--job-hot-bg), var(--job-hot-bg-end));
+}
+
+[data-job-card-variant="default"][data-job-hot="true"]:hover,
+[data-job-card-variant="default"][data-job-hot="true"]:focus-within {
+    border-color: var(--job-hot-accent);
+}
+
+[data-job-hot="true"] h3 {
+    padding-inline-end: 58px;
+}
+
+[data-job-hot="true"] [data-slot="job-card-salary-location"] {
+    color: var(--job-hot-foreground);
+}
+
+.job-card-hot-badge {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    min-height: 22px;
+    padding: 3px 6px;
+    border: 1px solid var(--job-hot-border);
+    border-radius: 7px;
+    background: var(--warning-soft);
+    color: var(--job-hot-foreground);
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 14px;
+    letter-spacing: .3px;
+    pointer-events: none;
+}
+
+.job-card-hot-badge svg {
+    flex-shrink: 0;
+    color: var(--job-hot-accent);
+    stroke-width: 2.2;
+}

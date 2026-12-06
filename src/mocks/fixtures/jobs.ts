@@ -3,6 +3,7 @@ import type { components } from "@/lib/api/generated/schema";
 export const mockJobs = [
     {
         "id":  "10000000-0000-4000-8000-000000000001",
+        "isHot": true,
         "title":  "Lập trình viên Frontend React",
         "company":  {
                         "id":  "20000000-0000-4000-8000-000000000001",
@@ -34,6 +35,7 @@ export const mockJobs = [
     },
     {
         "id":  "10000000-0000-4000-8000-000000000002",
+        "isHot": true,
         "title":  "Chuyên viên tuyển dụng",
         "company":  {
                         "id":  "20000000-0000-4000-8000-000000000002",
@@ -65,6 +67,7 @@ export const mockJobs = [
     },
     {
         "id":  "10000000-0000-4000-8000-000000000003",
+        "isHot": true,
         "title":  "Thực tập sinh Marketing",
         "company":  {
                         "id":  "20000000-0000-4000-8000-000000000003",
@@ -96,6 +99,7 @@ export const mockJobs = [
     },
     {
         "id":  "10000000-0000-4000-8000-000000000004",
+        "isHot": true,
         "title":  "Full Stack JavaScript Developer",
         "company":  {
                         "id":  "20000000-0000-4000-8000-000000000004",
@@ -127,6 +131,7 @@ export const mockJobs = [
     },
     {
         "id":  "10000000-0000-4000-8000-000000000005",
+        "isHot": true,
         "title":  "Nhân viên triển khai phần mềm",
         "company":  {
                         "id":  "20000000-0000-4000-8000-000000000005",
@@ -158,6 +163,7 @@ export const mockJobs = [
     },
     {
         "id":  "10000000-0000-4000-8000-000000000006",
+        "isHot": true,
         "title":  "Web Developer – Làm việc từ xa",
         "company":  {
                         "id":  "20000000-0000-4000-8000-000000000006",

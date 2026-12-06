@@ -55,10 +55,10 @@ test('publish confirms, handles verification errors, then shows the returned rev
     await page.route(`**/api/bff/recruiter/jobs/${job.id}/publish`, route => route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ error: { code: 'COMPANY_NOT_VERIFIED' } }) }));
     await page.getByRole('button', { name: 'Đăng tin', exact: true }).click();
     await page.getByRole('button', { name: 'Xác nhận đăng tin', exact: true }).click();
-    await expect(page.locator('.job-management-confirm [role="alert"]')).toContainText('Doanh nghiệp chưa được xác thực');
+    await expect(page.locator('.ui-toast')).toContainText('Doanh nghiệp chưa được xác thực');
     await page.unroute(`**/api/bff/recruiter/jobs/${job.id}/publish`);
     await page.getByRole('button', { name: 'Xác nhận đăng tin', exact: true }).click();
-    await expect(page.locator('.job-management [role="status"]')).toHaveText('Đã gửi tin và đang chờ duyệt.');
+    await expect(page.locator('.ui-toast').filter({ hasText: 'Đã gửi tin và đang chờ duyệt.' })).toHaveText('Đã gửi tin và đang chờ duyệt.');
     await expect(page.locator('.detail-info-card')).toContainText('Chờ duyệt');
     await expect(page.getByRole('button', { name: 'Đăng tin', exact: true })).toHaveCount(0);
     await page.reload();
@@ -77,7 +77,7 @@ test('delete confirms the exact job, cancellation and errors retain it, then hid
     await page.route(`**/api/bff/recruiter/jobs/${job.id}`, route => route.request().method() === 'DELETE' ? route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: { code: 'INTERNAL_ERROR' } }) }) : route.continue());
     await page.getByRole('button', { name: 'Xóa tin', exact: true }).click();
     await page.getByRole('button', { name: 'Xác nhận xóa', exact: true }).click();
-    await expect(page.locator('.job-management-confirm [role="alert"]')).toBeVisible();
+    await expect(page.locator('.ui-toast')).toBeVisible();
     await expect(page.getByRole('heading', { name: job.title, exact: true })).toBeVisible();
     await page.unroute(`**/api/bff/recruiter/jobs/${job.id}`);
     await page.getByRole('button', { name: 'Xác nhận xóa', exact: true }).click();
@@ -103,7 +103,7 @@ test('edit loading/retry, failed save retains inputs and fits mobile', async ({ 
     await page.route(`**/api/bff/recruiter/jobs/${job.id}`, route => route.request().method() === 'PUT' ? route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: { code: 'INTERNAL_ERROR' } }) }) : route.continue());
     await page.locator('#job-title').fill('Nội dung chưa lưu vẫn còn');
     await page.getByRole('button', { name: 'Lưu thay đổi', exact: true }).click();
-    await expect(page.locator('.submit-error')).toBeVisible();
+    await expect(page.locator('.ui-toast')).toBeVisible();
     await expect(page.locator('#job-title')).toHaveValue('Nội dung chưa lưu vẫn còn');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.evaluate(() => window.scrollTo(0, 0));

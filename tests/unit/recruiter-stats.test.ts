@@ -6,7 +6,7 @@ import { getRecruiterApplicationStore } from '@/server/bff/recruiter/application
 import { handleMockRequest } from '@/server/bff/mock-adapter';
 import { mockCandidateDetails } from '@/mocks/fixtures/candidate-details';
 import { mockJobs } from '@/mocks/fixtures/recruiter-jobs';
-import { buildFunnel, bucketDate, buildSeries } from '@/features/recruiter-stats/mock-statistics';
+import { buildFunnel, bucketDate, buildSeries } from '@/server/bff/recruiter/statistics';
 import { overviewSchema, funnelSchema, timeseriesSchema } from '@/features/recruiter-stats/schemas';
 beforeEach(() => {
   getRecruiterMockStore().jobs = structuredClone(mockJobs); getRecruiterMockStore().workspaces.clear();

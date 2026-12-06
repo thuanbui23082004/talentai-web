@@ -18,6 +18,7 @@ export function ModalContent({
     className,
     forceBackdrop = true,
     headerClassName,
+    headerActions,
     bodyClassName,
     finalFocus,
 }: {
@@ -28,6 +29,7 @@ export function ModalContent({
     className?: string;
     forceBackdrop?: boolean;
     headerClassName?: string;
+    headerActions?: ReactNode;
     bodyClassName?: string;
     finalFocus?: Dialog.Popup.Props["finalFocus"];
 }) {
@@ -50,6 +52,7 @@ export function ModalContent({
                             {description}
                         </Dialog.Description>
                     )}
+                    {headerActions && <div className="shrink-0">{headerActions}</div>}
                 </div>
                 <Dialog.Close
                     render={

@@ -23,11 +23,45 @@ it('forwards refreshed cookies to both server rendering and the browser without 
 });
 
 it('keeps cookies on outages instead of redirecting to login', async () => {
-  vi.mocked(readServerSession).mockRejectedValue(new Error('offline'));
+  vi.mocked(handleAuthRequest).mockRejectedValue(new Error('offline'));
   const response = await proxy(request());
   expect(response.status).toBe(503);
   expect(response.headers.get('location')).toBeNull();
   expect(response.cookies.getAll()).toEqual([]);
+  expect(response.headers.get('x-middleware-rewrite')).toContain('/session-unavailable?');
+});
+
+it('does not introspect an access cookie in proxy, leaving identity verification to the guard', async () => {
+  const response = await proxy(new NextRequest('http://localhost/recruiter/jobs', { headers: { cookie: 'access_token=untrusted-token; refresh_token=refresh' } }));
+  expect(response.headers.get('x-middleware-next')).toBe('1');
+  expect(response.headers.get('x-middleware-request-x-talentai-return-path')).toBe('/recruiter/jobs');
+  expect(vi.mocked(readServerSession)).not.toHaveBeenCalled();
+  expect(vi.mocked(handleAuthRequest)).not.toHaveBeenCalled();
+});
+
+it('preserves filters and cookies when restoring a missing access cookie is rate limited', async () => {
+  vi.mocked(handleAuthRequest).mockResolvedValue(NextResponse.json({}, { status: 429, headers: { 'Retry-After': '42' } }));
+  const response = await proxy(new NextRequest('http://localhost/recruiter/payment-history?status=CREATED&page=2', { headers: { cookie: 'refresh_token=refresh' } }));
+  expect(response.status).toBe(429);
+  expect(response.headers.get('Retry-After')).toBe('42');
+  expect(response.headers.get('Cache-Control')).toContain('no-store');
+  expect(response.headers.get('location')).toBeNull();
+  expect(response.cookies.getAll()).toEqual([]);
+  expect(vi.mocked(readServerSession)).not.toHaveBeenCalled();
+  const target = new URL(response.headers.get('x-middleware-rewrite')!);
+  expect(target.pathname).toBe('/session-unavailable');
+  expect(target.searchParams.get('next')).toBe('/recruiter/payment-history?status=CREATED&page=2');
+  expect(target.searchParams.get('reason')).toBe('rate-limited');
+});
+
+it('keeps the refresh rate limit and Retry-After without treating it as an expired login', async () => {
+  vi.mocked(readServerSession).mockResolvedValue(null);
+  vi.mocked(handleAuthRequest).mockResolvedValue(NextResponse.json({}, { status: 429, headers: { 'Retry-After': '30' } }));
+  const response = await proxy(request());
+  expect(response.status).toBe(429);
+  expect(response.headers.get('Retry-After')).toBe('30');
+  expect(response.cookies.getAll()).toEqual([]);
+  expect(response.headers.get('location')).toBeNull();
 });
 
 it('redirects to login when refresh has expired', async () => {

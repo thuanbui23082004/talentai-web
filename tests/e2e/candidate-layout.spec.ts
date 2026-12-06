@@ -25,12 +25,12 @@ test("candidate layout shares its header/sidebar and tracks the active page", as
     await expect(page.getByRole("link", { name: "Đăng ký / Đăng nhập", exact: true })).toHaveCount(0);
     const menu = page.getByRole("navigation", { name: "Menu ứng viên", exact: true });
     await expect(menu.getByRole("link", { name: "Tổng quan", exact: true })).toHaveAttribute("aria-current", "page");
-    await menu.locator("summary").filter({ hasText: "Hồ sơ việc làm" }).click();
-    await menu.getByRole("link", { name: "Quản lý CV", exact: true }).click();
+    await menu.locator("summary").filter({ hasText: "Quản lý CV" }).click();
+    await menu.getByRole("link", { name: "CV của tôi", exact: true }).click();
     await expect(page).toHaveURL(/\/candidate\/cv$/);
-    await expect(menu.getByRole("link", { name: "Quản lý CV", exact: true })).toHaveAttribute("aria-current", "page");
-    await expect(page.getByRole("heading", { name: "Quản lý CV & Mẫu CV", exact: true })).toBeVisible();
-    await menu.getByRole("link", { name: "Quản lý việc làm", exact: true }).click();
+    await expect(menu.getByRole("link", { name: "CV của tôi", exact: true })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("heading", { name: "CV của tôi", level: 1, exact: true })).toBeVisible();
+    await menu.getByRole("link", { name: "Việc làm đã ứng tuyển", exact: true }).click();
     await expect(page).toHaveURL(/\/candidate\/applications$/);
     await page.getByRole("button", { name: "Thông báo", exact: true }).click();
     await expect(page.getByRole("dialog", { name: "Thông báo", exact: true })).toBeVisible();
@@ -38,7 +38,7 @@ test("candidate layout shares its header/sidebar and tracks the active page", as
     await page.screenshot({ path: testInfo.outputPath("candidate-desktop.png"), fullPage: true });
 });
 
-test("desktop sidebar collapses, preserves navigation and expands profile submenu", async ({ page }, testInfo) => {
+test("desktop sidebar collapses, preserves navigation and expands CV submenu", async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await loginCandidate(page);
     const sidebar = page.getByRole("complementary", { name: "Thanh bên ứng viên", exact: true });
@@ -50,17 +50,17 @@ test("desktop sidebar collapses, preserves navigation and expands profile submen
     await expect(sidebar.getByRole("link", { name: "AI Job Matching", exact: true })).toHaveAttribute("aria-current", "page");
     await expect(sidebar).toHaveCSS("width", "80px");
     await page.screenshot({ path: testInfo.outputPath("sidebar-collapsed.png"), fullPage: true });
-    await sidebar.getByRole("button", { name: "Hồ sơ việc làm", exact: true }).click();
-    await expect(sidebar).toHaveCSS("width", "240px");
-    await expect(sidebar.getByRole("link", { name: "Hồ sơ của tôi", exact: true })).toBeVisible();
-    await sidebar.getByRole("link", { name: "Quản lý CV", exact: true }).click();
+    await sidebar.getByRole("button", { name: "Quản lý CV", exact: true }).click();
+    await expect(sidebar).toHaveCSS("width", "252px");
+    await expect(sidebar.getByRole("link", { name: "CV của tôi", exact: true })).toBeVisible();
+    await sidebar.getByRole("link", { name: "CV của tôi", exact: true }).click();
     await expect(page).toHaveURL(/\/candidate\/cv$/);
-    await expect(sidebar.getByRole("link", { name: "Quản lý CV", exact: true })).toHaveAttribute("aria-current", "page");
-    await sidebar.locator("summary").filter({ hasText: "Hồ sơ việc làm" }).click();
-    await expect(sidebar.getByRole("link", { name: "Hồ sơ của tôi", exact: true })).toBeHidden();
+    await expect(sidebar.getByRole("link", { name: "CV của tôi", exact: true })).toHaveAttribute("aria-current", "page");
+    await sidebar.locator("summary").filter({ hasText: "Quản lý CV" }).click();
+    await expect(sidebar.getByRole("link", { name: "CV của tôi", exact: true })).toBeHidden();
     await sidebar.getByRole("button", { name: "Thu gọn sidebar", exact: true }).click();
     await sidebar.getByRole("button", { name: "Mở rộng sidebar", exact: true }).click();
-    await expect(sidebar).toHaveCSS("width", "240px");
+    await expect(sidebar).toHaveCSS("width", "252px");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
@@ -88,14 +88,11 @@ test("mobile sidebar opens, navigates and closes with Escape", async ({ page }, 
     }
 });
 
-test("candidate account menu uses the session and existing logout confirmation", async ({ page }) => {
+test("candidate account menu logs out directly", async ({ page }) => {
     await loginCandidate(page);
     await page.getByLabel("Tài khoản Nguyễn Minh Anh", { exact: true }).click();
     await expect(page.getByRole("banner").getByText("candidate@example.com", { exact: true })).toBeVisible();
-    await page.getByRole("banner").getByRole("link", { name: "Đăng xuất", exact: true }).click();
-    await expect(page).toHaveURL(/\/logout$/);
-    await expect(page.getByRole("heading", { name: "Đăng xuất tài khoản", exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Đăng xuất", exact: true }).click();
+    await page.getByRole("banner").getByRole("button", { name: "Đăng xuất", exact: true }).click();
     await expect(page).toHaveURL(/\/login$/);
     await page.goto("/candidate/cv");
     await expect(page).toHaveURL(/\/login$/);

@@ -4,8 +4,8 @@ import { csrfTokenFor } from '@/server/bff/auth/cookies';
 import { jobPostingDefaults, toJobPostingInput, jobPostingFormSchema } from '@/features/jobs/schemas/job-posting-form';
 import { mapRecruiterPosting } from '@/server/bff/recruiter/job-posting-mapper';
 import { jobPostingRecordSchema } from '@/lib/api/job-posting-schemas';
-import { jobRequestError } from '@/features/jobs/errors';
-import { jobFormMessages } from '@/features/jobs/messages';
+import { jobRequestError } from '@/features/jobs/services/errors';
+import { jobFormMessages } from '@/features/jobs/constants/messages';
 import input from '../../contracts/examples/job-posting-input.json';
 
 const base = 'http://job.test/api/v1';
@@ -45,6 +45,45 @@ const handle = (req: Request) => handleRecruiterJobPostings(req, base, companyBa
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs(); });
 
 describe('recruiter job posting backend', () => {
+  it('aggregates status totals with one identity check and no company or full-list lookup', async () => {
+    const totals = { DRAFT: 2, PENDING_REVIEW: 1, REJECTED: 2, HIDDEN: 3, ACTIVE: 3, PAUSED: 0, CLOSED: 1, EXPIRED: 4 };
+    const fetch = network(url => {
+      const source = new URL(url);
+      if (source.pathname.endsWith('/recruiter/jobs') && source.searchParams.has('status')) {
+        const status = source.searchParams.get('status') as keyof typeof totals;
+        expect(source.searchParams.get('size')).toBe('1');
+        expect(source.searchParams.get('page')).toBe('0');
+        return json({ items: [], totalElements: totals[status] });
+      }
+    });
+    const response = await handle(request('GET', '/counts'));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ total: 16, byStatus: totals });
+    expect(fetch.mock.calls.filter(([url]) => String(url).endsWith('/auth/me'))).toHaveLength(1);
+    expect(fetch.mock.calls.filter(([url]) => new URL(String(url)).pathname.endsWith('/recruiter/jobs'))).toHaveLength(8);
+    expect(fetch.mock.calls.some(([url]) => String(url).includes('/recruiter/company'))).toBe(false);
+  });
+
+  it('does not return made-up zero totals when a counts read fails', async () => {
+    network(url => url.includes('/recruiter/jobs?') ? new Response(null, { status: 403 }) : undefined);
+    const response = await handle(request('GET', '/counts'));
+    expect(response.status).toBe(403);
+    expect(await response.json()).not.toHaveProperty('byStatus');
+  });
+
+  it('rejects candidate access to counts before any job reads', async () => {
+    const fetch = network(undefined, 'CANDIDATE');
+    expect((await handle(request('GET', '/counts'))).status).toBe(403);
+    expect(fetch.mock.calls).toHaveLength(1);
+  });
+
+  it('preserves an auth cooldown without starting any counts reads', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ error: { code: 'TOO_MANY_REQUESTS' } }, { status: 429, headers: { 'Retry-After': '17' } }));
+    const response = await handle(request('GET', '/counts'));
+    expect(response.status).toBe(429);
+    expect(response.headers.get('Retry-After')).toBe('17');
+    expect(fetch.mock.calls).toHaveLength(1);
+  });
   it('creates exactly one draft using real location IDs and verified bearer token', async () => {
     const fetch = network();
     const response = await handle(request());
@@ -148,13 +187,21 @@ describe('recruiter job posting backend', () => {
     expect((await response.json()).items[0].id).toBe(id);
   });
 
-  it.each(['DRAFT', 'ACTIVE', 'PAUSED', 'CLOSED', 'EXPIRED'])('forwards status %s and pagination to the backend', async status => {
+  it.each(['DRAFT', 'PENDING_REVIEW', 'ACTIVE', 'REJECTED', 'PAUSED', 'CLOSED', 'EXPIRED', 'HIDDEN'])('forwards status %s and pagination to the backend', async status => {
     const fetch = network();
     const response = await handle(request('GET', `?status=${status}&page=2&pageSize=8`));
     expect(response.status).toBe(200);
     const call = fetch.mock.calls.find(([url]) => String(url).includes('/recruiter/jobs?'));
     const params = new URL(String(call?.[0])).searchParams;
     expect(Object.fromEntries(params)).toEqual({ status, page: '1', size: '8', sort: 'createdAt,desc' });
+  });
+
+  it.each([['PENDING_REVIEW','pending_review'],['REJECTED','rejected'],['HIDDEN','hidden']])('preserves moderated recruiter status %s', async (status, expected) => {
+    network(url => url.includes('/recruiter/jobs?') ? json(page([{ ...record, status }])) : undefined);
+    const response = await handle(request('GET', '?page=1&pageSize=20'));
+    expect(response.status).toBe(200);
+    const result = await response.json();
+    expect(result.items[0]).toMatchObject({status:expected,posting:{status}});
   });
 
   it('rejects an unknown status before querying job postings', async () => {
@@ -216,6 +263,12 @@ describe('recruiter job posting backend', () => {
 });
 
 describe('job posting form mapping', () => {
+  it('asks for a future deadline before saving an expired posting', () => {
+    const value = { ...jobPostingDefaults(), title: 'Frontend Developer', categoryId: '1', description: 'Build UI', requirements: 'React', workplace: '1:00004', applicationDeadline: '2020-01-01' };
+    const parsed = jobPostingFormSchema.safeParse(value);
+    expect(parsed.success).toBe(false);
+    if (!parsed.success) expect(parsed.error.issues).toContainEqual(expect.objectContaining({ path: ['applicationDeadline'], message: 'futureDate' }));
+  });
   it('converts salary units, selected skill IDs and a Vietnamese end-of-day deadline', () => {
     const value = { ...jobPostingDefaults(), title: input.title, description: input.description, requirements: input.requirements,
       categoryId: '1', skillIds: ['2', '3'], salaryMin: '15', salaryMax: '25', applicationDeadline: '2026-12-31', workplace: '1:00004' };

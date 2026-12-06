@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { LoginForm } from "@/features/auth";
+import { LoginForm } from "@/features/auth/components/login-form";
 import { getSession } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
@@ -19,7 +19,8 @@ export default async function LoginPage({
     const reason =
         query.reason === "expired" ||
         query.reason === "logged-out" ||
-        query.reason === "registered"
+        query.reason === "registered" ||
+        query.reason === "password-reset"
             ? query.reason
             : undefined;
     return (

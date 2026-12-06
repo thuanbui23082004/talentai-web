@@ -1,7 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
-import { JobRequestError } from '@/features/jobs/errors';
+import { JobRequestError } from '@/features/jobs/services/errors';
 export function JobDataState({ loading, error, onRetry }: { loading?: boolean; error?: unknown; onRetry?: () => void }) {
   const t = useTranslations('JobForm');
   if (loading) return <div className="job-data-skeleton" aria-busy="true"><span /><span /><span /></div>;

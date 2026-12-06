@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { apiClient, ensureApiSession } from '@/lib/api';
 import { accountInputSchema, accountSchema, imageFileSchema, passwordInputSchema } from '@/features/account/schemas/account';
-import { settingsError, settingsRequest } from '@/features/account/errors';
+import { SettingsError, settingsError, settingsRequest } from '@/features/account/errors';
 export function getAccount() { return settingsRequest(async () => {
   await ensureApiSession(); const result = await apiClient.GET('/me');
   if (result.error) throw settingsError(result.error, result.response.status);
@@ -22,7 +22,10 @@ export function uploadAvatar(file: File) { return settingsRequest(async () => {
   imageFileSchema.parse(file); const token = await ensureApiSession(); const data = new FormData(); data.set('file', file);
   const result = await apiClient.PUT('/me/avatar', { body: { file: file.name }, bodySerializer: () => data, headers: { 'X-CSRF-Token': token } });
   if (result.error) throw settingsError(result.error, result.response.status);
-  return accountSchema.parse(result.data);
+  const account = accountSchema.parse(result.data);
+  const url = account.avatarUrl;
+  if (!url || !(/^\/(?!\/)/.test(url) || z.url({ protocol: /^https?$/ }).safeParse(url).success)) throw new SettingsError('imageNotUpdated');
+  return account;
 }); }
 export function deleteAvatar() { return settingsRequest(async () => {
   const token = await ensureApiSession(); const result = await apiClient.DELETE('/me/avatar', { headers: { 'X-CSRF-Token': token } });

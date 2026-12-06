@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="4400" height="2399" viewBox="0 0 4400 2399"><title>TalentAI — kiến trúc hệ thống, BFF, database theo service và Kafka</title><desc>Đối chiếu mã nguồn và cấu hình local ngày 06/12/2026. Các panel mô tả truy cập, 9 service, storage, topic Kafka, CDC, gRPC và tích hợp ngoài.</desc><defs>
+    <marker id="api" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L10,5 L0,10 Z" fill="#2459a6"/></marker>
+    <marker id="api-reverse" markerWidth="10" markerHeight="10" refX="1" refY="5" orient="auto" markerUnits="strokeWidth"><path d="M10,0 L0,5 L10,10 Z" fill="#2459a6"/></marker>
+    <marker id="data" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L10,5 L0,10 Z" fill="#107565"/></marker>
+    <marker id="data-reverse" markerWidth="10" markerHeight="10" refX="1" refY="5" orient="auto" markerUnits="strokeWidth"><path d="M10,0 L0,5 L10,10 Z" fill="#107565"/></marker>
+    <marker id="event" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L10,5 L0,10 Z" fill="#b85d12"/></marker>
+    <marker id="event-reverse" markerWidth="10" markerHeight="10" refX="1" refY="5" orient="auto" markerUnits="strokeWidth"><path d="M10,0 L0,5 L10,10 Z" fill="#b85d12"/></marker>
+    <marker id="optional" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L10,5 L0,10 Z" fill="#8391a5"/></marker>
+    <marker id="optional-reverse" markerWidth="10" markerHeight="10" refX="1" refY="5" orient="auto" markerUnits="strokeWidth"><path d="M10,0 L0,5 L10,10 Z" fill="#8391a5"/></marker></defs><rect width="100%" height="100%" fill="#f5f7fb"/><g font-family="Arial, DejaVu Sans, sans-serif"><text x="100" y="100" font-size="64" fill="#15243b" font-weight="700" text-anchor="start">TalentAI — Kafka và CQRS / CDC</text>
+<text x="100" y="157" font-size="32" fill="#53657c" font-weight="400" text-anchor="start">Bản phóng lớn từ sơ đồ tổng quan · chiều phát → topic → chiều nhận · 06/12/2026</text>
+<rect x="100" y="220" width="4200" height="1404" rx="22" fill="#fff5e9" stroke="#cbd5e1" stroke-width="2.5"/>
+<text x="135" y="282" font-size="43" fill="#15243b" font-weight="700" text-anchor="start">03  Kafka — ai phát, topic nào, ai nhận?</text>
+<text x="135" y="330" font-size="28" fill="#53657c" font-weight="400" text-anchor="start">P = producer (phát) · C = consumer (nhận) · K1–K8 trùng ký hiệu tại từng service</text>
+<text x="132" y="377" font-size="27" fill="#b85d12" font-weight="700" text-anchor="start">ID</text>
+<text x="200" y="377" font-size="27" fill="#b85d12" font-weight="700" text-anchor="start">PRODUCER</text>
+<text x="1060" y="377" font-size="27" fill="#b85d12" font-weight="700" text-anchor="start">KAFKA TOPIC</text>
+<text x="2640" y="377" font-size="27" fill="#b85d12" font-weight="700" text-anchor="start">CONSUMER</text>
+<rect x="120" y="390" width="4160" height="127" rx="10" fill="#ffffff" stroke="none" stroke-width="2.5"/>
+<text x="132" y="427" font-size="32" fill="#b85d12" font-weight="700" text-anchor="start">K1</text>
+<text x="200" y="427" font-size="34" fill="#15243b" font-weight="700" text-anchor="start">Auth</text>
+<text x="1015" y="427" font-size="32" fill="#b85d12" font-weight="700" text-anchor="start">→</text>
+<text x="1060" y="427" font-size="34" fill="#15243b" font-weight="600" text-anchor="start">auth-events</text>
+<text x="2595" y="427" font-size="32" fill="#b85d12" font-weight="700" text-anchor="start">→</text>
+<text x="2640" y="427" font-size="34" fill="#15243b" font-weight="700" text-anchor="start">Job Posting</text>
+<text x="200" y="472" font-size="31" fill="#53657c" font-weight="400" text-anchor="start">Khóa / mở khóa tài khoản → đồng bộ khả năng hiển thị tin</text>
+<rect x="120" y="527" width="4160" height="127" rx="10" fill="#fffaf3" stroke="none" stroke-width="2.5"/>
+<text x="132" y="564" font-size="32" fill="#b85d12" font-weight="700" text-anchor="start">K2</text>
+<text x="200" y="564" font-size="34" fill="#15243b" font-weight="700" text-anchor="start">Company</text>
+<text x="1015" y="564" font-size="32" fill="#b85d12" font-weight="700" text-anchor="start">→</text>
+<text x="1060" y="564" font-size="34" fill="#15243b" font-weight="600" text-anchor="start">searchjob.company.events</text>
+<text x="2595" y="564" font-size="32" fill="#b85d12" font-weight="700" text-anchor="start">→</text>
+<text x="2640" y="564" font-size="34" fill="#15243b" font-weight="700" text-anchor="start">Jobs + Notification</text>
+<text x="200" y="609" font-size="31" fill="#53657c" font-weight="400" text-anchor="start">Trạng thái doanh nghiệp; đồng bộ ngành nghề; thông báo</text>
+<rect x="120" y="664" width="4160" height="127" rx="10" fill="#ffffff" stroke="none" stroke-width="2.5"/>
+<text x="132" y="701" font-size="32" fill="#b85d12" font-weight="700" text-anchor="start">K3</text>
+<text x="200" y="701" font-size="34" fill="#15243b" font-weight="700" text-anchor="start">Application</text>
+<text x="1015" y="701" font-size="32" fill="#b85d12" font-weight="700" text-anchor="start">→</text>
+<text x="1060" y="701" font-size="34" fill="#15243b" font-weight="600" text-anchor="start">searchjob.application.events</text>
+<text x="2595" y="701" font-size="32" fill="#b85d12" font-weight="700" text-anchor="start">→</text>
+<text x="2640" y="701" font-size="34" fill="#15243b" font-weight="700" text-anchor="start">AI + Notification</text>
+<text x="200" y="746" font-size="31" fill="#53657c" font-weight="400" text-anchor="start">application.created → chấm hồ sơ; sự kiện trạng thái → thông báo</text>
+<rect x="120" y="801" width="4160" height="127" rx="10" fill="#fffaf3" stroke="none" stroke-width="2.5"/>
+<text x="132" y="838" font-size="32" fill="#b85d12" font-weight="700" text-anchor="start">K4</text>
+<text x="200" y="838" font-size="34" fill="#15243b" font-weight="700" text-anchor="start">Payment</text>
+<text x="1015" y="838" font-size="32" fill="#b85d12" font-weight="700" text-anchor="start">→</text>
+<text x="1060" y="838" font-size="34" fill="#15243b" font-weight="600" text-anchor="start">searchjob.payment.events</text>
+<text x="2595" y="838" font-size="32" fill="#b85d12" font-weight="700" text-anchor="start">→</text>
+<text x="2640" y="838" font-size="34" fill="#15243b" font-weight="700" text-anchor="start">Subscription + Notification</text>
+<text x="200" y="883" font-size="31" fill="#53657c" font-weight="400" text-anchor="start">Thanh toán / hoàn tiền → cập nhật gói và thông báo</text>
+<rect x="120" y="938" width="4160" height="127" rx="10" fill="#ffffff" stroke="none" stroke-width="2.5"/>
+<text x="132" y="975" font-size="32" fill="#b85d12" font-weight="700" text-anchor="start">K5</text>
+<text x="200" y="975" font-size="34" fill="#15243b" font-weight="700" text-anchor="start">Subscription</text>
+<text x="1015" y="975" font-size="32" fill="#b85d12" font-weight="700" text-anchor="start">→</text>
+<text x="1060" y="975" font-size="34" fill="#15243b" font-weight="600" text-anchor="start">searchjob.subscription.events</text>
+<text x="2595" y="975" font-size="32" fill="#b85d12" font-weight="700" text-anchor="start">→</text>
+<text x="2640" y="975" font-size="34" fill="#15243b" font-weight="700" text-anchor="start">Jobs + Payment + Notification</text>
+<text x="200" y="1020" font-size="31" fill="#53657c" font-weight="400" text-anchor="start">Quyết định hot; gói; kích hoạt lỗi → luồng bù trừ thanh toán</text>
+<rect x="120" y="1075" width="4160" height="127" rx="10" fill="#fffaf3" stroke="none" stroke-width="2.5"/>
+<text x="132" y="1112" font-size="32" fill="#b85d12" font-weight="700" text-anchor="start">K6</text>
+<text x="200" y="1112" font-size="34" fill="#15243b" font-weight="700" text-anchor="start">Job Posting</text>
+<text x="1015" y="1112" font-size="32" fill="#b85d12" font-weight="700" text-anchor="start">→</text>
+<text x="1060" y="1112" font-size="34" fill="#15243b" font-weight="600" text-anchor="start">searchjob.hot-post.requests</text>
+<text x="2595" y="1112" font-size="32" fill="#b85d12" font-weight="700" text-anchor="start">→</text>
+<text x="2640" y="1112" font-size="34" fill="#15243b" font-weight="700" text-anchor="start">Subscription</text>
+<text x="200" y="1157" font-size="31" fill="#53657c" font-weight="400" text-anchor="start">Yêu cầu cấp / thu hồi quyền việc làm hot theo hạn mức</text>
+<rect x="120" y="1212" width="4160" height="127" rx="10" fill="#ffffff" stroke="none" stroke-width="2.5"/>
+<text x="132" y="1249" font-size="32" fill="#b85d12" font-weight="700" text-anchor="start">K7</text>
+<text x="200" y="1249" font-size="34" fill="#15243b" font-weight="700" text-anchor="start">AI Matching</text>
+<text x="1015" y="1249" font-size="32" fill="#b85d12" font-weight="700" text-anchor="start">→</text>
+<text x="1060" y="1249" font-size="34" fill="#15243b" font-weight="600" text-anchor="start">searchjob.matching.retry.{1m,5m,15m}</text>
+<text x="2595" y="1249" font-size="32" fill="#b85d12" font-weight="700" text-anchor="start">→</text>
+<text x="2640" y="1249" font-size="34" fill="#15243b" font-weight="700" text-anchor="start">AI Matching</text>
+<text x="200" y="1294" font-size="31" fill="#53657c" font-weight="400" text-anchor="start">Retry có trì hoãn; lỗi cuối → searchjob.matching.dlq</text>
+<rect x="120" y="1349" width="4160" height="127" rx="10" fill="#fffaf3" stroke="none" stroke-width="2.5"/>
+<text x="132" y="1386" font-size="32" fill="#b85d12" font-weight="700" text-anchor="start">K8</text>
+<text x="200" y="1386" font-size="34" fill="#15243b" font-weight="700" text-anchor="start">Chưa thấy producer</text>
+<text x="1015" y="1386" font-size="32" fill="#b85d12" font-weight="700" text-anchor="start">→</text>
+<text x="1060" y="1386" font-size="34" fill="#15243b" font-weight="600" text-anchor="start">searchjob.notification.commands</text>
+<text x="2595" y="1386" font-size="32" fill="#b85d12" font-weight="700" text-anchor="start">→</text>
+<text x="2640" y="1386" font-size="34" fill="#15243b" font-weight="700" text-anchor="start">Notification</text>
+<text x="200" y="1431" font-size="31" fill="#53657c" font-weight="400" text-anchor="start">Consumer có trong code; chưa xác nhận luồng phát lệnh</text>
+<text x="135" y="1541" font-size="30" fill="#53657c" font-weight="400" text-anchor="start">Outbox → relay trong service → Kafka; dữ liệu nghiệp vụ và outbox được ghi cùng transaction.</text>
+<text x="135" y="1582" font-size="30" fill="#53657c" font-weight="400" text-anchor="start">Consumer xử lý / chống trùng; lỗi có retry hoặc DLQ. Không có kết nối Kafka trực tiếp từ Web/BFF.</text>
+<rect x="100" y="1679" width="4200" height="650" rx="22" fill="#ffffff" stroke="#cbd5e1" stroke-width="2.5"/>
+<text x="135" y="1741" font-size="43" fill="#15243b" font-weight="700" text-anchor="start">04  CQRS / CDC — khác với business events</text>
+<text x="135" y="1789" font-size="28" fill="#53657c" font-weight="400" text-anchor="start">Debezium đọc WAL PostgreSQL; service tự chiếu dữ liệu vào read model Elasticsearch.</text>
+<rect x="130" y="1839" width="788" height="82" rx="12" fill="#ecf8f3" stroke="#107565" stroke-width="2.5"/>
+<text x="524" y="1890" font-size="28" fill="#15243b" font-weight="700" text-anchor="middle">PostgreSQL / WAL</text>
+<path d="M918,1880 H963" fill="none" stroke="#107565" stroke-width="3" stroke-linejoin="round" marker-end="url(#data)"/>
+<rect x="968" y="1839" width="788" height="82" rx="12" fill="#ecf8f3" stroke="#107565" stroke-width="2.5"/>
+<text x="1362" y="1890" font-size="28" fill="#15243b" font-weight="700" text-anchor="middle">Debezium Connect</text>
+<path d="M1756,1880 H1801" fill="none" stroke="#107565" stroke-width="3" stroke-linejoin="round" marker-end="url(#data)"/>
+<rect x="1806" y="1839" width="788" height="82" rx="12" fill="#fff5e9" stroke="#b85d12" stroke-width="2.5"/>
+<text x="2200" y="1890" font-size="28" fill="#15243b" font-weight="700" text-anchor="middle">B11 · Kafka CDC</text>
+<path d="M2594,1880 H2639" fill="none" stroke="#107565" stroke-width="3" stroke-linejoin="round" marker-end="url(#data)"/>
+<rect x="2644" y="1839" width="788" height="82" rx="12" fill="#ecf8f3" stroke="#107565" stroke-width="2.5"/>
+<text x="3038" y="1890" font-size="28" fill="#15243b" font-weight="700" text-anchor="middle">Service projector</text>
+<path d="M3432,1880 H3477" fill="none" stroke="#107565" stroke-width="3" stroke-linejoin="round" marker-end="url(#data)"/>
+<rect x="3482" y="1839" width="788" height="82" rx="12" fill="#ecf8f3" stroke="#107565" stroke-width="2.5"/>
+<text x="3876" y="1890" font-size="28" fill="#15243b" font-weight="700" text-anchor="middle">Elasticsearch</text>
+<text x="135" y="1974" font-size="29" fill="#15243b" font-weight="400" text-anchor="start">Application: application-cdc.application.{applications,status_history}</text>
+<text x="135" y="2018" font-size="29" fill="#15243b" font-weight="400" text-anchor="start">→ Application projector → Elasticsearch: searchjob_applications_neon_v1</text>
+<text x="135" y="2062" font-size="29" fill="#15243b" font-weight="400" text-anchor="start">                                             + searchjob_application_history_neon_v1</text>
+<text x="135" y="2106" font-size="29" fill="#15243b" font-weight="400" text-anchor="start">Company: company-cdc.company.* → Company projector → searchjob_companies_v1</text>
+<text x="135" y="2150" font-size="29" fill="#15243b" font-weight="400" text-anchor="start">Jobs: jobs-cdc.jobs.* → Jobs projector → searchjob_jobs_v1</text>
+<rect x="128" y="2165" width="4144" height="137" rx="12" fill="#fff7ed" stroke="#e6ba8f" stroke-width="2.5"/>
+<text x="148" y="2203" font-size="27" fill="#9b4c16" font-weight="400" text-anchor="start">Snapshot local 06/12/2026: Company/Jobs đọc PostgreSQL; hai CDC consumer đang tắt.</text>
+<text x="148" y="2242" font-size="27" fill="#9b4c16" font-weight="400" text-anchor="start">Application dùng Elasticsearch; connector application-postgres-cdc: task FAILED lúc kiểm tra.</text>
+<text x="148" y="2281" font-size="27" fill="#9b4c16" font-weight="400" text-anchor="start">Mũi tên biểu diễn luồng đã có trong code, không xác nhận CDC đang đồng bộ thành công.</text></g></svg>

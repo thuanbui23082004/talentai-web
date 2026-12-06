@@ -7,9 +7,10 @@ export function useAccount() { return useQuery({ queryKey: accountKey, queryFn: 
 export function useAccountActions() {
   const client = useQueryClient();
   const update = (value: Account) => { client.setQueryData(accountKey, value); };
+  const cancelRead = () => client.cancelQueries({ queryKey: accountKey, exact: true });
   return {
-    save: useMutation({ mutationFn: saveAccount, onSuccess: update, retry: false }),
-    upload: useMutation({ mutationFn: uploadAvatar, onSuccess: update, retry: false, gcTime: 0 }),
-    remove: useMutation({ mutationFn: deleteAvatar, onSuccess: () => client.invalidateQueries({ queryKey: accountKey }), retry: false }),
+    save: useMutation({ mutationFn: saveAccount, onMutate: cancelRead, onSuccess: update, retry: false }),
+    upload: useMutation({ mutationFn: uploadAvatar, onMutate: cancelRead, onSuccess: update, retry: false, gcTime: 0 }),
+    remove: useMutation({ mutationFn: deleteAvatar, onMutate: cancelRead, onSuccess: () => client.invalidateQueries({ queryKey: accountKey }), retry: false }),
   };
 }

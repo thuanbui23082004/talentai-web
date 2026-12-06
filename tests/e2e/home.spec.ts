@@ -25,9 +25,9 @@ test("home renders the reference sections, SSR jobs and functional location tabs
     expect(html).toContain("Full Stack JavaScript Developer");
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tìm Đúng Việc – Chạm Đến Tương Lai");
-    const featured = page.getByRole("region", { name: "Việc làm nổi bật", exact: true });
+    const featured = page.getByRole("region", { name: "Việc làm mới nhất", exact: true });
     await expect(featured.locator("article")).toHaveCount(6);
-    await expect(page.getByRole("region", { name: "Việc làm tuyển gấp", exact: true }).locator("article")).toHaveCount(6);
+    await expect(page.getByRole("region", { name: "Việc làm hot", exact: true }).locator("article")).toHaveCount(6);
     for (const title of ["Top ngành nghề nổi bật", "Các Công Ty Hàng Đầu", "Tin tức & cẩm nang"]) await expect(page.getByRole("heading", { name: title })).toBeVisible();
     await featured.getByRole("button", { name: "An Giang", exact: true }).click();
     await expect(featured.locator("article")).toHaveCount(1);
@@ -61,7 +61,7 @@ test("home dialogs explain unavailable actions and display article content", asy
     await page.getByRole("button", { name: "Tải app ngay", exact: true }).click();
     await expect(page.getByRole("dialog", { name: "TalentAI trên điện thoại" })).toBeVisible();
     await page.keyboard.press("Escape");
-    const featured = page.getByRole("region", { name: "Việc làm nổi bật", exact: true });
+    const featured = page.getByRole("region", { name: "Việc làm mới nhất", exact: true });
     await featured.locator("article").first().getByRole("heading").getByRole("link").click();
     await expect(page).toHaveURL(/\/jobs\/[0-9a-f-]{36}$/);
     await page.getByRole("button", { name: "Ứng tuyển ngay", exact: true }).click();
@@ -79,7 +79,7 @@ test("home fits mobile, tablet and desktop with a usable mobile menu", async ({ 
     for (const width of [375, 768, 1024, 1280, 1920]) {
         await page.setViewportSize({ width, height: 900 });
         await page.goto("/");
-        await expect(page.getByRole("region", { name: "Việc làm nổi bật", exact: true }).locator("article")).toHaveCount(6);
+        await expect(page.getByRole("region", { name: "Việc làm mới nhất", exact: true }).locator("article")).toHaveCount(6);
         if (width >= 1024) await expect(page.getByRole("link", { name: "Đăng ký / Đăng nhập", exact: true }).first()).toBeVisible();
         expect(await page.locator("footer").evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(55, 24, 128)");
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

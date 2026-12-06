@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 export const PROFILE_SECTIONS = ["personal", "introduction", "experience", "education", "skills", "projects", "certificates"] as const;
-export const EDUCATION_OPTIONS = ["Trung học phổ thông", "Trung cấp", "Cao đẳng", "Đại học", "Thạc sĩ", "Tiến sĩ", "Khác"];
 export const SKILL_SUGGESTIONS = ["Giao tiếp", "Làm việc nhóm", "Thuyết trình", "Thuyết trình trước đám đông", "Soạn slide", "Quản lý thời gian", "Giải quyết vấn đề", "Tư duy phản biện", "Excel", "React", "JavaScript", "TypeScript", "SQL", "Digital Marketing", "Tiếng Anh"];
 
 // Form values are mapped to the API payload in career-mapping.ts.

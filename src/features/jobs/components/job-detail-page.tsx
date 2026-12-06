@@ -6,21 +6,19 @@ import type { ReactNode } from "react";
 import {
     ArrowRight,
     BriefcaseBusiness,
-    Check,
-    CircleHelp,
     Clock3,
     GraduationCap,
     MapPin,
-    Sparkles,
     UsersRound,
     Wallet,
 } from "lucide-react";
-import { Badge, Input } from "@/components/ui";
+import { Badge } from "@/components/ui";
 import { formatDate, formatSalaryRange } from "@/lib/utils";
 import { JobSearch } from "./job-search";
 import { JobCard } from "./job-card";
+import { TextList } from "./job-text-list";
 import { JobShare } from "./job-share";
-import { JOB_LEVEL_LABELS, WORK_TYPE_LABELS, experienceLabel } from "../labels";
+import { JOB_LEVEL_LABELS, WORK_TYPE_LABELS, experienceLabel } from "../constants/labels";
 import type { Job, JobDetail } from "../types";
 import banner from "../../../../public/images/banner/banner3.png";
 
@@ -56,28 +54,6 @@ function ContentSection({
     );
 }
 
-function TextList({ text }: { text: string }) {
-    return (
-        <ul className="space-y-3">
-            {text
-                .split("\n")
-                .filter(Boolean)
-                .map((line, index) => (
-                    <li
-                        key={index}
-                        className="flex items-start gap-3 text-sm leading-7"
-                    >
-                        <Check
-                            aria-hidden="true"
-                            className="mt-1.5 size-4 shrink-0 text-primary"
-                        />
-                        <span>{line}</span>
-                    </li>
-                ))}
-        </ul>
-    );
-}
-
 export function JobDetailPage({
     job,
     related,
@@ -92,7 +68,9 @@ export function JobDetailPage({
         {
             Icon: BriefcaseBusiness,
             label: "Cấp bậc",
-            value: job.experienceLevel ? experienceLabel(job) : JOB_LEVEL_LABELS[job.level],
+            value: job.experienceLevel
+                ? experienceLabel(job)
+                : JOB_LEVEL_LABELS[job.level],
         },
         {
             Icon: Clock3,
@@ -141,52 +119,16 @@ export function JobDetailPage({
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
                 <div className="min-w-0 space-y-6">
                     <JobDetailHeader job={job} />
-                    <section
-                        className="rounded-2xl border border-primary/10 bg-gradient-to-br from-secondary to-card p-5 shadow-card sm:p-6"
-                        aria-labelledby="match-title"
-                    >
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                            <h2
-                                id="match-title"
-                                className="flex items-center gap-2 font-bold text-primary"
-                            >
-                                <Sparkles className="size-5" />
-                                Bạn phù hợp với công việc này?
-                            </h2>
-                            <Badge variant="outline">Gợi ý từ AI</Badge>
-                        </div>
-                        <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                            Chưa có kết quả phân tích CV của bạn. Tham khảo các
-                            kỹ năng trong tin tuyển dụng để chuẩn bị hồ sơ phù
-                            hợp.
-                        </p>
-                        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                            {(job.skills ?? []).slice(0, 4).map((skill) => (
-                                <div
-                                    key={skill}
-                                    className="flex items-start gap-2 rounded-lg border border-primary/10 bg-card p-3"
-                                >
-                                    <CircleHelp className="mt-0.5 size-4 shrink-0 text-primary" />
-                                    <div>
-                                        <p className="font-medium">{skill}</p>
-                                        <p className="mt-1 text-xs text-muted-foreground">
-                                            Kỹ năng nhà tuyển dụng quan tâm
-                                        </p>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                        <p className="mt-4 text-xs text-muted-foreground">
-                            Phân tích mức độ phù hợp từ CV: sắp ra mắt.
-                        </p>
-                    </section>
+
                     <article className={`${surface} space-y-8`}>
                         <ContentSection title="Mô tả công việc">
-                            <p className="text-sm leading-7">
-                                {job.description.split("\n")[0]}
-                            </p>
+                            {/<[a-z][^>]*>/i.test(job.description) ? (
+                                <TextList text={job.description} heading="Mô tả công việc" />
+                            ) : (
+                                <p className="text-sm leading-7">{job.description.split("\n")[0]}</p>
+                            )}
                         </ContentSection>
-                        {job.description.includes("\n") && (
+                        {!/<[a-z][^>]*>/i.test(job.description) && job.description.includes("\n") && (
                             <ContentSection title="Trách nhiệm chính">
                                 <TextList
                                     text={job.description
@@ -197,11 +139,11 @@ export function JobDetailPage({
                             </ContentSection>
                         )}
                         <ContentSection title="Yêu cầu ứng viên">
-                            <TextList text={job.requirements} />
+                            <TextList text={job.requirements} heading="Yêu cầu ứng viên" />
                         </ContentSection>
                         {job.benefits && (
                             <ContentSection title="Quyền lợi">
-                                <TextList text={job.benefits} />
+                                <TextList text={job.benefits} heading="Quyền lợi" />
                             </ContentSection>
                         )}
                         <ContentSection title="Địa điểm và cách ứng tuyển">
@@ -247,7 +189,9 @@ export function JobDetailPage({
                             <div className="mt-3 flex flex-wrap gap-2">
                                 {[
                                     WORK_TYPE_LABELS[job.workType],
-                                    job.experienceLevel ? experienceLabel(job) : JOB_LEVEL_LABELS[job.level],
+                                    job.experienceLevel
+                                        ? experienceLabel(job)
+                                        : JOB_LEVEL_LABELS[job.level],
                                     ...(job.skills ?? []),
                                 ].map((tag) => (
                                     <Badge key={tag} variant="outline">
@@ -290,47 +234,7 @@ export function JobDetailPage({
                             ))}
                         </dl>
                     </section>
-                    <section className="rounded-2xl bg-secondary/60 p-5 sm:p-6">
-                        <h2 className="text-lg font-bold">
-                            Liên hệ nhà tuyển dụng
-                        </h2>
-                        <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                            Tính năng liên hệ đang được hoàn thiện.
-                        </p>
-                        <fieldset disabled className="mt-5 space-y-4">
-                            <Input
-                                aria-label="Họ và tên"
-                                placeholder="Họ và tên"
-                            />
-                            <Input
-                                type="email"
-                                aria-label="Địa chỉ email"
-                                placeholder="Địa chỉ email"
-                            />
-                            <Input
-                                type="tel"
-                                aria-label="Số điện thoại"
-                                placeholder="Số điện thoại"
-                            />
-                            <label className="block">
-                                <span className="sr-only">
-                                    Nội dung liên hệ
-                                </span>
-                                <textarea
-                                    disabled
-                                    placeholder="Nội dung liên hệ"
-                                    className="min-h-32 w-full resize-none rounded-xl border border-border bg-card p-3 text-sm disabled:opacity-60"
-                                />
-                            </label>
-                            <button
-                                disabled
-                                type="button"
-                                className="min-h-11 w-full rounded-lg bg-primary px-4 font-semibold text-white opacity-60"
-                            >
-                                Gửi liên hệ · Sắp ra mắt
-                            </button>
-                        </fieldset>
-                    </section>
+
                 </aside>
             </div>
             <section aria-labelledby="related-title" className="pt-5">

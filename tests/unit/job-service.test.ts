@@ -9,6 +9,22 @@ function mock(body: unknown) { return vi.spyOn(globalThis, "fetch").mockResolved
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs(); });
 
 describe("job-posting adapter", () => {
+    it.each(["true", "false"])("forwards hotOnly=%s and preserves the backend hot status", async (hotOnly) => {
+        const fetch = mock({ items: [{ ...job, isHot: true }], page: 0, size: 6, totalElements: 1, totalPages: 1 });
+        const response = await handleJobService(request(`?hotOnly=${hotOnly}&city=Đà+Nẵng&pageSize=6`), "http://localhost:3004/api/v1");
+        expect(response.status).toBe(200);
+        const params = new URL(String(fetch.mock.calls[0][0])).searchParams;
+        expect(params.get("hotOnly")).toBe(hotOnly);
+        expect(params.get("location")).toBe("Đà Nẵng");
+        expect((await response.json()).items[0]).toMatchObject({ id, isHot: true });
+    });
+
+    it("rejects invalid hot filters before calling the backend", async () => {
+        const fetch = mock({});
+        expect((await handleJobService(request("?hotOnly=yes"), "http://localhost:3004/api/v1")).status).toBe(422);
+        expect(fetch).not.toHaveBeenCalled();
+    });
+
     it.each([
         ["provinceCode=1", { provinceId: "1000001" }],
         ["provinceCode=11&wardCode=03151", { provinceId: "1000011", wardId: "3003151" }],

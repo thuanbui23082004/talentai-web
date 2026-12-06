@@ -1,7 +1,7 @@
-import { RecruiterDashboard } from "@/features/recruiter";
+import { StatisticsDashboard } from "@/features/recruiter-stats";
 import { requireRole } from "@/lib/auth/require-role";
 
 export default async function RecruiterDashboardPage() {
     await requireRole("recruiter");
-    return <RecruiterDashboard />;
+    return <StatisticsDashboard />;
 }

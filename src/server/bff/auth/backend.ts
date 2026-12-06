@@ -1,4 +1,7 @@
+import { getBackendTimeoutMs } from '@/lib/env';
 import { z } from "zod";
+import { createHash } from 'node:crypto';
+import { snapshotResponse, restoreResponse, type ResponseSnapshot } from '../response-snapshot';
 import type { components } from "@/lib/api/generated/schema";
 
 export const userSchema = z.object({
@@ -32,9 +35,6 @@ export const messageSchema = z.object({
     success: z.literal(true),
     message: z.string(),
 });
-export const passwordResetSchema = messageSchema.extend({
-    resetToken: z.string().min(1).optional(),
-});
 
 export function mapUser(
     value: z.infer<typeof userSchema>,
@@ -57,13 +57,17 @@ export function mapUser(
     };
 }
 
+// Share only work that is still running, scoped to the backend and access token.
+// Settled responses are never cached, so revocations and role changes stay fresh.
+const pendingProfiles = new Map<string, Promise<ResponseSnapshot>>();
+
 export async function callAuth(
     backend: string,
     path: string,
     body?: unknown,
     access?: string,
 ) {
-    return fetch(`${backend.replace(/\/$/, "")}/auth/${path}`, {
+    const send = () => fetch(`${backend.replace(/\/$/, "")}/auth/${path}`, {
         method: body === undefined ? "GET" : "POST",
         headers: {
             Accept: "application/json",
@@ -75,6 +79,18 @@ export async function callAuth(
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         cache: "no-store",
         redirect: "error",
-        signal: AbortSignal.timeout(5000),
+        // Password reset waits for synchronous SMTP delivery in auth-service.
+        signal: AbortSignal.timeout(getBackendTimeoutMs(path === "forgot-password" ? 30000 : 5000)),
     });
+    if (path !== 'me' || body !== undefined || !access) return send();
+    const key = createHash('sha256').update(`${backend}\0${access}`).digest('hex');
+    let pending = pendingProfiles.get(key);
+    if (!pending) {
+        pending = (async () => {
+            const response = await send();
+            return snapshotResponse(response);
+        })().finally(() => pendingProfiles.delete(key));
+        pendingProfiles.set(key, pending);
+    }
+    return restoreResponse(await pending);
 }

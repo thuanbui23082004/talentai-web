@@ -3,8 +3,6 @@ import type { HomeContent } from "@/lib/home-content";
 /** Design preview content. Counts, companies and articles are illustrative, not live platform metrics. */
 export const homeContent: HomeContent = {
     statistics: { jobs: "25,850", candidates: "10,250", companies: "18,400" },
-    featuredIds: [4, 5, 1, 2, 6, 3].map((id) => `10000000-0000-4000-8000-${String(id).padStart(12, "0")}`),
-    urgentIds: [5, 4, 2, 6, 1, 3].map((id) => `10000000-0000-4000-8000-${String(id).padStart(12, "0")}`),
     categories: [
         { name: "Thiết kế", query: "Thiết kế", count: 235, icon: "design" },
         { name: "Kinh doanh", query: "Kinh doanh", count: 756, icon: "sales" },
