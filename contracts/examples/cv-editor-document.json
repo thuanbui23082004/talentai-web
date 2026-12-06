@@ -1,0 +1,223 @@
+{
+  "id": "507f1f77bcf86cd799439011",
+  "version": 7,
+  "schemaVersion": 1,
+  "title": "CV Frontend - Nguyễn Minh An",
+  "content": {
+    "type": "doc",
+    "attrs": {
+      "templateId": "modern-5",
+      "locale": "vi",
+      "design": {
+        "fontFamily": "Inter",
+        "fontSizePx": 13,
+        "lineHeight": 1.5,
+        "accentColor": "#6525C5",
+        "sectionSpacingPx": 16
+      }
+    },
+    "content": [
+      {
+        "type": "cvHeader",
+        "attrs": {
+          "id": "c1d07016-0927-4ddb-9960-cf5a13aafee1",
+          "avatarAssetId": null
+        },
+        "content": [
+          {
+            "type": "cvField",
+            "attrs": {
+              "id": "c1d07016-0927-4ddb-9960-cf5a13aafee2",
+              "key": "fullName"
+            },
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Nguyễn Minh An"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "cvField",
+            "attrs": {
+              "id": "c1d07016-0927-4ddb-9960-cf5a13aafee3",
+              "key": "headline"
+            },
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Frontend Developer"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "cvSection",
+        "attrs": {
+          "id": "c1d07016-0927-4ddb-9960-cf5a13aafee4",
+          "kind": "experience"
+        },
+        "content": [
+          {
+            "type": "cvField",
+            "attrs": {
+              "id": "c1d07016-0927-4ddb-9960-cf5a13aafee5",
+              "key": "heading",
+              "labelKey": "experience",
+              "labelMode": "auto"
+            },
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "KINH NGHIỆM LÀM VIỆC"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "cvItem",
+            "attrs": {
+              "id": "c1d07016-0927-4ddb-9960-cf5a13aafee6"
+            },
+            "content": [
+              {
+                "type": "cvField",
+                "attrs": {
+                  "id": "c1d07016-0927-4ddb-9960-cf5a13aafee7",
+                  "key": "head"
+                },
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Công ty Minh Họa"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "cvField",
+                "attrs": {
+                  "id": "c1d07016-0927-4ddb-9960-cf5a13aafee9",
+                  "key": "timeStart"
+                },
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "06/2019"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "cvField",
+                "attrs": {
+                  "id": "c1d07016-0927-4ddb-9960-cf5a13aafeea",
+                  "key": "timeEnd"
+                },
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "6/2022"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "cvField",
+                "attrs": {
+                  "id": "c1d07016-0927-4ddb-9960-cf5a13aafeeb",
+                  "key": "subhead"
+                },
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Junior Frontend Developer"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "cvField",
+                "attrs": {
+                  "id": "c1d07016-0927-4ddb-9960-cf5a13aafee8",
+                  "key": "desc"
+                },
+                "content": [
+                  {
+                    "type": "bulletList",
+                    "content": [
+                      {
+                        "type": "listItem",
+                        "content": [
+                          {
+                            "type": "paragraph",
+                            "attrs": {
+                              "textAlign": "left"
+                            },
+                            "content": [
+                              {
+                                "type": "text",
+                                "text": "Phát triển giao diện với "
+                              },
+                              {
+                                "type": "text",
+                                "text": "React",
+                                "marks": [
+                                  {
+                                    "type": "bold"
+                                  }
+                                ]
+                              },
+                              {
+                                "type": "text",
+                                "text": " và TypeScript."
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "assets": [],
+  "createdAt": "2026-12-05T08:00:00.000Z",
+  "updatedAt": "2026-12-05T08:20:00.000Z"
+}

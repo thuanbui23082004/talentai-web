@@ -1,8 +1,8 @@
 # Kế hoạch triển khai CV Editor — TalentAI
 
-> Ngày lập: 05/12/2026. Trạng thái: **đề xuất triển khai và contract để FE/BE chốt**, chưa phải API đã có hoặc feature đã hoàn thành.
+> Ngày lập/cập nhật: 05/12/2026. Trạng thái: **frontend và BFF mock đã triển khai; chờ backend lưu MongoDB**. Xem [review triển khai](cv-editor-review.md) để chạy thử, đọc code và xem kết quả kiểm thử. Các checkbox chưa chọn ở M0/M6 và checklist BE là phần cần chốt/triển khai với BE, không phải xác nhận backend đã có.
 >
-> Phạm vi do người dùng yêu cầu trong task này, tham khảo trải nghiệm trong các ảnh TopCV được cung cấp. Không gán các đề xuất dưới đây thành yêu cầu SRS đã được xác nhận. Tài liệu này không thay thế `contracts/openapi.yaml`; sau khi chốt thiết kế, phải cập nhật OpenAPI trước khi viết service/mock/UI mới.
+> Phạm vi do người dùng yêu cầu trong task này, tham khảo trải nghiệm trong các ảnh TopCV được cung cấp. Không gán các đề xuất dưới đây thành yêu cầu SRS đã được xác nhận. Tài liệu này không thay thế `contracts/openapi.yaml`; contract hiện hành đã tham chiếu `contracts/cv-editor.json`, có examples và generated types tương ứng.
 
 **Điểm đọc nhanh:** [phương án chính](#1-phương-án-đề-xuất-để-làm-đủ-chức-năng-mà-vẫn-đơn-giản) · [dữ liệu](#5-mô-hình-dữ-liệu-chung-febe) · [luồng FE](#7-các-luồng-fe-chi-tiết) · [contract gửi BE](#8-contract-đề-xuất-gửi-be) · [PDF](#10-pdf-và-phân-trang-làm-rõ-phần-dễ-bị-đánh-giá-thiếu) · [thứ tự triển khai](#14-thứ-tự-triển-khai-fe-trước-be-làm-song-song) · [checklist BE](#16-checklist-bàn-giao-gọn-cho-be).
 
@@ -1008,7 +1008,7 @@ contracts/examples/
 src/app/(candidate)/candidate/cv/editor/[id]/page.tsx
 ```
 
-Tên file/module là định hướng, không bắt chia sẵn mọi component nhỏ. Chỉ tạo file khi có trách nhiệm thực tế. Không tạo `features/cv/mocks`, không để UI đọc `DATA_MODE`; tiếp tục dùng `PROFILE_DATA_MODE`/adapter ở server theo hiện trạng CV.
+Tên file/module là định hướng, không bắt chia sẵn mọi component nhỏ. Chỉ tạo file khi có trách nhiệm thực tế. Không tạo `features/cv/mocks`, không để UI đọc `DATA_MODE`. Khi triển khai đã tách `CV_EDITOR_DATA_MODE` ở server, mặc định `mock`, để editor xem thử độc lập với luồng CV upload đang dùng `PROFILE_DATA_MODE`. Nhánh `real` của editor hiện trả 503 rõ ràng cho đến khi BE sẵn sàng.
 
 Mock có state trong `globalThis`, phân quyền theo user, simulate version conflict và mutation thực sự. Restart dev reset mock là chấp nhận được; real phải bền vững trong MongoDB. Seed fixture dùng ID/thời gian cố định, không random khiến test chập chờn.
 
@@ -1046,61 +1046,61 @@ Trước khi cài: kiểm tra peer dependencies với React 19.3/Next 16.4 đang
 
 - [ ] FE/BE thống nhất: namespace mới, schema JSON, locale, giới hạn, ownership, expectedVersion và lỗi.
 - [ ] Chốt PDF ở Node BFF và thử chạy Chromium/font ở môi trường đích. Đây là dependency hạ tầng phải biết sớm.
-- [ ] Chốt bổ sung Tiptap/runtime PDF, chưa đổi thư viện giữa chừng.
-- [ ] Spike một Tiptap root có header + 2 mục, gõ/format/đổi root attrs/move/undo, paste và IME.
-- [ ] Spike renderer/PDF một trang có dấu tiếng Việt, text chọn được và ảnh.
-- [ ] Cập nhật `contracts/openapi.yaml` + examples hợp lệ → `contract:lint` → `gen:api`. Không sửa tay generated types.
+- [x] Chốt bổ sung Tiptap/runtime PDF; các package Tiptap khóa cùng phiên bản.
+- [x] Một Tiptap root có header + nhiều mục, gõ/format/đổi root attrs/move/undo và paste. Kiểm tra composition tiếng Việt bằng Chromium CDP; bàn phím IME từng hệ điều hành cần review thêm trên máy sử dụng.
+- [x] Renderer/PDF thực có dấu tiếng Việt và ảnh; kiểm thử Unicode mapping và nhiều trang.
+- [x] Cập nhật `contracts/openapi.yaml` + examples hợp lệ → `contract:lint` → `gen:api`. Không sửa tay generated types.
 
 **Đầu ra:** contract và một cấu trúc chạy được đã kiểm chứng; chưa xây sáu màn UI rồi mới thử history/PDF.
 
 ### M1 — Service, mock có trạng thái và danh sách CV editor
 
-- [ ] Fixture catalog 6 mẫu và seed có chữ sẵn, không cần profile API để tạo.
-- [ ] Mock create/list/get/save/duplicate/delete/upload với ownership, version và replay key.
-- [ ] Service/hooks qua API client, schema validation, query key theo user.
-- [ ] Route editor có guard; card trong CV của tôi mở lại được, reload còn document trong phiên mock.
-- [ ] Loading/empty/error/retry cho catalog/list/open.
+- [x] Fixture catalog 6 mẫu và seed có chữ sẵn, không cần profile API để tạo.
+- [x] Mock create/list/get/save/duplicate/delete/upload với ownership, version và replay key.
+- [x] Service/hooks qua API client, schema validation, query key theo user.
+- [x] Route editor có guard; card trong CV của tôi mở lại được, reload còn document trong phiên mock.
+- [x] Loading/empty/error/retry cho catalog/list/open.
 
 **Đầu ra:** tạo → mở → sửa một field cơ bản → lưu → trở về danh sách → mở lại. Chạy được bằng `npm run dev` với mock tích hợp.
 
 ### M2 — Chỉnh trực tiếp và toolbar
 
-- [ ] Chuyển nội dung từ form cũ sang Tiptap NodeViews, không duy trì form và Tiptap đồng bộ hai chiều.
-- [ ] Đủ B/I/U, font, size, màu, list và căn lề.
-- [ ] Quy tắc trường một dòng/`desc` nhiều dòng, paste, selection, keyboard và IME.
-- [ ] Undo/redo chung, giữ history sau Lưu; ghi trong lúc gõ không mất chữ.
-- [ ] Network test chứng minh không có request CV khi soạn thảo.
+- [x] Chuyển nội dung từ form cũ sang Tiptap NodeViews, không duy trì form và Tiptap đồng bộ hai chiều.
+- [x] Đủ B/I/U, font, size, màu, list và căn lề.
+- [x] Quy tắc trường một dòng/`desc` nhiều dòng, paste, selection, keyboard; dùng composition của ProseMirror, không tự xử lý từng phím IME.
+- [x] Undo/redo chung, giữ history sau Lưu; ghi trong lúc gõ không mất chữ.
+- [x] Network test chứng minh không có request CV khi soạn thảo.
 
 **Đầu ra:** editor inline đầy đủ cho một template chuẩn.
 
 ### M3 — Mục/item, thiết kế, sáu mẫu, ngôn ngữ và preview
 
-- [ ] Thêm/xóa/lên/xuống mục/item; drag handle dùng chung command.
-- [ ] Layout mục nhỏ Học vấn/Kinh nghiệm có thời gian bên trái, head/subhead/desc bên phải; + Thêm chèn cả nhóm field, xóa/move cả nhóm, không có builder field tự do.
-- [ ] Thiết kế & Font global, xử lý explicit text overrides rõ ràng.
-- [ ] Sáu mẫu dùng cùng schema, chỉ chọn khi tạo; editor không có nút/command đổi mẫu và PUT từ chối thay templateId.
-- [ ] Dictionary chỉ cho tiêu đề mục lớn; đổi locale giữ nguyên mọi field thời gian/head/subhead/desc của mục nhỏ.
-- [ ] Preview local và mobile drawer/zoom/keyboard.
+- [x] Thêm/xóa/lên/xuống mục/item; drag handle dùng chung command.
+- [x] Layout mục nhỏ Học vấn/Kinh nghiệm có thời gian bên trái, head/subhead/desc bên phải; + Thêm chèn cả nhóm field, xóa/move cả nhóm, không có builder field tự do.
+- [x] Thiết kế & Font global, xử lý explicit text overrides rõ ràng.
+- [x] Sáu mẫu dùng cùng schema, chỉ chọn khi tạo; editor không có nút/command đổi mẫu và PUT từ chối thay templateId.
+- [x] Dictionary chỉ cho tiêu đề mục lớn; đổi locale giữ nguyên mọi field thời gian/head/subhead/desc của mục nhỏ.
+- [x] Preview local và mobile drawer/zoom/keyboard.
 
 **Đầu ra:** đủ các thao tác editor trong task, trừ IO ảnh/PDF và tình huống lỗi sâu.
 
 ### M4 — Lưu chắc chắn, conflict và phục hồi
 
-- [ ] CAS mock giống BE, hai tab version conflict.
-- [ ] Unknown-save đối chiếu GET, không retry PUT tự động.
-- [ ] Session hết hạn, draft recovery, điều hướng nội bộ, offline.
-- [ ] Đổi tên từ list, duplicate saved/local và delete stale version.
-- [ ] Không refetch âm thầm đè document; cache user A/B không lẫn.
+- [x] CAS mock giống BE, hai tab version conflict.
+- [x] Unknown-save đối chiếu GET, không retry PUT tự động.
+- [x] Giữ nội dung local khi request lỗi, draft recovery theo user/document, cảnh báo rời trang. Session/CSRF dùng cơ chế chung hiện có; không làm chế độ offline-first.
+- [x] Đổi tên từ list, duplicate saved/local và delete stale version.
+- [x] Không refetch âm thầm đè document; query key và backup tách theo user.
 
 **Đầu ra:** không mất nội dung khi lỗi mạng/nhiều tab; không có nút ghi đè nguy hiểm.
 
 ### M5 — Ảnh và PDF end-to-end bằng mock
 
-- [ ] Upload ảnh thực qua mock media, asset reference, undo/thay ảnh và file lỗi.
-- [ ] BFF PDF dùng renderer thật; chỉ nhận ID+expectedVersion.
-- [ ] Lưu và tải PDF khi dirty, export sạch không PUT thừa.
-- [ ] Font, multi-page, item dài, ảnh, text selection/search; không có toolbar/placeholder trong PDF.
-- [ ] Kiểm tra 375/768/1280/1920px; preview không tràn toàn trang.
+- [x] Upload ảnh thực qua mock media, asset reference, undo/thay ảnh và kiểm tra file lỗi.
+- [x] BFF PDF dùng renderer thật; chỉ nhận ID+expectedVersion.
+- [x] Lưu và tải PDF khi dirty, export sạch không PUT thừa.
+- [x] Font Inter đóng gói, multi-page, item dài, ảnh và Unicode mapping; không có toolbar/placeholder trong PDF. Font bổ sung và glyph Nhật/Trung cần nghiệm thu trên host production.
+- [x] Kiểm tra viewport 375/768/1280/1920px không tràn ngang; đã xem ảnh editor desktop/mobile. Preview và PDF dùng chung renderer.
 
 **Đầu ra:** toàn feature chạy độc lập với BE thật, nhưng ghi rõ mock chưa phải lưu MongoDB.
 
@@ -1108,7 +1108,7 @@ Trước khi cài: kiểm tra peer dependencies với React 19.3/Next 16.4 đang
 
 - [ ] BE triển khai các endpoint 1–8 theo contract, MongoDB CAS/index và media ownership.
 - [ ] Adapter BFF unwrap/map response theo Swagger upstream; không sửa UI để vá lệch mock/real.
-- [ ] Dùng mode/server config hiện có của profile-service, không thêm `NEXT_PUBLIC_*` backend URL.
+- [ ] Nối nhánh real của `CV_EDITOR_DATA_MODE` với cấu hình profile-service ở server, không thêm `NEXT_PUBLIC_*` backend URL.
 - [ ] Test tài khoản thật: tạo/lưu/reload/mở tab khác/đổi tên/duplicate/delete/upload/export.
 - [ ] Khởi động lại profile-service vẫn đọc được CV đã lưu; xác minh dữ liệu thực sự ở MongoDB.
 - [ ] Không regress upload CV, default CV, application picker và matching đang dùng `/cvs`.

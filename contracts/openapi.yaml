@@ -94,6 +94,18 @@ tags:
 security:
 - cookieAuth: []
 paths:
+  /cv-templates:
+    $ref: './cv-editor.json#/paths/~1cv-templates'
+  /cv-documents:
+    $ref: './cv-editor.json#/paths/~1cv-documents'
+  /cv-documents/{id}:
+    $ref: './cv-editor.json#/paths/~1cv-documents~1{id}'
+  /cv-documents/{id}/duplicate:
+    $ref: './cv-editor.json#/paths/~1cv-documents~1{id}~1duplicate'
+  /cv-documents/{id}/assets/avatar:
+    $ref: './cv-editor.json#/paths/~1cv-documents~1{id}~1assets~1avatar'
+  /cv-documents/{id}/export-pdf:
+    $ref: './cv-editor.json#/paths/~1cv-documents~1{id}~1export-pdf'
   /cv:
     post:
       tags: [CV]
@@ -9045,6 +9057,28 @@ components:
           schema:
             type: integer
   schemas:
+    CvEditorDesign:
+      $ref: './cv-editor.json#/components/schemas/CvEditorDesign'
+    CvEditorMark:
+      $ref: './cv-editor.json#/components/schemas/CvEditorMark'
+    CvEditorNode:
+      $ref: './cv-editor.json#/components/schemas/CvEditorNode'
+    CvAvatarAsset:
+      $ref: './cv-editor.json#/components/schemas/CvAvatarAsset'
+    CvEditorDocument:
+      $ref: './cv-editor.json#/components/schemas/CvEditorDocument'
+    CvDocumentSummary:
+      $ref: './cv-editor.json#/components/schemas/CvDocumentSummary'
+    CvDocumentList:
+      $ref: './cv-editor.json#/components/schemas/CvDocumentList'
+    CvTemplateCatalog:
+      $ref: './cv-editor.json#/components/schemas/CvTemplateCatalog'
+    CvDocumentCreateRequest:
+      $ref: './cv-editor.json#/components/schemas/CvDocumentCreateRequest'
+    CvDocumentSaveRequest:
+      $ref: './cv-editor.json#/components/schemas/CvDocumentSaveRequest'
+    CvDocumentDuplicateRequest:
+      $ref: './cv-editor.json#/components/schemas/CvDocumentDuplicateRequest'
     CVPayload:
       type: object
       required: [templateId, theme, data, updatedAt]
@@ -9480,6 +9514,15 @@ components:
       - CV_UNREADABLE
       - CV_IN_USE
       - CV_NOT_FOUND
+      - CV_DOCUMENT_NOT_FOUND
+      - CV_VERSION_CONFLICT
+      - CV_REQUEST_KEY_REUSED
+      - CV_SCHEMA_UNSUPPORTED
+      - CV_TEMPLATE_UNSUPPORTED
+      - CV_TEMPLATE_IMMUTABLE
+      - CV_LOCALE_UNSUPPORTED
+      - CV_ASSET_INVALID
+      - CV_PDF_UNAVAILABLE
       - PROFILE_INCOMPLETE
       - JOB_NOT_FOUND
       - JD_INSUFFICIENT

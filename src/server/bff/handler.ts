@@ -34,6 +34,7 @@ import {
 } from "./candidate/profile-service";
 import { handleCvsRequest, isCvsRequest } from "./candidate/cv-service";
 import { handleCvTemplateDraft } from "./candidate/cv-template-draft";
+import { handleCvEditorRequest, isCvEditorRequest } from "./candidate/cv-editor";
 import {
     handleRecruiterJobPostings,
     isRecruiterJobPostingRequest,
@@ -61,6 +62,7 @@ import { handleCurrentSubscription, handleSubscriptionOrder, isSubscriptionOrder
 
 export async function handleBffRequest(request: Request): Promise<Response> {
     try {
+        if (isCvEditorRequest(request)) return await handleCvEditorRequest(request);
         if (new URL(request.url).pathname === "/api/bff/admin/notifications")
             return handleAdminNotificationCreate(request, getGatewayApiUrl(getServerEnv().BACKEND_API_URL));
         if (new URL(request.url).pathname === "/api/bff/cv" && request.method === "POST")

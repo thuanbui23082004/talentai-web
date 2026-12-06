@@ -1,0 +1,167 @@
+# Review triển khai frontend CV Editor
+
+Ngày triển khai: 05/12/2026. Phạm vi: frontend, contract và BFF mock để xem thử trước khi làm backend lưu MongoDB. Auth vẫn dùng cơ chế đăng nhập của ứng dụng; không có đăng nhập giả trong production code.
+
+## 1. Cách mở và xem thử
+
+1. Chạy `npm.cmd run dev` theo cấu hình local hiện có.
+2. Đăng nhập bằng tài khoản ứng viên, vào `/candidate/cv`.
+3. Phần **CV tạo từ mẫu** là danh sách document mới. Phần CV tải lên hiện có vẫn là nguồn riêng.
+4. Chọn **Dùng mẫu** trong một trong 6 mẫu. CV được tạo với nội dung minh họa, sau đó mở `/candidate/cv/editor/{id}`.
+5. Bấm vào chữ trên giấy để sửa; chọn chữ rồi dùng toolbar định dạng. Các nút trên từng mục xuất hiện khi hover/focus, luôn có trên mobile.
+6. Nhấn **Lưu**, quay về danh sách hoặc reload để kiểm tra. Nhấn **Tải PDF** để xuất bản đã lưu; nếu dirty sẽ yêu cầu Lưu và tải PDF.
+
+`CV_EDITOR_DATA_MODE=mock` là mặc định riêng của editor, đã khai báo trong `.env.example`. Không cần đổi `PROFILE_DATA_MODE` đang dùng cho upload CV thật. Không thay `.env.local` của người dùng.
+
+**Giới hạn lưu mock:** document và ảnh ở bộ nhớ server, có owner và version. Reload trang hoặc mở tab khác vẫn đọc được trong cùng tiến trình dev; restart server sẽ reset. Đây chưa phải lưu bền vững MongoDB. Chuyển `CV_EDITOR_DATA_MODE=real` hiện trả 503 rõ ràng vì backend mới chưa được triển khai; không tự rơi về mock hoặc báo thành công giả.
+
+## 2. Các quyết định theo phản hồi đã chốt
+
+- Chọn mẫu khi tạo CV. Editor không có nút đổi mẫu; API từ chối thay `templateId` ở PUT.
+- **Mục lớn** là Học vấn, Kinh nghiệm… **Mục nhỏ** là một lần học tại trường hoặc làm việc tại công ty.
+- Mục nhỏ Học vấn/Kinh nghiệm luôn có đủ `timeStart`, `timeEnd`, `head`, `subhead`, `desc`. Người dùng sửa chữ; không kéo/tạo/xóa riêng từng field.
+- Nút **+ Thêm** ở mục lớn chèn cả mục nhỏ rỗng. Xóa/move tác động cả nhóm field.
+- Đổi ngôn ngữ trong Thiết kế & Font chỉ thay tiêu đề mục lớn tự động. Không dịch thời gian, tên trường/công ty, chuyên ngành, mô tả, placeholder hoặc nhãn thông tin cá nhân.
+- Tiêu đề mục lớn tự gõ chuyển thành custom, giữ nguyên khi đổi ngôn ngữ.
+- Sáu mẫu dùng chung schema và các skin trình bày cố định, không có canvas tự do.
+
+## 3. Thứ tự đọc code để review
+
+| Thứ tự | File | Trách nhiệm |
+| --- | --- | --- |
+| 1 | `contracts/cv-editor.json` | Các endpoint và DTO editor; được tham chiếu từ `contracts/openapi.yaml` |
+| 2 | `src/lib/cv-document/model.ts` | Tên mục/field, cấu trúc item, validation và đổi ngôn ngữ tiêu đề |
+| 3 | `src/lib/cv-document/renderer.ts` | CSS giấy CV, serializer HTML có escape và chuẩn hóa snapshot |
+| 4 | `src/features/cv/editor/extensions.tsx` | Một Tiptap root, bốn node CV và command thêm/xóa/move/design/locale/ảnh |
+| 5 | `src/features/cv/editor/session.ts` | Zustand theo phiên, dirty, lưu/conflict/unknown, recovery, upload và PDF |
+| 6 | `src/features/cv/services/cv-documents.ts` | Các request typed qua `apiClient`; không biết mock/real |
+| 7 | `src/features/cv/components/editor/cv-editor-page.tsx` | Ghép canvas, toolbar, panel, preview và trạng thái phiên |
+| 8 | `cv-editor-toolbar.tsx`, `cv-design-panel.tsx`, `cv-editor.css` cùng thư mục | Các control UI và responsive |
+| 9 | `src/features/cv/components/cv-template-studio.tsx` | Catalog 6 mẫu, tạo CV, danh sách, đổi tên/nhân bản/xóa |
+| 10 | `src/server/bff/candidate/cv-editor.ts` | Session/role/CSRF, mock document có ownership/CAS/replay key và media ảnh |
+| 11 | `src/mocks/fixtures/cv-editor.ts` | Catalog/seed xác định, chỉ dữ liệu minh họa |
+| 12 | `src/server/cv-pdf/export-cv-pdf.ts` | Chromium server-side, font Inter đóng gói, PDF từ cùng renderer preview |
+
+Route chỉ lấy ID/session rồi ghép page. `cv-editor-loader.tsx` lazy-load engine editor để tránh tải Tiptap vào mọi trang qua public barrel. Không có service riêng cho mỗi mục hoặc mỗi field. Đã bỏ editor form cũ và các component/service chỉ được editor cũ dùng.
+
+## 4. Luồng dữ liệu chính
+
+```text
+Tạo / Mở / Lưu / Upload / PDF
+UI → session hoặc list action → service → apiClient → /api/bff → adapter
+
+Gõ / B-I-U / font / size / màu / list / căn lề / thêm-xóa-move / undo-redo
+UI → Tiptap transaction → dirty + local recovery
+Không gọi API lưu nội dung
+
+Preview
+Snapshot Tiptap hiện tại → renderer HTML local → modal read-only
+Không cần Lưu trước, không gọi server
+```
+
+Tiptap giữ nội dung/selection/history. Zustand giữ baseline server, tên đang sửa, trạng thái IO, panel/zoom/preview và danh sách ảnh. TanStack Query giữ catalog/list/detail ban đầu, không đồng bộ ngược đè chữ đang gõ khi focus/reconnect.
+
+Document JSON là nguồn nội dung. HTML/PDF chỉ là kết quả render; không lưu HTML, PDF hoặc undo stack vào document.
+
+## 5. Các thao tác cần review bằng tay
+
+### Nội dung và cấu trúc
+
+- Sửa họ tên, chức danh, email, thời gian và mô tả ngay trên giấy.
+- Chọn chữ, thử B/I/U, font, cỡ chữ và màu; chọn paragraph mô tả để thử bullet/numbered list và căn lề.
+- Global font/size/line-height/khoảng cách mục/màu nằm trong Thiết kế & Font. Định dạng riêng trên chữ có ưu tiên cao hơn mặc định toàn CV.
+- Thêm hai mục nhỏ học vấn, điền hai trường/chuyên ngành khác nhau, move/xóa một mục nhỏ và undo để kiểm tra không lẫn dữ liệu.
+- Thử nút Lên/Xuống và drag handle. Item chỉ move giữa các sibling cùng loại, không tách các field bên trong.
+- Thử thêm mục lớn từ panel Thêm mục, xóa cả mục và Hoàn tác.
+
+### Lưu và nhiều tab
+
+- Mở cùng URL ở hai tab, cả hai cùng version. Lưu tab A rồi lưu tab B: tab B phải báo conflict, giữ nguyên chữ local.
+- Chọn Lưu thành CV mới để giữ bản tab B; hoặc chủ động Nạp bản đã lưu.
+- Khi PUT đang chạy vẫn có thể gõ. Response chỉ cập nhật baseline/version, không `setContent` lên editor hiện tại.
+- Mất mạng khi lưu đi vào trạng thái chưa xác định và cho kiểm tra lại bằng GET. Không tự retry PUT có thể đã được server thực hiện.
+- Dirty dựa trên nội dung so với baseline, có chuẩn hóa attrs mặc định và thứ tự key; chọn chữ/zoom không phải thay đổi nội dung.
+- Có backup sessionStorage riêng theo user/document. Đây là phục hồi trong tab, không phải autosave server hoặc offline-first.
+
+### Ảnh và PDF
+
+- Ảnh chỉ nhận JPEG/PNG/WebP tối đa 2 MB. BFF decode với giới hạn pixel, xoay/resize và chuẩn hóa WebP bằng sharp.
+- Upload trả asset riêng; gắn/bỏ ảnh trong document là transaction local và có undo. Nhấn Lưu mới ghi reference bền trong mock document.
+- Bản nhân bản dùng chung asset immutable theo owner; URL media được resolve theo document đang mở.
+- PDF dùng Chromium, text có font và Unicode mapping; không chụp toàn trang thành ảnh như luồng cũ.
+- Export chỉ gửi ID + expectedVersion, không nhận HTML hoặc URL bất kỳ từ browser.
+- Browser xuất PDF chặn mạng, mỗi request có context riêng; ảnh từ owned bytes, font Inter đọc từ asset của repo. Có giới hạn tác vụ đồng thời.
+- Preview là flow read-only, không cam kết vạch ngắt trang giống PDF từng pixel. PDF dùng A4 và tránh cắt item vừa trang, cho chia item quá dài.
+
+## 6. API bàn giao BE
+
+Path dưới đây tương đối với `/api/bff`, backend dự kiến nhận cùng suffix dưới `/api/v1`.
+
+| Method | Path | Phạm vi |
+| --- | --- | --- |
+| GET | `/cv-templates` | Catalog sáu mẫu |
+| GET/POST | `/cv-documents` | List summary / tạo từ template hoặc snapshot local |
+| GET/PUT/DELETE | `/cv-documents/{id}` | Mở / lưu nguyên document / xóa có expectedVersion |
+| POST | `/cv-documents/{id}/duplicate` | Nhân bản bản đã lưu, có key chống tạo trùng |
+| POST | `/cv-documents/{id}/assets/avatar` | Upload asset, không tự tăng document version |
+| POST | `/cv-documents/{id}/export-pdf` | BFF xuất PDF, không yêu cầu BE viết renderer Java |
+
+Mock media GET dưới document là chi tiết của mock để hiển thị owned bytes, không phải yêu cầu BE tạo thêm một API thay cho storage thật.
+
+Ví dụ JSON hợp lệ ở `contracts/examples/cv-editor-document.json` và `cv-editor-save.json`. Không sửa tay `src/lib/api/generated/schema.d.ts`; dùng `npm.cmd run gen:api`.
+
+Đội BE cần làm entity MongoDB, ownership, CRUD nguyên document, CAS theo ID/owner/version, unique creationKey, lưu ảnh và validate schema giống contract. Sau đó đội FE nối nhánh real trong adapter và nghiệm thu riêng. Hiện nhánh real cố ý đóng, chưa phải proxy đã nối BE.
+
+## 7. Những phần giữ ranh giới rõ ràng
+
+- CV editor có Mongo ID riêng, không phải resumeId của application-service.
+- Chưa tự đưa CV editor vào picker ứng tuyển hoặc đặt nó làm default CV file. Người dùng có thể tải PDF rồi upload qua luồng CV hiện có.
+- Chưa triển khai lưu MongoDB, GC ảnh storage thật, lịch sử phiên bản server, cộng tác realtime, dịch nội dung, AI tạo nội dung hoặc đổi mẫu trong editor.
+- Mock giữ ảnh chưa dùng để hỗ trợ undo trong phiên; reset cùng tiến trình server. Cleanup storage thật là phần BE cần triển khai theo plan.
+- Font Arial/Georgia và fallback glyph Nhật/Trung phụ thuộc font có trong host Chromium. Production phải đóng gói/kiểm tra các font đó cùng môi trường đích; Inter đã dùng font asset của repo.
+
+## 8. Kiểm tra và cách chạy lại
+
+```powershell
+npm.cmd run contract:lint
+npm.cmd run gen:api
+npm.cmd run typecheck
+npm.cmd run lint
+npm.cmd run test -- --maxWorkers=2
+npm.cmd run test:e2e -- --config playwright.cv-editor.config.ts
+npm.cmd run build
+```
+
+Config E2E dùng auth upstream kiểm thử riêng cổng 3388 và server Next cổng 3100, không sửa `.env.local` hoặc bỏ guard production. Không chạy test này khi hai cổng đang được dùng bởi một tác vụ kiểm thử khác.
+
+Máy chạy BFF cần có Chromium của Playwright. Nếu máy mới chưa có binary, chạy `npm.cmd exec -- playwright install chromium`. Khi đóng gói Linux production cần cài thêm các system dependency của Chromium và font phù hợp; đây là bước hạ tầng riêng, không chỉ copy thư mục build.
+
+### Kết quả đã chạy ngày 05/12/2026
+
+| Kiểm tra | Kết quả |
+| --- | --- |
+| `typecheck` | Pass |
+| `lint` | Pass |
+| Toàn bộ unit test | 110 file / 876 test pass |
+| E2E CV Editor, quản lý CV và catalog | 7 test Chromium pass |
+| Production build | Pass với các data mode mock, dùng `.next-e2e` để tách khỏi server local đang chạy |
+| `contract:lint` | Pass, còn 4 warning đã có ở contract khác (license/report response) |
+| `git diff --check` | Pass |
+
+E2E đã kiểm tra thao tác local không gọi API CV; format/paste; item nguyên nhóm; locale không dịch nội dung; undo/redo; lưu/reload; upload ảnh thật; PDF thật và nhiều trang; unknown-save vẫn giữ chữ gõ thêm; hai tab conflict và lưu thành bản mới; guest guard; composition tiếng Việt; khôi phục draft; viewport 375/768/1280/1920px. Đây là nghiệm thu mock trên Chromium, chưa phải nghiệm thu API backend thật hoặc mọi trình duyệt/bộ gõ của từng hệ điều hành.
+
+Ảnh và PDF dưới đây là dữ liệu kiểm thử, được giữ trong `tmp/` để review tại máy; không đưa artifact vào Git:
+
+- [Editor desktop](../tmp/cv-editor-review/desktop.png)
+- [Editor mobile 375px](../tmp/cv-editor-review/mobile.png)
+- [PDF xuất từ editor](../tmp/cv-editor-review/sample.pdf)
+- [PDF có nội dung dài nhiều trang](../tmp/cv-editor-review/multi-page.pdf)
+
+## 9. Thư viện và trạng thái bàn giao
+
+- Tiptap `3.35.1`: một editor, node cố định và một undo/redo history. Các package `@tiptap/*` được khóa cùng phiên bản.
+- Zustand, TanStack Query, Zod, Base UI và Lucide: dùng các thư viện sẵn có của dự án, không thêm framework quản lý form/editor khác.
+- Playwright runtime `1.64.1`: xuất PDF tại Node BFF; giữ cùng release đang dùng cho kiểm thử trình duyệt.
+- sharp `0.35.6`: đọc/giới hạn kích thước pixel, chuẩn hóa ảnh upload; không tin MIME do browser gửi lên.
+
+Frontend M1–M5 đã triển khai để người dùng review độc lập. M0 đã có contract và các thử nghiệm kỹ thuật local; vẫn cần BE chốt contract và kiểm tra hạ tầng production. M6 là bước tiếp theo: BE làm MongoDB/storage theo contract, sau đó nối adapter real và nghiệm thu lưu bền vững. Không cần viết lại UI hoặc engine soạn thảo khi BE sẵn sàng.

@@ -1,5 +1,14 @@
 # Trạng thái triển khai
 
+## CV Editor trực tiếp trên preview (2026-12-05)
+
+- Đã triển khai frontend theo [plan CV Editor](cv-editor-implementation-plan.md): chọn một trong sáu mẫu có nội dung sẵn khi tạo, một Tiptap root, Zustand giữ phiên, toolbar inline, mục lớn/mục nhỏ cố định, thiết kế/font, undo/redo và preview local. Đổi ngôn ngữ chỉ đổi tiêu đề mục lớn; không đổi mẫu trong editor.
+- Có danh sách CV editor, tạo/mở/lưu/đổi tên/nhân bản/xóa, upload ảnh và xuất PDF bằng renderer Chromium thật. Mock document có ownership, version, CAS 409 và key chống tạo trùng. Có recovery local, xử lý unknown-save và hai tab xung đột; không tự ghi đè hay refetch đè nội dung đang gõ.
+- Editor dùng `CV_EDITOR_DATA_MODE=mock` riêng, không bắt đổi mode của CV upload. Mock giữ document/ảnh trong bộ nhớ tiến trình; chưa có lưu MongoDB. Nhánh editor `real` hiện trả 503 cho đến khi BE được triển khai và nối adapter.
+- Contract nằm trong `contracts/cv-editor.json`, được tham chiếu bởi `contracts/openapi.yaml`; có examples và generated types. CV editor không thay thế resume file/default CV/application picker hiện có.
+- Kiểm tra: typecheck/lint/build pass; 110 file / 876 unit test pass; 7 E2E Chromium pass cho editor/catalog/quản lý CV, bao gồm composition tiếng Việt, draft recovery và viewport 375/768/1280/1920px. Contract lint pass với 4 warning sẵn có. Chưa nghiệm thu BE thật hoặc các trình duyệt khác.
+- Tài liệu review, thứ tự đọc code, hướng dẫn chạy thử, tình huống kiểm tra và API bàn giao: [cv-editor-review.md](cv-editor-review.md).
+
 ## Giới thiệu đối sánh AI với quỹ đạo elip (2026-12-05)
 
 - Điều chỉnh mới nhất theo yêu cầu khôi phục: trở về mascot tím ban đầu và tòa nhà trơn, gỡ các hiệu ứng AI mới; chỉ giữ bộ minh họa SVG mới và thu nhỏ xuống 50/44/36px. Vòng tròn gọn hơn (128/112/96px), nhãn xuống dòng và có đệm riêng. Hover bằng chuột nhấc thẻ, tăng bóng/độ rõ và lớp hiển thị, quỹ đạo tạm dừng; reduced-motion bỏ nhấc. Typecheck/lint và 4 E2E pass; kiểm tra hover/ảnh desktop–mobile trực tiếp đạt. Các ghi nhận bản thử nghiệm bên dưới được giữ để truy vết.

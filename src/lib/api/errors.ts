@@ -23,6 +23,12 @@ export function toApiError(status: number, body?: components["schemas"]["ApiErro
   const code = body?.error?.code ?? "INTERNAL_ERROR";
   // Only use controlled UI messages; never show upstream error text.
   const messages: Partial<Record<components["schemas"]["ErrorCode"], string>> = {
+    CV_DOCUMENT_NOT_FOUND: "CV không tồn tại hoặc không thuộc tài khoản này.",
+    CV_VERSION_CONFLICT: "CV đã được cập nhật ở tab khác. Bản đang chỉnh vẫn được giữ nguyên.",
+    CV_REQUEST_KEY_REUSED: "Yêu cầu tạo CV đã được sử dụng với nội dung khác.",
+    CV_TEMPLATE_IMMUTABLE: "Mẫu CV được cố định khi tạo. Hãy tạo CV mới để chọn mẫu khác.",
+    CV_ASSET_INVALID: "Ảnh không hợp lệ. Chọn JPEG, PNG hoặc WebP tối đa 2 MB.",
+    CV_PDF_UNAVAILABLE: "Không xuất được PDF. CV đã lưu vẫn được giữ nguyên.",
     AUTH_ROLE_MISMATCH: "Tài khoản không thuộc loại tài khoản đang chọn. Vui lòng chọn đúng loại tài khoản để đăng nhập.",
     UNAUTHENTICATED: "Vui lòng đăng nhập để tiếp tục.",
     FORBIDDEN: "Bạn không có quyền thực hiện thao tác này.",

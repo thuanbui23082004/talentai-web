@@ -1,0 +1,312 @@
+import {
+  DEFAULT_DESIGN,
+  type CvAsset,
+  type CvDesign,
+  type CvNode,
+} from "./model";
+
+export const CV_DOCUMENT_CSS = `
+.cv-editor-paper {
+  background: white;
+  color: #252134;
+  font-family: Inter, Arial, sans-serif;
+  width: 210mm;
+  min-height: 273mm;
+  padding: 12mm;
+  box-sizing: border-box;
+  font-size: var(--cv-font-size, 13px);
+  line-height: var(--cv-line-height, 1.5);
+  overflow-wrap: anywhere;
+}
+.cv-editor-paper * {
+  box-sizing: border-box;
+}
+/* Tiptap stores the public font name; Next self-hosts Inter under its generated name. */
+.cv-editor-paper [style*="font-family: Inter"],
+.cv-editor-paper [style*="font-family:Inter"] {
+  font-family: var(--font-inter, Inter), Arial, sans-serif !important;
+}
+.cv-editor-paper p {
+  margin: 0;
+}
+.cv-editor-paper ul {
+  list-style: disc;
+  padding-left: 19px;
+  margin: 3px 0;
+}
+.cv-editor-paper ol {
+  list-style: decimal;
+  padding-left: 19px;
+  margin: 3px 0;
+}
+.cv-editor-paper .cv-header {
+  position: relative;
+  min-height: 110px;
+  padding-right: 130px;
+  padding-bottom: 22px;
+  border-bottom: 2px solid var(--cv-accent);
+  margin-bottom: 24px;
+}
+.cv-editor-paper [data-key="fullName"] {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+}
+.cv-editor-paper [data-key="headline"] {
+  font-size: 16px;
+  color: var(--cv-accent);
+  margin-bottom: 10px;
+}
+.cv-editor-paper .cv-avatar {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 90px;
+  height: 108px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: #f3f0f8;
+}
+.cv-editor-paper .cv-section {
+  position: relative;
+  margin-top: var(--cv-section-spacing, 20px);
+}
+.cv-editor-paper [data-key="heading"] {
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--cv-accent);
+  border-bottom: 1px solid var(--cv-accent);
+  padding-bottom: 5px;
+  margin-bottom: 10px;
+  letter-spacing: 0.5px;
+}
+.cv-editor-paper .cv-item {
+  position: relative;
+  margin-top: 12px;
+}
+.cv-editor-paper .cv-item-content {
+  display: grid;
+  grid-template-columns: 60px 60px minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: start;
+}
+.cv-editor-paper .cv-item-content [data-key="timeStart"] {
+  grid-column: 1;
+  grid-row: 1;
+}
+.cv-editor-paper .cv-item-content [data-key="timeEnd"] {
+  grid-column: 2;
+  grid-row: 1;
+  position: relative;
+  color: #6c687d;
+}
+.cv-editor-paper .cv-item-content [data-key="head"] {
+  grid-column: 3;
+  grid-row: 1;
+  font-weight: 700;
+}
+.cv-editor-paper .cv-item-content [data-key="subhead"] {
+  grid-column: 3;
+  grid-row: 2;
+  font-weight: 500;
+}
+.cv-editor-paper .cv-item-content [data-key="desc"] {
+  grid-column: 3;
+  grid-row: 3;
+}
+.cv-editor-paper .cv-item-content:not(:has([data-key="timeStart"])) {
+  display: block;
+}
+.cv-editor-paper .cv-field {
+  min-width: 0;
+}
+.cv-editor-paper[data-template="modern-1"] .cv-header {
+  background: #252134;
+  color: white;
+  padding: 22px 140px 22px 22px;
+  border-radius: 8px;
+}
+.cv-editor-paper[data-template="modern-1"] [data-key="headline"] {
+  color: #c4b5fd;
+}
+.cv-editor-paper[data-template="modern-1"] .cv-avatar {
+  top: 18px;
+  right: 18px;
+}
+.cv-editor-paper[data-template="modern-2"] .cv-header {
+  text-align: center;
+  padding-right: 0;
+  padding-top: 120px;
+}
+.cv-editor-paper[data-template="modern-2"] .cv-avatar {
+  left: 50%;
+  transform: translateX(-50%);
+}
+.cv-editor-paper[data-template="modern-3"] [data-key="heading"] {
+  border: 0;
+  border-left: 4px solid var(--cv-accent);
+  padding: 4px 10px;
+  background: #f6f2fc;
+}
+.cv-editor-paper[data-template="modern-4"] .cv-header {
+  border-top: 6px solid var(--cv-accent);
+  padding-top: 18px;
+}
+.cv-editor-paper[data-template="modern-4"] .cv-avatar {
+  top: 18px;
+}
+.cv-editor-paper[data-template="modern-5"] [data-key="heading"] {
+  color: #252134;
+  border-bottom-color: #252134;
+}
+.cv-editor-paper[data-template="modern-6"] .cv-header {
+  background: #f1f7f8;
+  padding: 20px 135px 20px 20px;
+}
+.cv-editor-paper[data-template="modern-6"] .cv-avatar {
+  top: 16px;
+  right: 16px;
+}
+.cv-editor-paper .cv-item-content > [data-node-view-content-react] {
+  display: contents;
+}
+.cv-editor-paper .cv-item-content [data-key="timeEnd"]:before {
+  content: "-";
+  position: absolute;
+  left: -9px;
+  top: 0;
+}
+@page {
+  size: A4;
+  margin: 12mm;
+}
+@media print {
+  .cv-editor-paper {
+    width: auto;
+    min-height: 0;
+    padding: 0;
+    box-shadow: none !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .cv-section > [data-key="heading"] {
+    break-after: avoid;
+  }
+  .cv-item {
+    break-inside: avoid;
+  }
+  .cv-item.cv-long-item {
+    break-inside: auto;
+  }
+}
+
+`;
+
+export function designVariables(
+  design: CvDesign = DEFAULT_DESIGN,
+): Record<string, string> {
+  return {
+    "--cv-accent": design.accentColor,
+    "--cv-font-size": `${design.fontSizePx}px`,
+    "--cv-line-height": String(design.lineHeight),
+    "--cv-section-spacing": `${design.sectionSpacingPx}px`,
+    fontFamily:
+      design.fontFamily === "Inter"
+        ? "var(--font-inter, Inter), Arial, sans-serif"
+        : `${design.fontFamily}, Arial, sans-serif`,
+  };
+}
+export function escapeHtml(value: string) {
+  return value.replace(
+    /[&<>"']/g,
+    (character) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        character
+      ]!,
+  );
+}
+export function renderCvHtml(content: CvNode, assets: CvAsset[] = []): string {
+  function render(node: CvNode): string {
+    const children = (node.content ?? []).map(render).join("");
+    if (node.type === "text") {
+      let value = escapeHtml(node.text ?? "");
+      for (const mark of node.marks ?? []) {
+        if (mark.type === "bold") value = `<strong>${value}</strong>`;
+        if (mark.type === "italic") value = `<em>${value}</em>`;
+        if (mark.type === "underline") value = `<u>${value}</u>`;
+        if (mark.type === "textStyle") {
+          const style = [
+            mark.attrs?.color && `color:${mark.attrs.color}`,
+            mark.attrs?.fontSize && `font-size:${mark.attrs.fontSize}`,
+            mark.attrs?.fontFamily && `font-family:${mark.attrs.fontFamily}`,
+          ]
+            .filter(Boolean)
+            .join(";");
+          value = `<span style="${escapeHtml(style)}">${value}</span>`;
+        }
+      }
+      return value;
+    }
+    if (node.type === "hardBreak") return "<br>";
+    const tags: Record<string, string> = {
+      paragraph: "p",
+      bulletList: "ul",
+      orderedList: "ol",
+      listItem: "li",
+    };
+    if (tags[node.type])
+      return `<${tags[node.type]}${node.attrs?.textAlign ? ` style="text-align:${node.attrs.textAlign}"` : ""}>${children}</${tags[node.type]}>`;
+    if (node.type === "cvField")
+      return `<div class="cv-field" data-key="${escapeHtml(node.attrs?.key ?? "")}">${children}</div>`;
+    if (node.type === "cvItem")
+      return `<div class="cv-item"><div class="cv-item-content">${children}</div></div>`;
+    if (node.type === "cvSection")
+      return `<section class="cv-section">${children}</section>`;
+    if (node.type === "cvHeader") {
+      const asset = assets.find(
+        (item) => item.id === node.attrs?.avatarAssetId,
+      );
+      return `<header class="cv-header">${children}${asset ? `<img class="cv-avatar" alt="Ảnh đại diện" src="${escapeHtml(asset.url)}">` : ""}</header>`;
+    }
+    const style = Object.entries(designVariables(node.attrs?.design))
+      .map(
+        ([key, value]) =>
+          `${key === "fontFamily" ? "font-family" : key}:${value}`,
+      )
+      .join(";");
+    return `<article class="cv-editor-paper" data-template="${escapeHtml(node.attrs?.templateId ?? "modern-5")}" style="${escapeHtml(style)}">${children}</article>`;
+  }
+  return render(content);
+}
+
+/** Tiptap stores unset mark attributes as null; the API stores only explicit overrides. */
+export function snapshotContent(value: unknown): CvNode {
+  return JSON.parse(
+    JSON.stringify(value, (key, entry) =>
+      (entry === null && key !== "avatarAssetId") ||
+      (key === "textAlign" && entry === "left")
+        ? undefined
+        : entry,
+    ),
+    (key, entry: unknown) =>
+      key === "attrs" &&
+      entry &&
+      typeof entry === "object" &&
+      Object.keys(entry).length === 0
+        ? undefined
+        : entry,
+  ) as CvNode;
+}
+
+export function contentFingerprint(value: unknown): string {
+  return JSON.stringify(snapshotContent(value), (_key, entry: unknown) => {
+    if (entry && typeof entry === "object" && !Array.isArray(entry)) {
+      return Object.fromEntries(
+        Object.entries(entry).sort(([left], [right]) =>
+          left.localeCompare(right),
+        ),
+      );
+    }
+    return entry;
+  });
+}

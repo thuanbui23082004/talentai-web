@@ -113,7 +113,7 @@ export function CvManagementPage({ userId }: { userId: string }) {
                     </div>
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2">
                         <p className="text-xs text-muted-foreground">
-                            Bản nháp từ mẫu chưa được lưu vào tài khoản.
+                            Tạo CV có sẵn nội dung và chỉnh sửa trực tiếp.
                         </p>
                         <span
                             className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-primary"
@@ -129,7 +129,7 @@ export function CvManagementPage({ userId }: { userId: string }) {
             </div>
 
             <UploadedCvs userId={userId} />
-            <CvTemplateStudio />
+            <CvTemplateStudio userId={userId} />
         </div>
     );
 }

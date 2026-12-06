@@ -1,4 +1,5 @@
 export { CvManagementPage } from "./components/cv-management-page";
+export { CvEditorPage } from "./components/editor/cv-editor-loader";
 export { INITIAL_CV_PREVIEWS, type CvPreviewDraft } from "./presentation";
 export { validateCvSelection } from "./schemas/cv-preview";
 export { useCvs, useCvActions } from "./hooks/use-cvs";
