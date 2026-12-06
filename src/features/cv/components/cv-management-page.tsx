@@ -16,26 +16,16 @@ import { cn } from "@/lib/utils";
 import { useCvs } from "../hooks/use-cvs";
 import { CvUploadPanel } from "./cv-upload-panel";
 import { UploadedCvs } from "./uploaded-cvs";
-import { CvTemplateStudio } from "./cv-template-studio";
+import { CreatedCvs } from "./created-cvs";
 
 export function CvManagementPage({ userId }: { userId: string }) {
     const query = useCvs(userId);
-    const library = () =>
-        document
-            .getElementById("cv-template-library")
-            ?.scrollIntoView({
-                behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
-                    .matches
-                    ? "instant"
-                    : "smooth",
-                block: "start",
-            });
 
     return (
         <div className="candidate-page space-y-7">
             <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                 <div>
-                    <CandidatePageTitle>Quản lý CV & Mẫu CV</CandidatePageTitle>
+                    <CandidatePageTitle>CV của tôi</CandidatePageTitle>
                     <PageDescription className="mt-1.5 text-xs leading-5 text-muted-foreground sm:text-sm">
                         Quản lý hồ sơ ứng tuyển và chọn CV phù hợp cho cơ hội
                         tiếp theo.
@@ -84,9 +74,8 @@ export function CvManagementPage({ userId }: { userId: string }) {
 
             <div className="grid gap-5 md:grid-cols-2">
                 <CvUploadPanel userId={userId} />
-                <button
-                    type="button"
-                    onClick={library}
+                <Link
+                    href="/candidate/cv/templates"
                     aria-labelledby="cv-create-heading"
                     className="flex flex-col rounded-2xl border border-primary/25 bg-card p-5 text-left shadow-card transition-colors hover:bg-secondary/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
@@ -125,11 +114,11 @@ export function CvManagementPage({ userId }: { userId: string }) {
                             />
                         </span>
                     </div>
-                </button>
+                </Link>
             </div>
 
             <UploadedCvs userId={userId} />
-            <CvTemplateStudio userId={userId} />
+            <CreatedCvs userId={userId} />
         </div>
     );
 }

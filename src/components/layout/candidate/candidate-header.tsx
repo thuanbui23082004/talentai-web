@@ -64,6 +64,12 @@ export function CandidateHeader({ user }: { user: AuthUser }) {
                                 CV của tôi
                             </Link>
                             <Link prefetch={false}
+                                href="/candidate/cv/templates"
+                                className="block rounded-lg px-3 py-3 hover:bg-secondary hover:text-primary"
+                            >
+                                Mẫu CV
+                            </Link>
+                            <Link prefetch={false}
                                 href="/candidate/matching"
                                 className="block rounded-lg px-3 py-3 hover:bg-secondary hover:text-primary"
                             >

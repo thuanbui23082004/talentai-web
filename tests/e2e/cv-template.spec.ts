@@ -28,7 +28,7 @@ for (const [index, template] of CV_TEMPLATES.entries()) {
       },
     });
     await page.setViewportSize({ width: 1440, height: 1100 });
-    await page.goto("/candidate/cv");
+    await page.goto("/candidate/cv/templates");
     await page.locator("#cv-template-library").getByRole("button", { name: /Dùng mẫu/ }).nth(index).click();
     await expect(page).toHaveURL(/\/cv\/editor\/[a-f0-9]{24}$/, { timeout: 60_000 });
     await expect(page.locator(".tiptap")).toBeVisible({ timeout: 60_000 });
@@ -137,7 +137,7 @@ test("template catalog has six choices, handles an API error and retries", async
       json: { error: { code: "SERVICE_UNAVAILABLE", message: "Unavailable" } },
     }),
   );
-  await page.goto("/candidate/cv");
+  await page.goto("/candidate/cv/templates");
   const catalog = page.locator("#cv-template-library");
   await expect(catalog).toContainText("Không tải được mẫu");
   await page.unroute("**/api/bff/cv-templates");

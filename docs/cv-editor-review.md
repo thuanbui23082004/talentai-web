@@ -2,6 +2,28 @@
 
 Ngày triển khai: 05/12/2026. Phạm vi: frontend, contract và BFF mock để xem thử trước khi làm backend lưu MongoDB. Auth vẫn dùng cơ chế đăng nhập của ứng dụng; không có đăng nhập giả trong production code.
 
+## Cập nhật 06/12/2026 — Hai trang CV của tôi và Mẫu CV
+
+Theo yêu cầu người dùng, **Quản lý CV** mở hai mục con **CV của tôi** và **Mẫu CV**. Desktop/sidebar thu gọn và drawer mobile dùng cùng cấu hình; parent chỉ mở/đóng menu, nhấn mục con mới điều hướng. Khi mở một route CV, nhóm tự mở và chỉ mục con tương ứng được đánh dấu đang xem.
+
+| Trang | Nội dung |
+| --- | --- |
+| `/candidate/cv` | Upload CV, danh sách file và **CV đã tạo từ mẫu**. Nút **Tạo CV từ mẫu** và thẻ tạo CV dẫn sang trang mẫu. Danh sách editor có hai thẻ mỗi hàng trên desktop. |
+| `/candidate/cv/templates` | Thư viện sáu mẫu, hai mẫu mỗi hàng trên desktop, một mẫu trên mobile. Giữ thumbnail đủ chiều rộng và nút Dùng mẫu tạo document rồi mở editor. Có liên kết trở lại CV của tôi. |
+
+Thứ tự review:
+
+1. `candidate-navigation.ts` và `candidate-sidebar.tsx`: cấu hình mục con, mở/đóng nhóm, trạng thái active, thu gọn và mobile. Header Công cụ cũng có liên kết Mẫu CV.
+2. Route `candidate/cv/templates/page.tsx` chỉ kiểm tra role, khai báo metadata và ghép `CvTemplatesPage`; `cv/page.tsx` đổi metadata thành CV của tôi.
+3. `cv-templates-page.tsx`: catalog/loading/empty/error và tạo CV với `clientRequestId` giữ nguyên khi retry. Không tải danh sách document/file ở trang này.
+4. `created-cvs.tsx`: tách phần danh sách/đổi tên/nhân bản/xóa từ `cv-template-studio.tsx` cũ; giữ `expectedVersion` và các service. `staleTime: 0` giúp danh sách được đọc mới khi quay về từ editor. Không tải catalog ở trang CV của tôi.
+
+Không thêm endpoint, thư viện hoặc thay contract/schema/ownership. Editor và luồng lưu/PDF tiếp tục dùng document hiện tại. Những hướng dẫn cũ nói chọn mẫu ngay trong `/candidate/cv` được thay bằng trang `/candidate/cv/templates` ở mốc này.
+
+**Kiểm tra:** typecheck/lint và build production mock pass; 111 file / **905 unit test** pass. Đã kiểm tra đủ **20 kịch bản E2E CV**, gồm tạo/lưu/mở lại, đổi tên/nhân bản/xóa, quay lại trang mẫu, đúng hai cột, sidebar thu gọn, drawer mobile, không tải dữ liệu trang còn lại và chặn khách tại route mẫu.
+
+Ảnh review local: [CV của tôi — desktop](../tmp/cv-navigation-review/my-cvs-desktop.png), [Mẫu CV — desktop](../tmp/cv-navigation-review/cv-templates-desktop.png), [CV của tôi — mobile](../tmp/cv-navigation-review/my-cvs-mobile.png), [Mẫu CV — mobile](../tmp/cv-navigation-review/cv-templates-mobile.png). Bố cục đã kiểm tra ở 1440px và 375px; backend thật không nằm trong đợt nghiệm thu này.
+
 ## Cập nhật 06/12/2026 — Mẫu 05 nền kem và sidebar phải
 
 Mẫu `modern-5` đổi thành **Ấm áp & nổi bật** theo ảnh tham chiếu mới: Danh thiếp nền xám bo hai góc trên, tên/chức danh căn phải; nội dung nền kem bên trái 66%; sidebar than bên phải 34%, ảnh tròn, liên hệ có icon tròn cam và kỹ năng dạng thanh. Tiêu đề nội dung có icon/đường kẻ cam; tên trường/công ty và thời gian nằm trên cùng một hàng.

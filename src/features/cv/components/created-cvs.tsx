@@ -1,24 +1,20 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Copy, FileText, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button, Modal, ModalContent } from "@/components/ui";
+import { buttonVariants } from "@/components/ui/button";
 import { cvKeys } from "../query-keys";
 import {
-  createEditorDocument,
   deleteEditorDocument,
   duplicateEditorDocument,
   listEditorDocuments,
-  listEditorTemplates,
   openEditorDocument,
   saveEditorDocument,
 } from "../services/cv-documents";
 import type { components } from "@/lib/api/generated/schema";
-import { cvTemplate } from "@/lib/cv-document/templates";
 
 type Summary = components["schemas"]["CvDocumentSummary"];
 type DocumentAction = {
@@ -27,47 +23,18 @@ type DocumentAction = {
   requestId: string;
 };
 
-export function CvTemplateStudio({ userId }: { userId: string }) {
-  const router = useRouter();
+export function CreatedCvs({ userId }: { userId: string }) {
   const [page, setPage] = useState(1);
   const documents = useQuery({
     queryKey: cvKeys.editorList(userId, page),
     queryFn: () => listEditorDocuments(page),
-    retry: false,
-  });
-  const templates = useQuery({
-    queryKey: cvKeys.templates(),
-    queryFn: listEditorTemplates,
+    staleTime: 0,
     retry: false,
   });
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
   const [action, setAction] = useState<DocumentAction>();
   const [title, setTitle] = useState("");
-  const creation = useRef<{ templateId: string; requestId: string } | null>(
-    null,
-  );
-
-  async function chooseTemplate(templateId: string) {
-    if (pending) return;
-    if (creation.current?.templateId !== templateId)
-      creation.current = { templateId, requestId: crypto.randomUUID() };
-    setPending(true);
-    setMessage("");
-    try {
-      const document = await createEditorDocument({
-        clientRequestId: creation.current!.requestId,
-        title: "CV của tôi",
-        source: { kind: "template", templateId, locale: "vi" },
-      });
-      router.push(`/candidate/cv/editor/${document.id}`);
-    } catch {
-      setMessage(
-        "Chưa tạo được CV. Nhấn Dùng mẫu lần nữa để thử lại cùng yêu cầu, tránh tạo trùng.",
-      );
-      setPending(false);
-    }
-  }
   async function applyAction() {
     if (!action || pending || !title.trim()) return;
     setPending(true);
@@ -131,18 +98,23 @@ export function CvTemplateStudio({ userId }: { userId: string }) {
         </div>
       )}
       <section aria-labelledby="cv-editor-list-title" className="space-y-4">
-        <div className="flex items-end justify-between gap-3">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <h2 id="cv-editor-list-title" className="text-lg font-semibold">
-              CV tạo từ mẫu
+              CV đã tạo từ mẫu
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
               Chỉnh sửa và quản lý các bản CV của riêng bạn.
             </p>
           </div>
-          <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-primary">
-            {documents.data?.meta.totalItems ?? "—"} CV
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="shrink-0 rounded-full bg-secondary px-3 py-1 text-xs font-medium text-primary">
+              {documents.data?.meta.totalItems ?? "—"} CV
+            </span>
+            <Link href="/candidate/cv/templates" className={buttonVariants()}>
+              <Plus size={16} aria-hidden="true" /> Tạo CV từ mẫu
+            </Link>
+          </div>
         </div>
         {documents.isPending && (
           <p
@@ -171,12 +143,11 @@ export function CvTemplateStudio({ userId }: { userId: string }) {
               Bắt đầu câu chuyện nghề nghiệp của bạn
             </h3>
             <p className="mt-2 text-sm text-muted-foreground">
-              Chọn một mẫu bên dưới. Nội dung gợi ý đã sẵn sàng để bạn chỉnh
-              sửa.
+              Chọn một mẫu trong thư viện Mẫu CV để bắt đầu chỉnh sửa với nội dung gợi ý.
             </p>
           </div>
         )}
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2">
           {documents.data?.items.map((document) => (
             <article
               className="rounded-2xl border border-border bg-card p-5 shadow-card"
@@ -254,60 +225,6 @@ export function CvTemplateStudio({ userId }: { userId: string }) {
           </div>
         )}
       </section>
-      <section
-        id="cv-template-library"
-        aria-labelledby="cv-template-heading"
-        className="scroll-mt-24 space-y-5"
-      >
-        <div className="flex items-center gap-4 rounded-2xl bg-primary p-6 text-white">
-          <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-white/15">
-            <Plus size={24} />
-          </span>
-          <div>
-            <h2 id="cv-template-heading" className="text-lg font-semibold">
-              Một khởi đầu chuyên nghiệp
-            </h2>
-            <p className="mt-1 text-sm text-white/85">
-              6 mẫu CV có sẵn nội dung. Chọn mẫu, viết câu chuyện của bạn.
-            </p>
-          </div>
-        </div>
-        {templates.isPending && <p role="status">Đang tải mẫu CV…</p>}
-        {templates.isError && (
-          <div role="alert">
-            Không tải được mẫu.
-            <Button variant="outline" onClick={() => void templates.refetch()}>
-              Thử lại
-            </Button>
-          </div>
-        )}
-        {templates.data?.items.length === 0 && <p>Chưa có mẫu CV khả dụng.</p>}
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {templates.data?.items.map((template, index) => (
-            <article
-              key={template.id}
-              className="group overflow-hidden rounded-2xl border border-border bg-card shadow-card"
-            >
-              <TemplateThumbnail templateId={template.id} />
-              <div className="flex items-center justify-between gap-2 p-4">
-                <div>
-                  <h3 className="text-sm font-semibold">{template.name}</h3>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Mẫu 0{index + 1} · {cvTemplate(template.id).description}
-                  </p>
-                </div>
-                <Button
-                  variant="secondary"
-                  disabled={pending}
-                  onClick={() => void chooseTemplate(template.id)}
-                >
-                  Dùng mẫu <ArrowRight size={14} />
-                </Button>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
       <Modal
         open={!!action}
         onOpenChange={(open) => {
@@ -351,24 +268,6 @@ export function CvTemplateStudio({ userId }: { userId: string }) {
           )}
         </ModalContent>
       </Modal>
-    </div>
-  );
-}
-
-function TemplateThumbnail({ templateId }: { templateId: string }) {
-  return (
-    <div className="bg-secondary/40 p-6" aria-hidden="true">
-      <div className="mx-auto h-72 max-w-52 overflow-hidden rounded-sm bg-white shadow-card">
-        <Image
-          unoptimized
-          src={`/cv-templates/${templateId}.webp`}
-          alt=""
-          width={794}
-          height={1123}
-          className="h-full w-full object-cover object-top"
-          sizes="(max-width: 639px) 208px, 240px"
-        />
-      </div>
     </div>
   );
 }

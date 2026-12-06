@@ -22,5 +22,9 @@ export const candidateSavedJobs = {
 export const candidateProfileNavigation = [
     { href: "/candidate/profile", label: "Hồ sơ của tôi" },
     { href: "/candidate/job-preferences", label: "Tiêu chí tìm việc" },
-    { href: "/candidate/cv", label: "Quản lý CV" },
+];
+
+export const candidateCvNavigation = [
+    { href: "/candidate/cv", label: "CV của tôi" },
+    { href: "/candidate/cv/templates", label: "Mẫu CV" },
 ];

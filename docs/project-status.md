@@ -1,5 +1,13 @@
 # Trạng thái triển khai
 
+## Tách CV của tôi và Mẫu CV (2026-12-06)
+
+- Quản lý CV là menu mở rộng có hai mục con: **CV của tôi** (`/candidate/cv`) và **Mẫu CV** (`/candidate/cv/templates`), dùng trên desktop và mobile. Trang hiện tại mở sẵn nhóm và đánh dấu đúng một mục con; khi sidebar thu gọn, bấm Quản lý CV sẽ mở rộng để chọn mục con.
+- Trang CV của tôi giữ upload/danh sách file và đổi tiêu đề danh sách editor thành **CV đã tạo từ mẫu**, có nút **Tạo CV từ mẫu**. Thư viện sáu mẫu được chuyển sang trang riêng. Cả hai danh sách có hai thẻ mỗi hàng từ 640px, một thẻ trên mobile; thumbnail giữ trọn ảnh.
+- Tách component theo màn hình: `created-cvs.tsx` quản lý document; `cv-templates-page.tsx` chọn mẫu/tạo CV. Tái sử dụng service/API hiện có; trang CV của tôi không tải catalog, trang mẫu không tải danh sách CV. Danh sách document đọc mới khi quay lại để thấy CV vừa tạo.
+- Không đổi contract, mock hoặc schema lưu; route mới dùng cùng kiểm tra role candidate. Chi tiết và hướng review tại [cv-editor-review.md](cv-editor-review.md).
+- Kiểm tra: typecheck/lint/build production mock, 905 unit test và 20 kịch bản E2E CV pass; có ảnh desktop/mobile của hai trang trong tài liệu review. Kiểm tra menu gồm sidebar mở rộng/thu gọn, đánh dấu mục con, drawer tự đóng khi điều hướng và guest guard.
+
 ## Mẫu CV 05 nền kem, sidebar phải (2026-12-06)
 
 - Đổi `modern-5` theo ảnh tham chiếu mới: danh thiếp xám trải ngang, cột nội dung kem 66%, sidebar than 34%, ảnh tròn, điểm nhấn cam và thanh kỹ năng chỉnh được bằng phần trăm.

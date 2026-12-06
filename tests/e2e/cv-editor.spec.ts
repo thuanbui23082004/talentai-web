@@ -31,7 +31,7 @@ async function openEditor(page: Page, templateIndex = 5) {
     },
   });
   expect(response.status()).toBe(201);
-  await page.goto("/candidate/cv", { waitUntil: "domcontentloaded" });
+  await page.goto("/candidate/cv/templates", { waitUntil: "domcontentloaded" });
   await page
     .getByRole("button", { name: /Dùng mẫu/ })
     .nth(templateIndex)
