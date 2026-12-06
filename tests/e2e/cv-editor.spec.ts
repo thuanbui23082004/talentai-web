@@ -228,6 +228,43 @@ test("inline editing, fixed items, locale, history, save/reopen, avatar and real
   expect(longPdf.match(/\/Type \/Page\b/g)!.length).toBeGreaterThan(1);
 });
 
+test("readable sidebar panels and a bare scrollable CV preview fit desktop and mobile", async ({ page }, info) => {
+  await page.setViewportSize({ width: 1440, height: 1050 });
+  await openEditor(page, 0);
+  const sidebar = page.locator(".cv-editor-sidebar");
+  expect((await sidebar.boundingBox())!.width).toBeGreaterThanOrEqual(340);
+  let calls = 0;
+  page.on("request", (request) => {
+    if (/\/api\/bff\/cv-(documents|templates)/.test(request.url())) calls++;
+  });
+  for (const [name, file] of [["Thiết kế & Font", "design"], ["Thêm mục", "sections"], ["Bố cục CV", "layout"]]) {
+    await page.getByRole("button", { name, exact: true }).click();
+    await page.screenshot({ path: info.outputPath(`sidebar-${file}.png`) });
+  }
+  await page.getByRole("button", { name: "Xem trước CV", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Xem trước CV", exact: true });
+  const viewport = dialog.locator(".cv-preview-viewport");
+  await expect(dialog).toBeVisible();
+  await expect.poll(() => viewport.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+  const paper = (await dialog.locator(".cv-preview-paper").boundingBox())!;
+  const frame = (await viewport.boundingBox())!;
+  expect(Math.abs(paper.y - frame.y)).toBeLessThan(1);
+  expect(Math.abs(paper.x - frame.x)).toBeLessThan(1);
+  await page.screenshot({ path: info.outputPath("preview-desktop.png") });
+  await viewport.evaluate((element) => { element.scrollTop = 300; });
+  expect(await viewport.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.getByRole("button", { name: "Xem trước CV", exact: true }).click();
+  await expect(dialog).toBeVisible();
+  await expect.poll(() => viewport.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+  expect((await dialog.boundingBox())!.width).toBeLessThanOrEqual(375);
+  await page.screenshot({ path: info.outputPath("preview-mobile.png") });
+  await page.keyboard.press("Escape");
+  expect(calls).toBe(0);
+});
+
 test("unknown save is reconciled without dropping text typed while the save was in flight", async ({
   page,
 }) => {

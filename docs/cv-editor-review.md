@@ -2,6 +2,18 @@
 
 Ngày triển khai: 05/12/2026. Phạm vi: frontend, contract và BFF mock để xem thử trước khi làm backend lưu MongoDB. Auth vẫn dùng cơ chế đăng nhập của ứng dụng; không có đăng nhập giả trong production code.
 
+## Cập nhật 06/12/2026 — Sidebar dễ đọc và preview chỉ có CV
+
+- Sidebar editor rộng 340–392px theo màn hình, tiêu đề 16px và điều khiển chính 14px. Ba panel dùng thẻ trắng, nền tím nhẹ, khoảng cách và viền bo thống nhất. Header sidebar cố định khi cuộn.
+- Thẻ trong Bố cục CV cho tên xuống dòng, đặt nút chuyển cột ở hàng riêng để cột hẹp không mất tên. Kéo thả, slider tỷ lệ và undo/redo giữ luồng cũ.
+- Preview chỉ hiển thị CV: bỏ tiêu đề/mô tả nhìn thấy và padding của hộp thoại. Giữ tên dialog cho trình đọc màn hình, nút đóng nổi và Escape. Vùng CV có cuộn riêng, đo chiều rộng bằng ResizeObserver để co đúng trên mobile; giữ nguyên lề thuộc thiết kế mẫu CV.
+- Chỉ mở hộp thoại panel khi người dùng chọn tab trên mobile; đổi tab trên desktop không để lại trạng thái khiến hộp thoại tự bật khi thu nhỏ màn hình.
+- Phạm vi chỉ frontend, không đổi API/schema hoặc renderer/PDF. CSS tập trung ở `cv-editor.css`; layout panel chỉ thêm nhóm nút chuyển cột, không đổi dữ liệu document.
+
+**Kiểm tra:** typecheck/lint, 111 file / 905 unit test và 5 kịch bản E2E liên quan pass. Bao gồm định dạng, lưu/PDF, thêm/di chuyển mục, tỷ lệ cột, preview không đệm, cuộn nội bộ, đóng bằng Escape, vừa màn hình 375px và không gọi API khi đổi panel/xem trước.
+
+Ảnh local: [Thiết kế & Font](../tmp/cv-panels-review/sidebar-design.png), [Thêm mục](../tmp/cv-panels-review/sidebar-sections.png), [Bố cục CV](../tmp/cv-panels-review/sidebar-layout.png), [Preview desktop](../tmp/cv-panels-review/preview-desktop.png), [Preview mobile](../tmp/cv-panels-review/preview-mobile.png).
+
 ## Cập nhật 06/12/2026 — Hai trang CV của tôi và Mẫu CV
 
 Theo yêu cầu người dùng, **Quản lý CV** mở hai mục con **CV của tôi** và **Mẫu CV**. Desktop/sidebar thu gọn và drawer mobile dùng cùng cấu hình; parent chỉ mở/đóng menu, nhấn mục con mới điều hướng. Khi mở một route CV, nhóm tự mở và chỉ mục con tương ứng được đánh dấu đang xem.

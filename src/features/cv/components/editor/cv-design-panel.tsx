@@ -54,7 +54,7 @@ export function CvDesignPanel({
   const design = values.design ?? DEFAULT_DESIGN;
   if (panel === "sections")
     return (
-      <div className="cv-panel-body">
+      <div className="cv-panel-body cv-sections-panel">
         <p className="text-sm text-muted-foreground">
           Kéo mục vào khoảng giữa các mục trên CV. Hoặc chọn mục rồi nhấn vị trí
           chèn trên giấy.
@@ -171,7 +171,7 @@ export function CvDesignPanel({
       </div>
     );
   return (
-    <div className="cv-panel-body space-y-6">
+    <div className="cv-panel-body cv-design-panel space-y-6">
       <div>
         <label htmlFor={panelId + "-locale"} className="cv-panel-label">
           Ngôn ngữ tiêu đề mục lớn

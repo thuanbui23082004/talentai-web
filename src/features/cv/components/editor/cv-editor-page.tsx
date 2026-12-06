@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
@@ -97,6 +97,13 @@ function EditorWorkspace({
   const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [paperWidth, setPaperWidth] = useState(900);
+  const [previewWidth, setPreviewWidth] = useState(794);
+  const previewViewportRef = useCallback((element: HTMLDivElement | null) => {
+    if (!element) return;
+    const observer = new ResizeObserver(([entry]) => setPreviewWidth(entry.contentRect.width));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
   const [design, setDesign] = useState(
     initial.content.attrs?.design ?? DEFAULT_DESIGN,
   );
@@ -285,7 +292,7 @@ function EditorWorkspace({
               className={state.panel === "design" ? "active" : ""}
               onClick={() => {
                 store.setState({ panel: "design" });
-                setMobilePanelOpen(true);
+                setMobilePanelOpen(window.innerWidth < 1024);
               }}
             >
               <Palette size={16} />
@@ -295,7 +302,7 @@ function EditorWorkspace({
               className={state.panel === "sections" ? "active" : ""}
               onClick={() => {
                 store.setState({ panel: "sections" });
-                setMobilePanelOpen(true);
+                setMobilePanelOpen(window.innerWidth < 1024);
               }}
             >
               <Plus size={16} />
@@ -305,7 +312,7 @@ function EditorWorkspace({
               className={state.panel === "layout" ? "active" : ""}
               onClick={() => {
                 store.setState({ panel: "layout" });
-                setMobilePanelOpen(true);
+                setMobilePanelOpen(window.innerWidth < 1024);
               }}
             >
               <Columns2 size={16} /> Bố cục CV
@@ -407,7 +414,7 @@ function EditorWorkspace({
         }
         onOpenChange={setMobilePanelOpen}
       >
-        <ModalContent title={panelTitle}>{panel}</ModalContent>
+        <ModalContent title={panelTitle} className="cv-panel-dialog" bodyClassName="mt-4">{panel}</ModalContent>
       </Modal>
       {avatarOpen && avatarNode && (
         <CvAvatarDialog
@@ -433,22 +440,24 @@ function EditorWorkspace({
       >
         <ModalContent
           title="Xem trước CV"
-          description="Nội dung hiện tại, bao gồm thay đổi chưa lưu. PDF có thể ngắt trang khác preview."
-          className="max-w-5xl"
-          bodyClassName="overflow-auto"
+          className="cv-preview-dialog"
+          headerClassName="sr-only"
+          bodyClassName="cv-preview-body"
         >
-          <div
-            className="cv-preview-paper"
-            style={
-              { zoom: Math.min(1, (paperWidth - 40) / 794) } as CSSProperties
-            }
-            dangerouslySetInnerHTML={{
-              __html: renderCvHtml(
-                snapshotContent(editor.getJSON()),
-                state.assets,
-              ),
-            }}
-          />
+          <div ref={previewViewportRef} className="cv-preview-viewport">
+            <div
+              className="cv-preview-paper"
+              style={
+                { zoom: Math.min(1, previewWidth / 794) } as CSSProperties
+              }
+              dangerouslySetInnerHTML={{
+                __html: renderCvHtml(
+                  snapshotContent(editor.getJSON()),
+                  state.assets,
+                ),
+              }}
+            />
+          </div>
         </ModalContent>
       </Modal>
     </div>

@@ -1,5 +1,11 @@
 # Trạng thái triển khai
 
+## Sidebar editor và xem trước CV (2026-12-06)
+
+- Ba panel editor có sidebar rộng 340–392px, chữ lớn hơn, thẻ nền trắng và nhấn tím nhẹ. Tên khối trong sơ đồ bố cục xuống dòng; nút chuyển cột ở hàng riêng.
+- Preview chỉ có CV và nút đóng nổi, không tiêu đề/mô tả hoặc padding hộp thoại; cuộn riêng và tự co theo chiều rộng mobile. Giữ tên dialog cho trình đọc màn hình. Sửa panel mobile tự mở khi thu nhỏ từ desktop.
+- Typecheck/lint, 905 unit test và 5 kịch bản E2E liên quan pass; xem chi tiết trong [cv-editor-review.md](cv-editor-review.md). Không đổi API/BE hoặc dữ liệu document.
+
 ## Tách CV của tôi và Mẫu CV (2026-12-06)
 
 - Quản lý CV là menu mở rộng có hai mục con: **CV của tôi** (`/candidate/cv`) và **Mẫu CV** (`/candidate/cv/templates`), dùng trên desktop và mobile. Trang hiện tại mở sẵn nhóm và đánh dấu đúng một mục con; khi sidebar thu gọn, bấm Quản lý CV sẽ mở rộng để chọn mục con.

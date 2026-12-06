@@ -227,6 +227,7 @@ function LayoutColumn({
         >
           <GripVertical size={12} />
           <span title={blockLabel(block)}>{blockLabel(block)}</span>
+          <div className="cv-layout-node-actions">
           {columns
             .filter((target) => target.attrs!.key !== key)
             .map((target) => (
@@ -242,6 +243,7 @@ function LayoutColumn({
                 <ArrowLeftRight size={13} />
               </button>
             ))}
+          </div>
         </div>
       ))}
     </div>
