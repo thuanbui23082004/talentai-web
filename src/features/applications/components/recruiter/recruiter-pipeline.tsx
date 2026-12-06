@@ -1,5 +1,5 @@
 "use client";
-import { PageTitle, PageDescription } from "@/components/shared/page-heading";
+import { PageTitle } from "@/components/shared/page-heading";
 import { useToast } from '@/components/ui/toast';
 
 import { useEffect, useState } from "react";
@@ -18,18 +18,11 @@ import {
 } from "@dnd-kit/core";
 import {
     ArrowLeft,
+    ArrowDownUp,
     BriefcaseBusiness,
-    CalendarDays,
-    CheckCheck,
-    CircleCheck,
-    FileText,
     Inbox,
-    MailCheck,
     RotateCcw,
     Search,
-    Star,
-    UsersRound,
-    UserRoundMinus,
     X,
 } from "lucide-react";
 import { Alert, Button, Input, Select, Skeleton } from "@/components/ui";
@@ -46,7 +39,6 @@ import {
 } from "../../job-applicant-messages";
 import {
     filterJobPipeline,
-    jobPipelineCounts,
     JOB_PIPELINE_STAGES as STAGES,
 } from "../../job-pipeline-view";
 import type { JobApplicant } from "../../types";
@@ -55,60 +47,6 @@ import { JobApplicantCvDialog } from "./job-applicant-cv-dialog";
 import "./recruiter-pipeline.css";
 import "./job-pipeline-board.css";
 type Status = JobApplicant["status"];
-const STAGE_ICONS = {
-    submitted: FileText,
-    reviewing: Search,
-    shortlisted: Star,
-    interview_scheduled: CalendarDays,
-    offered: MailCheck,
-    hired: CheckCheck,
-    rejected: UserRoundMinus,
-    withdrawn: Inbox,
-};
-const SUMMARY_STAGES = [
-    "submitted",
-    "reviewing",
-    "shortlisted",
-    "interview_scheduled",
-] as const;
-
-function PipelineSummary({ items }: { items: JobApplicant[] }) {
-    const counts = jobPipelineCounts(items);
-    return (
-        <section
-            className="job-pipeline-summary"
-            aria-label="Thống kê hồ sơ ứng viên"
-        >
-            <article className="job-pipeline-summary-total">
-                <span className="job-pipeline-stat-icon">
-                    <UsersRound aria-hidden="true" />
-                </span>
-                <div>
-                    <p>{copy.total}</p>
-                    <strong>{items.length}</strong>
-                </div>
-                <UsersRound
-                    className="job-pipeline-stat-art"
-                    aria-hidden="true"
-                />
-            </article>
-            {SUMMARY_STAGES.map((stage) => {
-                const Icon = STAGE_ICONS[stage];
-                return (
-                    <article key={stage} data-stage={stage}>
-                        <span className="job-pipeline-stat-icon">
-                            <Icon aria-hidden="true" />
-                        </span>
-                        <div>
-                            <p>{JOB_APPLICANT_STATUS_LABELS[stage]}</p>
-                            <strong>{counts[stage]}</strong>
-                        </div>
-                    </article>
-                );
-            })}
-        </section>
-    );
-}
 function PipelineColumn({
     stage,
     items,
@@ -134,7 +72,6 @@ function PipelineColumn({
         id: stage,
         disabled: !allowed,
     });
-    const Icon = STAGE_ICONS[stage];
     return (
         <section
             ref={setNodeRef}
@@ -159,13 +96,12 @@ function PipelineColumn({
                 {!items.length && (
                     <div className="job-pipeline-empty">
                         <span>
-                            <Icon size={28} aria-hidden="true" />
-                            <CircleCheck size={15} aria-hidden="true" />
+                            <Inbox size={15} aria-hidden="true" />
                         </span>
                         <strong>
                             {searching ? copy.noResults : copy.empty}
                         </strong>
-                        <p>{searching ? copy.noResultsHint : copy.emptyHint}</p>
+                        <p>{searching ? copy.noResultsHint : `Kéo thẻ vào cột “${JOB_APPLICANT_STATUS_LABELS[stage]}”`}</p>
                     </div>
                 )}
             </div>
@@ -183,6 +119,7 @@ function JobPipelineBoard({
     const mutation = useJobPipelineMove(jobId);
     const [dragging, setDragging] = useState<JobApplicant | null>(null);
     const [activeCv, setActiveCv] = useState<JobApplicant | null>(null);
+    const [optimisticMove, setOptimisticMove] = useState<{ id: string; status: Status } | null>(null);
     const { toast } = useToast();
     const sensors = useSensors(
         useSensor(MouseSensor, {
@@ -197,15 +134,21 @@ function JobPipelineBoard({
             },
         }),
     );
-    const items = query.data ?? [];
+    // Keep the temporary move separate from server versions, so a background
+    // read cannot pull the card back while its status update is still pending.
+    const items = (query.data ?? []).map(item =>
+        item.id === optimisticMove?.id ? { ...item, status: optimisticMove.status } : item,
+    );
     const visibleItems = filterJobPipeline(items, search);
-    const disabled = mutation.isPending || query.isFetching;
+    const saving = optimisticMove !== null || mutation.isPending;
+    const disabled = saving || query.isFetching;
     function move(item: JobApplicant, status: Status) {
         if (
             disabled ||
             !JOB_APPLICANT_TRANSITIONS[item.status].includes(status)
         )
             return;
+        setOptimisticMove({ id: item.id, status });
         mutation.mutate(
             {
                 id: item.id,
@@ -215,11 +158,16 @@ function JobPipelineBoard({
                 },
             },
             {
-                onSuccess: (saved) =>
-                    toast({ title: `Đã chuyển ${saved.fullName || "ứng viên"} sang “${JOB_APPLICANT_STATUS_LABELS[saved.status]}”.` }),
-                onError: (error) => toast({ variant: 'error', title: error instanceof ApiError && error.status === 409
-                    ? 'Hồ sơ đã thay đổi hoặc không thể chuyển sang bước này. Bảng đã được tải lại.'
-                    : 'Chưa xác nhận được cập nhật. Kiểm tra trạng thái trước khi thử lại.' }),
+                onSuccess: (saved) => {
+                    setOptimisticMove(null);
+                    toast({ title: `Đã chuyển ${saved.fullName || "ứng viên"} sang “${JOB_APPLICANT_STATUS_LABELS[saved.status]}”.` });
+                },
+                onError: (error) => {
+                    setOptimisticMove(null);
+                    toast({ variant: 'error', title: error instanceof ApiError && error.status === 409
+                        ? 'Hồ sơ đã thay đổi hoặc không thể chuyển sang bước này. Bảng đã được tải lại.'
+                        : 'Chưa xác nhận được cập nhật. Kiểm tra trạng thái trước khi thử lại.' });
+                },
             },
         );
     }
@@ -230,11 +178,7 @@ function JobPipelineBoard({
                 role="status"
                 aria-label="Đang tải hồ sơ ứng tuyển"
             >
-                <div className="job-pipeline-summary">
-                    {Array.from({ length: 5 }, (_, index) => (
-                        <Skeleton key={index} className="h-24 rounded-2xl" />
-                    ))}
-                </div>
+                <Skeleton className="mb-5 h-8 w-full rounded-lg" />
                 <div className="job-pipeline-loading-columns">
                     {Array.from({ length: 4 }, (_, index) => (
                         <Skeleton key={index} className="h-80 rounded-2xl" />
@@ -255,18 +199,13 @@ function JobPipelineBoard({
         );
     return (
         <>
-            <PipelineSummary items={items} />
             <div className="job-pipeline-board-heading">
                 <div>
-                    <h2>
-                        {copy.board}
-                        <span>{copy.stages}</span>
-                    </h2>
-                    <p>{copy.dragHint}</p>
+                    <p><ArrowDownUp size={14} aria-hidden="true" />{copy.dragHint}</p>
                 </div>
                 <div>
                     <span className="job-pipeline-result-count" role="status">
-                        {search.trim()
+                        {saving ? "Đang lưu…" : search.trim()
                             ? `${visibleItems.length}/${items.length} hồ sơ`
                             : `${items.length} hồ sơ`}
                     </span>
@@ -281,11 +220,6 @@ function JobPipelineBoard({
                     </Button>
                 </div>
             </div>
-            {mutation.isPending && (
-                <p role="status" className="pipeline-notice">
-                    Đang cập nhật trạng thái hồ sơ…
-                </p>
-            )}
             {!items.length && (
                 <p className="pipeline-notice">
                     Chưa có ứng viên ứng tuyển vào tin này.
@@ -392,16 +326,18 @@ export function RecruiterPipeline() {
         <div className="pipeline-page job-pipeline-page">
             <header className="pipeline-page-heading">
                 <div className="job-pipeline-title">
-                    <div>
-                        <PageTitle>{copy.heading}</PageTitle>
-                        <PageDescription>{copy.description}</PageDescription>
-                    </div>
+                    <nav className="job-pipeline-breadcrumb" aria-label="Đường dẫn">
+                        <Link href="/recruiter/candidates">Tuyển dụng</Link>
+                        <span aria-hidden="true">/</span>
+                        <span aria-current="page">Quản lý quy trình (Pipeline)</span>
+                    </nav>
+                    <PageTitle>{copy.heading}</PageTitle>
                 </div>
                 <Link
                     className="pipeline-back"
                     href={`/recruiter/candidates${valid ? `?jobId=${jobId}` : ""}`}
                 >
-                    <ArrowLeft size={16} />
+                    <ArrowLeft size={16} aria-hidden="true" />
                     Quay lại ứng viên
                 </Link>
             </header>
@@ -431,7 +367,7 @@ export function RecruiterPipeline() {
                     />
                 </div>
                 <div className="job-pipeline-search">
-                    <label htmlFor="job-pipeline-search">Tìm kiếm hồ sơ</label>
+                    <label htmlFor="job-pipeline-search"><Search size={14} aria-hidden="true" />Tìm kiếm hồ sơ</label>
                     <div>
                         <Search size={17} aria-hidden="true" />
                         <Input

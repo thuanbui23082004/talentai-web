@@ -43,6 +43,17 @@
   --recruiter-calendar-bg: #faf5ff;
   --recruiter-calendar-line: color-mix(in srgb, var(--primary) 45%, var(--card));
   --recruiter-sidebar-active: var(--secondary);
+  --pipeline-bg: #f8fafc;
+  --pipeline-surface: #f2f6fa;
+  --pipeline-border: #dfe7f1;
+  --pipeline-text: #0f2340;
+  --pipeline-muted: #60748f;
+  --pipeline-icon: #91a2ba;
+  --pipeline-submitted: #0ea5e9;
+  --pipeline-reviewing: #f59e0b;
+  --pipeline-shortlisted: #8b5cf6;
+  --pipeline-interview: #706bff;
+  --pipeline-offered: #10b981;
 }
 
 .recruiter-app .ui-button {

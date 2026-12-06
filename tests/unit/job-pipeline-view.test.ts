@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterJobPipeline, jobPipelineCounts } from '@/features/applications/job-pipeline-view';
+import { filterJobPipeline, jobPipelineCounts, reconcileJobPipeline } from '@/features/applications/job-pipeline-view';
 import type { JobApplicant } from '@/features/applications/types';
 
 const base: JobApplicant = { id: '1', applicantId: '1', jobId: '1', resumeId: '1', appliedAt: '2026-11-29T08:00:00Z', version: 0, status: 'submitted' };
@@ -21,5 +21,27 @@ describe('job pipeline overview and search', () => {
     it('keeps applicants with missing identity fields when search is cleared', () => {
         expect(filterJobPipeline(items, '   ')).toEqual(items);
         expect(jobPipelineCounts(items).submitted).toBe(1);
+    });
+});
+
+describe('job pipeline search projection consistency', () => {
+    it('preserves a confirmed status and version when the list still returns an older version', () => {
+        const saved: JobApplicant = { ...items[0], status: 'reviewing', version: 1 };
+        const result = reconcileJobPipeline([saved, items[1]], items.slice(0, 2));
+        expect(result).toEqual([saved, items[1]]);
+        expect(jobPipelineCounts(result)).toMatchObject({ submitted: 0, reviewing: 2 });
+    });
+
+    it('accepts equal and newer server versions, including changes made by another recruiter', () => {
+        const saved: JobApplicant = { ...items[0], status: 'reviewing', version: 1 };
+        const latest: JobApplicant = { ...saved, status: 'shortlisted', version: 2 };
+        expect(reconcileJobPipeline([saved], [latest])).toEqual([latest]);
+        expect(reconcileJobPipeline([saved], [{ ...saved, fullName: 'Tên đã cập nhật' }])[0].fullName).toBe('Tên đã cập nhật');
+    });
+
+    it('uses the server list on initial load and does not restore records absent from that list', () => {
+        expect(reconcileJobPipeline(undefined, items)).toEqual(items);
+        expect(reconcileJobPipeline(items, [items[1]])).toEqual([items[1]]);
+        expect(reconcileJobPipeline(items, [])).toEqual([]);
     });
 });

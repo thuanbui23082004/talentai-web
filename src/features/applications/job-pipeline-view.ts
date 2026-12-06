@@ -5,6 +5,16 @@ export const JOB_PIPELINE_STAGES: JobApplicant['status'][] = [
     'offered', 'hired', 'rejected', 'withdrawn',
 ];
 
+// The search projection can lag behind a successful status update. A lower
+// version must not replace the application the backend has already saved.
+export function reconcileJobPipeline(previous: JobApplicant[] | undefined, incoming: JobApplicant[]) {
+    const known = new Map(previous?.map(item => [item.id, item]));
+    return incoming.map(item => {
+        const current = known.get(item.id);
+        return current && current.version > item.version ? current : item;
+    });
+}
+
 export function jobPipelineCounts(items: JobApplicant[]) {
     const counts = Object.fromEntries(JOB_PIPELINE_STAGES.map(stage => [stage, 0])) as Record<JobApplicant['status'], number>;
     for (const item of items) counts[item.status]++;

@@ -80,7 +80,14 @@ export function PaymentHistoryPage({
                     aria-label={t("paymentHistoryTitle")}
                     className="space-y-5"
                 >
-                    <div className="history-filters">
+                    <div className="history-toolbar">
+                        {query.isSuccess && (
+                            <p className="history-result-count" role="status">
+                                <strong>{query.data.meta.totalItems}</strong>{" "}
+                                giao dịch
+                                {status ? ` · ${paymentHistoryStates[status]}` : ""}
+                            </p>
+                        )}
                         <div className="history-status-filter">
                             <label id="payment-status-label">
                                 Trạng thái thanh toán
@@ -128,6 +135,38 @@ export function PaymentHistoryPage({
                             <RefreshCw size={18} aria-hidden="true" />
                             Làm mới
                         </Button>
+                        {query.isSuccess && query.data.items.length > 0 && (
+                            <nav
+                                className="history-pagination"
+                                aria-label="Phân trang"
+                            >
+                                <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    aria-label="Trang trước"
+                                    disabled={query.isFetching || page <= 1}
+                                    onClick={() => go(page - 1)}
+                                >
+                                    <ArrowLeft aria-hidden="true" />
+                                </Button>
+                                <span aria-live="polite">
+                                    Trang <strong>{page}</strong> /{" "}
+                                    {query.data.meta.totalPages}
+                                </span>
+                                <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    aria-label="Trang sau"
+                                    disabled={
+                                        query.isFetching ||
+                                        page >= query.data.meta.totalPages
+                                    }
+                                    onClick={() => go(page + 1)}
+                                >
+                                    <ArrowRight aria-hidden="true" />
+                                </Button>
+                            </nav>
+                        )}
                     </div>
                     {query.isPending ? (
                         <div
@@ -191,47 +230,6 @@ export function PaymentHistoryPage({
                         />
                     ) : (
                         <>
-                            <div className="history-list-heading">
-                                <p role="status">
-                                    <strong>
-                                        {query.data.meta.totalItems}
-                                    </strong>{" "}
-                                    giao dịch
-                                    {status
-                                        ? ` · ${paymentHistoryStates[status]}`
-                                        : ""}
-                                </p>
-                                <nav
-                                    className="history-pagination"
-                                    aria-label="Phân trang"
-                                >
-                                    <Button
-                                        size="icon"
-                                        variant="ghost"
-                                        aria-label="Trang trước"
-                                        disabled={query.isFetching || page <= 1}
-                                        onClick={() => go(page - 1)}
-                                    >
-                                        <ArrowLeft aria-hidden="true" />
-                                    </Button>
-                                    <span aria-live="polite">
-                                        Trang <strong>{page}</strong> /{" "}
-                                        {query.data.meta.totalPages}
-                                    </span>
-                                    <Button
-                                        size="icon"
-                                        variant="ghost"
-                                        aria-label="Trang sau"
-                                        disabled={
-                                            query.isFetching ||
-                                            page >= query.data.meta.totalPages
-                                        }
-                                        onClick={() => go(page + 1)}
-                                    >
-                                        <ArrowRight aria-hidden="true" />
-                                    </Button>
-                                </nav>
-                            </div>
                             <ul
                                 className="history-order-list"
                                 aria-label="Danh sách giao dịch"

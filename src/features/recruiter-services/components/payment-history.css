@@ -23,15 +23,15 @@
 .history-receipt-art > svg { position: relative; width: 106px; height: 122px; padding: 12px; color: var(--secondary-hover); background: linear-gradient(125deg, var(--card), var(--secondary)); border-radius: 16px 16px 22px 8px; box-shadow: 12px 9px 0 color-mix(in srgb, var(--brand-bright) 10%, transparent), var(--shadow-float); stroke-width: 1.2; }
 .history-receipt-art > span { position: absolute; right: 12px; bottom: 1px; display: grid; place-items: center; width: 49px; height: 49px; border-radius: 50%; color: var(--card); background: linear-gradient(135deg, var(--brand-bright), var(--brand-deep)); box-shadow: var(--shadow-button); }
 .history-receipt-art > span svg { width: 29px; height: 29px; stroke-width: 2.5; }
-.history-filters { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding: 20px 22px; border: 1px solid var(--card); border-radius: 20px; background: color-mix(in srgb, var(--card) 85%, transparent); box-shadow: var(--shadow-card), var(--shadow-float); }
-.history-status-filter { width: 360px; max-width: 100%; }
-.history-status-filter label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 500; }
-.history-select { position: relative; }
+.history-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 16px; min-height: 46px; }
+.history-result-count { flex-shrink: 0; margin-inline-end: auto; font-size: 15px; }
+.history-result-count strong { font-weight: 500; }
+.history-status-filter { display: flex; align-items: center; gap: 12px; min-width: 0; max-width: 100%; }
+.history-status-filter label { flex-shrink: 0; font-size: 14px; font-weight: 500; }
+.history-select { position: relative; width: 230px; min-width: 0; }
 .history-select > svg { position: absolute; z-index: 1; left: 15px; top: 50%; transform: translateY(-50%); color: var(--primary); pointer-events: none; }
 .history-select > button { width: 100%; min-height: 46px; padding-left: 45px; border-radius: 15px; border-color: var(--border); background: transparent; font-weight: 550; }
 .payment-history-portal .history-refresh { min-height: 44px; padding-inline: 22px; border-color: var(--brand-bright); border-radius: 18px; color: var(--brand-deep); background: var(--card); }
-.history-list-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding-top: 3px; font-size: 15px; }
-.history-list-heading strong { font-weight: 500; }
 .history-pagination { display: flex; align-items: center; gap: 8px; white-space: nowrap; color: var(--recruiter-text); }
 .history-pagination > span { padding-inline: 5px; }
 .history-pagination button { color: var(--primary); }
@@ -94,11 +94,13 @@
   .history-heading h1 { font-size: 25px; }
   .history-heading p { font-size: 13px; }
   .history-receipt-art { display: none; }
-  .history-filters { gap: 16px; padding: 18px; flex-wrap: wrap; border-radius: 18px; }
-  .history-status-filter { width: 100%; }
-  .payment-history-portal .history-refresh { width: 100%; }
-  .history-list-heading { gap: 4px; font-size: 13px; }
-  .history-pagination { gap: 0; font-size: 13px; }
+  .history-toolbar { gap: 10px 12px; }
+  .history-result-count { margin-inline-end: 0; font-size: 13px; }
+  .history-status-filter { flex: 1; min-width: 180px; }
+  .history-status-filter label { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .history-select { width: 100%; }
+  .payment-history-portal .history-refresh { padding-inline: 14px; }
+  .history-pagination { gap: 0; margin-inline-start: auto; font-size: 13px; }
   .history-pagination > span { padding-inline: 2px; }
   .history-order { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 20px 18px; }
   .history-plan-icon { width: 48px; height: 52px; }

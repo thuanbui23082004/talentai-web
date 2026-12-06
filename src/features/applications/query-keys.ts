@@ -8,6 +8,8 @@ export const applicationKeys = {
 
 import type { RecruiterApplicationQuery } from '@/features/applications/schemas/recruiter-applications';
 export const recruiterApplicationKeys = {
+  jobPipeline: (userId: string | undefined, jobId: string) => ['recruiter-job-pipeline', userId, jobId] as const,
+  jobApplicantsForJob: (userId: string | undefined, jobId: string) => ['recruiter-job-applicants', userId, jobId] as const,
   jobApplicants: (userId: string | undefined, jobId: string, query: object) => ['recruiter-job-applicants', userId, jobId, query] as const,
   jobApplicant: (userId: string | undefined, id: string) => ['recruiter-job-application', userId, id] as const,
   jobApplicantResume: (userId: string | undefined, id: string) => ['recruiter-job-application-resume', userId, id] as const,
