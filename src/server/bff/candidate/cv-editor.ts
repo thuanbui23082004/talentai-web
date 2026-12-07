@@ -92,6 +92,12 @@ export async function handleCvEditorRequest(
     const env = getServerEnv();
     const real = env.CV_EDITOR_DATA_MODE === "real";
     if (real) {
+      if (!env.BACKEND_API_URL)
+        return apiError(
+          503,
+          "SERVICE_UNAVAILABLE",
+          "CV editor chưa được cấu hình kết nối backend.",
+        );
       return await handleRealCvEditor(request, getGatewayApiUrl(env.BACKEND_API_URL), identity.access, resource, documentId, action);
     }
     const scenario = request.headers.get("x-mock-scenario");
