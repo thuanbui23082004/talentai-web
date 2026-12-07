@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionFeedback } from "@/components/shared/action-feedback";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
@@ -134,9 +135,7 @@ export function LoginForm({
                     </Link>
                 </div>
                 {mutation.isError && (
-                    <Alert variant="error" title="Không thể đăng nhập">
-                        {mutation.error.message}
-                    </Alert>
+                    <ActionFeedback variant="error" title="Không thể đăng nhập" description={mutation.error.message} />
                 )}
                 <Button
                     type="submit"

@@ -1,5 +1,13 @@
 # Trạng thái triển khai
 
+## Chuyển CV từ mẫu thành CV dùng để ứng tuyển (2026-12-07)
+
+- Theo yêu cầu người dùng: khu vực file đổi thành **CV dùng để ứng tuyển**, khu vực editor đổi thành **CV đang được tạo từ mẫu**, kèm mô tả phân biệt bản dùng để nộp hồ sơ và bản đang soạn.
+- Mỗi thẻ editor có nút **Thêm vào CV ứng tuyển**. Service xuất đúng phiên bản đã lưu bằng API PDF hiện có, kiểm tra PDF rồi upload multipart qua `POST /cvs`; BE lưu CV theo luồng upload file hiện tại. Chỉ báo thành công khi upload đã được xác nhận và làm mới cache danh sách CV; không tạo endpoint/schema mới.
+- Giữ nguyên CV editor để chỉnh sửa. Tiến trình và lỗi dùng toast chung; khóa thao tác khi đang xuất/upload, không tự retry POST. PDF lỗi hoặc version conflict dừng trước bước upload.
+- Local cần `CV_EDITOR_DATA_MODE=real` và `PROFILE_DATA_MODE=real` để cả document nguồn và CV file đích đều lưu vào BE. Mock dùng lại hai adapter hiện có. Kiểm thử UI/persistence: `tests/e2e/cv-publish.spec.ts`, bật `CV_PUBLISH_REAL_SMOKE=1` khi nghiệm thu BE thật.
+- Đã đạt typecheck/lint/build, 933 unit test, 6 E2E mock và 1 E2E BE thật. Live kiểm tra upload, tải lại trang, đọc bản CV trực tiếp từ gateway và đọc lại bytes PDF; CV editor vẫn còn. Đã xem ảnh 375/1280px và dọn các CV do tài khoản nghiệm thu tạo.
+
 ## Nối API CV Editor và seed template vào MongoDB (2026-12-07)
 
 - BFF CV có nhánh real qua gateway: catalog, tạo/list/đọc/lưu/xóa/nhân bản, avatar/media và xuất PDF bằng renderer FE hiện tại. Giữ service/hook/editor, JSON content, thiết kế, bố cục, cache/bản nháp và luồng xử lý xung đột; không fallback mock khi backend lỗi.

@@ -1,4 +1,5 @@
 "use client";
+import { ActionFeedback } from "@/components/shared/action-feedback";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -198,6 +199,7 @@ function EditorWorkspace({
   return (
     <div className="cv-editor-app" data-exporting={state.exporting}>
       <style>{CV_DOCUMENT_CSS}</style>
+      {(state.status === "saving" || state.uploading || state.exporting) && <ActionFeedback variant="loading" title={state.status === "saving" ? "Đang lưu CV…" : state.uploading ? "Đang tải ảnh lên…" : "Đang xuất PDF…"} />}
       <header className="cv-editor-header">
         <button
           type="button"
@@ -322,9 +324,7 @@ function EditorWorkspace({
         <CvEditorToolbar editor={editor} disabled={state.exporting} />
       </div>
       {state.message && (
-        <div role="alert" className="cv-editor-message">
-          {state.message}
-          {["conflict", "unknown"].includes(state.status) && (
+        <ActionFeedback dismissible={!["conflict", "unknown"].includes(state.status)} title={state.message} variant={state.message.startsWith("Đã ") ? "success" : "error"} actions={["conflict", "unknown"].includes(state.status) && (
             <div className="mt-2 flex flex-wrap gap-2">
               <Button size="sm" onClick={() => void session.saveCopy()}>
                 Lưu thành CV mới
@@ -346,8 +346,7 @@ function EditorWorkspace({
                 </Button>
               )}
             </div>
-          )}
-        </div>
+          )} />
       )}
       <div className="cv-editor-body" inert={state.exporting}>
         <aside className="cv-editor-sidebar">

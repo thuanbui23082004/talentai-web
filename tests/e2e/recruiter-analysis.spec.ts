@@ -9,7 +9,7 @@ test('screen applicants, refresh ranking and recommendations without changing re
   const before = await page.request.get(`/api/bff/recruiter/jobs/${jobId}/applications`);
   const statuses = (await before.json()).items.map((item: { id: string; status: string }) => [item.id, item.status]);
   await panel.getByRole('button', { name: 'Chạy sàng lọc', exact: true }).click();
-  await expect(panel.locator('.ai-progress')).toContainText('Đã hoàn tất');
+  await expect(page.locator('.ui-toast:not([data-ending])').first()).toContainText(/Đã xử lý|Đã cập nhật kết quả đối sánh/);
   await expect(panel.locator('.ai-score').first()).toBeVisible();
   const after = await page.request.get(`/api/bff/recruiter/jobs/${jobId}/applications`);
   expect((await after.json()).items.map((item: { id: string; status: string }) => [item.id, item.status])).toEqual(statuses);
@@ -33,10 +33,10 @@ test('matching reports failure, retries and displays matched and missing skills'
     await route.continue({ headers: { ...route.request().headers(), 'x-mock-scenario': 'analysis-failed' } });
   });
   await panel.getByRole('button', { name: 'Đối sánh lại', exact: true }).click();
-  await expect(panel).toContainText('Phân tích chưa thành công');
+  await expect(page.locator('.ui-toast:not([data-ending])').first()).toContainText('Phân tích chưa thành công');
   await page.unroute(`**/api/bff/recruiter/applications/${id}/matching`);
   await panel.getByRole('button', { name: 'Đối sánh lại', exact: true }).click();
-  await expect(panel.locator('.ai-progress')).toContainText('Đã hoàn tất');
+  await expect(page.locator('.ui-toast:not([data-ending])').first()).toContainText(/Đã xử lý|Đã cập nhật kết quả đối sánh/);
   await expect(panel.getByRole('heading', { name: 'Kỹ năng phù hợp' })).toBeVisible();
   await expect(panel.getByRole('heading', { name: 'Kỹ năng còn thiếu' })).toBeVisible();
   await expect(panel.locator('.ai-skill-columns section').first()).toContainText('SQL');
@@ -55,10 +55,10 @@ test('retrying progress resumes the same task and ranking handles empty and fail
   page.on('request', request => { if (request.method() === 'POST' && request.url().endsWith('/screening')) starts++; });
   await page.route('**/api/bff/analysis-tasks/*', route => route.fulfill({ status: 503, json: { title: 'Unavailable', status: 503 } }));
   await panel.getByRole('button', { name: 'Chạy sàng lọc', exact: true }).click();
-  await expect(panel.locator('.ai-progress')).toContainText('Không thể cập nhật tiến độ');
+  await expect(page.locator('.ui-toast:not([data-ending])').first()).toContainText('Không thể cập nhật tiến độ');
   await page.unroute('**/api/bff/analysis-tasks/*');
-  await panel.locator('.ai-progress').getByRole('button', { name: 'Thử lại', exact: true }).click();
-  await expect(panel.locator('.ai-progress')).toContainText('Đã hoàn tất');
+  await page.locator('.ui-toast:not([data-ending])').first().getByRole('button', { name: 'Thử lại', exact: true }).click();
+  await expect(page.locator('.ui-toast:not([data-ending])').first()).toContainText(/Đã xử lý|Đã cập nhật kết quả đối sánh/);
   expect(starts).toBe(1);
   await panel.getByRole('textbox', { name: 'Tìm theo tên, kỹ năng hoặc chức danh' }).fill('zzznomatchingcandidate');
   await expect(panel.locator('.ai-empty')).toHaveText('Chưa có hồ sơ ứng tuyển phù hợp.');

@@ -1,8 +1,10 @@
 "use client";
 
+import { ActionFeedback } from "@/components/shared/action-feedback";
+
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Alert, Button } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { ApiError } from "@/lib/api/errors";
 import { useForgotPassword, useVerifyOtp } from "../hooks/use-password-recovery";
 import { verifyOtpSchema } from "../schemas/password-recovery";
@@ -72,8 +74,8 @@ export function OtpVerificationForm({ email, initialError, onVerified, onCancel 
                     <Button type="button" variant="link" className="min-h-11 px-0 text-xs" disabled={busy || remaining > 0} onClick={resendCode}>Gửi lại mã</Button>
                 </> : <Link href="/forgot-password" className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline">Chưa nhận được mã? Yêu cầu gửi lại</Link>}
             </div>
-            {resend.isSuccess && <p role="status" className="mt-2 text-sm text-muted-foreground">Nếu email đã đăng ký, mã OTP mới đã được gửi. Hãy dùng mã mới nhất.</p>}
-            {(verify.isError && !codeError || resend.isError) && <Alert variant="error" title="Chưa thể thực hiện yêu cầu">{requestError instanceof ApiError ? requestError.message : "Kết nối đang gián đoạn. Vui lòng thử lại."}</Alert>}
+            {resend.isSuccess && <ActionFeedback title="Nếu email đã đăng ký, mã OTP mới đã được gửi. Hãy dùng mã mới nhất." />}
+            {(verify.isError && !codeError || resend.isError) && <ActionFeedback variant="error" title="Chưa thể thực hiện yêu cầu" description={requestError instanceof ApiError ? requestError.message : "Kết nối đang gián đoạn. Vui lòng thử lại."} />}
             <Button type="submit" className="mt-6 w-full rounded-full" loading={busy}>{verify.isPending ? "Đang xác thực…" : resend.isPending ? "Đang gửi mã…" : "Xác nhận OTP"}</Button>
             {onCancel ? <Button type="button" variant="outline" className="mt-3 w-full rounded-full" disabled={busy} onClick={onCancel}>Hủy</Button> : <Link href="/login" className="mt-3 flex min-h-11 items-center justify-center rounded-full border border-primary px-4 text-sm font-semibold text-primary hover:bg-secondary">Hủy</Link>}
         </form>

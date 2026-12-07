@@ -24,7 +24,7 @@
     align-items: center;
     gap: 3px;
     min-height: 22px;
-    padding: 3px 6px;
+    padding: 2px 6px;
     border: 1px solid var(--job-hot-border);
     border-radius: 7px;
     background: var(--warning-soft);
@@ -39,5 +39,11 @@
 .job-card-hot-badge svg {
     flex-shrink: 0;
     color: var(--job-hot-accent);
-    stroke-width: 2.2;
+    stroke-width: 1.2;
+    filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--job-hot-accent) 25%, transparent));
+}
+
+.job-card-hot-badge .job-card-hot-flame-core {
+    fill: var(--illustration-gold-light);
+    stroke: none;
 }

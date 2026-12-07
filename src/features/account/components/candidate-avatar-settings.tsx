@@ -70,7 +70,7 @@ export function CandidateAvatarSettings({ userId, fullName, fallbackSrc }: { use
                 setNotice("Đã tải lại ảnh hiện tại từ hệ thống. Bạn có thể kiểm tra ảnh ở trên.");
             }
         }}>Kiểm tra ảnh đã lưu</Button>}
-        {busy && <p role="status" className="mt-3 text-sm text-muted-foreground">{actions.upload.isPending ? "Đang tối ưu và tải ảnh lên…" : "Đang xóa ảnh đại diện…"}</p>}
+        {busy && <ActionFeedback variant="loading" title={actions.upload.isPending ? "Đang tối ưu và tải ảnh lên…" : "Đang xóa ảnh đại diện…"} />}
         {notice && <ActionFeedback title={notice} />}
     </section>;
 }

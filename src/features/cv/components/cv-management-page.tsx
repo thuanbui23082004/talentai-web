@@ -17,6 +17,7 @@ import { useCvs } from "../hooks/use-cvs";
 import { CvUploadPanel } from "./cv-upload-panel";
 import { UploadedCvs } from "./uploaded-cvs";
 import { CreatedCvs } from "./created-cvs";
+import { cvManagementMessages as messages } from "../messages";
 
 export function CvManagementPage({ userId }: { userId: string }) {
     const query = useCvs(userId);
@@ -36,7 +37,7 @@ export function CvManagementPage({ userId }: { userId: string }) {
                     className="w-fit rounded-xl border border-border bg-card px-6 py-3 text-center shadow-card"
                 >
                     <p className="text-xs text-muted-foreground">
-                        CV đã tải lên
+                        {messages.readyTitle}
                     </p>
                     <p className="mt-1 text-lg font-semibold text-primary">
                         {query.isSuccess ? query.data.length : "—"}

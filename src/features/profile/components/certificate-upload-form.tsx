@@ -1,8 +1,10 @@
 "use client";
 
+import { ActionFeedback } from "@/components/shared/action-feedback";
+
 import { useState, type FormEvent } from "react";
 import { FileCheck2, Upload } from "lucide-react";
-import { Alert, Button, FormField, Input } from "@/components/ui";
+import { Button, FormField, Input } from "@/components/ui";
 import { ApiError } from "@/lib/api/errors";
 import { CERTIFICATE_FILE_ACCEPT } from "@/lib/api/certificate-file";
 import { certificateUploadSchema } from "../schemas/certificate-upload";
@@ -63,8 +65,8 @@ export function CertificateUploadForm({ initial, onSaved, onCancel }: {
                 {file && <p className="mt-3 flex items-center gap-2 text-xs text-primary"><FileCheck2 aria-hidden="true" className="size-4 shrink-0" /><span className="break-all">{file.name}</span></p>}
             </div>}</FormField>
             {certificateId && error && <p className="text-xs leading-5 text-muted-foreground">Tên chứng chỉ đã được lưu. Thử lại chỉ tải file, không tạo chứng chỉ mới. Bạn cũng có thể tải file sau từ danh sách chứng chỉ.</p>}
-            {error && <Alert variant="error" title="Chưa thể lưu chứng chỉ">{error}</Alert>}
-            <p role="status" className="text-xs text-muted-foreground">{progress}</p>
+            {error && <ActionFeedback variant="error" title="Chưa thể lưu chứng chỉ" description={error} />}
+            <ActionFeedback variant="loading" title={progress} />
         </fieldset>
         <div className="flex shrink-0 justify-end gap-3 border-t border-border px-5 py-4 sm:px-8">
             <Button variant="ghost" disabled={submitting} onClick={onCancel}>Hủy</Button>

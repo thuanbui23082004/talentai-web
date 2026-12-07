@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Copy, FileText, Pencil, Plus, Trash2 } from "lucide-react";
-import { Button, Modal, ModalContent } from "@/components/ui";
+import { ArrowRight, Copy, FilePlus2, FileText, Pencil, Plus, Trash2 } from "lucide-react";
+import { Button, Modal, ModalContent, useToast } from "@/components/ui";
+import { ActionFeedback } from "@/components/shared/action-feedback";
+import { ApiError } from "@/lib/api/errors";
 import { buttonVariants } from "@/components/ui/button";
 import { cvKeys } from "../query-keys";
 import {
@@ -15,6 +17,8 @@ import {
   saveEditorDocument,
 } from "../services/cv-documents";
 import type { components } from "@/lib/api/generated/schema";
+import { usePublishEditorCv } from "../hooks/use-publish-editor-cv";
+import { cvManagementMessages as messages } from "../messages";
 
 type Summary = components["schemas"]["CvDocumentSummary"];
 type DocumentAction = {
@@ -24,6 +28,9 @@ type DocumentAction = {
 };
 
 export function CreatedCvs({ userId }: { userId: string }) {
+  const { toast } = useToast();
+  const publish = usePublishEditorCv(userId);
+  const publishing = useRef(false);
   const [page, setPage] = useState(1);
   const documents = useQuery({
     queryKey: cvKeys.editorList(userId, page),
@@ -35,8 +42,25 @@ export function CreatedCvs({ userId }: { userId: string }) {
   const [message, setMessage] = useState("");
   const [action, setAction] = useState<DocumentAction>();
   const [title, setTitle] = useState("");
+  async function addToApplications(document: Summary) {
+    if (publishing.current || pending) return;
+    publishing.current = true;
+    try {
+      await publish.mutateAsync(document);
+      toast({ title: messages.published });
+    } catch (error) {
+      toast({
+        variant: "error",
+        title: messages.publishFailed,
+        description: error instanceof ApiError && error.code !== "SERVICE_UNAVAILABLE"
+          ? error.message : messages.publishUnconfirmed,
+      });
+    } finally {
+      publishing.current = false;
+    }
+  }
   async function applyAction() {
-    if (!action || pending || !title.trim()) return;
+    if (!action || pending || publishing.current || !title.trim()) return;
     setPending(true);
     setMessage("");
     try {
@@ -82,12 +106,9 @@ export function CreatedCvs({ userId }: { userId: string }) {
   }
   return (
     <div className="space-y-8">
+      {publish.isPending && <ActionFeedback variant="loading" title={messages.publishing} />}
       {message && (
-        <div
-          role="alert"
-          className="rounded-xl border border-primary/20 bg-secondary p-4 text-sm"
-        >
-          {message}
+        <ActionFeedback variant="error" title={message} actions={
           <Button
             variant="ghost"
             size="sm"
@@ -95,16 +116,16 @@ export function CreatedCvs({ userId }: { userId: string }) {
           >
             Tải lại danh sách
           </Button>
-        </div>
+        } />
       )}
-      <section aria-labelledby="cv-editor-list-title" className="space-y-4">
+      <section aria-labelledby="cv-editor-list-title" className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-card sm:p-7">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <h2 id="cv-editor-list-title" className="text-lg font-semibold">
-              CV đã tạo từ mẫu
+              {messages.draftsTitle}
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Chỉnh sửa và quản lý các bản CV của riêng bạn.
+              {messages.draftsDescription}
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -150,8 +171,9 @@ export function CreatedCvs({ userId }: { userId: string }) {
         <div className="grid gap-4 sm:grid-cols-2">
           {documents.data?.items.map((document) => (
             <article
-              className="rounded-2xl border border-border bg-card p-5 shadow-card"
+              className="flex min-w-0 flex-col rounded-2xl border border-border bg-card p-5 shadow-card"
               key={document.id}
+              aria-label={document.title}
             >
               <div className="mb-4 flex items-center justify-between">
                 <span className="grid size-10 place-items-center rounded-xl bg-secondary text-primary">
@@ -161,15 +183,23 @@ export function CreatedCvs({ userId }: { userId: string }) {
                   Phiên bản {document.version}
                 </span>
               </div>
-              <Link
-                className="font-semibold hover:text-primary"
-                href={`/candidate/cv/editor/${document.id}`}
-              >
-                {document.title}
-              </Link>
+              <h3 className="break-words font-semibold">
+                <Link className="hover:text-primary" href={`/candidate/cv/editor/${document.id}`}>
+                  {document.title}
+                </Link>
+              </h3>
               <p className="mt-1 text-xs text-muted-foreground">
-                CV trực tuyến · Mẫu {document.templateId.slice(-1)}
+                {messages.draftLabel} · Mẫu {document.templateId.slice(-1)}
               </p>
+              <Button
+                className="mt-5 w-full"
+                loading={publish.isPending && publish.variables.id === document.id}
+                disabled={publish.isPending || pending}
+                onClick={() => void addToApplications(document)}
+              >
+                <FilePlus2 size={16} aria-hidden="true" />
+                {messages.addToApplications}
+              </Button>
               <div className="mt-5 flex items-center gap-1 border-t border-border pt-3">
                 <Link
                   href={`/candidate/cv/editor/${document.id}`}
@@ -181,6 +211,7 @@ export function CreatedCvs({ userId }: { userId: string }) {
                   variant="ghost"
                   size="icon-sm"
                   aria-label={`Đổi tên ${document.title}`}
+                  disabled={publish.isPending || pending}
                   onClick={() => beginAction("rename", document)}
                 >
                   <Pencil size={15} />
@@ -189,6 +220,7 @@ export function CreatedCvs({ userId }: { userId: string }) {
                   variant="ghost"
                   size="icon-sm"
                   aria-label={`Nhân bản ${document.title}`}
+                  disabled={publish.isPending || pending}
                   onClick={() => beginAction("duplicate", document)}
                 >
                   <Copy size={15} />
@@ -197,6 +229,7 @@ export function CreatedCvs({ userId }: { userId: string }) {
                   variant="ghost"
                   size="icon-sm"
                   aria-label={`Xóa ${document.title}`}
+                  disabled={publish.isPending || pending}
                   onClick={() => beginAction("delete", document)}
                 >
                   <Trash2 size={15} />
@@ -260,11 +293,6 @@ export function CreatedCvs({ userId }: { userId: string }) {
                 onChange={(event) => setTitle(event.target.value)}
               />
             </label>
-          )}
-          {message && (
-            <p role="alert" className="mt-3 text-sm text-destructive">
-              {message}
-            </p>
           )}
         </ModalContent>
       </Modal>

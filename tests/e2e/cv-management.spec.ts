@@ -29,14 +29,14 @@ test("editor documents appear in My CVs and support rename, duplicate and delete
   await expect(page.locator("#cv-template-library")).toHaveCount(0);
   await page.getByRole("link", { name: "Tạo CV từ mẫu", exact: true }).click();
   await expect(page).toHaveURL(/\/candidate\/cv\/templates$/);
-  await expect(page.getByRole("region", { name: "CV đã tạo từ mẫu", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "CV đang được tạo từ mẫu", exact: true })).toHaveCount(0);
   await page
     .getByRole("button", { name: /Dùng mẫu/ })
     .first()
     .click();
   await expect(page.locator(".tiptap")).toBeVisible({ timeout: 60_000 });
   await page.getByRole("button", { name: "Trở về CV của tôi" }).click();
-  const list = page.getByRole("region", { name: "CV đã tạo từ mẫu", exact: true });
+  const list = page.getByRole("region", { name: "CV đang được tạo từ mẫu", exact: true });
   const first = list.getByRole("article").first();
   await first.getByRole("button", { name: /Đổi tên/ }).click();
   await page
@@ -94,7 +94,7 @@ test("CV submenu separates My CVs and the two-column template library on desktop
       requests.push(new URL(request.url()).pathname);
   });
   await page.goto("/candidate/cv");
-  await expect(page.getByRole("region", { name: "CV đã tạo từ mẫu", exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "CV đang được tạo từ mẫu", exact: true })).toBeVisible();
   await expect(page.locator("#cv-template-library")).toHaveCount(0);
   expect(requests).not.toContain("/api/bff/cv-templates");
   const sidebar = page.getByRole("complementary", { name: "Thanh bên ứng viên", exact: true });
@@ -111,7 +111,7 @@ test("CV submenu separates My CVs and the two-column template library on desktop
   await expect(page.getByRole("heading", { name: "Mẫu CV", exact: true, level: 1 })).toBeVisible();
   await expect(sidebar.getByRole("link", { name: "Mẫu CV", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(sidebar.getByRole("link", { name: "CV của tôi", exact: true })).not.toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("region", { name: "CV đã tạo từ mẫu", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "CV đang được tạo từ mẫu", exact: true })).toHaveCount(0);
   const cards = page.locator("#cv-template-library article");
   await expect(cards).toHaveCount(6);
   expect(requests).not.toContain("/api/bff/cv-documents");

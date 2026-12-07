@@ -52,7 +52,9 @@ export function JobCard({
         >
             {highlightHot && (
                 <span className="job-card-hot-badge" title={homeJobMessages.hot}>
-                    <Flame size={14} aria-hidden="true" />
+                    <Flame size={16} fill="currentColor" aria-hidden="true">
+                        <path className="job-card-hot-flame-core" d="M12 12.5c.4 1.7 2.5 3 2.5 5a2.5 2.5 0 0 1-5 0c0-1.5 1-3.2 2.5-5Z" />
+                    </Flame>
                     {homeJobMessages.hotBadge}
                 </span>
             )}

@@ -1,11 +1,13 @@
 "use client";
 
+import { ActionFeedback } from "@/components/shared/action-feedback";
+
 import { useEffect, useRef, useState } from "react";
 import { LockKeyhole } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
-import { Alert, Button, FormField, Input } from "@/components/ui";
+import { Button, FormField, Input } from "@/components/ui";
 import { ApiError } from "@/lib/api/errors";
 import { useResetPassword } from "../hooks/use-password-recovery";
 import { resetPasswordSchema } from "../schemas/password-recovery";
@@ -66,7 +68,7 @@ function NewPasswordForm({ token, onExpired, onBack }: { token: string; onExpire
             <FormField label="Xác nhận mật khẩu mới" required error={errors.confirmPassword?.message}>
                 {field => <Input {...field} {...register("confirmPassword")} type="password" autoComplete="new-password" placeholder="Nhập lại mật khẩu mới" leadingIcon={<LockKeyhole aria-hidden="true" />} disabled={mutation.isPending} />}
             </FormField>
-            {mutation.isError && <Alert variant="error" title="Chưa thể đặt lại mật khẩu">{mutation.error instanceof ApiError ? mutation.error.message : "Kết nối đang gián đoạn. Vui lòng thử lại."}</Alert>}
+            {mutation.isError && <ActionFeedback variant="error" title="Chưa thể đặt lại mật khẩu" description={mutation.error instanceof ApiError ? mutation.error.message : "Kết nối đang gián đoạn. Vui lòng thử lại."} />}
             <Button type="submit" className="w-full rounded-full" loading={mutation.isPending}>{mutation.isPending ? "Đang cập nhật…" : "Đặt lại mật khẩu"}</Button>
             <Button type="button" variant="outline" className="w-full rounded-full" disabled={mutation.isPending} onClick={onBack}>Nhập lại mã OTP</Button>
         </form>

@@ -1,7 +1,8 @@
 "use client";
 
+import { ActionFeedback } from "@/components/shared/action-feedback";
 import { useRef, useState, type DragEvent } from "react";
-import { CheckCircle2, FileUp, LoaderCircle } from "lucide-react";
+import { FileUp, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui";
 import { ApiError } from "@/lib/api/errors";
 import { CV_FILE_ACCEPT, cvFileError } from "@/lib/api/cv-schemas";
@@ -87,21 +88,8 @@ export function CvUploadPanel({ userId }: { userId: string }) {
         </div>
         <div className="pointer-events-none mt-4 border-t border-border/60 pt-4 text-xs text-muted-foreground">PDF, DOCX · Tối đa 5MB</div>
 
-        {upload.isPending && <div className="pointer-events-none mt-4 space-y-2">
-            <p className="break-all text-xs text-primary">{file?.name}</p>
-            <div role="progressbar" aria-label="Tiến trình tải CV" aria-valuetext="Đang tải CV lên" className="h-1.5 overflow-hidden rounded-full bg-secondary">
-                <span className="block h-full w-1/3 rounded-full bg-primary motion-safe:animate-[cv-upload-progress_1.2s_ease-in-out_infinite]" />
-            </div>
-        </div>}
-        {error && <div className="mt-3">
-            <p role="alert" className="pointer-events-none text-xs leading-5 text-destructive">{error}</p>
-            {file && !upload.isPending && <div className="relative mt-2 flex flex-wrap items-center gap-2">
-                <p className="min-w-0 break-all text-xs text-muted-foreground">{file.name}</p>
-                <Button variant="outline" onClick={() => void uploadFile(file)}>Thử lại</Button>
-            </div>}
-        </div>}
-        <p role="status" className="pointer-events-none mt-3 flex items-center gap-1.5 text-xs text-success-foreground">
-            {upload.isPending ? "Đang tải CV lên…" : notice && <><CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />{notice}</>}
-        </p>
+        {error && <ActionFeedback variant="error" title={error} description={file?.name} actions={file && !upload.isPending ? <Button variant="outline" onClick={() => void uploadFile(file)}>Thử lại</Button> : undefined} />}
+        {upload.isPending && <ActionFeedback variant="loading" title="Đang tải CV lên…" description={file?.name} />}
+        {notice && <ActionFeedback title={notice} />}
     </section>;
 }

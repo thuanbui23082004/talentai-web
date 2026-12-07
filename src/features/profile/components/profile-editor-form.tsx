@@ -1,10 +1,12 @@
 "use client";
 
+import { ActionFeedback } from "@/components/shared/action-feedback";
+
 import { useState } from "react";
 import { Controller, FormProvider, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Sparkles } from "lucide-react";
-import { Alert, Button, Checkbox, DatePicker, FormField, Input } from "@/components/ui";
+import { Button, Checkbox, DatePicker, FormField, Input } from "@/components/ui";
 import { ApiError } from "@/lib/api/errors";
 import { profileEditorSchema, type ProfileDraftValues } from "../schemas/profile-editor";
 import { SkillsPicker } from "./profile-editor-widgets";
@@ -62,7 +64,7 @@ export function ProfileEditorForm({ initial, onSave, onCancel }: { initial: Prof
                 <div className="grid gap-5 sm:grid-cols-2">{text("startDate", "Thời gian bắt đầu", { required: true, type: "month" })}{text("endDate", "Thời gian kết thúc", { required: true, type: "month" })}</div>
                 {description("Mô tả chi tiết", "Mô tả vai trò, kết quả và thành tựu của bạn")}
             </>}
-            {saveError && <Alert variant="error" title="Chưa thể lưu hồ sơ">{saveError}</Alert>}
+            {saveError && <ActionFeedback variant="error" title="Chưa thể lưu hồ sơ" description={saveError} />}
         </fieldset>
         <div className="flex shrink-0 items-center justify-end gap-3 border-t border-border/70 bg-card px-5 py-4 sm:px-8"><Button variant="ghost" className="text-primary" disabled={isSubmitting} onClick={onCancel}>Hủy</Button><Button type="submit" loading={isSubmitting}>Lưu thông tin</Button></div>
     </form></FormProvider>;

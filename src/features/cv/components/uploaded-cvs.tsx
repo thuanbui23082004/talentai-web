@@ -1,5 +1,7 @@
 "use client";
 
+import { ActionFeedback } from "@/components/shared/action-feedback";
+
 import { useState } from "react";
 import { Eye, FileText, Star, Trash2 } from "lucide-react";
 import { Alert, Badge, Button, Modal, ModalContent, Pagination } from "@/components/ui";
@@ -10,6 +12,7 @@ import { formatDate } from "@/lib/utils";
 import { useCvActions, useCvs } from "../hooks/use-cvs";
 import type { UploadedCv } from "../types";
 import { CvDetailModal } from "./cv-detail-modal";
+import { cvManagementMessages as messages } from "../messages";
 
 const PAGE_SIZE = 6;
 export function UploadedCvs({ userId }: { userId: string }) {
@@ -37,10 +40,10 @@ export function UploadedCvs({ userId }: { userId: string }) {
         catch (error) { setDeleteError(error instanceof ApiError ? error.message : "Không thể xóa CV. Vui lòng thử lại."); }
     }
     return <section aria-labelledby="uploaded-cvs-heading" className="rounded-2xl border border-border bg-card p-5 shadow-card sm:p-7">
-        <div className="mb-5"><h2 id="uploaded-cvs-heading" className="text-base font-semibold">CV của tôi</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">CV đã tải lên tài khoản. CV mặc định được ưu tiên khi chọn hồ sơ ứng tuyển.</p></div>
-        {notice && <p role="status" className="mb-4 rounded-lg bg-success-soft px-3 py-2 text-xs text-success-foreground">{notice}</p>}
-        {error && <Alert variant="error" title="Chưa thể cập nhật CV">{error}</Alert>}
-        {query.isPending ? <LoadingState title="Đang tải danh sách CV" /> : query.isError ? <Alert variant="error" title="Không tải được danh sách CV"><Button variant="outline" onClick={() => void query.refetch()}>Thử lại</Button></Alert> : !items.length ? <EmptyState title="Bạn chưa có CV nào" description="Chọn file PDF hoặc DOCX ở mục tải lên để thêm CV đầu tiên." /> : <>
+        <div className="mb-5"><h2 id="uploaded-cvs-heading" className="text-base font-semibold">{messages.readyTitle}</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">{messages.readyDescription}</p></div>
+        {notice && <ActionFeedback title={notice} />}
+        {error && <ActionFeedback variant="error" title="Chưa thể cập nhật CV" description={error} />}
+        {query.isPending ? <LoadingState title="Đang tải danh sách CV" /> : query.isError ? <Alert variant="error" title="Không tải được danh sách CV"><Button variant="outline" onClick={() => void query.refetch()}>Thử lại</Button></Alert> : !items.length ? <EmptyState title="Bạn chưa có CV nào" description="Tải lên PDF, DOCX hoặc thêm bản hoàn chỉnh từ CV đang được tạo từ mẫu." /> : <>
             <div className="grid gap-5 sm:grid-cols-2">{items.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE).map(cv => <article key={cv.id} aria-label={cv.fileName} className={`flex min-w-0 flex-col rounded-xl border p-4 ${cv.isDefault ? "border-primary/35 bg-secondary/20" : "border-border bg-card"}`}>
                 <button type="button" onClick={() => setDetailId(cv.id)} className="relative mb-4 flex min-h-36 flex-col items-center justify-center gap-3 rounded-lg bg-secondary/40 p-4 text-primary hover:bg-secondary" aria-label={`Xem chi tiết ${cv.fileName}`}>
                     <FileText className="size-12" strokeWidth={1.3} aria-hidden="true" />
@@ -61,7 +64,7 @@ export function UploadedCvs({ userId }: { userId: string }) {
         {detailId && <CvDetailModal userId={userId} id={detailId} onClose={() => setDetailId(undefined)} />}
         <Modal open={!!deleting} onOpenChange={open => { if (!open && !actions.remove.isPending) setDeleting(undefined); }}>
             <ModalContent title="Xóa CV?" description={`Bạn muốn xóa “${deleting?.fileName ?? ""}” khỏi tài khoản? Nếu xóa CV mặc định, hệ thống sẽ chọn CV còn lại gần nhất.`} footer={<><Button variant="outline" disabled={actions.remove.isPending} onClick={() => setDeleting(undefined)}>Hủy</Button><Button variant="destructive" loading={actions.remove.isPending} onClick={() => void remove()}>Xóa CV</Button></>}>
-                {deleteError && <Alert variant="error" title="Chưa thể xóa CV">{deleteError}</Alert>}
+                {deleteError && <ActionFeedback variant="error" title="Chưa thể xóa CV" description={deleteError} />}
             </ModalContent>
         </Modal>
     </section>;

@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionFeedback } from "@/components/shared/action-feedback";
 import { CandidatePageTitle } from "@/components/layout/candidate/candidate-page-title";
 import { PageDescription } from "@/components/shared/page-heading";
 
@@ -174,13 +175,11 @@ export function SavedJobsPage() {
             </div>
 
             {removed && (
-                <div
-                    role="status"
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3"
-                >
-                    <p className="min-w-0 flex-1 text-sm">
-                        Đã bỏ lưu <strong>{removed.job.title}</strong>.
-                    </p>
+                <ActionFeedback
+                    key={removed.job.id}
+                    title={`Đã bỏ lưu ${removed.job.title}.`}
+                    onClose={() => setRemoved(current => current?.job.id === removed.job.id ? null : current)}
+                    actions={<>
                     <Button
                         variant="outline"
                         loading={restore.isPending}
@@ -210,7 +209,8 @@ export function SavedJobsPage() {
                     <Button variant="ghost" onClick={() => setRemoved(null)}>
                         Đóng
                     </Button>
-                </div>
+                    </>}
+                />
             )}
 
             <Tabs

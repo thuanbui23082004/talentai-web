@@ -1,4 +1,6 @@
 'use client';
+import { ActionFeedback } from "@/components/shared/action-feedback";
+
 import Link from 'next/link';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -26,7 +28,7 @@ export function AdminCompanyDetail({ companyId }: { companyId: string }) {
   const [action, setAction] = useState<CompanyAction | null>(null); const [success, setSuccess] = useState(false); const company = query.data;
   const date = (value?: string) => value ? f.dateTime(new Date(value), { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : t('noValue');
   return <div className="admin-users-page"><Link className="admin-user-back" href="/admin/companies"><ArrowLeft size={17} />{t('back')}</Link><CompanyState pending={query.isPending} error={query.error} retry={query.refetch} />
-    {company && !query.error && <><div className="admin-users-heading"><div><h1>{t('detail')}</h1><p>{company.name}</p></div><CompanyBadge status={company.verificationStatus} /></div>{success && <p className="admin-user-notice" role="status"><ShieldCheck size={18} />{t('success')}</p>}
+    {company && !query.error && <><div className="admin-users-heading"><div><h1>{t('detail')}</h1><p>{company.name}</p></div><CompanyBadge status={company.verificationStatus} /></div>{success && <ActionFeedback title={t('success')} />}
       <section className="admin-user-info"><h2>{t('information')}</h2><dl className="admin-user-fields">{[{ key: 'name', value: company.name }, { key: 'taxCode', value: company.taxCode }, { key: 'city', value: company.city }, { key: 'address', value: company.address }, { key: 'email', value: company.contactEmail }, { key: 'phone', value: company.contactPhone }, { key: 'size', value: company.size }, { key: 'website', value: company.website }, { key: 'industries', value: company.industries?.map(item => item.name).join(', ') }, { key: 'created', value: date(company.createdAt) }, { key: 'verifiedAt', value: date(company.verifiedAt) }, { key: 'jobCount', value: company.jobCount === undefined ? undefined : f.number(company.jobCount) }].map(({ key, value }) => <div key={key}><dt>{t(key)}</dt><dd>{value || t('noValue')}</dd></div>)}</dl>{company.rejectionReason && <div className="admin-company-rejection"><strong>{t('rejectionReason')}</strong><p>{company.rejectionReason}</p></div>}</section>
       {company.description && <section className="admin-user-info"><h2>{t('description')}</h2><p className="admin-company-description">{company.description}</p></section>}
       {company.owner && <section className="admin-user-info"><h2>{t('owner')}</h2><dl className="admin-user-fields"><div><dt>{t('ownerName')}</dt><dd>{company.owner.fullName || t('noValue')}</dd></div><div><dt>{t('ownerEmail')}</dt><dd>{company.owner.email || t('noValue')}</dd></div></dl></section>}

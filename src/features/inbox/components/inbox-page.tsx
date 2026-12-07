@@ -1,4 +1,6 @@
 'use client';
+import { useToast } from "@/components/ui/toast";
+
 import { PageTitle, PageDescription } from "@/components/shared/page-heading";
 
 import { useEffect, useRef, useState } from 'react';
@@ -27,7 +29,7 @@ export function InboxPage({ initialMails }: { initialMails: readonly Pick<Mail, 
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
   const [compose, setCompose] = useState<ComposeState | null>(null);
-  const [notice, setNotice] = useState('');
+  const { toast } = useToast();
   const composeButton = useRef<HTMLButtonElement>(null);
   const fileUrls = useRef(new Set<string>());
   useEffect(() => { const urls = fileUrls.current; return () => { urls.forEach(url => URL.revokeObjectURL(url)); }; }, []);
@@ -45,17 +47,16 @@ export function InboxPage({ initialMails }: { initialMails: readonly Pick<Mail, 
   function save(values: MailValues, draft: boolean, id?: string) {
     const next: Mail = { id: id ?? crypto.randomUUID(), name: t('me'), email: values.to, cc: values.cc, bcc: values.bcc, subject: values.subject, body: values.body, richBody: values.richBody, attachments: values.attachments, date: new Date().toISOString(), folder: draft ? 'drafts' : 'sent', label: 'candidate', starred: false, read: true };
     setMails(items => [next, ...items.filter(item => item.id !== next.id)]);
-    setCompose(null); changeFolder(next.folder); setSelected(next.id); setNotice(t(draft ? 'draftNotice' : 'sentNotice'));
+    setCompose(null); changeFolder(next.folder); setSelected(next.id); toast({ title: t(draft ? 'draftNotice' : 'sentNotice') });
   }
   function move(mail: Mail) {
     const restore = mail.folder === 'trash';
     setMails(items => items.map(item => item.id === mail.id ? { ...item, folder: restore ? 'inbox' : 'trash' } : item));
-    setSelected(null); setNotice(t(restore ? 'restoredNotice' : 'deletedNotice'));
+    setSelected(null); toast({ title: t(restore ? 'restoredNotice' : 'deletedNotice') });
   }
   const date = (value: string) => format.dateTime(new Date(value), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   return <div className="inbox-page">
-    <header className="inbox-heading"><div><PageTitle>{t('title')}</PageTitle><PageDescription>{t('subtitle')}</PageDescription></div><Button ref={composeButton} onClick={() => { setCompose(current => current ?? { values: { to: '', subject: '', body: '' } }); setNotice(''); }}><Pencil />{t('compose')}</Button></header>
-    {notice && <p className="inbox-notice" role="status">{notice}</p>}
+    <header className="inbox-heading"><div><PageTitle>{t('title')}</PageTitle><PageDescription>{t('subtitle')}</PageDescription></div><Button ref={composeButton} onClick={() => { setCompose(current => current ?? { values: { to: '', subject: '', body: '' } }); }}><Pencil />{t('compose')}</Button></header>
     <div className={`inbox-workspace${active ? ' inbox-detail-open' : ''}`}>
       <aside className="inbox-folders"><nav aria-label={t('foldersLabel')}>{folders.map(({ key, Icon }) => <Button key={key} variant="ghost" className={folder === key ? 'mail-folder-selected' : ''} aria-pressed={folder === key} onClick={() => changeFolder(key)}><Icon size={17} /><span>{t(`folders.${key}`)}</span>{key === 'inbox' && unread > 0 && <b>{unread}</b>}</Button>)}</nav><div className="inbox-labels"><h2>{t('labels')}</h2>{([{ key: null, Icon: MailOpen }, { key: 'team', Icon: Users }, { key: 'candidate', Icon: UserRound }] as const).map(({ key, Icon }) => <Button key={key ?? 'all'} variant="ghost" aria-pressed={label === key} className={label === key ? 'mail-label-selected' : ''} onClick={() => { setLabel(key); setSelected(null); }}><Icon size={15} />{t(key ?? 'all')}</Button>)}</div></aside>
       <section className="inbox-list" aria-label={t(`folders.${folder}`)}><div className="inbox-list-toolbar"><div className="inbox-search"><Search size={17} aria-hidden="true" /><Input type="search" value={search} onChange={event => { setSearch(event.target.value); setSelected(null); }} placeholder={t('searchPlaceholder')} aria-label={t('search')} /></div><span>{t('count', { count: visible.length })}</span></div>

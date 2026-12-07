@@ -1,4 +1,6 @@
 "use client";
+import { ActionFeedback } from "@/components/shared/action-feedback";
+
 import { PageDescription } from "@/components/shared/page-heading";
 
 import { CandidatePageTitle } from "@/components/layout/candidate/candidate-page-title";
@@ -7,7 +9,7 @@ import { useJobCategories } from "@/features/jobs";
 import { useState, type ReactNode } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckCircle2, ChevronUp, SlidersHorizontal } from "lucide-react";
+import { ChevronUp, SlidersHorizontal } from "lucide-react";
 import {
     Alert,
     Button,
@@ -476,13 +478,7 @@ function JobPreferencesForm({
                         </Button>
                     </div>
                     {notice && !isDirty && (
-                        <p
-                            role="status"
-                            className="mt-4 flex items-center justify-end gap-2 text-sm text-success-foreground"
-                        >
-                            <CheckCircle2 className="size-4 shrink-0" />
-                            {notice}
-                        </p>
+                        <ActionFeedback title={notice} />
                     )}
                 </div>
             </fieldset>

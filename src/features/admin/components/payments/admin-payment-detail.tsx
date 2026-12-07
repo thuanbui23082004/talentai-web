@@ -1,4 +1,6 @@
 'use client';
+import { ActionFeedback } from "@/components/shared/action-feedback";
+
 import Link from 'next/link';
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -25,7 +27,7 @@ export function AdminPaymentDetail({ paymentId }: { paymentId: string }) {
   return <div className="admin-users-page admin-payments-page"><Link className="admin-text-link" href="/admin/payments"><ArrowLeft size={16} />{t('back')}</Link>
     <div className="admin-users-heading"><div><h1>{t('detail')}</h1><p>{payment?.orderCode}</p></div><Button variant="outline" disabled={query.isFetching || mutation.isPending} onClick={() => { mutation.reset(); void query.refetch(); }}><RefreshCw size={16} />{t('refresh')}</Button></div>
     <PaymentState pending={query.isPending} error={query.error} retry={query.refetch} />
-    {saved && <p role="status" className="admin-user-notice">{t('saved')}</p>}
+    {saved && <ActionFeedback title={t('saved')} />}
     {payment && !query.error && <>
       <section className="admin-user-info admin-report-info"><h2>{t('orderInfo')}</h2><dl className="admin-user-fields">{[['order', payment.orderCode], ['buyerName', payment.buyer], ['company', payment.company], ['plan', payment.plan], ['amount', formatVND(payment.amount)], ['created', f.dateTime(new Date(payment.createdAt), { dateStyle: 'medium', timeStyle: 'short' })]].map(([key, value]) => <div key={key}><dt>{t(key)}</dt><dd>{value}</dd></div>)}</dl></section>
       <section className="admin-user-info admin-report-info"><h2>{t('transactionInfo')}</h2><dl className="admin-user-fields"><div><dt>{t('status')}</dt><dd><PaymentStatus value={payment.status} /></dd></div><div><dt>{t('reconciliation')}</dt><dd><PaymentStatus value={payment.reconciliation} /></dd></div><div><dt>{t('transaction')}</dt><dd>{payment.transactionCode || t('absent')}</dd></div><div><dt>{t('method')}</dt><dd>{t(payment.method)}</dd></div><div><dt>{t('paidAt')}</dt><dd>{payment.paidAt ? f.dateTime(new Date(payment.paidAt), { dateStyle: 'medium', timeStyle: 'short' }) : t('absent')}</dd></div></dl>

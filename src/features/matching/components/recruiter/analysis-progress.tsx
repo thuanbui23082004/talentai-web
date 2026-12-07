@@ -24,49 +24,11 @@ export function AnalysisProgress({
 }) {
     const t = useTranslations("RecruiterAI");
     const { task, progress, start } = analysis;
-    return (
-        <>
-            <AnalysisError error={start.error} toast />
-            {task && (
-                <div
-                    className={`ai-progress ai-progress-${task.status}`}
-                    aria-label={t(`phases.${analysisPhase(task)}`)}
-                >
-                    <div className="ai-progress-title">
-                        <strong role="status">
-                            {t(`phases.${analysisPhase(task)}`)}
-                        </strong>
-                        {task.progress !== undefined && (
-                            <span>{task.progress}%</span>
-                        )}
-                    </div>
-                    <progress
-                        max={100}
-                        value={task.progress}
-                        aria-label={t(`phases.${analysisPhase(task)}`)}
-                    />
-                    {progress.isError ? (
-                        <div role="alert">
-                            <p>{t("progressError")}</p>
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => void progress.refetch()}
-                            >
-                                {t("retry")}
-                            </Button>
-                        </div>
-                    ) : task.status === "failed" ? (
-                        <ActionFeedback variant="error" title={t(
-                                `errors.${analysisErrorKeys[task.error?.code ?? "AI_ANALYSIS_FAILED"] ?? "analysisFailed"}`,
-                            )} />
-                    ) : task.status === "completed" ? (
-                        <ActionFeedback title={task.type === "screening" && task.result
-                                ? t("completeSummary", task.result)
-                                : t("completedMatch")} />
-                    ) : null}
-                </div>
-            )}
-        </>
-    );
+    if (start.error) return <AnalysisError error={start.error} toast />;
+    if (start.isPending) return <ActionFeedback variant="loading" title={t("phases.queued")} />;
+    if (!task) return null;
+    if (progress.isError) return <ActionFeedback variant="error" title={t("progressError")} actions={<Button size="sm" variant="outline" onClick={() => void progress.refetch()}>{t("retry")}</Button>} />;
+    if (task.status === "failed") return <ActionFeedback variant="error" title={t(`errors.${analysisErrorKeys[task.error?.code ?? "AI_ANALYSIS_FAILED"] ?? "analysisFailed"}`)} />;
+    if (task.status === "completed") return <ActionFeedback title={task.type === "screening" && task.result ? t("completeSummary", task.result) : t("completedMatch")} />;
+    return <ActionFeedback variant="loading" title={t(`phases.${analysisPhase(task)}`)} progress={task.progress} description={task.progress !== undefined ? `${task.progress}%` : undefined} />;
 }

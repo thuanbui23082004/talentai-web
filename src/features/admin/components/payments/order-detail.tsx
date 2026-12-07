@@ -1,4 +1,6 @@
 'use client';
+import { ActionFeedback } from "@/components/shared/action-feedback";
+
 import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
@@ -34,7 +36,7 @@ export function OrderDetail({ orderId, close }: { orderId: string; close: () => 
   }
   return <AdminDetailDialog title="Chi tiết đơn hàng" onClose={close} busy={mutation.isPending}>
     <ContentState pending={detail.isPending} error={detail.error} retry={detail.refetch} />
-    {notice && <p role="status" className="admin-user-notice">{notice}</p>}
+    {notice && <ActionFeedback title={notice} />}
     {order && !detail.error && <><dl className="admin-user-fields">{[['Mã đơn', order.orderCode], ['Mã người mua', order.userId], ['Loại sản phẩm', order.itemType], ['Mã sản phẩm', order.itemId], ['Mô tả', order.description || '—'], ['Cổng thanh toán', order.provider || '—'], ['Trạng thái', orderLabels[order.status]], ['Số tiền', order.currency === 'VND' ? formatVND(order.amount) : `${order.amount} ${order.currency}`], ['Ngày tạo', new Date(order.createdAt).toLocaleString('vi-VN')]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
       <div className="admin-access-buttons"><Button variant="outline" disabled={mutation.isPending || detail.isFetching} onClick={() => void detail.refetch()}>Tải lại đơn hàng</Button>
         {canCancelOrder(order) && <Button variant="outline" disabled={mutation.isPending || detail.isFetching} onClick={() => { mutation.reset(); setAction('cancel'); }}>Hủy đơn hàng</Button>}
@@ -78,7 +80,7 @@ function OrderConfirmation({ kind, order, busy, error, submit, refunds }: { kind
       <label><input type="checkbox" checked={confirmed} onChange={event => setConfirmed(event.target.checked)} disabled={busy} /> Tôi đã đối chiếu chứng từ và xác nhận tiền đã được chuyển lại cho khách.</label>
     </>}
     {invalid && <p role="alert" className="admin-error">{kind === 'refund' ? 'Nhập lý do từ 1 đến 500 ký tự.' : 'Nhập mã giao dịch từ 1 đến 150 ký tự và xác nhận đã đối chiếu chứng từ.'}</p>}
-    {error != null && <p role="alert" className="admin-error">{orderError(error)}</p>}
+    {error != null && <ActionFeedback variant="error" title={orderError(error)} />}
     <Button type="submit" disabled={busy || kind === 'manual' && !confirmed}>{busy ? 'Đang xử lý…' : 'Xác nhận thực hiện'}</Button>
   </form></ModalContent>;
 }

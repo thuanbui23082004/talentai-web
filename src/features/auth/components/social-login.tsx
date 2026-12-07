@@ -1,8 +1,9 @@
 "use client";
 
+import { ActionFeedback } from "@/components/shared/action-feedback";
 import Script from "next/script";
 import { useEffect, useId, useRef, useState } from "react";
-import { Alert, Button } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { ApiError } from "@/lib/api/errors";
 import { useSocialLogin } from "../hooks/use-auth";
 import type { RegistrationRole } from "./auth-role-switch";
@@ -251,9 +252,7 @@ export function SocialLogin({
                     </p>
                 )}
                 {errorMessage && (
-                    <Alert variant="error" title="Chưa thể đăng nhập">
-                        {errorMessage}
-                    </Alert>
+                    <ActionFeedback variant="error" title="Chưa thể đăng nhập" description={errorMessage} />
                 )}
             </div>
         </div>

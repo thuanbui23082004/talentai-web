@@ -1,4 +1,6 @@
 'use client';
+import { ActionFeedback } from "@/components/shared/action-feedback";
+
 import Link from 'next/link';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -25,7 +27,7 @@ export function AdminJobDetail({ jobId }: { jobId: string }) {
     return amount ? t(salary.period === 'year' ? 'salaryYear' : 'salaryMonth', { amount }) : t('noValue');
   }
   return <div className="admin-users-page"><Link className="admin-user-back" href="/admin/jobs"><ArrowLeft size={17} />{t('back')}</Link><JobState pending={query.isPending} error={query.error} retry={query.refetch} />
-    {job && !query.error && <><div className="admin-users-heading"><div><h1>{t('detail')}</h1><p>{job.title}</p></div><AdminJobBadge status={job.status} deleted={job.isDeleted} /></div>{success && <p className="admin-user-notice" role="status"><ShieldCheck size={18} />{t('success')}</p>}
+    {job && !query.error && <><div className="admin-users-heading"><div><h1>{t('detail')}</h1><p>{job.title}</p></div><AdminJobBadge status={job.status} deleted={job.isDeleted} /></div>{success && <ActionFeedback title={t('success')} />}
       <section className="admin-user-info"><h2>{t('overview')}</h2><dl className="admin-user-fields">{[{ key: 'jobTitle', value: job.title }, { key: 'company', value: job.company.name }, { key: 'location', value: [job.location.city, job.location.district, job.location.address].filter(Boolean).join(', ') }, { key: 'workType', value: job.workType ? t(`workTypes.${job.workType}`) : t('noValue') }, { key: 'level', value: job.level ? t(`levels.${job.level}`) : t('noValue') }, { key: 'salary', value: salaryText() }, { key: 'headcount', value: job.headcount === undefined ? undefined : f.number(job.headcount) }, { key: 'viewCounter', value: job.stats?.viewCount === undefined ? undefined : f.number(job.stats.viewCount) }, { key: 'applicationCounter', value: job.stats?.applicationCount === undefined ? undefined : f.number(job.stats.applicationCount) }, { key: 'created', value: date(job.createdAt) }, { key: 'deadline', value: date(job.applicationDeadline) }].map(({ key, value }) => <div key={key}><dt>{t(key)}</dt><dd>{value || t('noValue')}</dd></div>)}</dl><Link className="admin-text-link admin-job-company-link" href={`/admin/companies/${job.company.id}`}>{t('companyDetail')}</Link></section>
       {(['description', 'requirements', 'benefits'] as const).map(key => job[key] ? <section key={key} className="admin-user-info"><h2>{t(key)}</h2><p className="admin-job-content">{job[key]}</p></section> : null)}
       {!!job.skills?.length && <section className="admin-user-info"><h2>{t('skills')}</h2><ul className="admin-job-skills">{job.skills.map((skill, i) => <li key={`${skill}-${i}`}>{skill}</li>)}</ul></section>}

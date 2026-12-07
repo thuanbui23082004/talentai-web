@@ -1,4 +1,6 @@
 'use client';
+import { ActionFeedback } from "@/components/shared/action-feedback";
+
 import Link from 'next/link';
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -20,8 +22,8 @@ export function AdminReportDetail({ reportId }: { reportId: string }) {
   const report = query.data; const targetPath = report?.targetId && ['job', 'company', 'user'].includes(report.targetType) ? `/admin/${report.targetType === 'company' ? 'companies' : `${report.targetType}s`}/${report.targetId}` : null;
   return <div className="admin-users-page"><Link className="admin-text-link" href="/admin/reports"><ArrowLeft size={16} />{t('back')}</Link><div className="admin-users-heading"><div><h1>{t('detail')}</h1></div>{report && <span className="admin-badge">{t(report.status)}</span>}</div>
     <ContentState pending={query.isPending} error={query.error} retry={query.refetch} />
-    {notice && <p role="status" className="admin-user-notice">{t('updated')}</p>}
-    {mutation.error && <p role="alert" className="admin-error">{t(mutation.error instanceof ApiError && [404, 422].includes(mutation.error.status ?? 0) ? 'invalid' : 'failed')}</p>}
+    {notice && <ActionFeedback title={t('updated')} />}
+    {mutation.error && <ActionFeedback variant="error" title={t(mutation.error instanceof ApiError && [404, 422].includes(mutation.error.status ?? 0) ? 'invalid' : 'failed')} />}
     {report && !query.error && <><section className="admin-user-info admin-report-info"><h2>{report.targetLabel || t(report.targetType)}</h2><dl className="admin-user-fields"><div><dt>{t('category')}</dt><dd>{t(report.category)}</dd></div><div><dt>{t('targetType')}</dt><dd>{t(report.targetType)}</dd></div><div><dt>{t('created')}</dt><dd>{f.dateTime(new Date(report.createdAt), { dateStyle: 'medium', timeStyle: 'short' })}</dd></div><div><dt>{t('reporter')}</dt><dd>{report.reporter?.fullName || t('unspecified')}{report.reporter?.email && <small className="admin-content-aliases">{report.reporter.email}</small>}</dd></div></dl><h3>{t('description')}</h3><p className="admin-content-text">{report.description}</p>{report.targetSnapshot?.summary && <><h3>{t('snapshot')}</h3><p className="admin-content-text">{report.targetSnapshot.summary}</p></>}{targetPath && <Link className="admin-text-link" href={targetPath}>{t('targetLink')}</Link>}</section>
       {report.status === 'open' && <section className="admin-access-panel"><h2>{t('start')}</h2><Button disabled={mutation.isPending} onClick={() => mutation.mutate(null)}>{t('start')}</Button></section>}
       {report.status === 'in_review' && <ReportResolution key={report.id} report={report} busy={mutation.isPending} submit={input => mutation.mutate(input)} />}

@@ -1,4 +1,6 @@
 'use client';
+import { ActionFeedback } from "@/components/shared/action-feedback";
+
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
@@ -25,7 +27,7 @@ export function JobModerationForm({ job, action, close, saved }: { job: ManagedJ
   const error = mutation.error;
   return <section className="admin-access-panel" aria-label={t(action)}><h2>{t(reason === null ? action : 'confirmTitle')}</h2><p>{t(reason === null ? `${action}Hint` : 'confirmHint')}</p>
     {reason === null ? <form noValidate onSubmit={form.handleSubmit(values => setReason(values.reason))}><label htmlFor="admin-job-reason">{t('reason')}</label><Textarea id="admin-job-reason" {...form.register('reason')} rows={4} placeholder={t('reasonPlaceholder')} aria-invalid={!!form.formState.errors.reason} aria-describedby={form.formState.errors.reason ? 'job-reason-error' : undefined} />{form.formState.errors.reason && <p id="job-reason-error" className="admin-error" role="alert">{t(form.formState.errors.reason.message === 'reasonLength' ? 'reasonLength' : form.formState.errors.reason.message === 'privateReason' ? 'privateReason' : 'reasonRequired')}</p>}<div className="admin-access-buttons"><Button type="button" variant="outline" onClick={close}>{t('cancel')}</Button><Button type="submit">{t('continue')}</Button></div></form> : <><dl className="admin-confirm-details"><div><dt>{t('jobTitle')}</dt><dd>{job.title}</dd></div><div><dt>{t('company')}</dt><dd>{job.company.name}</dd></div><div><dt>{t('actions')}</dt><dd>{t(action)}</dd></div><div><dt>{t('reason')}</dt><dd>{reason}</dd></div></dl>
-      {error && <p className="admin-error" role="alert">{t(error instanceof ApiError && error.status === 403 ? 'forbidden' : error instanceof ApiError && [409, 422].includes(error.status ?? 0) ? 'invalidState' : 'updateFailed')}</p>}
+      {error && <ActionFeedback variant="error" title={t(error instanceof ApiError && error.status === 403 ? 'forbidden' : error instanceof ApiError && [409, 422].includes(error.status ?? 0) ? 'invalidState' : 'updateFailed')} />}
       <div className="admin-access-buttons"><Button variant="ghost" disabled={mutation.isPending} onClick={() => { setReason(null); mutation.reset(); }}>{t('edit')}</Button><Button variant="outline" disabled={mutation.isPending} onClick={close}>{t('cancel')}</Button><Button variant={action === 'delete' ? 'destructive' : 'default'} disabled={mutation.isPending} onClick={() => mutation.mutate(reason)}>{t(mutation.isPending ? 'saving' : 'confirm')}</Button></div></>}
   </section>;
 }

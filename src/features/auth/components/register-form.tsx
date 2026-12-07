@@ -1,11 +1,12 @@
 "use client";
+import { ActionFeedback } from "@/components/shared/action-feedback";
 import { useState } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
 import { LockKeyhole, Mail, Phone, UserRound } from "lucide-react";
-import { Alert, Button, Checkbox, FormField, Input } from "@/components/ui";
+import { Button, Checkbox, FormField, Input } from "@/components/ui";
 import { ApiError } from "@/lib/api/errors";
 import { useRegister } from "../hooks/use-auth";
 import { registerSchema } from "../schemas/auth";
@@ -102,9 +103,7 @@ export function RegisterForm({ initialRole = "candidate", }: {
                             {errors.acceptedPrivacyPolicy.message}
                         </p>)}
                 </div>
-                {mutation.isError && !hasInlineServerError && (<Alert variant="error" title="Chưa thể tạo tài khoản">
-                        {mutation.error.message}
-                    </Alert>)}
+                {mutation.isError && !hasInlineServerError && (<ActionFeedback variant="error" title="Chưa thể tạo tài khoản" description={mutation.error.message} />)}
             </div>
         </div>
         </AuthScrollArea></div>

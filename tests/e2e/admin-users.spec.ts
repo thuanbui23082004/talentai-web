@@ -69,7 +69,7 @@ test('empty, retry and rejected mutation preserve the reason', async ({ page }) 
   await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
   await page.route('**/api/bff/admin/users/*/lock', route => route.fulfill({ status: 500, json: { error: { code: 'INTERNAL_ERROR' } } }));
   await page.getByRole('button', { name: 'Xác nhận khóa', exact: true }).click();
-  await expect(page.locator('.admin-access-panel [role=alert]')).toContainText('Không thể cập nhật');
+  await expect(page.locator('.ui-toast:not([data-ending])').first()).toContainText('Không thể cập nhật');
   await page.getByRole('button', { name: 'Sửa lý do', exact: true }).click();
   await expect(page.getByLabel('Lý do', { exact: true })).toHaveValue('Giữ lại nội dung khi lỗi');
 });

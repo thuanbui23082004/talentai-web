@@ -1,4 +1,6 @@
 'use client';
+import { ActionFeedback } from "@/components/shared/action-feedback";
+
 import { useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -37,7 +39,7 @@ export function UserRolesForm({ user, close, saved }: { user: ManagedUser; close
       {form.formState.errors.reason && <p role="alert" className="admin-error">{form.formState.errors.reason.message}</p>}
       <div className="admin-access-buttons"><Button type="button" variant="outline" onClick={close}>{t('cancel')}</Button><Button type="submit">{t('continue')}</Button></div>
     </form> : <><dl className="admin-confirm-details"><div><dt>{t('email')}</dt><dd>{user.email}</dd></div><div><dt>{t('rolesBefore')}</dt><dd>{(user.roles ?? [user.role]).map(role=>t(role)).join(', ')}</dd></div><div><dt>{t('rolesAfter')}</dt><dd>{confirmed.roles.map(role=>t(role)).join(', ')}</dd></div><div><dt>{t('reason')}</dt><dd>{confirmed.reason}</dd></div></dl>
-      {mutation.error && <p role="alert" className="admin-error">{t(mutation.error instanceof ApiError && [401,403].includes(mutation.error.status ?? 0) ? 'permission' : mutation.error instanceof ApiError && [409,422].includes(mutation.error.status ?? 0) ? 'rolesConflict' : 'updateFailed')}</p>}
+      {mutation.error && <ActionFeedback variant="error" title={t(mutation.error instanceof ApiError && [401,403].includes(mutation.error.status ?? 0) ? 'permission' : mutation.error instanceof ApiError && [409,422].includes(mutation.error.status ?? 0) ? 'rolesConflict' : 'updateFailed')} />}
       <div className="admin-access-buttons"><Button disabled={mutation.isPending} onClick={() => void submit()}>{t(mutation.isPending ? 'saving' : 'rolesConfirm')}</Button><Button variant="outline" disabled={mutation.isPending} onClick={()=>{setConfirmed(null);mutation.reset();}}>{t('edit')}</Button><Button variant="ghost" disabled={mutation.isPending} onClick={close}>{t('cancel')}</Button></div>
     </>}
   </section>;

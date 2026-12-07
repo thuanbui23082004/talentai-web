@@ -1,4 +1,6 @@
 'use client';
+import { ActionFeedback } from "@/components/shared/action-feedback";
+
 import Link from 'next/link';
 import { GatewayHealthPanel } from './gateway-health-panel';
 import { useState } from 'react';
@@ -45,9 +47,9 @@ export function AdminMonitoring() {
     </div>
     {!valid && <p className="admin-error" role="alert">{t('dateOrder')}</p>}
     <ContentState pending={query.isPending} error={query.error} retry={query.refetch} />
-    {notice && !selectedAnomaly && <p className="admin-user-notice" role="status">{t('saved')}</p>}
+    {notice && <ActionFeedback title={t('saved')} />}
       {selected && <AdminDetailDialog title={t('detailLog')} closeLabel={t('close')} onClose={() => setSelectedId(null)} bodyClassName="admin-activity-detail"><dl className="admin-user-fields">{[['id', selected.id], ['time', f.dateTime(new Date(selected.occurredAt), { dateStyle: 'medium', timeStyle: 'short' })], ['level', t(selected.level)], ['source', selected.source || t('absent')], ['requestId', selected.requestId || t('absent')]].map(([key, value]) => <div key={key}><dt>{t(key)}</dt><dd>{value}</dd></div>)}</dl><p className="admin-content-text">{selected.message}</p></AdminDetailDialog>}
-      {selectedAnomaly && <AdminDetailDialog title={t('detailAnomaly')} closeLabel={t('close')} onClose={() => setSelectedId(null)} busy={mutation.isPending} bodyClassName="admin-activity-detail">{notice && <p role="status" className="admin-user-notice">{t('saved')}</p>}<dl className="admin-user-fields">{[['id', selectedAnomaly.id], ['type', t(selectedAnomaly.type)], ['severity', t(selectedAnomaly.severity)], ['status', t(selectedAnomaly.status)], ['time', f.dateTime(new Date(selectedAnomaly.detectedAt), { dateStyle: 'medium', timeStyle: 'short' })]].map(([key, value]) => <div key={key}><dt>{t(key)}</dt><dd>{value}</dd></div>)}</dl><p className="admin-content-text">{selectedAnomaly.description || t('absent')}</p><p className="admin-content-muted">{t('caution')}</p>
+      {selectedAnomaly && <AdminDetailDialog title={t('detailAnomaly')} closeLabel={t('close')} onClose={() => setSelectedId(null)} busy={mutation.isPending} bodyClassName="admin-activity-detail"><dl className="admin-user-fields">{[['id', selectedAnomaly.id], ['type', t(selectedAnomaly.type)], ['severity', t(selectedAnomaly.severity)], ['status', t(selectedAnomaly.status)], ['time', f.dateTime(new Date(selectedAnomaly.detectedAt), { dateStyle: 'medium', timeStyle: 'short' })]].map(([key, value]) => <div key={key}><dt>{t(key)}</dt><dd>{value}</dd></div>)}</dl><p className="admin-content-text">{selectedAnomaly.description || t('absent')}</p><p className="admin-content-muted">{t('caution')}</p>
         {selectedAnomaly.evidence && <div><h3>{t('evidence')}</h3><dl className="admin-user-fields">{selectedAnomaly.evidence.eventCount !== undefined && <div><dt>{t('eventCount')}</dt><dd>{selectedAnomaly.evidence.eventCount}</dd></div>}{selectedAnomaly.evidence.windowMinutes !== undefined && <div><dt>{t('window')}</dt><dd>{selectedAnomaly.evidence.windowMinutes}</dd></div>}{selectedAnomaly.evidence.source && <div><dt>{t('source')}</dt><dd>{selectedAnomaly.evidence.source}</dd></div>}</dl></div>}
         {selectedAnomaly.userId && <Link className="admin-text-link" href={`/admin/users/${selectedAnomaly.userId}`}>{t('userLink')}</Link>}
         {selectedAnomaly.status === 'open' ? <AnomalyForm key={selectedAnomaly.id} busy={mutation.isPending} error={mutation.error} submit={input => mutation.mutate({ id: selectedAnomaly.id, input })} /> : <div><h3>{t('closed')}</h3><p className="admin-content-text">{selectedAnomaly.reviewNote || t('absent')}</p></div>}

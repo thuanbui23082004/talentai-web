@@ -178,8 +178,15 @@ test("inline editing, fixed items, locale, history, save/reopen, avatar and real
   await expect(page.getByRole("dialog")).toContainText("Trường học thứ hai");
   await page.keyboard.press("Escape");
   expect(calls).toBe(0);
+  const canvasBeforeSave = await page.locator(".cv-editor-canvas").boundingBox();
   await page.getByRole("button", { name: "Lưu", exact: true }).click();
-  await expect(page.locator(".cv-editor-message")).toContainText("Đã lưu CV");
+  const savedToast = page.locator('.ui-toast:not([data-ending])').first();
+  await expect(savedToast).toContainText("Đã lưu CV");
+  expect((await page.locator(".cv-editor-canvas").boundingBox())?.y).toBe(canvasBeforeSave?.y);
+  const toastBox = (await savedToast.boundingBox())!;
+  expect(toastBox.x + toastBox.width).toBeGreaterThan(page.viewportSize()!.width - 40);
+  expect(toastBox.y + toastBox.height).toBeGreaterThan(page.viewportSize()!.height - 40);
+  await expect(page.locator(".cv-editor-message")).toHaveCount(0);
   await page.reload();
   await expect(page.locator('.tiptap [data-key="fullName"]')).toHaveText(
     "Nguyễn Review CV",
@@ -290,16 +297,16 @@ test("unknown save is reconciled without dropping text typed while the save was 
   await committedPromise;
   await name.fill("Nội dung gõ thêm trong lúc lưu");
   release();
-  await expect(page.locator(".cv-editor-message")).toContainText(
+  await expect(page.locator('.ui-toast:not([data-ending])').first()).toContainText(
     "Chưa xác định",
   );
   await page.unroute("**/api/bff/cv-documents/*");
   await page.getByRole("button", { name: "Kiểm tra trạng thái lưu" }).click();
-  await expect(page.locator(".cv-editor-message")).toContainText("Đã xác nhận");
+  await expect(page.locator('.ui-toast:not([data-ending])').first()).toContainText("Đã xác nhận");
   await expect(name).toHaveText("Nội dung gõ thêm trong lúc lưu");
   await expect(page.getByRole("status")).toContainText("Có thay đổi chưa lưu");
   await page.getByRole("button", { name: "Lưu", exact: true }).click();
-  await expect(page.locator(".cv-editor-message")).toContainText("Đã lưu CV");
+  await expect(page.locator('.ui-toast:not([data-ending])').first()).toContainText("Đã lưu CV");
 });
 test("two tabs keep local content on conflict and allow saving a new document", async ({
   page,
@@ -311,10 +318,10 @@ test("two tabs keep local content on conflict and allow saving a new document", 
   await other.locator('.tiptap [data-key="fullName"]').click();
   await page.locator('.tiptap [data-key="fullName"]').fill("Bản của tab A");
   await page.getByRole("button", { name: "Lưu", exact: true }).click();
-  await expect(page.locator(".cv-editor-message")).toContainText("Đã lưu CV");
+  await expect(page.locator('.ui-toast:not([data-ending])').first()).toContainText("Đã lưu CV");
   await other.locator('.tiptap [data-key="fullName"]').fill("Bản của tab B");
   await other.getByRole("button", { name: "Lưu", exact: true }).click();
-  await expect(other.locator(".cv-editor-message")).toContainText("tab khác");
+  await expect(other.locator('.ui-toast:not([data-ending])').first()).toContainText("tab khác");
   await expect(other.locator('.tiptap [data-key="fullName"]')).toHaveText(
     "Bản của tab B",
   );
@@ -382,7 +389,7 @@ test("Vietnamese IME composition and recovery of an unsaved local draft", async 
   await expect(name).toHaveText("Nguyễn Văn Thử");
   await browserInput.detach();
   await page.getByRole("button", { name: "Lưu", exact: true }).click();
-  await expect(page.locator(".cv-editor-message")).toContainText("Đã lưu CV");
+  await expect(page.locator('.ui-toast:not([data-ending])').first()).toContainText("Đã lưu CV");
 
   await name.fill("Bản nháp tiếng Việt chưa lưu");
   await expect
@@ -400,7 +407,7 @@ test("Vietnamese IME composition and recovery of an unsaved local draft", async 
     .toBe(true);
   page.on("dialog", (dialog) => dialog.accept());
   await page.reload();
-  await expect(page.locator(".cv-editor-message")).toContainText(
+  await expect(page.locator('.ui-toast:not([data-ending])').first()).toContainText(
     "khôi phục bản nháp",
   );
   await expect(name).toHaveText("Bản nháp tiếng Việt chưa lưu");
@@ -541,7 +548,7 @@ test("insert and move sections at visible gaps, contextual placeholders, selecte
   await page.keyboard.press("Escape");
   expect(calls).toBe(0);
   await page.getByRole("button", { name: "Lưu", exact: true }).click();
-  await expect(page.locator(".cv-editor-message")).toContainText("Đã lưu CV");
+  await expect(page.locator('.ui-toast:not([data-ending])').first()).toContainText("Đã lưu CV");
   await page.reload();
   await expect(page.locator('.tiptap [data-key="phone"]')).toBeHidden();
   await page.locator('.tiptap [data-key="email"]').click();
@@ -656,7 +663,7 @@ test("basics is a unique sidebar section with localized labels and safe legacy l
     await expect(basics.locator('[data-key="phone"]')).toHaveText("0909999999");
   }
   await page.getByRole("button", { name: "Lưu", exact: true }).click();
-  await expect(page.locator(".cv-editor-message")).toContainText("Đã lưu CV");
+  await expect(page.locator('.ui-toast:not([data-ending])').first()).toContainText("Đã lưu CV");
 
   const documentId = page.url().split("/").at(-1)!;
   const remote = await (
@@ -787,7 +794,7 @@ test("layout overview resizes columns, moves blocks and persists in preview/PDF"
   await page.keyboard.press("Escape");
   expect(calls).toBe(0);
   await page.getByRole("button", { name: "Lưu", exact: true }).click();
-  await expect(page.locator(".cv-editor-message")).toContainText("Đã lưu CV");
+  await expect(page.locator('.ui-toast:not([data-ending])').first()).toContainText("Đã lưu CV");
   await page.reload();
   await expect(
     page.locator('.cv-editor-paper[data-layout="two-column"]'),
@@ -880,7 +887,7 @@ test("holding real drag handles moves sections and items; photo editing opens on
   expect(appliedFrame.positionY).toBeLessThan(50);
   await expect(page.locator(".tiptap .cv-avatar-block img")).toBeVisible();
   await page.getByRole("button", { name: "Lưu", exact: true }).click();
-  await expect(page.locator(".cv-editor-message")).toContainText("Đã lưu CV");
+  await expect(page.locator('.ui-toast:not([data-ending])').first()).toContainText("Đã lưu CV");
   await page.reload();
   await expect(page.locator(".tiptap .cv-avatar-block img")).toBeVisible();
   await expect(page.locator(".tiptap .cv-avatar-block img")).toHaveCSS(
