@@ -8,7 +8,7 @@ export const accountSchema = z.object({
     address: z.string().optional(),
     avatarUrl: z.string().optional(),
     role: z.enum(["candidate", "recruiter", "admin"]),
-    status: z.enum(["active", "locked"]),
+    status: z.enum(["active", "locked", "deleted"]),
     companyId: z.uuid().optional(),
     companyVerificationStatus: z
         .enum(["unverified", "pending", "verified", "rejected", "suspended"])
