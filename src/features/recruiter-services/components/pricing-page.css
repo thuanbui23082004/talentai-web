@@ -6,7 +6,7 @@
     background: radial-gradient(ellipse at 92% 35%, var(--secondary-hover), transparent 58%), linear-gradient(135deg, var(--card), var(--secondary));
 }
 
-.pricing-heading { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 280px; align-items: center; gap: 16px; min-height: 190px; margin-bottom: 36px; }
+.pricing-heading { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 210px; align-items: center; gap: 16px; min-height: 144px; margin-bottom: 28px; }
 .pricing-eyebrow { display: inline-flex; align-items: center; gap: 10px; padding: 9px 16px; margin-bottom: 17px; border-radius: 999px; background: linear-gradient(100deg, var(--secondary), var(--secondary-hover)); color: var(--brand-deep); font-weight: 500; }
 .pricing-eyebrow svg { flex-shrink: 0; }
 .pricing-heading h1 { max-width: 740px; font-size: clamp(28px, 2.6vw, 42px); line-height: 1.25; font-weight: 600; letter-spacing: -1.2px; }
@@ -113,7 +113,8 @@
 }
 
 /* Decorative recruitment interface, built from the same icon set as the page. */
-.pricing-visual { position: relative; width: 280px; height: 182px; }
+.pricing-visual-frame { width: 210px; height: 137px; justify-self: end; }
+.pricing-visual { position: relative; width: 280px; height: 182px; transform: scale(.75); transform-origin: top left; }
 .pricing-visual::before { content: ''; position: absolute; inset: 14px -4px 5px; border-radius: 48% 52% 35% 55%; transform: rotate(-13deg); background: linear-gradient(125deg, var(--secondary-hover), var(--secondary)); }
 .pricing-laptop { position: absolute; top: 16px; right: 26px; width: 182px; height: 126px; border: 6px solid var(--primary); border-radius: 12px 12px 6px 6px; transform: skew(-12deg); background: linear-gradient(135deg, var(--card), var(--secondary-hover)); box-shadow: inset 0 0 0 3px var(--secondary); }
 .pricing-laptop-base { position: absolute; bottom: 32px; left: 28px; width: 218px; height: 9px; border-radius: 0 0 50% 50%; background: linear-gradient(var(--brand-bright), var(--primary-hover)); box-shadow: 0 9px 0 var(--secondary-hover); }
@@ -133,8 +134,6 @@
 .pricing-chart svg { width: 34px; height: 34px; color: var(--brand-bright); }
 
 @media (min-width: 1500px) {
-    .pricing-heading { grid-template-columns: minmax(0, 1fr) 340px; }
-    .pricing-visual { justify-self: center; transform: scale(1.15); }
     .pricing-plan-heading { min-height: 106px; }
     .pricing-plan-title { flex-wrap: nowrap; }
 }
@@ -155,7 +154,7 @@
 @media (max-width: 1024px) {
     .pricing-heading { grid-template-columns: 1fr; margin-bottom: 30px; min-height: 0; padding-block: 12px 8px; }
     .pricing-heading h1 { max-width: 590px; font-size: 32px; }
-    .pricing-visual { display: none; }
+    .pricing-visual-frame { display: none; }
     .pricing-page .service-plans-grid { gap: 30px; }
     .pricing-plan-heading { min-height: 86px; }
     .pricing-page .pricing-plan h2 { font-size: 22px; }

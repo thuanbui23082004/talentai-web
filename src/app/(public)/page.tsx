@@ -26,13 +26,15 @@ export default async function PublicPage() {
         <main>
             <RegistrationNotice />
             <HomeHero statistics={content.statistics} />
-            <div className="ui-container space-y-12 pt-10 pb-12 sm:space-y-16 sm:pt-14 sm:pb-16">
+            <div className="space-y-12 pt-10 pb-12 sm:space-y-16 sm:pt-14 sm:pb-16">
                 <HomeJobCollections
                     initialJobs={initialJobs}
                     initialHotJobs={initialHotJobs}
                 />
-                <HomeOpportunityBanner />
-                <HomeIndustries categories={content.categories} />
+                <div className="ui-container space-y-12 sm:space-y-16">
+                    <HomeOpportunityBanner />
+                    <HomeIndustries categories={content.categories} />
+                </div>
             </div>
             <div id="home-lower-content" className="bg-card">
                 <div className="ui-container space-y-12 pb-10 sm:space-y-16 sm:pb-14">

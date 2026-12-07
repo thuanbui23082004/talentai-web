@@ -25,7 +25,7 @@ test('reports real users/jobs adapters while keeping unsupported controls explic
 });
 test('real admin configuration never falls through to mock users/jobs or unknown mutations', async () => {
   real(); const fetch = network();
-  for (const path of ['users', 'users/10000000-0000-4000-8000-000000000001', 'jobs', 'system-logs', 'stats/applications']) {
+  for (const path of ['users', 'users/10000000-0000-4000-8000-000000000001', 'jobs', 'system-logs', 'anomalies', 'stats/applications']) {
     const result = await handleBffRequest(request(path));
     expect(result.status).toBe(503);
     expect((await result.json()).error.code).toBe('SERVICE_UNAVAILABLE');

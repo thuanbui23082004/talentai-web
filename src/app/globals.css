@@ -147,6 +147,7 @@
   --job-hot-border: #f4dfd0;
   --job-hot-accent: #ed6b19;
   --job-hot-foreground: #a8410c;
+  --home-hot-jobs-bg: #fffdf3;
   --rank-gold: #936209;
   --rank-gold-soft: #fff3c4;
   --rank-gold-border: #dfbf65;
@@ -212,6 +213,9 @@
 }
 
 @layer components {
+  .home-hot-jobs {
+    background-color: var(--home-hot-jobs-bg);
+  }
   .candidate-dashboard-hero { background: linear-gradient(110deg, var(--candidate-hero-start), var(--candidate-hero-middle) 55%, var(--candidate-hero-end)); }
   .candidate-dashboard-icon { background: linear-gradient(135deg, var(--candidate-hero-end), var(--primary)); }
 }

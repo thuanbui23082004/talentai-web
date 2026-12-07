@@ -3,6 +3,7 @@ import { ActionFeedback } from "@/components/shared/action-feedback";
 
 import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -38,17 +39,21 @@ export function OrderDetail({ orderId, close }: { orderId: string; close: () => 
     <ContentState pending={detail.isPending} error={detail.error} retry={detail.refetch} />
     {notice && <ActionFeedback title={notice} />}
     {order && !detail.error && <><dl className="admin-user-fields">{[['Mã đơn', order.orderCode], ['Mã người mua', order.userId], ['Loại sản phẩm', order.itemType], ['Mã sản phẩm', order.itemId], ['Mô tả', order.description || '—'], ['Cổng thanh toán', order.provider || '—'], ['Trạng thái', orderLabels[order.status]], ['Số tiền', order.currency === 'VND' ? formatVND(order.amount) : `${order.amount} ${order.currency}`], ['Ngày tạo', new Date(order.createdAt).toLocaleString('vi-VN')]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-      <div className="admin-access-buttons"><Button variant="outline" disabled={mutation.isPending || detail.isFetching} onClick={() => void detail.refetch()}>Tải lại đơn hàng</Button>
+      <div className="admin-detail-actions"><Button variant="outline" title="Cập nhật thông tin và trạng thái mới nhất của đơn hàng" disabled={mutation.isPending || detail.isFetching} onClick={() => void detail.refetch()}><RefreshCw size={16} aria-hidden="true" />Tải lại đơn hàng</Button>
         {canCancelOrder(order) && <Button variant="outline" disabled={mutation.isPending || detail.isFetching} onClick={() => { mutation.reset(); setAction('cancel'); }}>Hủy đơn hàng</Button>}
         {refunds.data && !refunds.isError && canRequestRefund(order, refunds.data) && <Button disabled={mutation.isPending || refunds.isFetching || detail.isFetching} onClick={() => { mutation.reset(); setAction('refund'); }}>Yêu cầu hoàn tiền</Button>}
         {order.status === 'REFUND_PENDING' && <Button disabled={mutation.isPending || detail.isFetching} onClick={() => { mutation.reset(); setAction('manual'); }}>Xác nhận hoàn thủ công</Button>}
       </div>
       {order.status === 'REFUND_PENDING' && <p className="admin-content-muted">Đơn đang chờ hoàn tiền. Không tạo yêu cầu trùng; chỉ xác nhận thủ công sau khi kế toán đã chuyển tiền và có mã tham chiếu.</p>}
-      <h3>Lịch sử hoàn tiền</h3><Button variant="outline" disabled={refunds.isFetching || mutation.isPending} onClick={() => void refunds.refetch()}>Tải lại hoàn tiền</Button>
+      <section className="admin-order-section" aria-labelledby="order-refunds-heading">
+      <div className="admin-order-section-heading"><h3 id="order-refunds-heading">Lịch sử hoàn tiền</h3><Button variant="outline" title="Cập nhật danh sách yêu cầu và kết quả hoàn tiền của đơn hàng" disabled={refunds.isFetching || mutation.isPending} onClick={() => void refunds.refetch()}><RefreshCw size={16} aria-hidden="true" />Tải lại hoàn tiền</Button></div>
       <ContentState pending={refunds.isPending} error={refunds.error} retry={refunds.refetch} />{refunds.data && !refunds.isError && <RefundTable items={refunds.data} />}
-      <h3>Lịch sử giao dịch</h3><Button variant="outline" disabled={transactions.isFetching || mutation.isPending} onClick={() => void transactions.refetch()}>Tải lại giao dịch</Button>
+      </section>
+      <section className="admin-order-section" aria-labelledby="order-transactions-heading">
+      <div className="admin-order-section-heading"><h3 id="order-transactions-heading">Lịch sử giao dịch</h3><Button variant="outline" title="Cập nhật các giao dịch thanh toán được ghi nhận cho đơn hàng" disabled={transactions.isFetching || mutation.isPending} onClick={() => void transactions.refetch()}><RefreshCw size={16} aria-hidden="true" />Tải lại giao dịch</Button></div>
       <ContentState pending={transactions.isPending} error={transactions.error} retry={transactions.refetch} />
       {transactions.data && !transactions.isError && (transactions.data.length ? <div className="admin-table-scroll"><table className="admin-users-table"><thead><tr>{['Mã giao dịch', 'Cổng / Tham chiếu', 'Số tiền', 'Trạng thái', 'Thời gian'].map(title => <th scope="col" key={title}>{title}</th>)}</tr></thead><tbody>{transactions.data.map(item => <tr key={item.id}><td>{item.id}</td><td>{item.provider}<small className="admin-content-aliases">{item.providerTxnId || '—'}</small><small className="admin-content-aliases">Đơn tại cổng: {item.providerOrderId || '—'}</small></td><td>{item.currency === 'VND' ? formatVND(item.amount) : `${item.amount} ${item.currency}`}</td><td><span className="admin-badge">{transactionLabels[item.status]}</span></td><td>{new Date(item.createdAt).toLocaleString('vi-VN')}</td></tr>)}</tbody></table></div> : <p className="admin-state">Chưa có giao dịch.</p>)}
+      </section>
       <Modal open={action !== null} onOpenChange={open => { if (!open && !mutation.isPending) setAction(null); }}>
         {action && <OrderConfirmation key={action} kind={action} order={order} busy={mutation.isPending} error={mutation.error} submit={submit} refunds={refunds.data?.map(item => `${item.id}: ${refundLabels[item.status]}`).join('; ')} />}
       </Modal>

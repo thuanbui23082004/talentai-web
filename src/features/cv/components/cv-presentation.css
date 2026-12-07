@@ -14,7 +14,38 @@
 }
 
 @layer components {
-  .cv-toolkit { background: linear-gradient(110deg, var(--card), var(--secondary), var(--card)); }
+  .cv-toolkit { background: linear-gradient(110deg, var(--primary-hover), var(--primary) 45%, var(--brand-bright)); }
+  .cv-toolkit .ui-button:focus-visible { outline-color: var(--card); }
+  .cv-application-card {
+    container: cv-application / inline-size;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: linear-gradient(125deg, var(--card) 55%, color-mix(in srgb, var(--secondary) 35%, var(--card)));
+  }
+  .cv-application-card::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: -5rem;
+    right: -4rem;
+    width: 12rem;
+    height: 12rem;
+    border: 2rem solid color-mix(in srgb, var(--primary) 4%, transparent);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  .cv-default-card { background-image: linear-gradient(125deg, color-mix(in srgb, var(--secondary) 80%, var(--card)), color-mix(in srgb, var(--secondary) 45%, var(--card))); }
+  .cv-default-card::before { border-color: color-mix(in srgb, var(--primary) 9%, transparent); }
+  .cv-publish-button { background-image: linear-gradient(180deg, var(--brand-bright), var(--primary) 45%, var(--primary-hover)); }
+  .cv-application-actions { grid-template-columns: 1fr auto; }
+  .cv-application-default { grid-area: 2 / 1 / 3 / 3; }
+  .cv-application-delete { grid-area: 1 / 2; }
+  @container cv-application (min-width: 20rem) {
+    .cv-application-actions { grid-template-columns: auto 1fr auto; }
+    .cv-application-default { grid-area: 1 / 2; }
+    .cv-application-delete { grid-area: 1 / 3; }
+  }
   .cv-library-hero { background: linear-gradient(115deg, var(--primary-hover), var(--brand-bright) 60%, var(--candidate-hero-middle)); }
   .cv-paper-frame { container-type: inline-size; }
   .cv-template-preview { aspect-ratio: 1 / 1; }

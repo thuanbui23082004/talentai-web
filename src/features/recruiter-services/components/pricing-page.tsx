@@ -41,7 +41,8 @@ import "./pricing-page.css";
 
 function RecruitmentVisual() {
     return (
-        <div className="pricing-visual" aria-hidden="true">
+        <div className="pricing-visual-frame" aria-hidden="true">
+          <div className="pricing-visual">
             <div className="pricing-laptop">
                 <div className="pricing-profile">
                     <UserRound />
@@ -70,6 +71,7 @@ function RecruitmentVisual() {
             <div className="pricing-chart">
                 <ChartNoAxesColumnIncreasing />
             </div>
+          </div>
         </div>
     );
 }

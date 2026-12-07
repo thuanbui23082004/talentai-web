@@ -171,17 +171,23 @@ export function HomeJobCollections({
 }) {
     return (
         <div className="space-y-12 sm:space-y-16">
-            <Collection
-                id="featured-jobs"
-                title={homeJobMessages.latest}
-                initialJobs={initialJobs}
-            />
-            <Collection
-                id="hot-jobs"
-                title={homeJobMessages.hot}
-                hotOnly
-                initialJobs={initialHotJobs}
-            />
+            <div className="ui-container">
+                <Collection
+                    id="featured-jobs"
+                    title={homeJobMessages.latest}
+                    initialJobs={initialJobs}
+                />
+            </div>
+            <div className="home-hot-jobs py-6 sm:py-8">
+                <div className="ui-container">
+                    <Collection
+                        id="hot-jobs"
+                        title={homeJobMessages.hot}
+                        hotOnly
+                        initialJobs={initialHotJobs}
+                    />
+                </div>
+            </div>
         </div>
     );
 }

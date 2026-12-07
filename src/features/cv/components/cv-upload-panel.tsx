@@ -1,15 +1,20 @@
 "use client";
 
 import { ActionFeedback } from "@/components/shared/action-feedback";
-import { useRef, useState, type DragEvent } from "react";
+import { useRef, useState, type DragEvent, type RefObject } from "react";
 import { FileUp, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui";
 import { ApiError } from "@/lib/api/errors";
 import { CV_FILE_ACCEPT, cvFileError } from "@/lib/api/cv-schemas";
 import { useCvActions } from "../hooks/use-cvs";
 
-export function CvUploadPanel({ userId }: { userId: string }) {
-    const input = useRef<HTMLInputElement>(null);
+export function CvUploadPanel({ userId, inputRef, onUploadPendingChange }: {
+    userId: string;
+    inputRef?: RefObject<HTMLInputElement | null>;
+    onUploadPendingChange?: (pending: boolean) => void;
+}) {
+    const localInput = useRef<HTMLInputElement>(null);
+    const input = inputRef ?? localInput;
     const inFlight = useRef(false);
     const dragDepth = useRef(0);
     const [dragging, setDragging] = useState(false);
@@ -27,6 +32,7 @@ export function CvUploadPanel({ userId }: { userId: string }) {
         if (validationError) return;
 
         inFlight.current = true;
+        onUploadPendingChange?.(true);
         try {
             await upload.mutateAsync(selected);
             setFile(undefined);
@@ -35,6 +41,7 @@ export function CvUploadPanel({ userId }: { userId: string }) {
             setError(error instanceof ApiError ? error.message : "Không thể tải CV. Vui lòng thử lại.");
         } finally {
             inFlight.current = false;
+            onUploadPendingChange?.(false);
         }
     }
 

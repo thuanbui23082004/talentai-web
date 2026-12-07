@@ -1,4 +1,18 @@
 import { expect, test, type Page } from '@playwright/test';
+import { startSubscriptionAuthServer } from '../support/subscription-auth-server';
+let closeAuth: (() => Promise<void>) | undefined;
+test.beforeAll(async () => {
+  if (process.env.SUBSCRIPTION_E2E_AUTH_STUB === '1') closeAuth = await startSubscriptionAuthServer({ role: 'ADMIN' });
+});
+test.afterAll(async () => { await closeAuth?.(); });
+test.beforeEach(async ({ page }) => {
+  await page.route('**/api/bff/admin/monitoring/health', route => route.fulfill({ json: {
+    scope: 'gateway-readiness', checkedAt: '2026-12-07T10:00:00Z', services: [
+      { id: 'gateway', name: 'API Gateway', status: 'UP', checkedAt: '2026-12-07T10:00:00Z', responseTimeMs: 12, source: 'gateway-liveness' },
+      { id: 'redis', name: 'Redis (qua Gateway)', status: 'UP', checkedAt: '2026-12-07T10:00:00Z', source: 'gateway-readiness' },
+    ],
+  } }));
+});
 test.setTimeout(90000);
 async function login(page: Page) {
   await page.goto('/admin/login');
@@ -53,7 +67,7 @@ test('anomaly review requires note and confirmation, retries and persists with a
   await expect(detail.getByRole('region', { name: 'Xác nhận kết quả' })).toContainText(note);
   await page.unroute('**/api/bff/admin/anomalies/*');
   await detail.getByRole('button', { name: 'Xác nhận kết quả', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('Đã ghi nhận kết quả');
+  await expect(page.locator('.ui-toast:not([data-ending])').filter({ hasText: 'Đã ghi nhận kết quả' })).toBeVisible();
   await expect(detail).toContainText('Cảnh báo đã có kết quả xem xét.');
   await expect(page.locator('.admin-monitoring-table tbody tr')).toHaveCount(9);
   await page.setViewportSize({ width: 360, height: 800 });
@@ -70,4 +84,35 @@ test('anomaly review requires note and confirmation, retries and persists with a
   await expect(page.locator('.admin-activity-table:visible tbody tr')).toHaveCount(1);
   await page.getByRole('button', { name: 'Xem chi tiết', exact: true }).click();
   await expect(page.locator('.admin-activity-detail')).toContainText(note);
+});
+
+test('unavailable monitoring sources keep health visible and hide empty metrics and filters', async ({ page }, info) => {
+  await login(page);
+  await expect(page.locator('.admin-health-card')).toHaveCount(2);
+  await expect(page.locator('.admin-health-count')).toHaveText('2/2 nguồn đang hoạt động');
+  const unavailable = { status: 503, json: { error: { code: 'SERVICE_UNAVAILABLE' } } };
+  await page.route('**/api/bff/admin/system-logs?*', route => route.fulfill(unavailable));
+  await page.route('**/api/bff/admin/anomalies?*', route => route.fulfill(unavailable));
+  const refreshedHealth = page.waitForRequest('**/api/bff/admin/monitoring/health');
+  await page.getByRole('button', { name: 'Làm mới', exact: true }).click();
+  await refreshedHealth;
+  await expect(page.locator('.admin-monitoring-unavailable')).toContainText('Máy chủ chưa cung cấp nhật ký hệ thống');
+  await expect(page.locator('.admin-monitoring-summary')).toHaveCount(0);
+  await expect(page.locator('.admin-monitoring-filters')).toHaveCount(0);
+  await expect(page.locator('.admin-health-card[data-health=UP]')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Hoạt động bất thường', exact: true }).click();
+  await expect(page.locator('.admin-monitoring-unavailable')).toContainText('Máy chủ chưa cung cấp cảnh báo bất thường');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: info.outputPath('monitoring-unavailable-desktop.png'), fullPage: true });
+  await page.setViewportSize({ width: 375, height: 900 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: info.outputPath('monitoring-unavailable-mobile.png'), fullPage: true });
+  await page.getByRole('button', { name: 'Nhật ký hệ thống', exact: true }).click();
+  await page.unroute('**/api/bff/admin/system-logs?*');
+  await page.getByRole('button', { name: 'Kiểm tra lại nguồn', exact: true }).click();
+  await expect(page.locator('.admin-monitoring-table tbody tr')).toHaveCount(10);
+  await expect(page.locator('.admin-monitoring-summary > div')).toHaveCount(2);
+  await expect(page.locator('.admin-monitoring-filters')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });

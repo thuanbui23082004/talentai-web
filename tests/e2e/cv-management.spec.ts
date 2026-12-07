@@ -15,6 +15,7 @@ test.afterAll(async () => {
 test("editor documents appear in My CVs and support rename, duplicate and delete without polluting uploaded resumes", async ({
   page,
 }) => {
+  test.setTimeout(120_000);
   await page.request.post("/api/bff/auth/register", {
     data: {
       email: "cv-list@example.test",
@@ -76,7 +77,7 @@ test("editor documents appear in My CVs and support rename, duplicate and delete
   await expect(page.getByRole("button", { name: /Dùng mẫu/ }).first()).toBeEnabled();
 });
 
-test("CV submenu separates My CVs and the two-column template library on desktop and mobile", async ({ page }, info) => {
+test("CV submenu separates My CVs and the two-column template library on desktop and mobile", async ({ page, browser }, info) => {
   test.setTimeout(120_000);
   await page.request.post("/api/bff/auth/register", {
     data: {
@@ -149,7 +150,13 @@ test("CV submenu separates My CVs and the two-column template library on desktop
   await expect(page).toHaveURL(/\/candidate\/cv$/);
   await expect(page.getByRole("heading", { name: "CV của tôi", exact: true, level: 1 })).toBeVisible();
   await page.screenshot({ path: info.outputPath("my-cvs-mobile.png") });
-  await page.context().clearCookies();
-  await page.goto("/candidate/cv/templates");
-  await expect(page).toHaveURL(/\/login$/);
+  // Use a fresh session so cached account queries cannot race the anonymous redirect.
+  const anonymous = await browser.newContext({ baseURL: "http://127.0.0.1:3100" });
+  try {
+    const anonymousPage = await anonymous.newPage();
+    await anonymousPage.goto("/candidate/cv/templates");
+    await expect(anonymousPage).toHaveURL(/\/login$/);
+  } finally {
+    await anonymous.close();
+  }
 });

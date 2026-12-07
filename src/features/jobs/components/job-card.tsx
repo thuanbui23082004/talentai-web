@@ -43,7 +43,7 @@ export function JobCard({
     const card = (
         <article
             role={onSelect ? "button" : undefined}
-            tabIndex={onSelect ? 0 : undefined}
+            {...(onSelect ? { tabIndex: 0 } : {})}
             onClick={onSelect}
             onKeyDown={onSelect ? (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelect(); } } : undefined}
             data-job-card-variant={variant}

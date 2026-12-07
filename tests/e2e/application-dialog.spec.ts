@@ -1,4 +1,11 @@
 import { expect, test } from "@playwright/test";
+import { startSubscriptionAuthServer } from "../support/subscription-auth-server";
+
+let closeAuth: (() => Promise<void>) | undefined;
+test.beforeAll(async () => {
+    if (process.env.SUBSCRIPTION_E2E_AUTH_STUB === "1") closeAuth = await startSubscriptionAuthServer({ role: "CANDIDATE", displayName: "Nguyễn Minh Anh", isolateAccounts: true });
+});
+test.afterAll(async () => { await closeAuth?.(); });
 
 test("single location defaults, CV selection and preview-only submission", async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 1280, height: 960 });
@@ -130,6 +137,6 @@ test("hover preview apply survives preview closing and candidate dialogs have a 
     await expect(page.locator("[data-modal-backdrop]:visible")).toHaveCount(1);
     await page.keyboard.press("Escape");
     await page.getByLabel("Tài khoản Nguyễn Minh Anh", { exact: true }).hover();
-    await expect(page.locator("header").getByRole("link", { name: "Đăng xuất", exact: true })).toBeVisible();
+    await expect(page.locator("header").getByRole("button", { name: "Đăng xuất", exact: true })).toBeVisible();
     await expect(page.locator("[data-modal-backdrop]:visible")).toHaveCount(0);
 });

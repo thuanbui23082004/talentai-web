@@ -17,7 +17,7 @@
 .job-pipeline-job-picker > .ui-input > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .job-pipeline-job-picker .ui-input svg { color: var(--pipeline-icon); }
 .job-pipeline-search > div { position: relative; display: flex; align-items: center; min-width: 0; }
-.job-pipeline-search > div > svg { position: absolute; left: 14px; z-index: 1; width: 15px; height: 15px; color: var(--pipeline-icon); pointer-events: none; }
+.job-pipeline-search .ui-input-icon svg { width: 15px; height: 15px; color: var(--pipeline-icon); }
 .job-pipeline-search .ui-input { width: 100%; min-height: 40px; padding: 9px 40px; border: 1px solid var(--pipeline-border); border-radius: 12px; color: var(--pipeline-text); background: var(--pipeline-bg); font-size: 13px; }
 .job-pipeline-search .ui-input::placeholder { color: var(--pipeline-muted); opacity: 1; }
 .job-pipeline-search input::-webkit-search-cancel-button { display: none; }

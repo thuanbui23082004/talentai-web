@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Copy, FilePlus2, FileText, Pencil, Plus, Trash2 } from "lucide-react";
+import { FileText, Plus } from "lucide-react";
 import { Button, Modal, ModalContent, useToast } from "@/components/ui";
 import { ActionFeedback } from "@/components/shared/action-feedback";
 import { ApiError } from "@/lib/api/errors";
@@ -19,6 +19,7 @@ import {
 import type { components } from "@/lib/api/generated/schema";
 import { usePublishEditorCv } from "../hooks/use-publish-editor-cv";
 import { cvManagementMessages as messages } from "../messages";
+import { CreatedCvCard } from "./created-cv-card";
 
 type Summary = components["schemas"]["CvDocumentSummary"];
 type DocumentAction = {
@@ -168,74 +169,18 @@ export function CreatedCvs({ userId }: { userId: string }) {
             </p>
           </div>
         )}
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-5 lg:grid-cols-2">
           {documents.data?.items.map((document) => (
-            <article
-              className="flex min-w-0 flex-col rounded-2xl border border-border bg-card p-5 shadow-card"
+            <CreatedCvCard
               key={document.id}
-              aria-label={document.title}
-            >
-              <div className="mb-4 flex items-center justify-between">
-                <span className="grid size-10 place-items-center rounded-xl bg-secondary text-primary">
-                  <FileText size={20} />
-                </span>
-                <span className="text-xs text-muted-foreground">
-                  Phiên bản {document.version}
-                </span>
-              </div>
-              <h3 className="break-words font-semibold">
-                <Link className="hover:text-primary" href={`/candidate/cv/editor/${document.id}`}>
-                  {document.title}
-                </Link>
-              </h3>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {messages.draftLabel} · Mẫu {document.templateId.slice(-1)}
-              </p>
-              <Button
-                className="mt-5 w-full"
-                loading={publish.isPending && publish.variables.id === document.id}
-                disabled={publish.isPending || pending}
-                onClick={() => void addToApplications(document)}
-              >
-                <FilePlus2 size={16} aria-hidden="true" />
-                {messages.addToApplications}
-              </Button>
-              <div className="mt-5 flex items-center gap-1 border-t border-border pt-3">
-                <Link
-                  href={`/candidate/cv/editor/${document.id}`}
-                  className="mr-auto flex min-h-10 items-center gap-2 text-sm font-medium text-primary"
-                >
-                  Chỉnh sửa <ArrowRight size={14} />
-                </Link>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={`Đổi tên ${document.title}`}
-                  disabled={publish.isPending || pending}
-                  onClick={() => beginAction("rename", document)}
-                >
-                  <Pencil size={15} />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={`Nhân bản ${document.title}`}
-                  disabled={publish.isPending || pending}
-                  onClick={() => beginAction("duplicate", document)}
-                >
-                  <Copy size={15} />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={`Xóa ${document.title}`}
-                  disabled={publish.isPending || pending}
-                  onClick={() => beginAction("delete", document)}
-                >
-                  <Trash2 size={15} />
-                </Button>
-              </div>
-            </article>
+              document={document}
+              busy={publish.isPending || pending}
+              publishing={publish.isPending && publish.variables.id === document.id}
+              onPublish={() => void addToApplications(document)}
+              onRename={() => beginAction("rename", document)}
+              onDuplicate={() => beginAction("duplicate", document)}
+              onDelete={() => beginAction("delete", document)}
+            />
           ))}
         </div>
         {documents.data && documents.data.meta.totalPages > 1 && (

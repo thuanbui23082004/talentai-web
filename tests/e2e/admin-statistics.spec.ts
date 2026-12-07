@@ -1,4 +1,20 @@
 import { expect, test, type Page } from '@playwright/test';
+import { startSubscriptionAuthServer } from '../support/subscription-auth-server';
+let closeAuth: (() => Promise<void>) | undefined;
+test.beforeAll(async () => {
+  if (process.env.SUBSCRIPTION_E2E_AUTH_STUB === '1') closeAuth = await startSubscriptionAuthServer({ role: 'ADMIN' });
+});
+test.afterAll(async () => { await closeAuth?.(); });
+test.beforeEach(async ({ page }) => {
+  await page.route('**/api/bff/admin/stats/breakdown', route => route.fulfill({ json: {
+    collectedAt: '2026-12-07T10:00:00Z', unavailableSections: [],
+    users: { total: 342, candidates: 300, recruiters: 40, admins: 2, active: 338, locked: 4, disabled: 0 },
+    companies: { total: 78, verified: 70, pending: 6, rejected: 1, unverified: 1, suspended: 0 },
+    jobs: { total: 123, includingDeleted: 125, softDeleted: 2, byStatus: { ACTIVE: 78, PENDING_REVIEW: 21, HIDDEN: 6, DRAFT: 5, PAUSED: 5, CLOSED: 4, REJECTED: 2, EXPIRED: 2 } },
+    industries: [{ id: 'industry-statistics-test', name: 'Công nghệ thông tin', companyCount: 15 }],
+    finance: { totalRevenue: 0, totalOrders: 15, paidOrders: 0, pendingOrders: 6, cancelledOrders: 4, failedOrders: 5, refundedOrders: 0, refundPendingOrders: 0, revenueByProvider: {} },
+  } }));
+});
 test.setTimeout(120000);
 async function login(page: Page) {
   await page.goto('/admin/login');
@@ -77,4 +93,28 @@ test('statistics loading, partial errors, retry, empty period and expired sessio
   await page.getByRole('button', { name: 'Làm mới', exact: true }).click();
   await expect(app.getByRole('alert')).toContainText('Phiên quản trị không còn hợp lệ');
   await expect(app.getByRole('link', { name: 'Đăng nhập admin', exact: true })).toBeVisible();
+});
+
+test('gateway metrics show supplied values and keep business details collapsed', async ({ page }, info) => {
+  await page.route('**/api/bff/admin/stats/system-metrics', route => route.fulfill({ json: {
+    source: 'gateway', scope: 'process-lifetime', requestCount: 2400, serverErrorCount: 0, averageLatencyMs: 15.5, apiErrorRate: 0, collectedAt: '2026-12-07T10:00:00Z',
+  } }));
+  await login(page);
+  const performance = page.getByRole('region', { name: 'Chỉ số hoạt động hệ thống', exact: true });
+  await expect(performance.locator('.admin-statistics-system > div')).toHaveCount(4);
+  await expect(performance).toContainText('2.400');
+  await expect(performance).toContainText('0%');
+  await expect(performance.getByText('Chưa có dữ liệu', { exact: true })).toHaveCount(0);
+  await expect(performance.getByText('Độ trễ API p95', { exact: true })).toHaveCount(0);
+  const industry = page.locator('.admin-statistics-industry-details');
+  await expect(industry).not.toHaveAttribute('open');
+  await industry.locator('summary').click();
+  await expect(industry.getByRole('cell', { name: 'Công nghệ thông tin', exact: true })).toBeVisible();
+  await industry.locator('summary').click();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: info.outputPath('statistics-compact-desktop.png'), fullPage: true });
+  await page.setViewportSize({ width: 375, height: 900 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: info.outputPath('statistics-compact-mobile.png'), fullPage: true });
 });

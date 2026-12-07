@@ -1,0 +1,59 @@
+.admin-statistics-page { gap: 24px; }
+.admin-statistics-page > .admin-users-heading p { margin-top: 8px; max-width: 680px; line-height: 1.75; }
+.admin-statistics-page .admin-statistics-snapshot { margin-top: 0; }
+.admin-statistics-page .admin-statistics-summary-card { gap: 12px; border-radius: 14px; padding: 22px; }
+.admin-statistics-summary-card > div:first-child { font-size: 13px; }
+.admin-statistics-summary-card > div:first-child > svg { width: 34px; height: 34px; padding: 8px; border-radius: 10px; background: var(--admin-soft); }
+.admin-statistics-page .admin-statistics-summary-card > strong { font-size: 32px; line-height: 1.25; color: var(--admin-primary); letter-spacing: -.6px; }
+.admin-statistics-summary-card dl { font-size: 13px; line-height: 1.65; }
+.admin-statistics-page .admin-statistics-card-details { padding-top: 10px; }
+.admin-statistics-card-details summary { font-size: 12px; }
+.admin-app .admin-statistics-snapshot-note { margin-top: 10px; font-size: 11px; line-height: 1.75; }
+.admin-statistics-page .admin-statistics-section { padding: 24px; border-radius: 16px; background: var(--admin-surface); }
+.admin-statistics-page .admin-statistics-trend > .admin-section-heading { align-items: center; flex-direction: row; flex-wrap: wrap; gap: 16px; margin-bottom: 20px; }
+.admin-statistics-trend .admin-statistics-selects { gap: 12px; }
+.admin-statistics-selects label { font-size: 12px; gap: 6px; }
+.admin-statistics-selects select { width: 100%; min-width: 130px; }
+.admin-statistics-trend .admin-statistics-filters { padding: 16px; border: 0; border-radius: 10px; background: var(--admin-bg); }
+.admin-statistics-filters .admin-user-filters { display: grid; grid-template-columns: minmax(0, 180px) minmax(0, 180px) auto auto; align-items: end; justify-content: start; gap: 12px; margin: 0; }
+.admin-statistics-filters .admin-user-filters label { width: 100%; min-width: 0; font-size: 12px; }
+.admin-statistics-filters .admin-user-filters input { width: 100%; min-width: 0; max-width: 100%; }
+.admin-app .admin-statistics-filters > .admin-content-muted { margin-top: 10px; font-size: 12px; line-height: 1.6; }
+.admin-statistics-trend .admin-statistics-total { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 14px; font-size: 13px; }
+.admin-statistics-total strong { font-size: 26px; font-weight: 600; letter-spacing: -.5px; }
+.admin-statistics-trend .admin-chart-canvas { height: 280px; }
+.admin-statistics-trend .admin-chart-table { padding-top: 12px; border-top: 1px solid var(--admin-border); font-size: 12px; }
+.admin-statistics-trend .admin-chart-table > summary { width: fit-content; }
+.admin-statistics-trend > .admin-content-muted { font-size: 12px; line-height: 1.7; }
+.admin-statistics-secondary { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.admin-statistics-secondary > section { min-width: 0; }
+.admin-statistics-secondary > section:only-child { grid-column: 1 / -1; }
+.admin-statistics-page .admin-statistics-finance { grid-template-columns: minmax(0, 1fr); gap: 0; margin: 12px 0 0; }
+.admin-statistics-page .admin-statistics-finance > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border: 0; border-bottom: 1px solid var(--admin-border); border-radius: 0; }
+.admin-statistics-page .admin-statistics-finance dt { min-height: 0; margin: 0; font-size: 13px; }
+.admin-statistics-page .admin-statistics-finance dd { margin: 0; font-size: 22px; }
+.admin-statistics-business .admin-statistics-industry-details { margin-top: 14px; }
+.admin-statistics-business .admin-statistics-industry-details > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; color: var(--admin-primary); font-size: 13px; }
+.admin-statistics-industry-content > p { margin-bottom: 12px; font-size: 12px; line-height: 1.65; }
+.admin-statistics-business .admin-users-table { font-size: 12px; }
+.admin-statistics-page .admin-statistics-system { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; margin: 20px 0; }
+.admin-app .admin-statistics-page .admin-statistics-system > div { padding: 0 0 16px; border: 0; border-bottom: 1px solid var(--admin-border); border-radius: 0; background: transparent; }
+.admin-statistics-page .admin-statistics-system dt { margin-bottom: 6px; min-height: 0; font-size: 12px; line-height: 1.6; }
+.admin-statistics-page .admin-statistics-system dd { margin: 0; font-size: 22px; line-height: 1.4; }
+.admin-app .admin-statistics-caption { margin-top: 10px; color: var(--admin-muted); font-size: 12px; line-height: 1.7; }
+@media (max-width: 900px) {
+  .admin-statistics-secondary { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .admin-statistics-page .admin-statistics-section, .admin-statistics-page .admin-statistics-summary-card { padding: 16px; }
+  .admin-statistics-page .admin-statistics-trend > .admin-section-heading { align-items: stretch; flex-direction: column; }
+  .admin-statistics-trend .admin-statistics-selects { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); width: 100%; }
+  .admin-statistics-selects label, .admin-statistics-selects select { min-width: 0; }
+  .admin-statistics-trend .admin-statistics-filters { padding: 12px; }
+  .admin-statistics-filters .admin-user-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .admin-statistics-filters .admin-user-filters > .ui-button { padding-inline: 8px; font-size: 12px; }
+  .admin-statistics-filters input[type=date] { padding-inline: 8px; font-size: 12px; }
+  .admin-statistics-trend .admin-chart-canvas { height: 220px; }
+  .admin-statistics-page .admin-statistics-system { gap: 16px; }
+  .admin-statistics-page .admin-statistics-system dd { font-size: 20px; }
+}

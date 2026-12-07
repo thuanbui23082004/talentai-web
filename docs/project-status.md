@@ -1,5 +1,13 @@
 # Trạng thái triển khai
 
+## Thêm CV từ mẫu ngay trong hộp thoại ứng tuyển (2026-12-07)
+
+- Theo yêu cầu người dùng, hộp thoại ứng tuyển có mục **CV đang chỉnh sửa từ mẫu**, lấy danh sách CV editor của tài khoản và nút **Thêm vào CV để ứng tuyển** cho từng bản đã lưu.
+- Dùng lại luồng xuất PDF/upload hiện có. Sau khi lưu thành công và làm mới danh sách CV, tự chọn và cuộn đến CV vừa thêm ở mục **Chọn CV để ứng tuyển**; giữ bản editor và nội dung thư giới thiệu. Không thêm endpoint hoặc schema.
+- Khóa chọn/tải CV và nộp hồ sơ trong lúc chuyển đổi; có loading/empty/error/retry, phân trang bằng component chung. Lỗi xuất/upload giữ nguyên CV đang chọn; chỉ đánh dấu đã thêm sau khi thành công.
+- Kiểm thử hành vi tại `tests/e2e/application-draft-cvs.spec.ts`; nghiệm thu tích hợp này dùng mock, chưa xác nhận riêng với backend thật.
+- Đã đạt lint/build, 935 unit test, 8 E2E popup/draft và 2 E2E chuyển CV hiện có; đã xem ảnh 375/1280px. Kiểm tra hồi quy cũng sửa việc `tabIndex` rỗng ghi đè trigger xem nhanh công việc, để đóng popup ứng tuyển trả focus về thẻ mở nó.
+
 ## Chuyển CV từ mẫu thành CV dùng để ứng tuyển (2026-12-07)
 
 - Theo yêu cầu người dùng: khu vực file đổi thành **CV dùng để ứng tuyển**, khu vực editor đổi thành **CV đang được tạo từ mẫu**, kèm mô tả phân biệt bản dùng để nộp hồ sơ và bản đang soạn.

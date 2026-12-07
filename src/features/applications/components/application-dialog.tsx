@@ -1,6 +1,7 @@
 "use client";
 
 import {
+    useEffect,
     useId,
     useRef,
     useState,
@@ -29,6 +30,7 @@ import {
 import {
     useCvs,
     useCvActions,
+    ApplicationCvDrafts,
     validateCvSelection,
     type CvPreviewDraft,
 } from "@/features/cv";
@@ -214,6 +216,7 @@ function AccountCvForm({
     return (
         <ApplicationForm
             {...props}
+            userId={userId}
             cvs={cvs}
             onUpload={async (file) => (await upload.mutateAsync(file)).id}
             onSubmitApplication={async (resumeId, coverLetter) => {
@@ -236,10 +239,12 @@ function ApplicationForm({
     cvs,
     onUpload,
     onSubmitApplication,
+    userId,
 }: {
     job: Job;
     locations: Job["location"][];
     cvs: CvOption[];
+    userId?: string;
     onUpload?: (file: File) => Promise<string>;
     onSubmitApplication?: (
         resumeId: string,
@@ -249,6 +254,7 @@ function ApplicationForm({
     const id = useId();
     const fileInput = useRef<HTMLInputElement>(null);
     const formRef = useRef<HTMLFormElement>(null);
+    const cvSelectionRef = useRef<HTMLFieldSetElement>(null);
     const { toast } = useToast();
     // Unique labels avoid duplicate options without inventing API location IDs.
     const options = [
@@ -270,8 +276,11 @@ function ApplicationForm({
     const [uploading, setUploading] = useState(false);
     const submittingRef = useRef(false);
     const [submitting, setSubmitting] = useState(false);
+    const publishingRef = useRef(false);
+    const [publishing, setPublishing] = useState(false);
+    const publishedCvToFocus = useRef<string | null>(null);
     const [alreadyApplied, setAlreadyApplied] = useState(false);
-    const busy = uploading || submitting;
+    const busy = uploading || submitting || publishing;
     const [file, setFile] = useState<File>();
     const [fileError, setFileError] = useState("");
     const [uploadFailed, setUploadFailed] = useState(false);
@@ -303,8 +312,18 @@ function ApplicationForm({
     const errors =
         showErrors && !parsed.success ? parsed.error.flatten().fieldErrors : {};
 
+    useEffect(() => {
+        if (publishing || publishedCvToFocus.current !== selectedCv) return;
+        const choice = Array.from(cvSelectionRef.current?.querySelectorAll<HTMLInputElement>('input[type="radio"]') ?? [])
+            .find(input => input.value === selectedCv);
+        if (!choice) return;
+        publishedCvToFocus.current = null;
+        choice.focus({ preventScroll: true });
+        choice.closest("label")?.scrollIntoView({ block: "nearest" });
+    }, [cvs, selectedCv, publishing]);
+
     async function chooseFiles(files: File[]) {
-        if (uploadingRef.current || submittingRef.current) return;
+        if (uploadingRef.current || submittingRef.current || publishingRef.current) return;
         if (files.length !== 1)
             return setFileError("Vui lòng chọn một tệp CV mỗi lần.");
         const error = validateCvSelection(files[0]);
@@ -345,6 +364,7 @@ function ApplicationForm({
                 if (
                     uploadingRef.current ||
                     submittingRef.current ||
+                    publishingRef.current ||
                     alreadyApplied
                 )
                     return;
@@ -406,6 +426,7 @@ function ApplicationForm({
                 </Alert>
             )}
             <fieldset
+                ref={cvSelectionRef}
                 disabled={busy}
                 aria-busy={busy}
                 aria-describedby={errors.cv ? `${id}-cv-error` : undefined}
@@ -600,6 +621,18 @@ function ApplicationForm({
                     </p>
                 )}
             </fieldset>
+            {userId && <ApplicationCvDrafts
+                userId={userId}
+                disabled={busy}
+                onPendingChange={pending => { publishingRef.current = pending; setPublishing(pending); }}
+                onPublished={cvId => {
+                    publishedCvToFocus.current = cvId;
+                    setSelectedCv(cvId);
+                    setFile(undefined);
+                    setFileError("");
+                    setUploadFailed(false);
+                }}
+            />}
             <div className="space-y-2">
                 <p
                     id={`${id}-location-label`}

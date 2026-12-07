@@ -1,24 +1,31 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
-import { useFormatter } from 'next-intl';
-import { RefreshCw } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { useFormatter, useTranslations } from 'next-intl';
+import { Activity, Database, Server } from 'lucide-react';
 import { adminKeys } from '@/features/admin/query-keys';
 import { getHealthSnapshot } from '@/features/admin/services/expansion';
 import { ContentState } from '../content/content-shared';
-const labels = { UP: 'Đang hoạt động', DOWN: 'Không hoạt động', UNKNOWN: 'Chưa xác định', UNAVAILABLE: 'Không truy cập được nguồn' };
 export function GatewayHealthPanel() {
-  const f = useFormatter();
+  const t = useTranslations('AdminMonitoring'), f = useFormatter();
   const query = useQuery({ queryKey: adminKeys.monitoringHealth, queryFn: ({ signal }) => getHealthSnapshot(signal), retry: false, staleTime: 15000, refetchOnWindowFocus: false });
   const rows = query.data?.services ?? [];
-  const up = rows.filter(row => row.status === 'UP').length, down = rows.filter(row => row.status === 'DOWN').length;
-  return <section className="admin-statistics-section" aria-labelledby="gateway-health-title">
-    <div className="admin-users-heading"><h2 id="gateway-health-title">Trạng thái kết nối thực tế</h2><Button variant="outline" disabled={query.isFetching} onClick={() => void query.refetch()}><RefreshCw size={16} />Kiểm tra lại</Button></div>
-    <p className="admin-content-muted">Theo dõi kết nối API Gateway và Redis tại thời điểm kiểm tra.</p>
+  const up = rows.filter(row => row.status === 'UP').length;
+  return <section className="admin-monitoring-panel admin-health-panel" aria-labelledby="gateway-health-title">
+    <header className="admin-monitoring-section-heading">
+      <div><h2 id="gateway-health-title"><Activity size={20} aria-hidden="true" />{t('healthTitle')}</h2><p>{t('healthDescription')}</p></div>
+      {query.data && !query.error && <span className="admin-health-count" aria-live="polite">{t('healthCount', { up, total: rows.length })}</span>}
+    </header>
     <ContentState pending={query.isPending} error={query.error} retry={query.refetch} />
     {query.data && !query.error && <>
-      <p aria-live="polite">Đã kiểm tra {f.number(rows.length)} nguồn · UP {f.number(up)} · DOWN {f.number(down)} · UNKNOWN/UNAVAILABLE {f.number(rows.length - up - down)}</p>
-      <div className="admin-table-scroll"><table className="admin-users-table"><thead><tr>{['Nguồn', 'Trạng thái', 'Thời gian phản hồi', 'Kiểm tra lúc'].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead><tbody>{rows.map(row => <tr key={row.id}><td>{row.name}</td><td><span className={`admin-badge${row.status === 'DOWN' || row.status === 'UNAVAILABLE' ? ' failed' : ''}`}>{row.status} · {labels[row.status]}</span></td><td>{row.responseTimeMs === undefined ? 'Chưa có phép đo riêng' : `${f.number(row.responseTimeMs)} ms`}</td><td>{f.dateTime(new Date(row.checkedAt), { dateStyle: 'short', timeStyle: 'medium' })}</td></tr>)}</tbody></table></div>
+      <div className="admin-health-grid">{rows.map(row => {
+        const Icon = row.id === 'gateway' ? Server : Database;
+        return <article className="admin-health-card" key={row.id} data-health={row.status}>
+          <div className="admin-health-card-heading"><span className="admin-health-icon"><Icon size={22} aria-hidden="true" /></span><div><h3>{row.name}</h3><p>{t(row.id === 'gateway' ? 'gatewayDescription' : 'redisDescription')}</p></div></div>
+          <span className="admin-health-status"><span aria-hidden="true" />{t(`healthStatuses.${row.status}`)}</span>
+          <dl><div><dt>{t('responseTime')}</dt><dd>{row.responseTimeMs === undefined ? t('noSeparateMeasurement') : `${f.number(row.responseTimeMs)} ms`}</dd></div><div><dt>{t('checkedAt')}</dt><dd>{f.dateTime(new Date(row.checkedAt), { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</dd></div></dl>
+        </article>;
+      })}</div>
+      <p className="admin-monitoring-note">{t('healthScope')}</p>
     </>}
   </section>;
 }

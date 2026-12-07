@@ -369,7 +369,6 @@ export function RecruiterPipeline() {
                 <div className="job-pipeline-search">
                     <label htmlFor="job-pipeline-search"><Search size={14} aria-hidden="true" />Tìm kiếm hồ sơ</label>
                     <div>
-                        <Search size={17} aria-hidden="true" />
                         <Input
                             id="job-pipeline-search"
                             type="search"

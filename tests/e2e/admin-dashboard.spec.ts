@@ -48,8 +48,8 @@ test('admin login, all-time dashboard, mobile and logout', async ({ page }, info
   await expect(page.locator('#admin-date-filters')).toHaveCount(0);
   await expect(page.locator('.admin-heading-actions button')).toHaveCount(1);
   await page.getByLabel('Chỉ số thống kê').selectOption('applications');
-  await page.getByText('Xem bảng số liệu', { exact: true }).click();
-  await expect(page.locator('.admin-chart-table tbody')).toContainText('115');
+  await expect(page.getByText('Xem bảng số liệu', { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel('Chỉ số thống kê')).toHaveValue('applications');
   await expect(page.locator('.admin-chart-canvas')).toBeVisible();
   await page.setViewportSize({ width: 360, height: 800 });
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);

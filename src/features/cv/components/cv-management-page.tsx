@@ -4,6 +4,7 @@ import { PageDescription } from "@/components/shared/page-heading";
 import "./cv-presentation.css";
 
 import Link from "next/link";
+import { useRef, useState } from "react";
 import {
     ArrowRight,
     Palette,
@@ -21,6 +22,8 @@ import { cvManagementMessages as messages } from "../messages";
 
 export function CvManagementPage({ userId }: { userId: string }) {
     const query = useCvs(userId);
+    const uploadInput = useRef<HTMLInputElement>(null);
+    const [uploading, setUploading] = useState(false);
 
     return (
         <div className="candidate-page space-y-7">
@@ -47,17 +50,17 @@ export function CvManagementPage({ userId }: { userId: string }) {
 
             <section
                 aria-label="AI Resume Studio Toolkit"
-                className="cv-toolkit flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-primary/35 p-4 sm:p-5"
+                className="cv-toolkit flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-brand-bright/30 px-4 py-4 text-primary-foreground shadow-button sm:px-6"
             >
                 <div className="flex items-center gap-3">
-                    <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary text-white">
+                    <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-white/15 text-white">
                         <Sparkles className="size-5" aria-hidden="true" />
                     </span>
                     <div>
                         <h2 className="text-sm font-bold">
                             AI Resume Studio Toolkit
                         </h2>
-                        <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                        <p className="mt-1 text-xs leading-5 text-white/90">
                             Bộ công cụ nâng cấp chất lượng CV, hướng đến bố cục
                             rõ ràng và chuyên nghiệp.
                         </p>
@@ -66,7 +69,7 @@ export function CvManagementPage({ userId }: { userId: string }) {
                 <Link
                     href="/candidate/matching"
                     prefetch={false}
-                    className={cn(buttonVariants({ variant: "outline" }), "w-full sm:w-auto")}
+                    className={cn(buttonVariants({ variant: "outline" }), "w-full border-transparent bg-card text-primary hover:border-white/30 hover:bg-secondary sm:w-auto")}
                 >
                     <WandSparkles aria-hidden="true" />
                     Tối ưu CV theo job
@@ -74,7 +77,7 @@ export function CvManagementPage({ userId }: { userId: string }) {
             </section>
 
             <div className="grid gap-5 md:grid-cols-2">
-                <CvUploadPanel userId={userId} />
+                <CvUploadPanel userId={userId} inputRef={uploadInput} onUploadPendingChange={setUploading} />
                 <Link
                     href="/candidate/cv/templates"
                     aria-labelledby="cv-create-heading"
@@ -118,7 +121,7 @@ export function CvManagementPage({ userId }: { userId: string }) {
                 </Link>
             </div>
 
-            <UploadedCvs userId={userId} />
+            <UploadedCvs userId={userId} onUpload={() => uploadInput.current?.click()} uploading={uploading} />
             <CreatedCvs userId={userId} />
         </div>
     );

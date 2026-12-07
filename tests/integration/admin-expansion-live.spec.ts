@@ -45,7 +45,7 @@ test('real Gateway monitoring and statistics render scoped data independently', 
     const section = page.getByRole('region', { name: 'Tổng quan hiện tại', exact: true });
     await expect(page.getByRole('region', { name: 'Tổng quan hiện tại', exact: true })).toHaveCount(1);
     await expect(section.getByRole('article')).toHaveCount(3);
-    await expect(page.getByRole('heading', { name: 'Doanh nghiệp theo ngành nghề', exact: true })).toBeVisible();
+    await expect(page.locator('.admin-statistics-industry-details > summary')).toHaveText('Doanh nghiệp theo ngành nghề');
     for (const card of await section.getByRole('article').all()) {
       const details = card.locator('details');
       await expect(details).not.toHaveAttribute('open', '');

@@ -5,15 +5,17 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Plus } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui";
 import { buttonVariants } from "@/components/ui/button";
 import { CandidatePageTitle } from "@/components/layout/candidate/candidate-page-title";
 import { PageDescription } from "@/components/shared/page-heading";
+import { BrandLogo } from "@/components/shared/brand-logo";
 import { cn } from "@/lib/utils";
 import { cvTemplate } from "@/lib/cv-document/templates";
 import { cvKeys } from "../query-keys";
 import { createEditorDocument, listEditorTemplates } from "../services/cv-documents";
+import { cvManagementMessages as messages } from "../messages";
 
 export function CvTemplatesPage() {
   const router = useRouter();
@@ -75,18 +77,29 @@ export function CvTemplatesPage() {
         aria-labelledby="cv-template-heading"
         className="scroll-mt-24 space-y-5"
       >
-        <div className="flex items-center gap-4 rounded-2xl bg-primary p-6 text-white">
-          <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-white/15">
-            <Plus size={24} />
-          </span>
-          <div>
-            <h2 id="cv-template-heading" className="text-lg font-semibold">
-              Một khởi đầu chuyên nghiệp
-            </h2>
-            <p className="mt-1 text-sm text-white/85">
-              6 mẫu CV có sẵn nội dung. Chọn mẫu, viết câu chuyện của bạn.
+        <div className="cv-library-hero relative isolate min-h-44 overflow-hidden rounded-2xl bg-linear-to-r from-primary-hover via-brand-bright to-[var(--candidate-hero-middle)] px-5 py-6 text-white shadow-card sm:px-7 sm:py-7 lg:px-8">
+          <div className="relative z-10 sm:w-[65%] lg:w-[72%]">
+            <div className="pr-24 sm:pr-0">
+              <div className="mb-3 h-5 w-16">
+                <div className="origin-top-left scale-50"><BrandLogo light /></div>
+              </div>
+              <h2 id="cv-template-heading" className="text-lg leading-7 font-bold sm:text-xl lg:text-2xl lg:leading-8">
+                {messages.templatesHeroTitle}
+              </h2>
+            </div>
+            <p className="mt-2 text-xs leading-5 text-white/90 sm:text-sm sm:leading-6">
+              {messages.templatesHeroDescription}
             </p>
           </div>
+          <Image
+            src="/images/home/ai-cv-mascot.webp"
+            alt=""
+            width={720}
+            height={720}
+            loading="eager"
+            sizes="(min-width: 640px) 192px, 96px"
+            className="absolute top-5 right-3 size-24 object-contain sm:top-auto sm:-bottom-6 sm:right-4 sm:size-48 lg:right-10"
+          />
         </div>
         {templates.isPending && <p role="status">Đang tải mẫu CV…</p>}
         {templates.isError && (

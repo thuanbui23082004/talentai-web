@@ -201,6 +201,11 @@
 .admin-user-metrics>div { background: var(--admin-bg); padding: 16px; border-radius: 8px; display: grid; gap: 8px; color: var(--admin-muted); }
 .admin-user-metrics strong { font-size: var(--admin-font-title); color: var(--admin-text); }
 .admin-user-actions { display: flex; justify-content: flex-end; }
+.admin-detail-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 12px; margin: 0; padding-block: 4px; }
+.admin-detail-actions > .ui-button { min-width: 120px; }
+.admin-order-section { display: grid; gap: 16px; min-width: 0; padding-top: 20px; border-top: 1px solid var(--admin-border); }
+.admin-order-section-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.admin-order-section .admin-state { padding-block: 24px; }
 .admin-user-notice { display: flex; align-items: center; gap: 10px; padding: 14px; background: var(--admin-soft); color: var(--admin-primary); border-radius: 8px; }
 .admin-access-panel { padding: 24px; background: var(--admin-bg); border: 1px solid var(--admin-border); border-radius: 10px; scroll-margin-top: 96px; }
 .admin-access-panel>p { color: var(--admin-muted); margin: 10px 0 20px; }
