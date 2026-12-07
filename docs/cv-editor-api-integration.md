@@ -36,7 +36,7 @@ PDF tiếp tục do renderer hiện tại của FE tạo. BFF đọc document đ
 
 ## Chạy và kiểm tra
 
-Môi trường local bật riêng `CV_EDITOR_DATA_MODE=real` trong `.env.local`; `BACKEND_API_URL` vẫn là gateway. `.env.example` giữ mặc định mock. Playwright mặc định ép CV về mock, chỉ bật real tường minh khi nghiệm thu.
+Môi trường local bật riêng `CV_EDITOR_DATA_MODE=real` trong `.env.local`; `BACKEND_API_URL` vẫn là gateway. `.env.example` giữ mặc định mock cho dev/test. Production luôn dùng adapter backend thật để tránh dữ liệu CV/ảnh chỉ nằm trong RAM của một instance; nếu thiếu `BACKEND_API_URL`, BFF trả 503 thay vì giả lập dữ liệu. Playwright mặc định ép CV về mock, chỉ bật real tường minh khi nghiệm thu.
 
 ```powershell
 npm.cmd run typecheck

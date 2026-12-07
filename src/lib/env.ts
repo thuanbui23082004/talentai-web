@@ -44,12 +44,15 @@ export function getGatewayApiUrl(backendUrl?: string) {
 
 // Read only on the server, at request time.
 export function getServerEnv() {
+    const cvEditorDataMode = process.env.NODE_ENV === "production"
+        ? "real"
+        : process.env.CV_EDITOR_DATA_MODE || undefined;
     return envSchema.parse({
         BACKEND_TIMEOUT_MS: process.env.BACKEND_TIMEOUT_MS || undefined,
         DATA_MODE: process.env.DATA_MODE,
         APPLICATION_DATA_MODE: process.env.APPLICATION_DATA_MODE || undefined,
         PROFILE_DATA_MODE: process.env.PROFILE_DATA_MODE || undefined,
-        CV_EDITOR_DATA_MODE: process.env.CV_EDITOR_DATA_MODE || undefined,
+        CV_EDITOR_DATA_MODE: cvEditorDataMode,
         COMPANY_DATA_MODE: process.env.COMPANY_DATA_MODE || undefined,
         JOB_DATA_MODE: process.env.JOB_DATA_MODE || undefined,
         MATCHING_DATA_MODE: process.env.MATCHING_DATA_MODE || undefined,

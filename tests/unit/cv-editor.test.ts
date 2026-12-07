@@ -267,6 +267,18 @@ describe("CV document model", () => {
 });
 
 describe("CV editor mock API", () => {
+  it("fails closed in production instead of using process-local CV state", async () => {
+    networkIdentity();
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("CV_EDITOR_DATA_MODE", "mock");
+    vi.stubEnv("BACKEND_API_URL", "");
+
+    const response = await request("/cv-documents");
+
+    expect(response.status).toBe(503);
+    expect((await response.json()).error.code).toBe("SERVICE_UNAVAILABLE");
+  });
+
   it("validates photo ownership recursively inside columns", async () => {
     networkIdentity();
     const { document } = await create();
