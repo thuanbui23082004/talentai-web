@@ -4308,10 +4308,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/recruiter/dashboard/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Count applications across own company */
+        get: operations["getRecruiterDashboardSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recruiter/dashboard/application-trends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Count submissions over time across own company */
+        get: operations["getRecruiterApplicationTrends"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        RecruiterDashboardSummary: {
+            /** Format: int64 */
+            totalApplications: number;
+            /** Format: int64 */
+            reviewing: number;
+            /** Format: int64 */
+            hired: number;
+            /** Format: int64 */
+            rejected: number;
+        };
+        RecruiterDashboardTrends: {
+            /** @enum {string} */
+            period: "1m" | "2m" | "3m" | "6m" | "1y" | "all";
+            /** @enum {string} */
+            interval: "day" | "month";
+            /** @enum {string} */
+            timezone: "Asia/Ho_Chi_Minh";
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            /** Format: int64 */
+            totalApplications: number;
+            buckets: components["schemas"]["RecruiterDashboardBucket"][];
+        };
+        RecruiterDashboardBucket: {
+            /** Format: date */
+            date: string;
+            /** Format: int64 */
+            count: number;
+        };
         CvEditorDesign: {
             /** @enum {string} */
             fontFamily: "Inter" | "Georgia" | "Arial";
@@ -15211,6 +15276,58 @@ export interface operations {
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
             429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getRecruiterDashboardSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecruiterDashboardSummary"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getRecruiterApplicationTrends: {
+        parameters: {
+            query?: {
+                period?: "1m" | "2m" | "3m" | "6m" | "1y" | "all";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecruiterDashboardTrends"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };

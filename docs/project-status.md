@@ -1941,3 +1941,10 @@ Lần này không có NEWLY_CONNECTED; chỉ cập nhật `docs/project-status.m
 Frontend cần đưa source/BFF, contract + examples + generated types, test, docs Admin, script chuyển môi trường và thay đổi `.gitignore` cùng ba file artifact đã xóa vào review. Backend còn sửa wiring Notification, test Java mới và `unit-test-demo/` của các lượt trước; đó là công việc thật, nên review/commit theo nhóm phù hợp, không bỏ chỉ vì đang untracked.
 
 Ở từng repo, dùng `git status --short`, `git diff --stat`, `git diff --check`, `git ls-files --others --exclude-standard` để kiểm tra trước khi stage. `pull` lấy code về, `push` đưa commit lên remote. Chưa chạy lệnh nào trong hai việc đó ở lượt dọn này. Không dùng force-add `.env*`, `tmp`, archive, log hoặc output build. Máy khác tự cấu hình từ template; không copy database test/private env lên Git.
+
+## Recruiter dashboard — 07/12/2026
+
+- Nối hai API mới `/recruiter/dashboard/summary` và `/recruiter/dashboard/application-trends` qua BFF có session, kiểm tra recruiter và chuyển tiếp bearer token; dùng APPLICATION_DATA_MODE hiện có.
+- Đồng bộ contract, generated types, ví dụ; tách schema/service/hook/UI/mock/test. Bốn thẻ toàn thời gian, biểu đồ theo period backend; không dùng các API stats cũ trong dashboard.
+- Không dựng lịch phỏng vấn/phễu/xếp hạng từ mock trong dashboard thật; giữ liên kết đến trang nghiệp vụ. Có loading/empty/error và lỗi độc lập từng nguồn.
+- Contract lint/typecheck/lint/build, 945 unit test và 2 browser test mock pass; runtime OpenAPI application-service có hai path. Chưa nghiệm thu số liệu doanh nghiệp thật qua BFF do chưa có phiên recruiter thật trong lượt này. Chi tiết: docs/recruiter-dashboard-integration.md.

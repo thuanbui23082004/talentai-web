@@ -1,0 +1,22 @@
+{
+  "period": "3m",
+  "interval": "month",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "from": "2026-09-30T17:00:00Z",
+  "to": "2026-12-07T05:00:00Z",
+  "totalApplications": 5,
+  "buckets": [
+    {
+      "date": "2026-10-01",
+      "count": 3
+    },
+    {
+      "date": "2026-11-01",
+      "count": 2
+    },
+    {
+      "date": "2026-12-01",
+      "count": 0
+    }
+  ]
+}

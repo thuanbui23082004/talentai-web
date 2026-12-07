@@ -199,3 +199,14 @@
   .dashboard-candidate-table td:nth-child(6) { grid-area:status; justify-self:end; font-size:var(--recruiter-font-caption); }
 }
 @media(prefers-reduced-motion:reduce) { .dashboard-job-card { transition:none; } }
+
+.dashboard-data-note { margin:12px 0; color:var(--recruiter-muted); font-size:12px; line-height:1.75; }
+.dashboard-period-select { display:grid; gap:6px; margin-left:auto; color:var(--recruiter-muted); font-size:12px; }
+.dashboard-period-select select { min-height:44px; min-width:140px; border:1px solid var(--recruiter-border); border-radius:8px; padding:8px 12px; background:var(--recruiter-surface); color:var(--recruiter-text); }
+.dashboard-hiring > p { margin-block:12px; line-height:1.75; }
+@media(max-width:640px) { .dashboard-section-title { flex-wrap:wrap; } .dashboard-period-select { margin-left:0; width:100%; } }
+
+.dashboard-chart-title { min-width:0; }
+.dashboard-chart-heading-row { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+.recruiter-app .dashboard-chart-title .dashboard-chart-subtitle { display:flex; align-items:center; gap:6px; margin-top:7px; color:var(--recruiter-muted); font-size:12px; line-height:1.6; }
+.dashboard-chart-subtitle svg { flex-shrink:0; color:var(--recruiter-accent); }

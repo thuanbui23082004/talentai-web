@@ -60,8 +60,15 @@ import { handleSubscriptionPlans } from "./recruiter/subscription-plans";
 import { AuthServiceError } from './auth/service-error';
 import { handleCurrentSubscription, handleSubscriptionOrder, isSubscriptionOrderRequest } from "./recruiter/subscription-checkout";
 
+import { handleRecruiterDashboard, isRecruiterDashboardRequest } from './recruiter/dashboard-service';
+
 export async function handleBffRequest(request: Request): Promise<Response> {
     try {
+        if (isRecruiterDashboardRequest(request)) {
+            const env = getServerEnv();
+            return handleRecruiterDashboard(request, (env.APPLICATION_DATA_MODE ?? env.DATA_MODE) === 'real'
+                ? getGatewayApiUrl(env.BACKEND_API_URL) : undefined);
+        }
         if (isCvEditorRequest(request)) return await handleCvEditorRequest(request);
         if (new URL(request.url).pathname === "/api/bff/admin/notifications")
             return handleAdminNotificationCreate(request, getGatewayApiUrl(getServerEnv().BACKEND_API_URL));

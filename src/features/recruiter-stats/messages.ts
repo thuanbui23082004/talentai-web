@@ -1,5 +1,13 @@
 export const recruiterStatsMessages = { RecruiterStats: {
+  chartMonth: 'Tháng {month}/{year}', chartMonthRange: '{from} – {to}', chartDaily: 'Theo ngày', chartMonthly: 'Theo tháng',
+  dashboardDescription: 'Theo dõi hồ sơ ứng tuyển và hoạt động tuyển dụng của doanh nghiệp.',
+  summaryScope: 'Số liệu toàn bộ thời gian, gồm hồ sơ đã rút. Các nhóm là trạng thái hiện tại và không bao phủ tất cả hồ sơ.',
+  trendsScope: 'Đếm theo ngày nộp hồ sơ, theo giờ Việt Nam. Khoảng đã chọn gồm tháng hiện tại. Số liệu có thể cập nhật chậm sau khi nộp hoặc đổi trạng thái.',
+  periodLabel: 'Khoảng thống kê', periods: { '1m': 'Tháng này', '2m': '2 tháng', '3m': '3 tháng', '6m': '6 tháng', '1y': '12 tháng', all: 'Toàn bộ thời gian' },
+  noActiveJobs: 'Chưa có vị trí đang tuyển.', candidateSourceHint: 'Chọn tin tuyển dụng để xem và xử lý hồ sơ ứng tuyển của doanh nghiệp.',
+  dashboardLimits: 'Nguồn dashboard chưa cung cấp thống kê lịch phỏng vấn, phễu chuyển đổi và xếp hạng tin.',
   manageJob: 'Quản lý tin',
+  companyMissing: 'Bạn chưa có doanh nghiệp để xem thống kê tuyển dụng.',
   interviewEvent: 'Phỏng vấn',
   workspace: 'Không gian tuyển dụng', description: 'Theo dõi hồ sơ, vị trí đang tuyển và lịch phỏng vấn của bạn.',
   weekdays: { '0': 'CN', '1': 'T2', '2': 'T3', '3': 'T4', '4': 'T5', '5': 'T6', '6': 'T7' },

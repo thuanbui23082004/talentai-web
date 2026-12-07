@@ -9065,6 +9065,71 @@ paths:
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
+  /recruiter/dashboard/summary:
+    get:
+      operationId: getRecruiterDashboardSummary
+      summary: Count applications across own company
+      tags:
+        - Recruiter Stats
+      security:
+        - cookieAuth: []
+      parameters: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecruiterDashboardSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /recruiter/dashboard/application-trends:
+    get:
+      operationId: getRecruiterApplicationTrends
+      summary: Count submissions over time across own company
+      tags:
+        - Recruiter Stats
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: period
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - 1m
+              - 2m
+              - 3m
+              - 6m
+              - 1y
+              - all
+            default: 6m
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecruiterDashboardTrends'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 components:
   securitySchemes:
     cookieAuth:
@@ -9196,6 +9261,86 @@ components:
           schema:
             type: integer
   schemas:
+    RecruiterDashboardSummary:
+      type: object
+      properties:
+        totalApplications:
+          type: integer
+          format: int64
+          minimum: 0
+        reviewing:
+          type: integer
+          format: int64
+          minimum: 0
+        hired:
+          type: integer
+          format: int64
+          minimum: 0
+        rejected:
+          type: integer
+          format: int64
+          minimum: 0
+      required:
+        - totalApplications
+        - reviewing
+        - hired
+        - rejected
+    RecruiterDashboardTrends:
+      type: object
+      properties:
+        period:
+          type: string
+          enum:
+            - 1m
+            - 2m
+            - 3m
+            - 6m
+            - 1y
+            - all
+        interval:
+          type: string
+          enum:
+            - day
+            - month
+        timezone:
+          type: string
+          enum:
+            - Asia/Ho_Chi_Minh
+        from:
+          type: string
+          format: date-time
+        to:
+          type: string
+          format: date-time
+        totalApplications:
+          type: integer
+          format: int64
+          minimum: 0
+        buckets:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecruiterDashboardBucket'
+      required:
+        - period
+        - interval
+        - timezone
+        - from
+        - to
+        - totalApplications
+        - buckets
+    RecruiterDashboardBucket:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        count:
+          type: integer
+          format: int64
+          minimum: 0
+      required:
+        - date
+        - count
     CvEditorDesign:
       $ref: './cv-editor.json#/components/schemas/CvEditorDesign'
     CvEditorMark:

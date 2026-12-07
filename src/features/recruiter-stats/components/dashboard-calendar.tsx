@@ -7,17 +7,20 @@ import { useTranslations } from 'next-intl';
 import { ChevronLeft, ChevronRight, MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { formatTime } from '@/lib/utils';
+import { useSession } from '@/features/auth';
 import { listCalendarInterviews, monthRange, shiftMonth, vietnamDay } from '@/features/interviews';
 
 export function DashboardCalendar({ jobId }: { jobId?: string }) {
   const t = useTranslations('RecruiterStats');
+  const { user } = useSession();
   const [today] = useState(() => vietnamDay(new Date().toISOString()));
   const [month, setMonth] = useState(today.slice(0, 7));
   const [day, setDay] = useState(Number(today.slice(-2)));
   const query = useQuery({
-    queryKey: ['recruiter-interviews', 'dashboard-month', month, jobId],
+    queryKey: ['recruiter-interviews', 'dashboard-month', user?.id, user?.companyId, month, jobId],
     queryFn: ({ signal }) => listCalendarInterviews({ ...monthRange(month), jobId, status: 'scheduled' }, signal),
     retry: false,
+    enabled: user?.role === 'recruiter',
   });
   const selected = `${month}-${String(day).padStart(2, '0')}`;
   const days = Number(monthRange(month).to.slice(-2));
