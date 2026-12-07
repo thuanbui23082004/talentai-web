@@ -2,6 +2,8 @@
 
 **Mục tiêu:** profile-service lưu CV dạng JSON trong MongoDB để nối với editor FE hiện tại. Giữ riêng API `/cvs` đang quản lý file PDF/DOCX.
 
+**Đã nối API thật ngày 07/12/2026:** template hiện nằm trong collection `cv_templates`, seed chỉ thêm mẫu còn thiếu. Xem [hướng review tích hợp](cv-editor-api-integration.md) cho khác biệt so với bản thiết kế ban đầu bên dưới.
+
 **File dùng kèm:** [request/response đầy đủ](cv-editor-backend-examples.json), [6 mẫu seed và nhãn ngôn ngữ](cv-editor-template-seeds.json), [OpenAPI](../contracts/cv-editor.json).
 
 ## 1. Quy ước chung

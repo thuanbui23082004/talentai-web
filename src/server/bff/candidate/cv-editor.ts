@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { avatarAssetIds } from "@/lib/cv-document/layout";
 import { createHash } from "node:crypto";
-import { getServerEnv } from "@/lib/env";
+import { getGatewayApiUrl, getServerEnv } from "@/lib/env";
+import { handleRealCvEditor } from "./cv-editor-service";
 import {
   contentSchema,
   createSchema,
@@ -91,13 +92,7 @@ export async function handleCvEditorRequest(
     const env = getServerEnv();
     const real = env.CV_EDITOR_DATA_MODE === "real";
     if (real) {
-      // Deliberately fail closed until the backend implements this exact contract.
-      // Existing upload endpoints remain independent and fully operational.
-      return apiError(
-        503,
-        "SERVICE_UNAVAILABLE",
-        "CV editor đang chờ tích hợp backend. Vui lòng sử dụng môi trường mock để xem thử.",
-      );
+      return await handleRealCvEditor(request, getGatewayApiUrl(env.BACKEND_API_URL), identity.access, resource, documentId, action);
     }
     const scenario = request.headers.get("x-mock-scenario");
     if (scenario === "error")

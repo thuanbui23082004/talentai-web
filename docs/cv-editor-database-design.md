@@ -2,7 +2,7 @@
 
 Đi kèm [hợp đồng API](cv-editor-backend-handoff.md). Đây là bản tách riêng phần thiết kế DB để dễ mở và gửi cho backend.
 
-Thêm **hai collection** trong database profile-service đang dùng. Giữ nguyên collection `resumes` của CV file. Sáu mẫu ban đầu đọc từ file seed JSON, chưa cần collection quản lý template.
+Hiện dùng **ba collection** trong database profile-service: `cv_templates`, `cv_documents`, `cv_assets`. Giữ nguyên collection `resumes` của CV file. Sáu mẫu được thêm vào `cv_templates` từ file seed khi backend khởi động bằng `$setOnInsert`; API đọc mẫu từ database, không ghi đè mẫu đã có. Chi tiết triển khai và nghiệm thu: [cv-editor-api-integration.md](cv-editor-api-integration.md).
 
 ## 1. Collection `cv_documents` — một bản ghi là một CV
 

@@ -1,5 +1,13 @@
 # Trạng thái triển khai
 
+## Nối API CV Editor và seed template vào MongoDB (2026-12-07)
+
+- BFF CV có nhánh real qua gateway: catalog, tạo/list/đọc/lưu/xóa/nhân bản, avatar/media và xuất PDF bằng renderer FE hiện tại. Giữ service/hook/editor, JSON content, thiết kế, bố cục, cache/bản nháp và luồng xử lý xung đột; không fallback mock khi backend lỗi.
+- Backend profile-service thêm adapter đọc/seed collection `cv_templates` bằng `$setOnInsert`, nhận thêm key cột/heading theo đúng FE. Sáu seed đồng nhất với FE; MongoDB thật `searchjob_profiles.cv_templates` đã xác nhận đúng `modern-1`…`modern-6`. Không sửa dữ liệu CV file.
+- Typecheck/lint/build pass; 917 unit test FE và 7 test seed parity bổ sung pass; 66 test CV backend pass. Toàn bộ 19 E2E editor/template cũ pass. Live E2E qua gateway/profile/MongoDB kiểm tra đủ sáu mẫu, replay, lưu/mở lại, CAS conflict, ảnh, duplicate có ảnh, PDF, editor desktop/mobile và anonymous; dọn CV của tài khoản kiểm thử sau khi xong.
+- Đã triển khai riêng profile-service/gateway và bật `CV_EDITOR_DATA_MODE=real` tại frontend 5173; profile/gateway healthy, frontend HTTP 200. Compose backend có diff từ trước được giữ nguyên; image trước ở tag `cv-editor-before-20261207`.
+- Hướng review theo file, phạm vi thay đổi BE, cấu hình và kiểm tra: [cv-editor-api-integration.md](cv-editor-api-integration.md).
+
 ## Thống kê việc làm đã lưu trên dashboard ứng viên (2026-12-06)
 
 - Thay “Lượt xem hồ sơ” chưa có nguồn dữ liệu bằng “Việc làm đã lưu”, icon BookmarkCheck và liên kết mở danh sách. Dùng hook `useSavedJobs` hiện có qua public API của feature jobs; đếm đầy đủ các trang và dùng chung cache với thao tác lưu/bỏ lưu.
