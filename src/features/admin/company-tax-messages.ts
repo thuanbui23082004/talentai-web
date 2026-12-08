@@ -12,7 +12,7 @@ export const companyTaxMessages = {
   household: 'Tra cứu hộ kinh doanh',
   householdHint: 'Nhập mã hộ kinh doanh để đối chiếu tham khảo. Tra cứu này không thay đổi loại hình hoặc trạng thái hồ sơ doanh nghiệp.',
   householdCode: 'Mã số thuế / mã hộ kinh doanh',
-  householdInvalid: 'Mã hộ kinh doanh phải gồm từ 10 đến 13 chữ số.',
+  householdInvalid: 'Mã hộ kinh doanh phải gồm đúng 12 chữ số.',
   lookupHousehold: 'Tra cứu hộ kinh doanh',
   householdName: 'Tên hộ kinh doanh', owner: 'Chủ hộ kinh doanh', address: 'Địa điểm kinh doanh',
   department: 'Cơ quan thuế quản lý', status: 'Trạng thái đăng ký',

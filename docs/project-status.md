@@ -1,5 +1,20 @@
 # Trạng thái triển khai
 
+## Hoàn thiện xóa mềm tài khoản qua Admin (2026-12-08)
+
+- Theo yêu cầu người dùng, nối `DELETE /admin/users/{userId}` tới Auth qua BFF. Lý do được chuẩn hóa và kiểm tra 5–500 ký tự ở UI/service/BFF/mock. BFF kiểm tra phiên Admin, CSRF/origin và tự xóa; giữ mã lỗi Admin cuối cùng/đã xóa, không lộ thông báo backend thô. Chỉ HTTP 204 xác nhận thành công; không retry lệnh xóa và dùng khóa ghi chung với khóa/mở khóa/đổi vai trò.
+- Trong chi tiết tài khoản: Xóa tài khoản → nhập lý do → kiểm tra tên/email/lý do → Xác nhận xóa. Khóa thao tác khi gửi, giữ lý do khi lỗi. Kết quả chưa rõ phải đọc lại trạng thái trước lần thử tiếp theo. Chặn nút tự xóa; backend quyết định ràng buộc Admin cuối cùng.
+- Giữ tài khoản đã xóa trong danh sách/chi tiết theo backend, có lọc “Đã xóa mềm”, chỉ đọc và xem lịch sử `ACCOUNT_DELETE`. Ẩn toàn bộ thao tác sửa/khóa/mở khóa/xóa với tài khoản đã xóa; không thêm khôi phục. Sau 204 cập nhật cache chi tiết, đồng bộ lại cache Admin, giữ bản ghi và nhật ký trong mock, thu hồi phiên mock của tài khoản đích.
+- Tách form, hook mutation và adapter DELETE riêng để không đưa xử lý phản hồi 204 vào helper moderation JSON hiện có. Không sửa backend hoặc `.env.local`; kiểm thử dùng dữ liệu mock/auth upstream riêng, chưa xóa tài khoản trên backend thật trong lượt này.
+- Contract lint (4 cảnh báo có sẵn), gen:api, typecheck, lint, production build và toàn bộ 117 file / 973 unit test pass. Ba browser test mock pass, có ảnh 375px/1280px: xác nhận/hủy, gửi một lần, trạng thái chờ, giữ lý do khi DELETE hoặc lần đọc lại lỗi, Admin cuối cùng, chặn tự xóa, lọc và đọc lại tài khoản/lịch sử sau reload. Đã nạp build mới vào frontend 5173; không gửi lệnh xóa có xác thực tới backend thật.
+
+## Đồng bộ tra cứu hộ kinh doanh với Casso mới (2026-12-08)
+
+- Theo commit backend `1f4c024`, phần Admin chỉ nhận mã hộ kinh doanh đúng 12 chữ số, giữ số 0 đầu và chuẩn hóa khoảng trắng. Đồng bộ schema dùng chung ở UI/service/BFF real/mock, thông báo lỗi, contract, ví dụ và fixture; sinh lại API types bằng `gen:api`.
+- Backend company-service tự lấy/cache token Casso bằng `CASSO_APP_ID` và `CASSO_APP_SECRET`; frontend tiếp tục gọi gateway qua BFF, không cần credentials Casso. Phần tra cứu dùng chung của recruiter đã có validation 12 số. Luồng thanh toán không thay đổi.
+- Kiểm thử hồi quy bao gồm từ chối mã 10/11/13 số trước khi gọi backend, mã 12 số có số 0 đầu và mock/real nhất quán. Browser test mock tại `tests/e2e/admin-tax-lookups.spec.ts` dùng auth upstream riêng với `SUBSCRIPTION_E2E_AUTH_STUB=1`; chưa nghiệm thu xác thực hoặc dữ liệu Casso thật.
+- Typecheck/lint/build pass; contract lint pass với 4 cảnh báo có sẵn, toàn bộ 116 file / 951 unit test và browser test mock ở 375px/1280px pass. Lượt kiểm tra đầu bị lỗi quyền cache và thiếu RAM khi chạy nhiều tiến trình; đã chạy lại thành công với unit một worker và giới hạn luồng build.
+
 ## Thêm CV từ mẫu ngay trong hộp thoại ứng tuyển (2026-12-07)
 
 - Theo yêu cầu người dùng, hộp thoại ứng tuyển có mục **CV đang chỉnh sửa từ mẫu**, lấy danh sách CV editor của tài khoản và nút **Thêm vào CV để ứng tuyển** cho từng bản đã lưu.

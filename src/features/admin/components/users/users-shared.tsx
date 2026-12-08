@@ -9,7 +9,7 @@ export function UsersState({ pending, error, retry }: { pending: boolean; error:
   if (error) return <div className="admin-state" role="alert">{error instanceof ApiError && [401, 403].includes(error.status ?? 0) ? <><p>{a('sessionExpired')}</p><Link href="/admin/login">{a('backLogin')}</Link></> : <><p>{t(error instanceof ApiError && error.status === 404 ? 'notFound' : 'failed')}</p><Button variant="outline" onClick={retry}>{t('retry')}</Button></>}</div>;
   return null;
 }
-export function UserStatus({ status }: { status: 'active' | 'locked' }) {
+export function UserStatus({ status }: { status: 'active' | 'locked' | 'deleted' }) {
   const t = useTranslations('AdminUsers');
-  return <span className={`admin-badge${status === 'locked' ? ' failed' : ''}`}>{t(status)}</span>;
+  return <span className={`admin-badge${status !== 'active' ? ' failed' : ''}`}>{t(status)}</span>;
 }

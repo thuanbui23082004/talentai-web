@@ -51,8 +51,8 @@ test('company detail provides read-only industry and household lookups with expl
       await panel.getByRole('button', { name: 'Tra cứu hộ kinh doanh', exact: true }).click();
       await expect(panel.locator('#admin-household-code-error')).toBeVisible();
       expect(lookupCount).toBe(beforeInvalid);
-      await panel.locator('#admin-household-code').fill('0000000000');
-      const householdResponse = page.waitForResponse(item => item.url().includes('/api/bff/admin/tax-lookup/household-business/0000000000'), { timeout: 90_000 });
+      await panel.locator('#admin-household-code').fill('000000000000');
+      const householdResponse = page.waitForResponse(item => item.url().includes('/api/bff/admin/tax-lookup/household-business/000000000000'), { timeout: 90_000 });
       await panel.getByRole('button', { name: 'Tra cứu hộ kinh doanh', exact: true }).click();
       const household = await householdResponse; expect(household.status()).toBe(200);
       const value = await household.json();
@@ -63,7 +63,7 @@ test('company detail provides read-only industry and household lookups with expl
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await panel.screenshot({ path: info.outputPath('business-lookups-mobile.png') });
       await page.setViewportSize({ width: 1280, height: 900 });
-      await panel.locator('#admin-household-code').fill('0000000001');
+      await panel.locator('#admin-household-code').fill('000000000001');
       await expect(panel.locator('.admin-household-result')).toHaveCount(0);
       const after = await page.request.get('/api/bff/admin/companies/' + company.id);
       expect(after.status()).toBe(200);
@@ -91,7 +91,7 @@ test('company detail provides read-only industry and household lookups with expl
       await expect(panel.getByRole('alert')).toContainText('Không tìm thấy thông tin');
       await page.unroute(householdPattern);
       await panel.getByRole('button', { name: 'Thử lại', exact: true }).click();
-      await expect(panel.locator('.admin-household-result')).toContainText('0000000001');
+      await expect(panel.locator('.admin-household-result')).toContainText('000000000001');
     });
     await page.reload();
     await expect(panel).toBeVisible();

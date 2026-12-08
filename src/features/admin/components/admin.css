@@ -210,6 +210,7 @@
 .admin-access-panel { padding: 24px; background: var(--admin-bg); border: 1px solid var(--admin-border); border-radius: 10px; scroll-margin-top: 96px; }
 .admin-access-panel>p { color: var(--admin-muted); margin: 10px 0 20px; }
 .admin-access-panel form { display: grid; gap: 10px; }
+.admin-delete-panel { border-color: var(--admin-danger); }
 .admin-access-panel textarea { background: var(--admin-surface); font: inherit; min-height: 110px; }
 .admin-access-buttons { display: flex; justify-content: flex-end; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
 .admin-access-buttons .ui-button { min-width: 90px; }

@@ -7,15 +7,17 @@ import { getRecruiterMockStore, type MockSession } from '@/server/bff/recruiter/
 import { mockAdmin } from '@/mocks/fixtures/admin';
 import { mockRecruiterAccount } from '@/mocks/fixtures/recruiter-account';
 import { reasonSchema, userRolesInputSchema } from '@/features/admin/schemas/users';
+import { deleteMockAdminUser } from './delete-user-mock';
 const problem = (status: number, code: string) => NextResponse.json({ error: { code, message: code } }, { status });
 const response = (data: unknown) => NextResponse.json(data, { headers: { 'Cache-Control': 'private, no-store' } });
-const querySchema = z.object({ q: z.string().optional(), role: z.enum(['candidate', 'recruiter', 'admin']).optional(), status: z.enum(['active', 'locked']).optional(), createdFrom: z.iso.date().optional(), createdTo: z.iso.date().optional(), sort: z.enum(['newest', 'oldest', 'name']).default('newest'), page: z.coerce.number().int().min(1).default(1), pageSize: z.coerce.number().int().min(1).max(100).default(20), from: z.iso.date().optional(), to: z.iso.date().optional() }).refine(q => !q.createdFrom || !q.createdTo || q.createdFrom <= q.createdTo);
+const querySchema = z.object({ q: z.string().optional(), role: z.enum(['candidate', 'recruiter', 'admin']).optional(), status: z.enum(['active', 'locked', 'deleted']).optional(), createdFrom: z.iso.date().optional(), createdTo: z.iso.date().optional(), sort: z.enum(['newest', 'oldest', 'name']).default('newest'), page: z.coerce.number().int().min(1).default(1), pageSize: z.coerce.number().int().min(1).max(100).default(20), from: z.iso.date().optional(), to: z.iso.date().optional() }).refine(q => !q.createdFrom || !q.createdTo || q.createdFrom <= q.createdTo);
 export async function handleAdminUsers(request: NextRequest, path: string, session: MockSession) {
   const match = /^admin\/users(?:\/([\w-]+)(?:\/(lock|unlock|activity|role))?)?$/.exec(path);
   if (!match) return;
   const users = getAdminUsers();
   const user = match[1] ? users.get(match[1]) : undefined;
   if (match[1] && (!z.uuid().safeParse(match[1]).success || !user)) return problem(404, 'NOT_FOUND');
+  if (request.method === 'DELETE' && user && !match[2]) return deleteMockAdminUser(request, user, users, session);
   if (request.method === 'GET') {
     const parsed = querySchema.safeParse(Object.fromEntries(request.nextUrl.searchParams));
     if (!parsed.success) return problem(422, 'VALIDATION_FAILED');
@@ -32,6 +34,7 @@ export async function handleAdminUsers(request: NextRequest, path: string, sessi
     if (!match[2]) return response(user);
     return problem(405, 'METHOD_NOT_ALLOWED');
   }
+  if (user?.status === 'deleted' && ['POST', 'PUT', 'PATCH'].includes(request.method)) return problem(409, 'ACCOUNT_ALREADY_DELETED');
   if (match[2] === 'role' && request.method === 'PUT' && user) {
     if (request.headers.get('X-CSRF-Token') !== session.csrf) return problem(403, 'CSRF_TOKEN_INVALID');
     const input = userRolesInputSchema.safeParse(await request.json().catch(() => null));

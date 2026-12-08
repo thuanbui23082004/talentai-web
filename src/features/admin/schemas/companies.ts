@@ -20,7 +20,7 @@ export const companyTaxLookupSchema = z.object({ taxCode: z.string(), name: z.st
 export type ManagedCompany = z.infer<typeof managedCompanySchema>;
 
 export const businessTaxCodeSchema = z.string().max(40).transform(value => value.replace(/\s+/g, '')).pipe(z.string().regex(/^[0-9]{10}(?:-?[0-9]{3})?$/));
-export const householdBusinessCodeSchema = z.string().max(40).transform(value => value.replace(/\s+/g, '')).pipe(z.string().regex(/^[0-9]{10,13}$/));
+export const householdBusinessCodeSchema = z.string().max(40).transform(value => value.replace(/\s+/g, '')).pipe(z.string().regex(/^[0-9]{12}$/));
 export const taxIndustrySchema = z.object({ code: z.string().min(1), name: z.string().min(1), isMain: z.boolean() });
 export const householdBusinessSchema = z.object({
   code: z.string().min(1), name: z.string().min(1), ownerName: z.string().optional(),

@@ -4,7 +4,7 @@ export const emptyActivityFilters: ActivityFilters = { search: '', actor: '', ac
 export const activityActionKeys: Record<string, string> = {
   'anomaly.review': 'anomalyReview', 'anomaly.dismiss': 'anomalyDismiss',
   'company.verify': 'companyVerify', 'company.reject': 'companyReject', 'company.suspend': 'companySuspend', 'company.restore': 'companyRestore',
-  'user.lock': 'userLock', 'user.unlock': 'userUnlock', 'user.warn': 'userWarn', 'user.roles': 'other',
+  'user.lock': 'userLock', 'user.unlock': 'userUnlock', 'user.delete': 'userDelete', 'user.warn': 'userWarn', 'user.roles': 'other',
   'job.approve': 'jobApprove', 'job.reject': 'jobReject', 'job.hide': 'jobHide', 'job.lock': 'jobLock', 'job.delete': 'jobDelete',
   'catalog.create': 'catalogCreate', 'catalog.update': 'catalogUpdate', 'catalog.delete': 'catalogDelete',
   'report.start-review': 'reportReview', 'report.resolve': 'reportResolve', 'payment.reconcile': 'paymentReconcile',

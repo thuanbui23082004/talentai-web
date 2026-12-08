@@ -1,30 +1,23 @@
 import { z } from 'zod';
-import { settingsError, settingsRequest } from '@/features/account';
 import { apiClient, ApiError } from '@/lib/api';
 import { adminWorkspaceHeaders } from '@/lib/api/workspace';
-import { managedUserSchema, userPageSchema, userRolesInputSchema, moderationInputSchema as reasonSchema } from '@/features/admin/schemas/users';
+import { managedUserSchema, userPageSchema, userRolesInputSchema, adminDeleteUserRequestSchema, moderationInputSchema as reasonSchema } from '@/features/admin/schemas/users';
 import { logsSchema } from '@/features/admin/schemas';
 
-export const adminDeleteUserRequestSchema = z
-  .object({
-    userId: z.uuid(),
-    reason: z.string().trim().min(1),
-  })
-  .strict();
+export { adminDeleteUserRequestSchema } from '@/features/admin/schemas/users';
 
-export function deleteAdminUser(userId: string, reason: string) {
-  return settingsRequest(async () => {
-    const request = adminDeleteUserRequestSchema.parse({ userId, reason });
-    const csrf = await apiClient.GET('/auth/csrf', { headers: adminWorkspaceHeaders });
-    if (csrf.error) throw new ApiError('ADMIN_SESSION_FAILED', csrf.response.status, csrf.error);
-    const csrfToken = z.object({ csrfToken: z.string() }).parse(csrf.data).csrfToken;
-    const result = await apiClient.DELETE('/admin/users/{userId}', {
-      params: { path: { userId: request.userId } },
-      body: { reason: request.reason },
-      headers: { ...adminWorkspaceHeaders, 'X-CSRF-Token': csrfToken },
-    });
-    if (result.error) throw settingsError(result.error, result.response.status);
+export async function deleteAdminUser(userId: string, reason: string) {
+  const request = adminDeleteUserRequestSchema.parse({ userId, reason });
+  const csrf = await apiClient.GET('/auth/csrf', { headers: adminWorkspaceHeaders });
+  if (csrf.error) throw new ApiError('ADMIN_SESSION_FAILED', csrf.response.status, csrf.error);
+  const csrfToken = z.object({ csrfToken: z.string() }).parse(csrf.data).csrfToken;
+  const result = await apiClient.DELETE('/admin/users/{userId}', {
+    params: { path: { userId: request.userId } },
+    body: { reason: request.reason },
+    headers: { ...adminWorkspaceHeaders, 'X-CSRF-Token': csrfToken },
   });
+  if (result.error) throw new ApiError('ADMIN_USER_DELETE_FAILED', result.response.status, result.error);
+  if (result.response.status !== 204) throw new ApiError('ADMIN_USER_DELETE_UNCONFIRMED', 503, 'SERVICE_UNAVAILABLE');
 }
 
 export async function getManagedUsers(signal?: AbortSignal) {
@@ -72,7 +65,7 @@ export async function changeUserAccess(userId: string, action: 'lock' | 'unlock'
   return managedUserSchema.parse(result.data);
 }
 
-export type UserListFilters = { q?: string; role?: 'candidate'|'recruiter'|'admin'; status?: 'active'|'locked'; page: number; pageSize: number };
+export type UserListFilters = { q?: string; role?: 'candidate'|'recruiter'|'admin'; status?: 'active'|'locked'|'deleted'; page: number; pageSize: number };
 
 export async function getManagedUsersPage(filters: UserListFilters, signal?: AbortSignal) {
   const result = await apiClient.GET('/admin/users', { params: { query: { ...filters, sort: 'newest' } }, signal });

@@ -1,5 +1,20 @@
 export const adminUserMessages = {
     AdminUsers: {
+        delete: "Xóa tài khoản",
+        deleted: "Đã xóa mềm",
+        deleteHint: "Tài khoản sẽ ngừng sử dụng và các phiên đăng nhập sẽ bị thu hồi. Bản ghi và lịch sử được giữ lại để tra cứu. Hiện chưa hỗ trợ khôi phục tài khoản đã xóa.",
+        deleteConfirmTitle: "Xác nhận xóa mềm tài khoản",
+        confirmDelete: "Xác nhận xóa tài khoản",
+        deleteSuccess: "Đã xóa mềm tài khoản và ghi nhật ký. Các phiên đăng nhập đã được thu hồi.",
+        deletedHint: "Tài khoản đã được xóa mềm. Bạn có thể xem thông tin và lịch sử; không thể sửa, khóa, mở khóa hoặc khôi phục tài khoản này.",
+        deleteSelf: "Bạn không thể xóa tài khoản đang đăng nhập.",
+        deleteLastAdmin: "Không thể xóa quản trị viên hoạt động cuối cùng.",
+        deleteAlready: "Tài khoản đã được xóa mềm. Hãy kiểm tra lại trạng thái để xem thông tin mới nhất.",
+        deleteUnknown: "Chưa xác nhận được kết quả xóa. Hãy kiểm tra lại trạng thái tài khoản trước khi thử lại.",
+        deleteSession: "Chưa xác nhận được phiên quản trị. Hãy tải lại trang hoặc đăng nhập lại.",
+        deleteRefresh: "Kiểm tra lại trạng thái",
+        deleteCheckFailed: "Chưa thể kiểm tra trạng thái. Lý do đã nhập được giữ nguyên; hãy thử kiểm tra lại trước khi xóa.",
+        actionDelete: "Xóa mềm tài khoản",
         rolesTitle: "Đổi vai trò",
         rolesHint:
             "Chọn ít nhất một vai trò và nhập lý do. Sau khi thay đổi, tài khoản này cần đăng nhập lại.",
@@ -83,7 +98,7 @@ export const adminUserMessages = {
         invalidState:
             "Trạng thái hoặc dữ liệu xử lý không hợp lệ. Vui lòng tải lại thông tin tài khoản.",
         permission: "Bạn không có quyền thực hiện thao tác này.",
-        readOnly: "Chỉ hỗ trợ xử lý tài khoản ứng viên và nhà tuyển dụng.",
+        readOnly: "Khóa và mở khóa chỉ áp dụng cho tài khoản ứng viên và nhà tuyển dụng.",
         actionLock: "Khóa tài khoản",
         actionUnlock: "Mở khóa tài khoản",
         actionOther: "Hoạt động tài khoản",

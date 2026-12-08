@@ -7232,7 +7232,7 @@ paths:
       - Admin Companies
       operationId: adminLookupHouseholdBusiness
       summary: Tra cứu hộ kinh doanh
-      description: Chỉ tra cứu tham khảo. Backend có fallback mô phỏng và chưa đánh dấu nguồn dữ liệu; không sử dụng riêng phản hồi để xác minh pháp lý.
+      description: Mã tra cứu gồm đúng 12 chữ số. Chỉ tra cứu tham khảo. Backend có fallback mô phỏng khi thiếu cấu hình Casso và chưa đánh dấu nguồn dữ liệu; không sử dụng riêng phản hồi để xác minh pháp lý.
       security:
       - cookieAuth: []
       x-roles:
@@ -7243,7 +7243,7 @@ paths:
         required: true
         schema:
           type: string
-          pattern: '^[0-9]{10,13}$'
+          pattern: '^[0-9]{12}$'
       responses:
         '200':
           description: Kết quả backend, chưa xác nhận nguồn đăng ký thật
@@ -9796,6 +9796,9 @@ components:
       - INVALID_CREDENTIALS
       - AUTH_ROLE_MISMATCH
       - ACCOUNT_LOCKED
+      - SELF_ACTION_FORBIDDEN
+      - LAST_ADMIN_FORBIDDEN
+      - ACCOUNT_ALREADY_DELETED
       - SESSION_EXPIRED
       - INVALID_RESET_TOKEN
       - CURRENT_PASSWORD_INCORRECT
@@ -11791,12 +11794,14 @@ components:
             type: string
     AdminDeleteUserRequest:
       type: object
+      additionalProperties: false
       required:
       - reason
       properties:
         reason:
           type: string
-          minLength: 1
+          minLength: 5
+          maxLength: 500
           description: Lý do xóa mềm tài khoản, được ghi vào audit.
     Company:
       type: object
