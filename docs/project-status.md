@@ -1,5 +1,13 @@
 # Trạng thái triển khai
 
+## Đổi tên và thay file CV dùng để ứng tuyển (2026-12-09)
+
+- Theo yêu cầu người dùng, thẻ CV có nút Đổi tên CV và Thay file. Form dùng modal hiện có: tên được chuẩn hóa, không trống, tối đa 200 ký tự; file dùng validation PDF/DOCX tối đa 5 MB hiện có. Có lỗi cạnh trường, trạng thái đang lưu, giữ dữ liệu khi lỗi, hủy và trả focus về nút mở. Chặn thao tác trùng trong khi gửi.
+- Service gọi PUT `/cvs/{cvId}` với đúng `title`, PUT `/cvs/{cvId}/file` với multipart `file`; không gửi `isDefault` hoặc thay tên khi thay tệp. BFF kiểm tra candidate/session/CSRF/origin, chữ ký tệp, kết quả HTTP 200 và đúng CV; không retry PUT hoặc fallback mock khi backend lỗi. Mock thay đúng bản ghi theo chủ sở hữu, giữ id/cvId/title/default/version/createdAt và trả bytes mới.
+- Dùng lại hook/cache CV: cập nhật dữ liệu đã được backend xác nhận, làm mới danh sách/chi tiết và xóa cache bytes trước lần xem tiếp theo. Không đổi CV Editor, không tạo phiên bản CV mới. Contract, generated types và ví dụ request được đồng bộ; Swagger Profile Service local xác nhận cả hai PUT.
+- Phạm vi nghiệm thu chức năng là mock/auth upstream riêng và kiểm thử adapter. Không sửa backend hoặc `.env.local`. Backend hiện xóa đối tượng storage cũ trước bước upload thay thế; FE không cam kết khôi phục tệp cũ khi backend/storage lỗi, không tự gửi lại PUT. Chưa nghiệm thu thay tệp với storage thật trong lượt này.
+- Kiểm tra đạt: contract lint (4 cảnh báo có sẵn), gen:api, typecheck, lint, production build và toàn bộ 118 file / 986 unit test. Ba browser test mới pass (375px/1280px, validation, hủy/focus, khóa khi gửi, lỗi/thử lại, cache bytes, reload và cách ly tài khoản); ba browser test CV hiện có về upload/chi tiết/mặc định/xóa, lỗi danh sách và phân trang cũng pass. Đã xem ảnh modal và thẻ CV ở desktop/mobile, không tràn ngang.
+
 ## Hoàn thiện xóa mềm tài khoản qua Admin (2026-12-08)
 
 - Theo yêu cầu người dùng, nối `DELETE /admin/users/{userId}` tới Auth qua BFF. Lý do được chuẩn hóa và kiểm tra 5–500 ký tự ở UI/service/BFF/mock. BFF kiểm tra phiên Admin, CSRF/origin và tự xóa; giữ mã lỗi Admin cuối cùng/đã xóa, không lộ thông báo backend thô. Chỉ HTTP 204 xác nhận thành công; không retry lệnh xóa và dùng khóa ghi chung với khóa/mở khóa/đổi vai trò.

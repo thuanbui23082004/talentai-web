@@ -1923,6 +1923,36 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
   /cvs/{cvId}:
+    put:
+      tags: [CV]
+      operationId: renameUploadedCv
+      summary: Đổi tên hiển thị của CV đã tải lên
+      description: Chỉ cập nhật title; giữ nguyên tệp và trạng thái mặc định. BFF chuyển tiếp PUT /api/v1/cvs/{id} của Profile Service.
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      x-roles: [candidate]
+      parameters:
+      - name: cvId
+        in: path
+        required: true
+        schema: { type: string, minLength: 1, maxLength: 200 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CvRenameRequest' }
+      responses:
+        '200':
+          description: CV đã được đổi tên
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UploadedCv' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
     get:
       tags:
       - CV
@@ -2064,6 +2094,41 @@ paths:
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
   /cvs/{cvId}/file:
+    put:
+      tags: [CV]
+      operationId: replaceUploadedCvFile
+      summary: Thay file PDF hoặc DOCX của CV
+      description: Thay nội dung tệp của cùng bản ghi CV; giữ tên hiển thị, trạng thái mặc định và số phiên bản. Không tạo bản CV mới. BFF kiểm tra tệp tối đa 5 MB và chuyển multipart tới Profile Service.
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      x-roles: [candidate]
+      parameters:
+      - name: cvId
+        in: path
+        required: true
+        schema: { type: string, minLength: 1, maxLength: 200 }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary, description: PDF hoặc DOCX tối đa 5 MB. }
+      responses:
+        '200':
+          description: CV sau khi thay tệp
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UploadedCv' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
     get:
       tags:
       - CV
@@ -10974,6 +11039,12 @@ components:
         createdAt:
           type: string
           format: date-time
+    CvRenameRequest:
+      type: object
+      additionalProperties: false
+      required: [title]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
     UploadedCv:
       type: object
       required: [id, cvId, fileName, cvTitle, fileUrl, contentType, sizeBytes, version, isDefault, createdAt]

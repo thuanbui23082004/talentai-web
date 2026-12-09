@@ -968,7 +968,11 @@ export interface paths {
          * @description **Quyền:** Ứng viên.
          */
         get: operations["getCv"];
-        put?: never;
+        /**
+         * Đổi tên hiển thị của CV đã tải lên
+         * @description Chỉ cập nhật title; giữ nguyên tệp và trạng thái mặc định. BFF chuyển tiếp PUT /api/v1/cvs/{id} của Profile Service.
+         */
+        put: operations["renameUploadedCv"];
         post?: never;
         /**
          * Xóa CV
@@ -1022,7 +1026,11 @@ export interface paths {
          *     **Quyền:** Ứng viên.
          */
         get: operations["downloadCv"];
-        put?: never;
+        /**
+         * Thay file PDF hoặc DOCX của CV
+         * @description Thay nội dung tệp của cùng bản ghi CV; giữ tên hiển thị, trạng thái mặc định và số phiên bản. Không tạo bản CV mới. BFF kiểm tra tệp tối đa 5 MB và chuyển multipart tới Profile Service.
+         */
+        put: operations["replaceUploadedCvFile"];
         post?: never;
         delete?: never;
         options?: never;
@@ -5332,6 +5340,9 @@ export interface components {
             isCurrent?: boolean;
             /** Format: date-time */
             createdAt: string;
+        };
+        CvRenameRequest: {
+            title: string;
         };
         UploadedCv: {
             id: string;
@@ -9906,6 +9917,37 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    renameUploadedCv: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cvId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CvRenameRequest"];
+            };
+        };
+        responses: {
+            /** @description CV đã được đổi tên */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadedCv"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     deleteCv: {
         parameters: {
             query?: never;
@@ -10015,6 +10057,44 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+        };
+    };
+    replaceUploadedCvFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cvId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description PDF hoặc DOCX tối đa 5 MB.
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description CV sau khi thay tệp */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadedCv"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            413: components["responses"]["PayloadTooLarge"];
+            422: components["responses"]["ValidationError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     listCvVersions: {
