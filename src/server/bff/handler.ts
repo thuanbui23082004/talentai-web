@@ -59,6 +59,7 @@ import { handleAdminDashboard, isAdminDashboardRequest } from "./admin/dashboard
 import { handleSubscriptionPlans } from "./recruiter/subscription-plans";
 import { AuthServiceError } from './auth/service-error';
 import { handleCurrentSubscription, handleSubscriptionOrder, isSubscriptionOrderRequest } from "./recruiter/subscription-checkout";
+import { handleVnpayReturnWebhook, isVnpayReturnWebhookRequest } from "./recruiter/vnpay-return";
 
 import { handleRecruiterDashboard, isRecruiterDashboardRequest } from './recruiter/dashboard-service';
 
@@ -126,6 +127,8 @@ export async function handleBffRequest(request: Request): Promise<Response> {
         const gatewayApiUrl = getGatewayApiUrl(env.BACKEND_API_URL);
         if (isSubscriptionOrderRequest(request))
             return handleSubscriptionOrder(request, (env.SUBSCRIPTION_DATA_MODE ?? env.DATA_MODE) === 'real' ? env.BACKEND_API_URL : undefined);
+        if (isVnpayReturnWebhookRequest(request))
+            return handleVnpayReturnWebhook(request, (env.SUBSCRIPTION_DATA_MODE ?? env.DATA_MODE) === 'real' ? env.BACKEND_API_URL : undefined);
         if (new URL(request.url).pathname === '/api/bff/subscriptions/me')
             return handleCurrentSubscription(request, (env.SUBSCRIPTION_DATA_MODE ?? env.DATA_MODE) === 'real' ? env.BACKEND_API_URL : undefined);
         if (new URL(request.url).pathname === '/api/bff/plans')

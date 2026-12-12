@@ -5,4 +5,5 @@ export const subscriptionPlanKeys = {
     current: ['current-subscription'] as const,
     order: (id: string) => ['subscription-order', id] as const,
     status: (id: string, cycle: number) => ['subscription-order', id, 'status', cycle] as const,
+    vnpayReturn: (query: string) => ['vnpay-return', query] as const,
 };

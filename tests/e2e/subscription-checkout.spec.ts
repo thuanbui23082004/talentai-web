@@ -10,7 +10,7 @@ let authCookies: Awaited<ReturnType<APIRequestContext['storageState']>>['cookies
 let closeAuthServer: (() => Promise<void>) | undefined;
 let authProfileStatus: 200 | 429 | 503 = 200;
 const isolatedAuth = process.env.SUBSCRIPTION_E2E_AUTH_STUB === '1';
-const authOptions = { userId: undefined as string | undefined, profileStatus: () => authProfileStatus, retryAfter: 3 };
+const authOptions = { isolateAccounts: true, profileStatus: () => authProfileStatus, retryAfter: 3 };
 
 async function registerAccount(request: APIRequestContext) {
     const registration = await request.post('/api/bff/auth/register', { data: { fullName: 'Nhà tuyển dụng kiểm thử thanh toán', email: `checkout-${crypto.randomUUID()}@example.com`, password: 'TalentAI123!', role: 'recruiter', acceptedPrivacyPolicy: true } });
@@ -31,7 +31,6 @@ test.beforeEach(async ({ context, request }) => {
     authProfileStatus = 200;
     if (isolatedAuth) {
         // Isolate paid plans and pending orders for every mocked identity.
-        authOptions.userId = crypto.randomUUID();
         authCookies = await registerAccount(request);
     }
     await context.addCookies(authCookies);
@@ -189,9 +188,8 @@ test('confirms price, prevents duplicate submit, activates the paid plan and sur
         if (route.request().method() === 'POST') {
             creates++;
             const body = route.request().postDataJSON();
-            expect(body).toMatchObject({ itemType: 'SUBSCRIPTION' });
+            expect(body).toMatchObject({ itemType: 'SUBSCRIPTION', paymentMethod: 'VNPAY' });
             expect(body).not.toHaveProperty('amount');
-            expect(body).not.toHaveProperty('paymentMethod');
             expect(route.request().headers()['idempotency-key']).toBeTruthy();
             await new Promise(resolve => setTimeout(resolve, 500));
         }
@@ -201,7 +199,7 @@ test('confirms price, prevents duplicate submit, activates the paid plan and sur
     await page.getByRole('button', { name: 'Đăng ký Gói Tiêu Chuẩn (Basic)', exact: true }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toContainText('499,000 VNĐ');
-    await expect(dialog.getByRole('radio', { name: /VietQR/ })).toBeChecked();
+    await expect(dialog.getByRole('radio', { name: /VNPay/ })).toBeChecked();
     for (const width of [375, 1280]) {
         await page.setViewportSize({ width, height: 900 });
         const methods = dialog.getByRole('radio');
@@ -318,7 +316,7 @@ test('keeps VietQR image links in the app, retries the QR and confirms activatio
     await page.route('**/api/bff/orders', async route => {
         creates++;
         const response = await route.fetch();
-        await route.fulfill({ response, json: { ...await response.json(), paymentUrl: qrUrl, qrCodeUrl: qrUrl } });
+        await route.fulfill({ response, json: { ...await response.json(), paymentProvider: 'VIETQR', paymentUrl: qrUrl, qrCodeUrl: qrUrl } });
     });
     await page.route('**/api/bff/orders/*/status', async route => {
         const response = await route.fetch({ headers: { ...route.request().headers(), 'x-mock-scenario': paid ? 'paid' : 'pending' } });
@@ -431,14 +429,14 @@ test('pending checkout explains the previous plan and resumes it without asking 
     await page.route('**/api/bff/orders', async route => {
         creates++;
         expect(route.request().postDataJSON().itemId).toBe('4a7f01c8-8924-42b7-a38f-9a489d81d290');
-        expect(route.request().postDataJSON()).not.toHaveProperty('paymentMethod');
+        expect(route.request().postDataJSON()).toMatchObject({ paymentMethod: 'VNPAY' });
         expect(route.request().headers()['idempotency-key']).toBe(key);
         await route.continue();
     });
     await openCheckout();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toContainText('Gói Tiêu Chuẩn (Basic)');
-    await expect(dialog).toContainText('VietQR / Chuyển khoản');
+    await expect(dialog).toContainText('VNPay');
     await expect(dialog.getByRole('link', { name: 'Xem lịch sử thanh toán' })).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Xác nhận và thanh toán', exact: true })).toHaveCount(0);
     expect(creates).toBe(0);
@@ -455,4 +453,119 @@ test('pending checkout explains the previous plan and resumes it without asking 
     await dialog.getByRole('button', { name: 'Xem giao dịch trước', exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`orderId=${orderId}`));
     expect(creates).toBe(1);
+});
+
+test('redirects VNPay sandbox paymentUrl with empty qrCodeUrl and displays VNPay continue action while pending', async ({ page }) => {
+    const sandboxUrl = 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html?vnp_TxnRef=1795737600999';
+    let createdOrderId = '';
+    await page.route('https://sandbox.vnpayment.vn/**', route => route.fulfill({ status: 200, contentType: 'text/html', body: '<html><body><h1>VNPay Sandbox</h1></body></html>' }));
+    await page.route('**/api/bff/orders', async route => {
+        if (route.request().method() === 'POST') {
+            const response = await route.fetch();
+            const json = await response.json();
+            createdOrderId = json.orderId;
+            await route.fulfill({ response, json: { ...json, paymentProvider: 'VNPAY', paymentUrl: sandboxUrl, qrCodeUrl: '' } });
+            return;
+        }
+        await route.continue();
+    });
+    await page.route('**/api/bff/orders/*', async route => {
+        if (route.request().url().endsWith('/status') || route.request().url().endsWith('/cancel')) {
+            await route.continue();
+            return;
+        }
+        const response = await route.fetch();
+        await route.fulfill({ response, json: { ...await response.json(), paymentProvider: 'VNPAY', paymentUrl: sandboxUrl, qrCodeUrl: '' } });
+    });
+    await page.route('**/api/bff/orders/*/status', async route => {
+        const response = await route.fetch({ headers: { ...route.request().headers(), 'x-mock-scenario': 'pending' } });
+        await route.fulfill({ response, json: { ...await response.json(), paymentUrl: sandboxUrl, qrCodeUrl: '' } });
+    });
+
+    await page.goto('/recruiter/pricing');
+    await page.getByRole('button', { name: 'Đăng ký Gói Tiêu Chuẩn (Basic)', exact: true }).click();
+    await page.getByRole('button', { name: 'Xác nhận và thanh toán', exact: true }).click();
+    await expect(page).toHaveURL(/https:\/\/sandbox\.vnpayment\.vn\/paymentv2\/vpcpay\.html/, { timeout: 15000 });
+
+    await page.goto(`/recruiter/billing/result?orderId=${createdOrderId}`);
+    await expect(page.getByRole('heading', { name: 'Thanh toán qua VNPay', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Tiếp tục thanh toán qua VNPay', exact: true })).toBeVisible();
+});
+
+test('forwards VNPay returnUrl query string to webhook return endpoint, updates PAID and activates plan', async ({ page }) => {
+    const key = crypto.randomUUID();
+    const csrf = (await (await page.request.get('/api/bff/auth/csrf')).json()).csrfToken;
+    const created = await page.request.post('/api/bff/orders', {
+        headers: { Origin: 'http://127.0.0.1:3100', 'X-CSRF-Token': csrf, 'Idempotency-Key': key },
+        data: {
+            itemType: 'SUBSCRIPTION',
+            itemId: '4a7f01c8-8924-42b7-a38f-9a489d81d290',
+            paymentMethod: 'VNPAY',
+            returnUrl: `http://127.0.0.1:3100/recruiter/billing/result?checkout=${key}&result=return`,
+            cancelUrl: `http://127.0.0.1:3100/recruiter/billing/result?checkout=${key}&result=cancel`,
+        },
+    });
+    expect(created.status()).toBe(201);
+    const order = await created.json();
+    const webhookQueries: string[] = [];
+    page.on('request', req => {
+        if (req.url().includes('/api/bff/webhooks/vnpay/return')) {
+            webhookQueries.push(new URL(req.url()).search);
+        }
+    });
+
+    await page.goto('/recruiter/pricing');
+    await page.evaluate(({ key, order }) => {
+        sessionStorage.setItem('talentai:subscription-checkout', JSON.stringify({
+            key,
+            planId: order.itemId,
+            method: 'VNPAY',
+            orderId: order.orderId,
+            orderCode: order.orderCode,
+        }));
+    }, { key, order });
+
+    await page.goto(`/recruiter/billing/result?checkout=${key}&result=return&vnp_Amount=49900000&vnp_OrderInfo=Thanh+toan+goi+Basic&vnp_ResponseCode=00&vnp_TransactionStatus=00&vnp_TxnRef=${order.orderCode}&vnp_SecureHash=validhash123`);
+    await expect(page).toHaveURL(`/recruiter/billing/result?orderId=${order.orderId}`, { timeout: 15000 });
+    await expect(page.getByRole('heading', { name: 'Thanh toán thành công', exact: true })).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole('heading', { name: 'Gói đã được kích hoạt', exact: true })).toBeVisible({ timeout: 15000 });
+    expect(webhookQueries).toHaveLength(1);
+    expect(webhookQueries[0]).toContain('vnp_OrderInfo=Thanh+toan+goi+Basic');
+    expect(webhookQueries[0]).not.toContain('checkout=');
+    expect(webhookQueries[0]).not.toContain('result=');
+
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Thanh toán thành công', exact: true })).toBeVisible();
+    expect(webhookQueries).toHaveLength(1);
+});
+
+test('keeps PENDING status when VNPay return signature fails verification', async ({ page }) => {
+    const key = crypto.randomUUID();
+    const csrf = (await (await page.request.get('/api/bff/auth/csrf')).json()).csrfToken;
+    const created = await page.request.post('/api/bff/orders', {
+        headers: { Origin: 'http://127.0.0.1:3100', 'X-CSRF-Token': csrf, 'Idempotency-Key': key },
+        data: {
+            itemType: 'SUBSCRIPTION',
+            itemId: '4a7f01c8-8924-42b7-a38f-9a489d81d290',
+            paymentMethod: 'VNPAY',
+            returnUrl: `http://127.0.0.1:3100/recruiter/billing/result?checkout=${key}&result=return`,
+            cancelUrl: `http://127.0.0.1:3100/recruiter/billing/result?checkout=${key}&result=cancel`,
+        },
+    });
+    const order = await created.json();
+    await page.route('**/api/bff/orders/*/status', route => route.continue({ headers: { ...route.request().headers(), 'x-mock-scenario': 'pending' } }));
+    await page.goto('/recruiter/pricing');
+    await page.evaluate(({ key, order }) => {
+        sessionStorage.setItem('talentai:subscription-checkout', JSON.stringify({
+            key,
+            planId: order.itemId,
+            method: 'VNPAY',
+            orderId: order.orderId,
+            orderCode: order.orderCode,
+        }));
+    }, { key, order });
+
+    await page.goto(`/recruiter/billing/result?checkout=${key}&result=return&vnp_Amount=49900000&vnp_ResponseCode=00&vnp_TxnRef=${order.orderCode}&vnp_SecureHash=invalid`);
+    await expect(page.getByRole('heading', { name: 'Đang xử lý thanh toán', exact: true })).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('Chưa thể đồng bộ kết quả trực tiếp từ VNPay.', { exact: false })).toBeVisible();
 });

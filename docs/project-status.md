@@ -1,5 +1,12 @@
 # Trạng thái triển khai
 
+## Chuyển luồng thanh toán mặc định sang VNPay và đồng bộ returnUrl (2026-12-11)
+
+- Chuyển phương thức mặc định trên hộp thoại đăng ký gói từ VietQR (`BANK`) sang **VNPay** (`VNPAY`, logo cục bộ `public/payment-logos/vnpay.svg`); đồng bộ nhãn `VNPAY: 'VNPay'` ở lịch sử thanh toán, bộ lọc `provider=VNPAY` cho Admin và chuẩn hóa dữ liệu `sessionStorage` cũ từ `BANK` sang `VNPAY`.
+- Điều chỉnh `useCheckout` và `PaymentInstructions` dùng `shouldDisplayInlineQr` dựa vào `qrCodeUrl` thực tế thay vì chỉ tên provider: khi backend trả `paymentProvider: "VNPAY"` (hoặc alias `VIETQR`), `paymentUrl` hợp lệ và `qrCodeUrl: ""`, FE redirect thẳng sang cổng VNPay và hiển thị nút `"Tiếp tục thanh toán qua VNPay"` nếu quay lại khi đơn còn `PENDING`/`CREATED`. Vẫn giữ luồng QR nội bộ khi backend trả ảnh `qrCodeUrl` hợp lệ cho đơn cũ.
+- Bổ sung contract `GET /webhooks/vnpay/return`, BFF `/api/bff/webhooks/vnpay/return` (validate phiên `recruiter`, kiểm tra chặt các tham số `vnp_*`, forward nguyên bản không kèm `Cookie`/`Authorization` tới backend) và hook `useVnpayReturnConfirmation` trên `/recruiter/billing/result` để xác thực HMAC-SHA512 trước khi dọn URL và polling trạng thái đơn.
+- Kiểm thử sau chỉnh sửa cuối: `contract:lint` (4 warning sẵn có), `gen:api`, `typecheck`, `lint` (4 warning sẵn có ở `.github/modernize`), toàn bộ **117 file / 979 unit test** và **17/17 E2E Playwright** (`tests/e2e/subscription-checkout.spec.ts` trên bản build Turbopack mock + `SUBSCRIPTION_E2E_AUTH_STUB=1`) đều pass. Chi tiết tại [vnpay-payment-integration-report.md](vnpay-payment-integration-report.md).
+
 ## Hoàn thiện xóa mềm tài khoản qua Admin (2026-12-08)
 
 - Theo yêu cầu người dùng, nối `DELETE /admin/users/{userId}` tới Auth qua BFF. Lý do được chuẩn hóa và kiểm tra 5–500 ký tự ở UI/service/BFF/mock. BFF kiểm tra phiên Admin, CSRF/origin và tự xóa; giữ mã lỗi Admin cuối cùng/đã xóa, không lộ thông báo backend thô. Chỉ HTTP 204 xác nhận thành công; không retry lệnh xóa và dùng khóa ghi chung với khóa/mở khóa/đổi vai trò.

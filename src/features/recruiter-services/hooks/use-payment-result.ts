@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { paymentApi } from '../services/payment-api';
 import { subscriptionApi } from '../services/subscription-api';
 import { subscriptionPlanKeys } from '../query-keys';
-import { ACTIVATION_MAX_CHECKS, isActivePlan, isPendingPayment, PAYMENT_MAX_CHECKS, PAYMENT_POLL_INTERVAL } from '../payment-presentation';
+import { ACTIVATION_MAX_CHECKS, isActivePlan, isPendingPayment, PAYMENT_MAX_CHECKS, PAYMENT_POLL_INTERVAL, type VnpayReturnQuery } from '../payment-presentation';
 
 export function usePaymentResult(orderId?: string) {
     const [cycle, setCycle] = useState(0);
@@ -31,6 +31,19 @@ export function usePaymentResult(orderId?: string) {
         refetchInterval: query => query.state.error || !isPendingPayment(query.state.data?.order.status) || (query.state.data?.attempt ?? 0) >= PAYMENT_MAX_CHECKS ? false : PAYMENT_POLL_INTERVAL,
     });
     return { detail, status, restart: () => { setCycle(value => value + 1); void detail.refetch(); } };
+}
+
+export function useVnpayReturnConfirmation(vnpayReturn?: VnpayReturnQuery) {
+    return useQuery({
+        queryKey: subscriptionPlanKeys.vnpayReturn(vnpayReturn?.rawQuery ?? ''),
+        queryFn: () => paymentApi.confirmVnpayReturn(vnpayReturn!.rawQuery, vnpayReturn!.txnRef, vnpayReturn!.secureHash),
+        enabled: Boolean(vnpayReturn),
+        retry: false,
+        staleTime: Infinity,
+        refetchOnWindowFocus: false,
+        refetchOnReconnect: false,
+        refetchOnMount: false,
+    });
 }
 
 export function useSubscriptionActivation(code: string | undefined, paid: boolean) {
