@@ -1,5 +1,12 @@
 # Tích hợp quản lý CV ứng viên
 
+## Bổ sung đổi tên và thay tệp — 09/12/2026
+
+- Thẻ CV dùng để ứng tuyển có Đổi tên CV (tên hiển thị 1–200 ký tự) và Thay file (PDF/DOCX tối đa 5 MB). Tái sử dụng modal, schema/file validator và cache hiện có; giữ dữ liệu khi lỗi, không tự retry PUT. Xem trạng thái kiểm thử mới nhất ở đầu `docs/project-status.md`.
+- BFF/client dùng `PUT /cvs/{cvId}` với `{ title }` và `PUT /cvs/{cvId}/file` với multipart `{ file }`, tương ứng hai PUT cùng đường dẫn qua gateway `/api/v1` tới Profile Service. Kết quả là `UploadedCv`; giữ id/cvId/title/default/version/createdAt khi thay tệp. Tên mới không thay fileName; thay tệp không tạo bản CV/phiên bản mới.
+- BFF kiểm tra phiên candidate, CSRF/origin, tệp và phản hồi đúng bản ghi; mock có cách ly chủ sở hữu và trả bytes mới. Sau thành công cập nhật cache metadata, loại bytes cũ và đồng bộ lại các màn hình dùng danh sách CV. Thao tác mặc định/xóa/upload hiện có vẫn dùng các API cũ.
+- Giới hạn backend đã quan sát: `ResumeApplicationService.replaceResumeFile` xóa storage cũ trước upload mới. Lỗi thay tệp không đảm bảo file cũ vẫn truy cập được; việc xử lý nguyên tử/khôi phục thuộc backend, chưa thay đổi trong tác vụ FE này. Giao diện nhắc giữ bản sao file cũ, không hứa khả năng khôi phục. Nội dung bên dưới là lịch sử tích hợp trước đợt bổ sung này.
+
 Nguồn API: Swagger profile-service cổng 3002, nhóm **Candidate Resumes (CVs)**. Contract BFF ở `contracts/openapi.yaml`; snapshot ở `contracts/upstream/candidate-profile.openapi.json`.
 
 ## Các thao tác đã nối
