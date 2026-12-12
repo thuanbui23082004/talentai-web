@@ -28,4 +28,13 @@ export const paymentApi = {
         if (!response.data || response.error) throw toApiError(response.response.status, response.error);
         return response.data;
     },
+    async confirmVnpayReturn(rawVnpayQuery: string, vnpTxnRef: string, vnpSecureHash: string, signal?: AbortSignal) {
+        const response = await apiClient.GET('/webhooks/vnpay/return', {
+            params: { query: { vnp_TxnRef: vnpTxnRef, vnp_SecureHash: vnpSecureHash } },
+            querySerializer: () => rawVnpayQuery,
+            signal,
+        });
+        if (!response.data || response.error) throw toApiError(response.response.status, response.error);
+        return response.data;
+    },
 };

@@ -24,7 +24,7 @@ export function handleMockCheckout(request: Request, userId: string, id?: string
         const existing = store.keys.get(key);
         if (existing) {
             const order = store.orders.get(existing)!;
-            if (order.itemId !== input.itemId || order.paymentProvider !== (input.paymentMethod ?? 'VIETQR')) return apiError(409, 'CONFLICT', 'Lần mua đã có thông tin khác.');
+            if (order.itemId !== input.itemId || order.paymentProvider !== (input.paymentMethod ?? 'VNPAY')) return apiError(409, 'CONFLICT', 'Lần mua đã có thông tin khác.');
             return Response.json(publicOrder(order), { status: 201, headers });
         }
         const plan = mockSubscriptionPlans.find(plan => plan.id === input.itemId && plan.price > 0);
@@ -32,7 +32,7 @@ export function handleMockCheckout(request: Request, userId: string, id?: string
         const orderId = `00000000-0000-4000-8000-${String(92000 + store.next).padStart(12, '0')}`;
         const paymentUrl = new URL('/recruiter/billing/result', request.headers.get('origin') ?? request.url);
         paymentUrl.searchParams.set('orderId', orderId);
-        const order = { ...mockSubscriptionOrder, userId, orderId, orderCode: 1795737600000 + store.next++, itemId: plan.id, amount: plan.price, currency: plan.currency, paymentProvider: input.paymentMethod ?? 'VIETQR', paymentUrl: paymentUrl.href, reads: 0, scenario };
+        const order = { ...mockSubscriptionOrder, userId, orderId, orderCode: 1795737600000 + store.next++, itemId: plan.id, amount: plan.price, currency: plan.currency, paymentProvider: input.paymentMethod ?? 'VNPAY', paymentUrl: paymentUrl.href, qrCodeUrl: '', reads: 0, scenario };
         store.orders.set(orderId, order);
         store.keys.set(key, orderId);
         return Response.json(publicOrder(order), { status: 201, headers });
@@ -48,13 +48,54 @@ export function handleMockCheckout(request: Request, userId: string, id?: string
         if (++order.reads >= 3 && outcome !== 'pending') {
             order.status = outcome === 'failed' ? 'FAILED' : outcome === 'cancelled' ? 'CANCELLED' : outcome === 'expired' ? 'EXPIRED' : 'PAID';
             if (order.status === 'PAID') {
-                const plan = mockSubscriptionPlans.find(plan => plan.id === order.itemId)!;
-                store.subscriptions.set(userId, { ...mockCurrentSubscription, subscriptionId: order.orderId, plan: { code: plan.code, name: plan.name }, status: 'ACTIVE', daysRemaining: plan.durationDays, quotas: Object.fromEntries(Object.entries(plan.features).map(([key, value]) => [key, { limit: value, used: 0, remaining: value }])) });
+                activateMockSubscription(userId, order);
             }
         }
     }
     const value = publicOrder(order);
     return Response.json(new URL(request.url).pathname.endsWith('/status') ? { orderId: value.orderId, orderCode: value.orderCode, status: value.status, paymentUrl: value.paymentUrl, qrCodeUrl: value.qrCodeUrl, expiresAt: value.expiresAt } : value, { headers });
+}
+
+function activateMockSubscription(userId: string, order: Order) {
+    const plan = mockSubscriptionPlans.find(item => item.id === order.itemId);
+    if (!plan) return;
+    store.subscriptions.set(userId, {
+        ...mockCurrentSubscription,
+        subscriptionId: order.orderId,
+        plan: { code: plan.code, name: plan.name },
+        status: 'ACTIVE',
+        daysRemaining: plan.durationDays,
+        quotas: Object.fromEntries(Object.entries(plan.features).map(([key, value]) => [key, { limit: value, used: 0, remaining: value }])),
+    });
+}
+
+/** Simulate VNPay return signature verification and PAID/CANCELLED/FAILED order update in mock mode. */
+export function handleMockVnpayReturn(request: Request, userId: string, params: URLSearchParams) {
+    const scenario = request.headers.get('x-mock-scenario');
+    if (scenario === 'error') return apiError(503, 'SERVICE_UNAVAILABLE', 'Chưa thể đồng bộ kết quả từ VNPay.');
+    if (scenario === 'unauthorized') return apiError(401, 'SESSION_EXPIRED', 'Phiên đăng nhập đã hết hạn.');
+    if (scenario === 'forbidden') return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xác thực giao dịch này.');
+    const secureHash = params.get('vnp_SecureHash') ?? '';
+    if (scenario === 'invalid-signature' || secureHash === 'invalid') {
+        return apiError(400, 'BAD_REQUEST', 'Không thể xác thực chữ ký hoặc dữ liệu phản hồi từ VNPay.');
+    }
+    const txnRef = params.get('vnp_TxnRef') ?? '';
+    const order = [...store.orders.values()].find(item => String(item.orderCode) === txnRef || item.orderId === txnRef);
+    if (!order) return apiError(404, 'NOT_FOUND', 'Không tìm thấy đơn hàng tương ứng.');
+    if (order.userId !== userId) return apiError(403, 'FORBIDDEN', 'Đơn hàng thuộc tài khoản khác.');
+    if (['PENDING', 'CREATED'].includes(order.status)) {
+        const responseCode = params.get('vnp_ResponseCode') ?? '';
+        const transactionStatus = params.get('vnp_TransactionStatus') ?? '';
+        if (responseCode === '00' && (!transactionStatus || transactionStatus === '00')) {
+            order.status = 'PAID';
+            activateMockSubscription(userId, order);
+        } else if (responseCode === '24') {
+            order.status = 'CANCELLED';
+        } else if (responseCode) {
+            order.status = 'FAILED';
+        }
+    }
+    return Response.json({ processed: true, orderId: order.orderId, status: order.status }, { headers });
 }
 
 function publicOrder(order: Order) {

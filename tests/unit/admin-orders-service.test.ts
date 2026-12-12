@@ -24,6 +24,9 @@ test('maps paged orders and only validated filters through the gateway', async (
   expect(result.status).toBe(200);
   expect(await result.json()).toMatchObject({ items: [{ id: order.orderId, orderCode: '1795600000000', status: 'PAID', provider: 'VIETQR' }], meta: { page: 1 } });
   expect(String(fetch.mock.calls.at(-1)?.[0])).toContain('/admin/orders?page=1&size=20&sort=createdAt%2Cdesc&status=PAID&provider=MOMO');
+  const vnpay = await handleAdminOrders(request('?provider=VNPAY'), base);
+  expect(vnpay.status).toBe(200);
+  expect(String(fetch.mock.calls.at(-1)?.[0])).toContain('provider=VNPAY');
 });
 test.each(orderStatuses)('validates list, filter and detail for order status %s', async status => {
   const fetch = network('ADMIN', url => Response.json(url.includes('?') ? paged([{ ...order, status }]) : { ...order, status }));

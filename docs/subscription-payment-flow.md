@@ -2,6 +2,8 @@
 
 Ngày thực hiện: 27/11/2026. Phạm vi: gói dịch vụ của **nhà tuyển dụng**.
 
+Cập nhật 11/12/2026: Thay thế lựa chọn mặc định VietQR sang **VNPay** (`paymentMethod: "VNPAY"`), chuyển sang redirect `paymentUrl` khi không có `qrCodeUrl` hợp lệ và bổ sung cơ chế FE tự động forward query `vnp_*` từ `returnUrl` sang `GET /api/bff/webhooks/vnpay/return` (proxy tới `GET /api/v1/webhooks/vnpay/return`). Chi tiết xem [Báo cáo tích hợp VNPay](vnpay-payment-integration-report.md).
+
 ## Sửa lần đăng ký bị giữ sau khi tạo đơn thất bại
 
 - BFF chỉ chuyển lỗi `502` kèm mã `PAYMENT_GATEWAY_ERROR` từ POST tạo đơn thành lỗi xác nhận tạo đơn thất bại. Backend rollback đơn trong trường hợp này. Timeout, mất mạng, proxy 502 và phản hồi không hợp lệ vẫn là kết quả chưa xác định.
@@ -55,7 +57,8 @@ Frontend chỉ gọi `/api/bff/*`. BFF lấy gateway từ biến server-only `BA
 Request tạo đơn gồm `itemType: "SUBSCRIPTION"`, `itemId` từ danh mục, `returnUrl` và `cancelUrl`. Callback là `<origin FE>/recruiter/billing/result?checkout=<UUID>&result=return|cancel`.
 
 - Header `Idempotency-Key: <UUID>` giữ nguyên khi thử lại cùng lần mua chưa rõ kết quả.
-- VietQR / chuyển khoản: **bỏ paymentMethod**. MoMo gửi `MOMO`, ZaloPay gửi `ZALOPAY`.
+- Phương thức thanh toán trên UI gồm: `VNPAY` (mặc định), `MOMO`, `ZALOPAY`. Vẫn giữ tương thích ngược hiển thị nhãn và QR nội bộ cho các đơn lịch sử có `paymentProvider` là `VIETQR` / `BANK` / `BANK_QR` / `PAYOS` kèm `qrCodeUrl` hợp lệ.
+- Bổ sung `GET /webhooks/vnpay/return` (BFF `/api/bff/webhooks/vnpay/return`) để forward toàn bộ tham số `vnp_*` khi VNPay redirect về `returnUrl`, giúp backend xác thực HMAC-SHA512 và cập nhật đơn sang `PAID`.
 - Không gửi `amount`: giá do backend quyết định. Nếu giá/tiền tệ của đơn khác giá đã xác nhận, FE yêu cầu đồng ý lại trước khi chuyển sang cổng.
 - Contract BFF mở phạm vi mua gói và phương thức UI cần dùng, thêm validation callback, CSRF và idempotency bắt buộc; không tạo endpoint backend không có trong Swagger.
 - `SUBSCRIPTION_DATA_MODE=mock|real` dùng chung cho danh mục, thuê bao và đơn để tránh mock gói nhưng tạo đơn thật. Real phải cấu hình `BACKEND_API_URL=<gateway>/api/v1` và restart FE.

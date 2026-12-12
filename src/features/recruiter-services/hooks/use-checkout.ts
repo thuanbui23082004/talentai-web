@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { checkoutAttempt, discardRejectedCheckout, readCheckoutAttempt } from '../checkout-storage';
-import { isRejectedCheckout, isVietQrPayment, paymentErrorMessage, safePaymentUrl } from '../payment-presentation';
+import { isRejectedCheckout, paymentErrorMessage, safePaymentUrl, shouldDisplayInlineQr } from '../payment-presentation';
 import type { PaymentMethod, SubscriptionOrder, SubscriptionPlan } from '../types';
 import { reconcileCheckout } from '../services/reconcile-checkout';
 import { createCheckoutOrder, recoverCheckout } from '../services/checkout-order';
@@ -81,8 +81,8 @@ export function useCheckout() {
 
     function proceed(value = order) {
         if (!value) return;
-        // VietQR paymentUrl may be the QR image itself. Keep status polling in the app.
-        if (isVietQrPayment(value.paymentProvider ?? readCheckoutAttempt()?.method)) {
+        // Only keep inline QR flows inside the app when the backend provides a valid QR image.
+        if (shouldDisplayInlineQr(value)) {
             router.push(`/recruiter/billing/result?orderId=${value.orderId}`);
             return;
         }

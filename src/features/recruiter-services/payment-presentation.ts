@@ -5,10 +5,46 @@ export const PAYMENT_POLL_INTERVAL = 3000;
 export const PAYMENT_MAX_CHECKS = 30;
 export const ACTIVATION_MAX_CHECKS = 10;
 export const paymentHistoryStates: Record<SubscriptionOrderState, string> = { CREATED: 'Đã tạo', PENDING: 'Chờ thanh toán', PAID: 'Đã thanh toán', FAILED: 'Thất bại', CANCELLED: 'Đã hủy', EXPIRED: 'Hết hạn', REFUNDED: 'Đã hoàn tiền' };
-export const paymentProviderLabels: Record<string, string> = { VIETQR: 'VietQR', BANK: 'Chuyển khoản', BANK_QR: 'VietQR', MOMO: 'MoMo', ZALOPAY: 'ZaloPay', PAYOS: 'PayOS' };
+export const paymentProviderLabels: Record<string, string> = { VNPAY: 'VNPay', VIETQR: 'VietQR', BANK: 'Chuyển khoản', BANK_QR: 'VietQR', MOMO: 'MoMo', ZALOPAY: 'ZaloPay', PAYOS: 'PayOS' };
 export const isPendingPayment = (state?: SubscriptionOrderState) => state === 'CREATED' || state === 'PENDING';
 export function isVietQrPayment(provider?: string | null) {
     return Boolean(provider && ['VIETQR', 'BANK', 'BANK_QR', 'CASSO', 'PAYOS'].includes(provider.toUpperCase()));
+}
+export function shouldDisplayInlineQr(payment: { paymentProvider?: string | null; paymentUrl?: string | null; qrCodeUrl?: string | null }) {
+    const qr = safeQrImage(payment.qrCodeUrl);
+    if (!qr) return false;
+    return isVietQrPayment(payment.paymentProvider) || payment.paymentUrl === payment.qrCodeUrl;
+}
+export type VnpayReturnQuery = { rawQuery: string; txnRef: string; secureHash: string };
+const VNPAY_PARAM_KEY = /^vnp_[A-Za-z0-9_]+$/;
+export function extractVnpayReturnQuery(search: string): VnpayReturnQuery | undefined {
+    const raw = search.startsWith('?') ? search.slice(1) : search;
+    if (!raw) return undefined;
+    const segments: string[] = [];
+    const seen = new Set<string>();
+    let txnRef = '';
+    let secureHash = '';
+    for (const part of raw.split('&')) {
+        if (!part) continue;
+        const eq = part.indexOf('=');
+        const rawKey = eq >= 0 ? part.slice(0, eq) : part;
+        const rawValue = eq >= 0 ? part.slice(eq + 1) : '';
+        let key: string;
+        let value: string;
+        try {
+            key = decodeURIComponent(rawKey);
+            value = decodeURIComponent(rawValue.replace(/\+/g, ' '));
+        } catch {
+            continue;
+        }
+        if (!VNPAY_PARAM_KEY.test(key) || seen.has(key)) continue;
+        seen.add(key);
+        segments.push(part);
+        if (key === 'vnp_TxnRef') txnRef = value.trim();
+        if (key === 'vnp_SecureHash') secureHash = value.trim();
+    }
+    if (!txnRef || !secureHash) return undefined;
+    return { rawQuery: segments.join('&'), txnRef, secureHash };
 }
 export const isActivePlan = (subscription: CurrentSubscription | undefined, code?: string) => Boolean(code && subscription?.status === 'ACTIVE' && subscription.plan?.code === code);
 

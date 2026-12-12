@@ -7,7 +7,7 @@ import type { PaymentMethod } from "../types";
 import { paymentInstructionMessages } from "../messages";
 
 const PAYMENT_METHODS: { value: PaymentMethod; label: string; logo: string }[] = [
-    { value: "BANK", label: "VietQR", logo: "/payment-logos/vietqr.png" },
+    { value: "VNPAY", label: "VNPay", logo: "/payment-logos/vnpay.svg" },
     { value: "MOMO", label: "MoMo", logo: "/payment-logos/momo.svg" },
     { value: "ZALOPAY", label: "ZaloPay", logo: "/payment-logos/zalopay.svg" },
 ];

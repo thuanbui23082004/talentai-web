@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { handleCurrentSubscription, handleSubscriptionOrder } from '@/server/bff/recruiter/subscription-checkout';
+import { handleVnpayReturnWebhook } from '@/server/bff/recruiter/vnpay-return';
 import { csrfTokenFor } from '@/server/bff/auth/cookies';
 import subscription from '../../contracts/examples/current-subscription.json';
 import order from '../../contracts/examples/subscription-order.json';
@@ -50,7 +51,7 @@ describe('current subscription', () => {
 });
 
 const key = '00000000-0000-4000-8000-000000095001';
-function input(method?: 'MOMO' | 'ZALOPAY') {
+function input(method?: 'VNPAY' | 'MOMO' | 'ZALOPAY') {
     return { itemType: 'SUBSCRIPTION', itemId: order.itemId, ...(method ? { paymentMethod: method } : {}), returnUrl: `https://web.test/recruiter/billing/result?checkout=${key}&result=return`, cancelUrl: `https://web.test/recruiter/billing/result?checkout=${key}&result=cancel` };
 }
 function write(path = '/orders', body: unknown = input(), extra: Record<string, string> = {}) {
@@ -88,7 +89,7 @@ describe('payment order integration', () => {
         const response = await handleSubscriptionOrder(write('/orders', input('ZALOPAY'), { 'x-mock-scenario': 'payment-rejected' }));
         expect((await response.json()).error.code).toBe('PAYMENT_GATEWAY_ERROR');
     });
-    it.each([undefined, 'MOMO', 'ZALOPAY'] as const)('creates once with server pricing and method %s', async method => {
+    it.each([undefined, 'VNPAY', 'MOMO', 'ZALOPAY'] as const)('creates once with server pricing and method %s', async method => {
         const fetcher = paymentNetwork();
         const response = await handleSubscriptionOrder(write('/orders', input(method)), gateway);
         expect(response.status).toBe(201);
@@ -156,5 +157,80 @@ describe('payment order integration', () => {
         fetcher.mockImplementation(async () => Response.json({ success: true, data: { profile: { id: '00000000-0000-4000-8000-000000000004', email: 'other@example.test', displayName: 'Recruiter khác', status: 'ACTIVE', roles: ['RECRUITER'] } } }));
         expect((await handleSubscriptionOrder(request(`/orders/${purchase.orderId}/status`))).status).toBe(403);
         expect((await handleSubscriptionOrder(write(`/orders/${purchase.orderId}/cancel`, {}))).status).toBe(403);
+    });
+});
+
+describe('vnpay return webhook forwarding', () => {
+    const validQuery = '?vnp_Amount=49900000&vnp_OrderInfo=Thanh+toan+goi+Basic&vnp_ResponseCode=00&vnp_TransactionStatus=00&vnp_TxnRef=1795737600001&vnp_SecureHash=validhash';
+
+    it('forwards raw vnp_* query string without cookies and handles gateway responses', async () => {
+        const fetcher = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+            if (String(url).endsWith('/auth/me')) return Response.json({ success: true, data: { profile: { id: userId, email: 'checkout@example.test', displayName: 'Kiểm thử', status: 'ACTIVE', roles: ['RECRUITER'] } } });
+            expect(String(url)).toBe(`${gateway}/webhooks/vnpay/return${validQuery}`);
+            expect(init?.method).toBe('GET');
+            expect(new Headers(init?.headers).has('Cookie')).toBe(false);
+            expect(new Headers(init?.headers).has('Authorization')).toBe(false);
+            return Response.json({ RspCode: '00', Message: 'Confirm Success', orderId: order.orderId, status: 'PAID' });
+        });
+        const response = await handleVnpayReturnWebhook(request(`/webhooks/vnpay/return${validQuery}`), gateway);
+        expect(response.status).toBe(200);
+        expect(await response.json()).toEqual({ processed: true, orderId: order.orderId, status: 'PAID' });
+
+        fetcher.mockImplementation(async url => String(url).endsWith('/auth/me')
+            ? Response.json({ success: true, data: { profile: { id: userId, email: 'checkout@example.test', displayName: 'Kiểm thử', status: 'ACTIVE', roles: ['RECRUITER'] } } })
+            : new Response(null, { status: 200 }));
+        expect(await (await handleVnpayReturnWebhook(request(`/webhooks/vnpay/return${validQuery}`), gateway)).json()).toEqual({ processed: true });
+
+        fetcher.mockImplementation(async url => String(url).endsWith('/auth/me')
+            ? Response.json({ success: true, data: { profile: { id: userId, email: 'checkout@example.test', displayName: 'Kiểm thử', status: 'ACTIVE', roles: ['RECRUITER'] } } })
+            : Response.json({ RspCode: '97', Message: 'Invalid signature' }));
+        expect(await (await handleVnpayReturnWebhook(request(`/webhooks/vnpay/return${validQuery}`), gateway)).json()).toEqual({ processed: false });
+    });
+
+    it('rejects non-GET, unauthenticated, non-recruiter and invalid query parameters', async () => {
+        expect((await handleVnpayReturnWebhook(new Request(`https://web.test/api/bff/webhooks/vnpay/return${validQuery}`, { method: 'POST', headers: { Cookie: `access_token=${token}` } }), gateway)).status).toBe(405);
+        expect((await handleVnpayReturnWebhook(new Request(`https://web.test/api/bff/webhooks/vnpay/return${validQuery}`), gateway)).status).toBe(401);
+        network('CANDIDATE');
+        expect((await handleVnpayReturnWebhook(request(`/webhooks/vnpay/return${validQuery}`), gateway)).status).toBe(403);
+        network('RECRUITER');
+        for (const bad of ['', '?vnp_TxnRef=123', '?checkout=abc&vnp_TxnRef=123&vnp_SecureHash=sig', '?vnp_TxnRef=123&vnp_TxnRef=456&vnp_SecureHash=sig']) {
+            expect((await handleVnpayReturnWebhook(request(`/webhooks/vnpay/return${bad}`), gateway)).status).toBe(422);
+        }
+    });
+
+    it('maps upstream 400/404/500 safely without leaking internal messages', async () => {
+        for (const [status, expected] of [[400, 400], [404, 404], [500, 503]] as const) {
+            const fetcher = vi.spyOn(globalThis, 'fetch').mockImplementation(async url => String(url).endsWith('/auth/me')
+                ? Response.json({ success: true, data: { profile: { id: userId, email: 'checkout@example.test', displayName: 'Kiểm thử', status: 'ACTIVE', roles: ['RECRUITER'] } } })
+                : Response.json({ message: 'SQL leak secret' }, { status }));
+            const res = await handleVnpayReturnWebhook(request(`/webhooks/vnpay/return${validQuery}`), gateway);
+            expect(res.status).toBe(expected);
+            expect(await res.text()).not.toContain('SQL');
+            fetcher.mockRestore();
+        }
+    });
+
+    it('updates mock order to PAID/CANCELLED/FAILED, validates signature and enforces ownership', async () => {
+        network();
+        const vnpayKey = '00000000-0000-4000-8000-000000095004';
+        const vnpayInput = JSON.parse(JSON.stringify(input('VNPAY')).replaceAll(key, vnpayKey));
+        const created = await (await handleSubscriptionOrder(write('/orders', vnpayInput, { 'Idempotency-Key': vnpayKey }))).json();
+        const invalidRes = await handleVnpayReturnWebhook(request(`/webhooks/vnpay/return?vnp_TxnRef=${created.orderCode}&vnp_ResponseCode=00&vnp_SecureHash=invalid`));
+        expect(invalidRes.status).toBe(400);
+        expect((await (await handleSubscriptionOrder(request(`/orders/${created.orderId}/status`))).json()).status).toBe('PENDING');
+
+        const paidRes = await handleVnpayReturnWebhook(request(`/webhooks/vnpay/return?vnp_TxnRef=${created.orderCode}&vnp_ResponseCode=00&vnp_TransactionStatus=00&vnp_SecureHash=validhash`));
+        expect(paidRes.status).toBe(200);
+        expect(await paidRes.json()).toEqual({ processed: true, orderId: created.orderId, status: 'PAID' });
+        expect((await (await handleCurrentSubscription(request())).json()).plan.code).toBe('BASIC');
+
+        const cancelKey = '00000000-0000-4000-8000-000000095003';
+        const cancelInput = JSON.parse(JSON.stringify(input('VNPAY')).replaceAll(key, cancelKey));
+        const second = await (await handleSubscriptionOrder(write('/orders', cancelInput, { 'Idempotency-Key': cancelKey }))).json();
+        const cancelRes = await handleVnpayReturnWebhook(request(`/webhooks/vnpay/return?vnp_TxnRef=${second.orderCode}&vnp_ResponseCode=24&vnp_SecureHash=validhash`));
+        expect(await cancelRes.json()).toEqual({ processed: true, orderId: second.orderId, status: 'CANCELLED' });
+
+        vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ success: true, data: { profile: { id: '00000000-0000-4000-8000-000000000004', email: 'other@example.test', displayName: 'Recruiter khác', status: 'ACTIVE', roles: ['RECRUITER'] } } }));
+        expect((await handleVnpayReturnWebhook(request(`/webhooks/vnpay/return?vnp_TxnRef=${second.orderCode}&vnp_ResponseCode=00&vnp_SecureHash=validhash`))).status).toBe(403);
     });
 });

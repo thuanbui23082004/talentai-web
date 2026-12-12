@@ -26,7 +26,7 @@ export function CheckoutDialog({
 }) {
     const [method, setMethod] = useState<PaymentMethod>(() => {
         const attempt = readCheckoutAttempt();
-        return attempt?.planId === plan.id ? attempt.method : "BANK";
+        return attempt?.planId === plan.id ? attempt.method : "VNPAY";
     });
     const checkout = useCheckout();
     const plans = useSubscriptionPlans();
@@ -128,11 +128,8 @@ export function CheckoutDialog({
                                     {previousPlan?.name ??
                                         "Gói dịch vụ đã chọn trước"}{" "}
                                     ·{" "}
-                                    {previous.method === "BANK"
-                                        ? "VietQR / Chuyển khoản"
-                                        : paymentProviderLabels[
-                                              previous.method
-                                          ]}
+                                    {paymentProviderLabels[previous.method] ??
+                                        previous.method}
                                 </p>
                                 <p className="text-muted-foreground leading-relaxed">
                                     {previous.orderId
