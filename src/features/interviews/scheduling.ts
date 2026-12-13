@@ -10,6 +10,17 @@ export function dateLabel(value: string, options: Intl.DateTimeFormatOptions = {
     return new Intl.DateTimeFormat('vi-VN', { ...options, timeZone: timezone }).format(new Date(value.length === 10 ? value + 'T05:00:00Z' : value));
 }
 export const timeLabel = (value: string, timezone = INTERVIEW_TIMEZONE) => dateLabel(value, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }, timezone);
+export function interviewDuration(item: Pick<RecruiterInterview, 'startTime' | 'endTime'>) { return `${Math.max(1, Math.round((Date.parse(item.endTime) - Date.parse(item.startTime)) / 60000))} phút`; }
+export function interviewModeLabel(item: Pick<RecruiterInterview, 'mode' | 'meetingUrl' | 'location'>) {
+    if (item.mode === 'offline') return item.location ? `Trực tiếp · ${item.location}` : 'Trực tiếp';
+    try {
+        const host = new URL(item.meetingUrl ?? '').hostname.toLowerCase();
+        if (host === 'meet.google.com') return 'Trực tuyến · Google Meet';
+        if (host === 'zoom.us' || host.endsWith('.zoom.us')) return 'Trực tuyến · Zoom';
+        if (host === 'teams.microsoft.com' || host === 'teams.live.com') return 'Trực tuyến · Microsoft Teams';
+    } catch { /* A missing meeting link does not identify a platform. */ }
+    return 'Trực tuyến';
+}
 export function localDay(value: string, timezone = INTERVIEW_TIMEZONE) {
     return new Intl.DateTimeFormat('en-CA', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(value));
 }
