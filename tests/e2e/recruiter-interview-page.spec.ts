@@ -141,8 +141,10 @@ test('late short events and a 45 minute appointment stay readable and separate i
         await first.getByRole('link').scrollIntoViewIfNeeded();
         const card = await first.boundingBox(), viewport = await scroll.boundingBox();
         expect(card!.y).toBeGreaterThanOrEqual(viewport!.y); expect(card!.y + card!.height).toBeLessThanOrEqual(viewport!.y + viewport!.height);
-        await first.getByRole('link').focus(); await expect(page.getByRole('tooltip')).toContainText(sample.candidate!.fullName);
-        await expect(page.getByRole('tooltip')).toContainText('22:43–22:45');
+        await first.getByRole('link').focus();
+        const preview = view === 'week' ? page.getByRole('dialog') : page.getByRole('tooltip');
+        await expect(preview).toContainText(sample.candidate!.fullName);
+        await expect(preview).toContainText('22:43–22:45');
         await page.keyboard.press('Escape');
         await page.screenshot({ path: resolve(directory, `calendar-short-${view}.png`), fullPage: true, animations: 'disabled' });
         await first.getByRole('link').click(); await expect(page).toHaveURL(new RegExp(`/recruiter/interviews/${items[0].id}\\?`));
@@ -153,11 +155,11 @@ test('late short events and a 45 minute appointment stay readable and separate i
 test('month event cards show status, keep time visible, offer tooltips and retain overflow navigation', async ({ page }) => {
     const items = Array.from({ length: 4 }, (_, index) => ({ ...sample, id: `93000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`, startTime: `2026-12-11T${String(12 + index).padStart(2, '0')}:43:00Z`, endTime: `2026-12-11T${String(12 + index).padStart(2, '0')}:45:00Z` }));
     await present(page, items); await page.goto('/recruiter/interviews?date=2026-12-11&view=month');
-    const events = page.locator('.iw-month-event'); await expect(events).toHaveCount(3);
+    const events = page.locator('.iw-month-event'); await expect(events).toHaveCount(2);
     await expect(events.first()).toContainText('19:43'); await expect(events.first()).toContainText('Đã hoàn thành');
-    expect((await events.first().boundingBox())!.height).toBe(46);
-    await expect(page.getByRole('button', { name: '+1 lịch khác', exact: true })).toBeVisible();
-    await events.first().focus(); await expect(page.getByRole('tooltip')).toContainText(sample.jobTitle!);
+    expect((await events.first().boundingBox())!.height).toBe(70);
+    await expect(page.getByRole('button', { name: '+2 lịch khác', exact: true })).toBeVisible();
+    await events.first().focus(); await expect(page.getByRole('dialog')).toContainText(sample.jobTitle!);
     await page.keyboard.press('Escape'); await page.screenshot({ path: resolve(directory, 'calendar-month-cards.png'), fullPage: true, animations: 'disabled' });
     await events.first().click(); await expect(page).toHaveURL(new RegExp(`/recruiter/interviews/${items[0].id}\\?`));
 });

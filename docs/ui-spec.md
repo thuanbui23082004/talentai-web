@@ -1,5 +1,15 @@
 # TalentAI — Đặc tả UI dùng chung
 
+## Lịch Tuần/Tháng theo ảnh tham chiếu — 2026-12-13
+
+Lịch Tháng dùng thẻ ba dòng cao 70px: giờ bắt đầu–kết thúc, tên ứng viên, vị trí;
+nền dịu và viền trái theo trạng thái, tối đa hai thẻ rồi +N lịch khác. Ngày hôm nay
+có dấu tím và nhãn chữ. Tuần dùng cùng thứ tự thông tin, giữ mốc giờ, chiều cao
+tối thiểu và kéo đổi lịch hiện có. Hover/focus mở xem nhanh nền trắng, avatar từ
+collection đã tải, trạng thái có chữ, ngày/giờ/hình thức/vòng và sao chép link hợp lệ.
+Preview dùng portal để không bị cắt trong lưới, hỗ trợ Escape và không gọi API từng
+thẻ; bấm thẻ hoặc Xem chi tiết vẫn tới URL chi tiết. Không đưa người phỏng vấn vào.
+
 ## Chi tiết phỏng vấn với phần đầu tím — 2026-12-13
 
 Theo hai ảnh tham chiếu mới: phần đầu dùng chuyển sắc tím từ token thương hiệu,
