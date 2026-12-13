@@ -120,6 +120,15 @@ dụng; có Ngày/Tuần/Tháng, tìm kiếm không dấu, trạng thái/doanh n
 lời mời đang chờ. URL lưu ngày/chế độ/tìm kiếm/bộ lọc/hồ sơ. Mobile đưa lịch tháng
 vào bộ chọn ngày và bộ lọc vào sheet, giữ danh sách dễ quét, không cuộn ngang trang.
 
+Cả bốn chế độ dùng chung card Danh sách/Ngày và thẻ Tuần/Tháng, bảng xem nhanh
+với nhà tuyển dụng qua biến thể ứng viên. Tiêu đề là vị trí tuyển dụng; thông
+tin phụ và ảnh là tên/logo công ty, không dùng tên/ảnh ứng viên. Logo giữ đầy
+đủ tỷ lệ trong nền trắng bo nhẹ. Lấy ảnh theo ID hồ sơ từ bộ sưu tập theo dõi
+ứng tuyển hiện có, dùng chung cache cho lịch, chi tiết và widget; không gọi API
+cho từng card. Thiếu logo dùng tên viết tắt công ty. Phía ứng viên xem lịch và
+đi vào chi tiết để phản hồi; các thao tác đặt lịch/kéo đổi giờ giữ riêng cho nhà
+tuyển dụng.
+
 Chi tiết theo ID có liên kết quay lại khôi phục ngữ cảnh, tiêu đề vị trí/công ty
 và trạng thái. Cột chính hiển thị ngày giờ GMT+7, hình thức, người phỏng vấn khi
 có, link hoặc địa điểm và lời nhắn giữ xuống dòng. Cột phụ có phản hồi lời mời,

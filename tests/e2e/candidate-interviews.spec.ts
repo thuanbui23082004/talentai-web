@@ -11,6 +11,69 @@ const test = base.extend<{ candidateLogin: void }, { candidateAuth: void }>({
 const directory = resolve('artifacts/candidate-interviews');
 const first = mockCandidateInterviews[0], revised = mockCandidateInterviews[2];
 
+test('candidate views reuse recruiter cards with job titles and company logos without recruiter actions', async ({ page }) => {
+    await mkdir(directory, { recursive: true });
+    const title = 'Senior Frontend Developer (React / Next.js) · Sản phẩm doanh nghiệp';
+    const companyName = 'ZaloPay', logo = '/payment-logos/zalopay.svg';
+    const item = { ...first, jobTitle: title, company: { ...first.company!, name: companyName }, candidate: { id: '97000000-0000-4000-8000-000000000001', fullName: 'Nguyễn Minh Anh' } };
+    const meta = { page: 1, pageSize: 100, totalItems: 1, totalPages: 1 };
+    let imageReads = 0;
+    await page.route('**/api/bff/candidate/interviews?*', route => route.fulfill({ json: { items: [item], meta } }));
+    await page.route(`**/api/bff/candidate/interviews/${item.id}`, route => route.fulfill({ json: item }));
+    await page.route('**/api/bff/candidate/application-tracking?*', route => {
+        if (new URL(route.request().url()).searchParams.get('pageSize') === '100') imageReads++;
+        return route.fulfill({ json: { items: [{ id: item.applicationId, jobId: item.jobId, resumeId: '98000000-0000-4000-8000-000000000001', status: 'interview_scheduled', version: 0, appliedAt: '2026-12-10T03:00:00Z', updatedAt: '2026-12-10T03:00:00Z', jobTitle: title, companyName, companyLogoUrl: logo }], meta } });
+    });
+    await page.goto('/candidate/interviews?date=2026-12-14');
+    const main = page.getByRole('main');
+    const row = main.locator('.iw-rich-appointment');
+    await expect(row.locator('.iw-rich-person strong')).toHaveText(title);
+    await expect(row.locator('.iw-rich-role')).toHaveText(companyName);
+    await expect(row.locator('img')).toHaveAttribute('src', logo);
+    await expect.poll(() => row.locator('img').evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    await expect(row).not.toContainText(item.candidate.fullName);
+    await page.screenshot({ path: resolve(directory, 'shared-desktop-agenda.png'), fullPage: true, animations: 'disabled' });
+    await main.getByRole('button', { name: 'Ngày', exact: true }).click();
+    const event = main.locator('.iw-day-event');
+    await expect(event.locator('.iw-day-event-heading>strong')).toHaveText(title);
+    await expect(event.locator('.iw-day-event-person')).toContainText(companyName);
+    await expect(event.locator('img')).toHaveAttribute('src', logo);
+    await expect(event).not.toContainText(item.candidate.fullName);
+    await page.screenshot({ path: resolve(directory, 'shared-desktop-day.png'), fullPage: true, animations: 'disabled' });
+    for (const view of ['Tuần', 'Tháng']) {
+        await main.getByRole('button', { name: view, exact: true }).click();
+        const card = main.locator(view === 'Tuần' ? '.iw-week-event .iw-grid-card-open' : '.iw-month-modern .iw-grid-card-open');
+        await expect(card).toContainText(title); await expect(card).toContainText(companyName);
+        await expect(card.locator('img')).toHaveAttribute('src', logo);
+        await card.focus();
+        const preview = page.getByRole('dialog', { name: title, exact: true });
+        await expect(preview).toBeVisible(); await expect(preview).toContainText(companyName);
+        await expect(preview.locator('img')).toHaveAttribute('src', logo);
+        await expect(preview).not.toContainText(item.candidate.fullName);
+        await expect(preview.getByRole('button', { name: 'Sao chép liên kết', exact: true })).toHaveCount(0);
+        await page.screenshot({ path: resolve(directory, view === 'Tuần' ? 'shared-desktop-week.png' : 'shared-desktop-month.png'), fullPage: true, animations: 'disabled' });
+        await page.keyboard.press('Escape');
+    }
+    expect(imageReads).toBe(1);
+    await expect(main.locator('.iw-event-drag-handle')).toHaveCount(0);
+    await expect(main.getByRole('button', { name: 'Đặt lịch', exact: true })).toHaveCount(0);
+    await main.getByRole('button', { name: 'Danh sách', exact: true }).click();
+    await page.setViewportSize({ width: 375, height: 960 });
+    await expect(row.locator('img')).toHaveAttribute('src', logo);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: resolve(directory, 'shared-mobile-agenda.png'), fullPage: true, animations: 'disabled' });
+    for (const view of ['Ngày', 'Tuần', 'Tháng']) {
+        await main.getByRole('button', { name: view, exact: true }).click();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+        await expect(main.locator('.iw-event-drag-handle')).toHaveCount(0);
+    }
+    await main.getByRole('button', { name: 'Danh sách', exact: true }).click();
+    await row.locator('a').click();
+    await expect(main.locator('.ci-detail-heading h1')).toHaveText(title);
+    await expect(main.locator('.ci-detail-heading img')).toHaveAttribute('src', logo);
+    await expect(main.getByRole('button', { name: 'Xác nhận tham gia', exact: true })).toBeVisible();
+});
+
 test('candidate calendar supports all views and confirms the current invitation with versioned API data', async ({ page }) => {
     await mkdir(directory, { recursive: true });
     await page.goto('/candidate/interviews?date=2026-12-13');
