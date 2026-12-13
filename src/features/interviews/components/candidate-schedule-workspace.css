@@ -1,0 +1,46 @@
+/* Only the calendar owns the viewport; candidate detail/profile pages keep page scrolling. */
+body:has(.candidate-shell .ci-workspace){height:100dvh;overflow:hidden}
+.candidate-shell:has(.ci-workspace){height:100dvh;min-height:0;overflow:hidden}
+.candidate-shell-body:has(.ci-workspace){height:calc(100dvh - 4rem);min-height:0;align-items:stretch}
+#candidate-content:has(.ci-workspace){display:flex;height:100%;min-height:0;padding:20px 24px;overflow:hidden}
+.candidate-shell-content:has(>.ci-workspace){display:flex;flex:1;max-width:none;min-height:0;height:100%;margin:0}
+.ci-workspace.iw-schedule-workspace{display:flex;flex:1;flex-direction:column;min-height:0;height:100%;width:100%;margin:0;padding:0;overflow:hidden}
+.ci-workspace .ci-page-heading{flex-shrink:0;margin-bottom:12px}
+.ci-workspace .ci-page-heading p{font-size:13px}
+.ci-workspace .ci-invitation-banner{flex-shrink:0;padding:10px 14px;margin-bottom:12px;gap:12px}
+.ci-workspace .ci-invitation-banner strong{font-size:13px}
+.ci-workspace .ci-invitation-banner p{font-size:12px;margin-top:2px}
+.ci-workspace .ci-application-scope{flex-shrink:0;padding:0 0 10px}
+.ci-workspace .iw-layout{grid-template-columns:clamp(288px,24vw,328px) minmax(0,1fr)}
+.ci-workspace .iw-agenda{padding:12px 16px 20px}
+.ci-workspace .iw-main-calendar>.iw-empty{flex:1;min-height:0;overflow:auto}
+.ci-workspace .iw-main-calendar>.iw-list-tools{flex-shrink:0}
+.ci-workspace .iw-main-calendar{container-type:inline-size}
+
+@media(min-width:901px){
+ .ci-workspace{--iw-week-min-width:100%}
+ .ci-workspace .iw-month-modern .iw-month-calendar{width:100%;min-width:0}
+}
+@container(max-width:800px){
+ .ci-workspace .iw-month-event .iw-grid-card-time{gap:3px}
+ .ci-workspace .iw-month-event .iw-grid-card-time>svg{display:none}
+}
+@media(max-width:900px){
+ #candidate-content:has(.ci-workspace){padding:14px 16px 16px}
+ .ci-workspace .iw-layout{grid-template-columns:minmax(0,1fr)}
+ .ci-workspace .iw-agenda{padding:4px 2px 14px}
+ .ci-workspace .iw-time-view .iw-time-scroll{min-height:0;max-height:none}
+ .ci-workspace .ci-page-heading{gap:8px;margin-bottom:10px}
+}
+@media(max-width:640px){
+ .ci-workspace .ci-page-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:6px 10px}
+ .ci-workspace .ci-page-heading>div{display:contents}
+ .ci-workspace .ci-page-heading h1{grid-column:1;grid-row:1;align-self:center}
+ .ci-workspace .ci-page-heading p{grid-column:1/-1;grid-row:2;margin-top:0}
+ .ci-workspace .ci-applications-link{grid-column:2;grid-row:1;min-height:36px;font-size:12px;gap:3px}
+ .ci-workspace .ci-page-heading p{font-size:12px;line-height:1.6}
+ .ci-workspace .ci-invitation-banner{align-items:center;flex-wrap:nowrap;padding:10px 12px}
+ .ci-workspace .ci-invitation-banner>div{flex-basis:auto}
+ .ci-workspace .ci-invitation-banner p{display:none}
+ .ci-workspace .ci-invitation-banner>.ui-button{min-height:40px;margin-left:auto;padding-inline:10px;font-size:12px}
+}

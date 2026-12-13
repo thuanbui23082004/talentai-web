@@ -1,0 +1,1549 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "TalentAI - API hồ sơ ứng tuyển và phỏng vấn",
+    "description": "Quản lý hồ sơ ứng tuyển và lịch phỏng vấn. Sử dụng access token từ dịch vụ xác thực với vai trò và quyền phù hợp.",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/v1/recruiter/interviews/{interviewId}/result": {
+      "put": {
+        "tags": [
+          "Phỏng vấn - Nhà tuyển dụng"
+        ],
+        "summary": "Ghi hoặc chỉnh sửa kết quả phỏng vấn nội bộ",
+        "description": "Chỉ ghi kết quả cho buổi đã được ứng viên xác nhận và đã qua endTime; bắt buộc gửi version. Thao tác chuyển buổi sang completed, không tự thay đổi trạng thái hồ sơ và không gửi đánh giá nội bộ cho ứng viên.",
+        "operationId": "saveInterviewResult",
+        "parameters": [
+          {
+            "name": "interviewId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Correlation-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InterviewResultRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecruiterInterview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập bằng Bearer token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền thực hiện thao tác",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy lịch phỏng vấn thuộc công ty của nhà tuyển dụng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột: phiên bản cũ (STALE_VERSION), trùng lịch (INTERVIEW_TIME_CONFLICT), trạng thái lịch không hợp lệ (INVALID_INTERVIEW_STATE), dùng lại khóa cho yêu cầu khác (IDEMPOTENCY_KEY_REUSED) hoặc hồ sơ chưa ở bước phù hợp",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu yêu cầu không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc tạm thời không khả dụng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/recruiter/interviews": {
+      "get": {
+        "tags": [
+          "Phỏng vấn - Nhà tuyển dụng"
+        ],
+        "summary": "Danh sách lịch phỏng vấn của công ty",
+        "description": "Phân trang bắt đầu từ 1. Bộ lọc from/to bao gồm các buổi giao với khoảng ngày theo timezone, kể cả buổi qua nửa đêm. Dữ liệu đọc qua CDC nên có thể cập nhật chậm hơn thao tác ghi trong thời gian ngắn.",
+        "operationId": "listInterviews",
+        "parameters": [
+          {
+            "name": "applicationId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "jobId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "scheduled",
+                "cancelled",
+                "completed"
+              ]
+            }
+          },
+          {
+            "name": "invitationStatus",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "pending",
+                "accepted",
+                "declined"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "timezone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "Asia/Ho_Chi_Minh"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1,
+              "maximum": 10000,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecruiterPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập bằng Bearer token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền thực hiện thao tác",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy lịch phỏng vấn thuộc công ty của nhà tuyển dụng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột: phiên bản cũ (STALE_VERSION), trùng lịch (INTERVIEW_TIME_CONFLICT), trạng thái lịch không hợp lệ (INVALID_INTERVIEW_STATE), dùng lại khóa cho yêu cầu khác (IDEMPOTENCY_KEY_REUSED) hoặc hồ sơ chưa ở bước phù hợp",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu yêu cầu không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc tạm thời không khả dụng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Phỏng vấn - Nhà tuyển dụng"
+        ],
+        "summary": "Tạo lịch nháp hoặc gửi lời mời phỏng vấn ngay",
+        "description": "Hồ sơ phải ở trạng thái shortlisted hoặc interview_scheduled. sendInvitation mặc định là true; truyền false để lưu nháp và chưa thông báo cho ứng viên. Gửi lời mời sẽ kiểm tra trùng lịch và chuyển hồ sơ shortlisted sang interview_scheduled trong cùng giao dịch. Dùng Idempotency-Key để gửi lại yêu cầu an toàn và nhận kết quả ban đầu.",
+        "operationId": "createInterview",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Correlation-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InterviewCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Tạo lịch phỏng vấn thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecruiterInterview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập bằng Bearer token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền thực hiện thao tác",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy lịch phỏng vấn thuộc công ty của nhà tuyển dụng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột: phiên bản cũ (STALE_VERSION), trùng lịch (INTERVIEW_TIME_CONFLICT), trạng thái lịch không hợp lệ (INVALID_INTERVIEW_STATE), dùng lại khóa cho yêu cầu khác (IDEMPOTENCY_KEY_REUSED) hoặc hồ sơ chưa ở bước phù hợp",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu yêu cầu không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc tạm thời không khả dụng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/recruiter/interviews/{interviewId}/send-invitation": {
+      "post": {
+        "tags": [
+          "Phỏng vấn - Nhà tuyển dụng"
+        ],
+        "summary": "Gửi lịch nháp hoặc gửi lại lời mời đang chờ phản hồi",
+        "description": "Bắt buộc gửi version. Lời mời accepted/declined cần được đổi lịch để yêu cầu phản hồi mới. Hệ thống tạo thông báo trong ứng dụng và đưa email vào hàng đợi; việc gửi SMTP được xử lý bất đồng bộ.",
+        "operationId": "sendInterviewInvitation",
+        "parameters": [
+          {
+            "name": "interviewId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Correlation-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InterviewVersionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecruiterInterview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập bằng Bearer token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền thực hiện thao tác",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy lịch phỏng vấn thuộc công ty của nhà tuyển dụng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột: phiên bản cũ (STALE_VERSION), trùng lịch (INTERVIEW_TIME_CONFLICT), trạng thái lịch không hợp lệ (INVALID_INTERVIEW_STATE), dùng lại khóa cho yêu cầu khác (IDEMPOTENCY_KEY_REUSED) hoặc hồ sơ chưa ở bước phù hợp",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu yêu cầu không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc tạm thời không khả dụng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/recruiter/interviews/{interviewId}/cancel": {
+      "post": {
+        "tags": [
+          "Phỏng vấn - Nhà tuyển dụng"
+        ],
+        "summary": "Hủy lịch phỏng vấn kèm lý do",
+        "description": "Giữ lại lịch sử và không tự từ chối hồ sơ ứng tuyển. Hủy bản nháp chưa gửi sẽ không thông báo cho ứng viên.",
+        "operationId": "cancelInterview",
+        "parameters": [
+          {
+            "name": "interviewId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Correlation-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InterviewCancelRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecruiterInterview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập bằng Bearer token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền thực hiện thao tác",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy lịch phỏng vấn thuộc công ty của nhà tuyển dụng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột: phiên bản cũ (STALE_VERSION), trùng lịch (INTERVIEW_TIME_CONFLICT), trạng thái lịch không hợp lệ (INVALID_INTERVIEW_STATE), dùng lại khóa cho yêu cầu khác (IDEMPOTENCY_KEY_REUSED) hoặc hồ sơ chưa ở bước phù hợp",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu yêu cầu không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc tạm thời không khả dụng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/recruiter/interviews/{interviewId}": {
+      "get": {
+        "tags": [
+          "Phỏng vấn - Nhà tuyển dụng"
+        ],
+        "summary": "Xem chi tiết lịch phỏng vấn và ghi chú đánh giá nội bộ",
+        "operationId": "getInterview",
+        "parameters": [
+          {
+            "name": "interviewId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecruiterInterview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập bằng Bearer token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền thực hiện thao tác",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy lịch phỏng vấn thuộc công ty của nhà tuyển dụng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột: phiên bản cũ (STALE_VERSION), trùng lịch (INTERVIEW_TIME_CONFLICT), trạng thái lịch không hợp lệ (INVALID_INTERVIEW_STATE), dùng lại khóa cho yêu cầu khác (IDEMPOTENCY_KEY_REUSED) hoặc hồ sơ chưa ở bước phù hợp",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu yêu cầu không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc tạm thời không khả dụng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Phỏng vấn - Nhà tuyển dụng"
+        ],
+        "summary": "Cập nhật hoặc đổi lịch phỏng vấn",
+        "description": "Bắt buộc gửi version hiện tại. Thay đổi thời gian, múi giờ, vòng, hình thức, địa chỉ hoặc link họp sẽ đặt lời mời đã gửi về pending và tăng invitationRevision để ứng viên xác nhận lại. Lịch nháp vẫn được giữ riêng tư. Thay đổi thông tin khác giữ phản hồi hiện có và thông báo cho ứng viên.",
+        "operationId": "updateInterview",
+        "parameters": [
+          {
+            "name": "interviewId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Correlation-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InterviewUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecruiterInterview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập bằng Bearer token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền thực hiện thao tác",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy lịch phỏng vấn thuộc công ty của nhà tuyển dụng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột: phiên bản cũ (STALE_VERSION), trùng lịch (INTERVIEW_TIME_CONFLICT), trạng thái lịch không hợp lệ (INVALID_INTERVIEW_STATE), dùng lại khóa cho yêu cầu khác (IDEMPOTENCY_KEY_REUSED) hoặc hồ sơ chưa ở bước phù hợp",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu yêu cầu không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc tạm thời không khả dụng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/recruiter/interviews/{interviewId}/history": {
+      "get": {
+        "tags": [
+          "Phỏng vấn - Nhà tuyển dụng"
+        ],
+        "summary": "Xem lịch sử thay đổi lịch và phản hồi trước đây, chỉ dành cho nhà tuyển dụng",
+        "operationId": "getInterviewHistory",
+        "parameters": [
+          {
+            "name": "interviewId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập bằng Bearer token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền thực hiện thao tác",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy lịch phỏng vấn thuộc công ty của nhà tuyển dụng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột: phiên bản cũ (STALE_VERSION), trùng lịch (INTERVIEW_TIME_CONFLICT), trạng thái lịch không hợp lệ (INVALID_INTERVIEW_STATE), dùng lại khóa cho yêu cầu khác (IDEMPOTENCY_KEY_REUSED) hoặc hồ sơ chưa ở bước phù hợp",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu yêu cầu không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc tạm thời không khả dụng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/recruiter/applications/{applicationId}/interviews": {
+      "get": {
+        "tags": [
+          "Phỏng vấn - Nhà tuyển dụng"
+        ],
+        "summary": "Xem tất cả vòng phỏng vấn của một hồ sơ ứng tuyển",
+        "operationId": "listApplicationInterviews",
+        "parameters": [
+          {
+            "name": "applicationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập bằng Bearer token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền thực hiện thao tác",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy lịch phỏng vấn thuộc công ty của nhà tuyển dụng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột: phiên bản cũ (STALE_VERSION), trùng lịch (INTERVIEW_TIME_CONFLICT), trạng thái lịch không hợp lệ (INVALID_INTERVIEW_STATE), dùng lại khóa cho yêu cầu khác (IDEMPOTENCY_KEY_REUSED) hoặc hồ sơ chưa ở bước phù hợp",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu yêu cầu không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc tạm thời không khả dụng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "RecruiterInterview": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "jobId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "jobTitle": {
+            "type": "string"
+          },
+          "company": {
+            "$ref": "#/components/schemas/CompanyBrief"
+          },
+          "candidate": {
+            "$ref": "#/components/schemas/CandidateBrief"
+          },
+          "round": {
+            "type": "string"
+          },
+          "startTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "online",
+              "offline"
+            ]
+          },
+          "location": {
+            "type": "string"
+          },
+          "meetingUrl": {
+            "type": "string"
+          },
+          "interviewers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "message": {
+            "type": "string"
+          },
+          "invitationStatus": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "pending",
+              "accepted",
+              "declined"
+            ]
+          },
+          "invitationRevision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "cancelled",
+              "completed"
+            ]
+          },
+          "declineReason": {
+            "type": "string"
+          },
+          "cancelReason": {
+            "type": "string"
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "passed",
+              "failed",
+              "need_more"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "resultNote": {
+            "type": "string",
+            "description": "Ghi chú đánh giá nội bộ, chỉ trả cho nhà tuyển dụng; không xuất hiện trong phản hồi dành cho ứng viên"
+          }
+        },
+        "required": [
+          "applicationId",
+          "endTime",
+          "id",
+          "invitationRevision",
+          "invitationStatus",
+          "mode",
+          "startTime",
+          "status",
+          "timezone",
+          "version"
+        ]
+      },
+      "CandidateBrief": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "fullName",
+          "id"
+        ]
+      },
+      "CompanyBrief": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "InterviewCreateRequest": {
+        "type": "object",
+        "properties": {
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "round": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 0
+          },
+          "startTime": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2027-01-15T02:00:00Z"
+          },
+          "endTime": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2027-01-15T03:00:00Z"
+          },
+          "timezone": {
+            "type": "string",
+            "default": "Asia/Ho_Chi_Minh"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "online",
+              "offline"
+            ]
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 0
+          },
+          "meetingUrl": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 0
+          },
+          "interviewers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 0
+            },
+            "maxItems": 30,
+            "minItems": 0
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 3000,
+            "minLength": 0
+          },
+          "sendInvitation": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "required": [
+          "applicationId",
+          "endTime",
+          "mode",
+          "startTime"
+        ]
+      },
+      "InterviewUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "round": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 0
+          },
+          "startTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "online",
+              "offline"
+            ]
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 0
+          },
+          "meetingUrl": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 0
+          },
+          "interviewers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 0
+            },
+            "maxItems": 30,
+            "minItems": 0
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 3000,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "InterviewVersionRequest": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "InterviewCancelRequest": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "reason",
+          "version"
+        ]
+      },
+      "InterviewResultRequest": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "passed",
+              "failed",
+              "need_more"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "result",
+          "version"
+        ]
+      },
+      "RecruiterPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecruiterInterview"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/InterviewPageMeta"
+          }
+        },
+        "required": [
+          "items",
+          "meta"
+        ]
+      },
+      "InterviewPageMeta": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalItems": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "page",
+          "pageSize",
+          "totalItems",
+          "totalPages"
+        ]
+      },
+      "HistoryList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryView"
+            }
+          }
+        }
+      },
+      "HistoryView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "interviewId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "action": {
+            "type": "string"
+          },
+          "before": {
+            "$ref": "#/components/schemas/RecruiterInterview"
+          },
+          "after": {
+            "$ref": "#/components/schemas/RecruiterInterview"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "InterviewList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecruiterInterview"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,42 @@
+.hot-post-option {
+  padding: 22px 24px;
+  margin-bottom: 20px;
+  border: 1px solid var(--job-hot-border);
+  border-left: 4px solid var(--job-hot-accent);
+  border-radius: var(--radius-xl);
+  background: linear-gradient(110deg, var(--job-hot-bg), var(--job-hot-bg-end));
+  box-shadow: var(--shadow-card);
+  color: var(--foreground);
+}
+.hot-post-option[data-selected="true"] { border-color: var(--job-hot-accent); }
+.hot-post-option-heading { display: flex; align-items: center; gap: 14px; }
+.hot-post-option-heading > div { flex: 1; min-width: 0; }
+.hot-post-option-icon { display: grid; flex-shrink: 0; place-items: center; width: 52px; height: 52px; border-radius: var(--radius-xl); background: var(--card); color: var(--job-hot-accent); border: 1px solid var(--job-hot-border); }
+.hot-post-label { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: var(--job-hot-foreground); }
+.hot-post-option-heading h2 { margin: 4px 0 0; font-size: 18px; font-weight: 650; line-height: 1.4; }
+.hot-post-option-spark { flex-shrink: 0; color: var(--job-hot-accent); }
+.hot-post-option-description { max-width: 76ch; margin: 14px 0 18px; font-size: 14px; line-height: 1.7; color: var(--muted-foreground); }
+.hot-post-option-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; padding-top: 16px; border-top: 1px solid var(--job-hot-border); }
+.hot-post-option-status { display: flex; flex: 1 1 270px; align-items: center; gap: 8px; margin: 0; font-size: 13px; line-height: 1.7; }
+.hot-post-option-status svg { flex-shrink: 0; }
+.hot-post-quota { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid var(--job-hot-border); border-radius: var(--radius-md); background: var(--card); color: var(--job-hot-foreground); font-size: 13px; }
+.hot-post-checkbox { flex: 1 1 300px; min-height: 44px; padding-block: 2px; }
+.hot-post-checkbox .ui-choice { accent-color: var(--job-hot-foreground); }
+.hot-post-buy-button, .hot-post-buy-link { background: var(--job-hot-foreground); color: var(--card); border: 1px solid var(--job-hot-foreground); }
+.hot-post-buy-button:hover, .hot-post-buy-link:hover { background: color-mix(in srgb, var(--job-hot-foreground) 88%, var(--foreground)); }
+.hot-post-buy-link { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: 8px; padding: 10px 18px; border-radius: var(--radius-lg); font-size: 14px; font-weight: 600; }
+.hot-post-buy-link:focus-visible { outline: 2px solid var(--job-hot-foreground); outline-offset: 3px; }
+.hot-post-upgrade-note { display: flex; gap: 12px; padding: 18px; border-radius: var(--radius-lg); border: 1px solid var(--job-hot-border); background: var(--job-hot-bg); color: var(--job-hot-foreground); }
+.hot-post-upgrade-note > svg { flex-shrink: 0; }
+.hot-post-upgrade-note p { margin: 0; font-size: 14px; line-height: 1.7; }
+.hot-post-selected-note { display: flex; gap: 10px; margin: 20px 0; padding: 16px; border-radius: var(--radius-lg); background: var(--job-hot-bg); border: 1px solid var(--job-hot-border); color: var(--job-hot-foreground); text-align: left; font-size: 14px; line-height: 1.7; }
+.hot-post-selected-note svg { flex-shrink: 0; margin-top: 3px; }
+@media (max-width: 640px) {
+  .hot-post-option { padding: 18px 16px; }
+  .hot-post-option-heading { gap: 10px; align-items: flex-start; }
+  .hot-post-option-heading h2 { font-size: 16px; }
+  .hot-post-option-icon { width: 44px; height: 44px; }
+  .hot-post-option-spark { display: none; }
+  .hot-post-buy-button { width: 100%; }
+  .hot-post-checkbox { flex-basis: 100%; }
+}

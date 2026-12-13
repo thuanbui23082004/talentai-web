@@ -1,20 +1,3 @@
-.recruiter-job-card-link {
-  align-items: flex-start;
-  color: inherit;
-  text-decoration: none;
-  cursor: pointer;
-  transition: border-color 150ms ease, box-shadow 150ms ease;
-}
-
-.recruiter-job-card-link:hover {
-  border-color: var(--primary);
-}
-
-.recruiter-job-card-link:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 3px;
-}
-
 .recruiter-job-filters {
   display: flex;
   align-items: center;
@@ -113,8 +96,3 @@
 .recruiter-app .jobs-page-heading p { font-size: 13px; }
 .recruiter-app .recruiter-job-filters h2 { font-size: 13px; }
 .recruiter-app .recruiter-job-filter-options .ui-button { font-size: 12px; }
-.recruiter-app .job-card-title h2 { font-size: 15px; }
-.recruiter-app .job-card .company-name,
-.recruiter-app .job-card .job-card-meta,
-.recruiter-app .job-card .job-card-footer,
-.recruiter-app .job-card .job-status { font-size: 12px; }

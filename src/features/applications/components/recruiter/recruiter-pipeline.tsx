@@ -27,7 +27,6 @@ import {
 } from "lucide-react";
 import { Alert, Button, Input, Select, Skeleton } from "@/components/ui";
 import { useRecruiterJobs } from "@/features/jobs";
-import { ApiError } from "@/lib/api/errors";
 import { JOB_APPLICANT_TRANSITIONS } from "@/lib/api/job-applicant-transitions";
 import {
     useJobPipeline,
@@ -35,6 +34,7 @@ import {
 } from "../../hooks/use-job-pipeline";
 import {
     JOB_APPLICANT_STATUS_LABELS,
+    jobApplicantStatusError,
     JOB_PIPELINE_COPY as copy,
 } from "../../job-applicant-messages";
 import {
@@ -44,6 +44,7 @@ import {
 import type { JobApplicant } from "../../types";
 import { JobPipelineCard } from "./job-pipeline-card";
 import { JobApplicantCvDialog } from "./job-applicant-cv-dialog";
+import { ApplicantInterviewDialog } from './applicant-interview-dialog';
 import "./recruiter-pipeline.css";
 import "./job-pipeline-board.css";
 type Status = JobApplicant["status"];
@@ -119,6 +120,7 @@ function JobPipelineBoard({
     const mutation = useJobPipelineMove(jobId);
     const [dragging, setDragging] = useState<JobApplicant | null>(null);
     const [activeCv, setActiveCv] = useState<JobApplicant | null>(null);
+    const [booking, setBooking] = useState<JobApplicant | null>(null);
     const [optimisticMove, setOptimisticMove] = useState<{ id: string; status: Status } | null>(null);
     const { toast } = useToast();
     const sensors = useSensors(
@@ -148,6 +150,7 @@ function JobPipelineBoard({
             !JOB_APPLICANT_TRANSITIONS[item.status].includes(status)
         )
             return;
+        if (status === 'interview_scheduled') { setBooking(item); return; }
         setOptimisticMove({ id: item.id, status });
         mutation.mutate(
             {
@@ -164,9 +167,7 @@ function JobPipelineBoard({
                 },
                 onError: (error) => {
                     setOptimisticMove(null);
-                    toast({ variant: 'error', title: error instanceof ApiError && error.status === 409
-                        ? 'Hồ sơ đã thay đổi hoặc không thể chuyển sang bước này. Bảng đã được tải lại.'
-                        : 'Chưa xác nhận được cập nhật. Kiểm tra trạng thái trước khi thử lại.' });
+                    toast({ variant: 'error', title: jobApplicantStatusError(error) });
                 },
             },
         );
@@ -286,6 +287,7 @@ function JobPipelineBoard({
                     onClose={() => setActiveCv(null)}
                 />
             )}
+            {booking && <ApplicantInterviewDialog applicant={booking} close={() => setBooking(null)} />}
         </>
     );
 }

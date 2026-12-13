@@ -11,8 +11,12 @@ export function reconcileJobPipeline(previous: JobApplicant[] | undefined, incom
     const known = new Map(previous?.map(item => [item.id, item]));
     return incoming.map(item => {
         const current = known.get(item.id);
-        return current && current.version > item.version ? current : item;
+        return reconcileJobApplicant(current, item);
     });
+}
+
+export function reconcileJobApplicant(previous: JobApplicant | undefined, incoming: JobApplicant) {
+    return previous && previous.version > incoming.version ? previous : incoming;
 }
 
 export function jobPipelineCounts(items: JobApplicant[]) {

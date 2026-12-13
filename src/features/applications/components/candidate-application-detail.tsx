@@ -11,6 +11,7 @@ import { LoadingState } from "@/components/shared/loading-state";
 import { formatDate, formatTime } from "@/lib/utils";
 import { trackingStages, trackingStatusDescriptions, trackingStatusLabels } from "../candidate-tracking-status";
 import { useCandidateTrackingDetail, useCandidateTrackingHistory } from "../hooks/use-candidate-tracking";
+import { CandidateUpcomingInterviews } from '@/features/interviews';
 
 export function CandidateApplicationDetail({ id }: { id: string }) {
     const [failedLogoUrl, setFailedLogoUrl] = useState<string | null>(null);
@@ -101,6 +102,7 @@ export function CandidateApplicationDetail({ id }: { id: string }) {
             </section>
 
             <aside className="space-y-5">
+                <CandidateUpcomingInterviews applicationId={application.id} />
                 <section aria-labelledby="file-heading" className="rounded-2xl border border-border bg-card p-5 shadow-card sm:p-6">
                     <h2 id="file-heading" className="text-base font-semibold">Hồ sơ đã gửi</h2>
                     <div className="mt-4 flex items-start gap-3 rounded-xl border border-border bg-muted/20 p-4"><span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-600"><FileText className="size-5" /></span><div className="min-w-0"><p className="break-all text-sm font-medium">{application.resumeFileName ?? "CV đã nộp"}</p><p className="mt-1 text-xs text-muted-foreground">Nộp ngày {formatDate(application.appliedAt)}</p></div></div>

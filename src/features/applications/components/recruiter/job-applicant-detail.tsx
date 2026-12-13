@@ -12,11 +12,13 @@ import { formatDate, formatMonthYear, formatProfilePeriod } from "@/lib/utils";
 import { JOB_APPLICANT_TRANSITIONS } from "@/lib/api/job-applicant-transitions";
 import { useJobApplicant, useJobApplicantResume } from "../../hooks/use-recruiter-applications";
 import { useJobPipelineMove } from "../../hooks/use-job-pipeline";
-import { JOB_APPLICANT_STATUS_LABELS } from "../../job-applicant-messages";
+import { JOB_APPLICANT_STATUS_LABELS, jobApplicantStatusError } from "../../job-applicant-messages";
 import type { JobApplicant } from "../../types";
 import { JobApplicantCvDialog } from "./job-applicant-cv-dialog";
 import { ApplicationMatchPanel } from "@/features/matching";
 import { ApplicantTimelineEntry } from "./applicant-timeline-entry";
+import { ApplicantInterviewDialog } from './applicant-interview-dialog';
+import { ApplicantInterviewAccess } from '@/features/interviews';
 import "./candidate-detail.css";
 import "./job-applicant-detail.css";
 
@@ -53,6 +55,7 @@ function ApplicantContent({ id }: { id: string }) {
     const download = useJobApplicantResume(id, false);
     const { toast } = useToast();
     const [viewCv, setViewCv] = useState(false);
+    const [booking, setBooking] = useState(false);
     async function copy(value: string, label: string) {
         try { await navigator.clipboard.writeText(value); toast({ title: `Đã sao chép ${label}.` }); }
         catch { toast({ title: "Không thể sao chép. Vui lòng thử lại.", variant: "error" }); }
@@ -80,6 +83,7 @@ function ApplicantContent({ id }: { id: string }) {
     const stageIndex = stageByStatus[item.status];
     const hasStepAction = stageStatuses.some((statuses, index) => index !== stageIndex && targets.some(status => statuses.includes(status)));
     const update = (status: JobApplicant["status"]) => {
+        if (status === 'interview_scheduled' && targets.includes(status)) { setBooking(true); return; }
         if (!move.isPending && targets.includes(status)) move.mutate({ id: item.id, values: { status, version: item.version } });
     };
     const pdf = item.resumeContentType === "application/pdf" || /\.pdf$/i.test(item.resumeFileName ?? "");
@@ -95,6 +99,8 @@ function ApplicantContent({ id }: { id: string }) {
                 </div>
                 <div className="job-applicant-intro-meta"><CalendarDays size={14} aria-hidden="true" />Đã ứng tuyển ngày <strong>{formatDate(item.appliedAt)}</strong></div>
                 <div className="job-applicant-quick-actions"><Button onClick={() => setViewCv(true)}><FileText size={16} aria-hidden="true" />Xem CV</Button><Button variant="outline" size="icon" aria-label="Tải CV" loading={download.isFetching} onClick={() => void downloadCv()}><Download size={16} aria-hidden="true" /></Button></div>
+                {['shortlisted', 'interview_scheduled'].includes(item.status) && <Button variant="outline" className="mt-3 w-full" onClick={() => setBooking(true)}><CalendarDays size={16} aria-hidden="true" />Đặt lịch phỏng vấn</Button>}
+                <ApplicantInterviewAccess applicationId={item.id} />
                 <section className="candidate-resume-section"><h2>Thông tin cá nhân</h2><dl className="job-applicant-personal-fields">
                     <ContactField icon={<UserRound size={16} aria-hidden="true" />} label="Giới tính" />
                     <ContactField icon={<CalendarDays size={16} aria-hidden="true" />} label="Ngày sinh" />
@@ -116,7 +122,7 @@ function ApplicantContent({ id }: { id: string }) {
                     <Select aria-label="Chuyển trạng thái hồ sơ" value={item.status} disabled={move.isPending || targets.length === 0} options={[{ value: item.status, label: JOB_APPLICANT_STATUS_LABELS[item.status], disabled: true }, ...targets.map(status => ({ value: status, label: JOB_APPLICANT_STATUS_LABELS[status] }))]} onValueChange={value => { const status = targets.find(target => target === value); if (status) update(status); }} />
                     </div>
                     {move.isSuccess && <ActionFeedback title="Đã cập nhật trạng thái hồ sơ." />}
-                    {move.isError && <ActionFeedback variant="error" title="Không thể cập nhật trạng thái. Vui lòng tải lại hồ sơ trước khi thử lại." />}
+                    {move.isError && <ActionFeedback variant="error" title={jobApplicantStatusError(move.error)} />}
                 </section>
                 <article className="candidate-detail-panel job-applicant-profile">
                     <section className="candidate-resume-section"><h2>Tổng quan</h2>{item.coverLetter ? <p>{item.coverLetter}</p> : <div className="job-applicant-empty-summary"><Info size={15} aria-hidden="true" /><em>Ứng viên chưa thêm phần giới thiệu tổng quan.</em></div>}</section>
@@ -128,7 +134,6 @@ function ApplicantContent({ id }: { id: string }) {
             </div>
             <aside className="candidate-detail-right">
                 <ApplicationMatchPanel applicationId={item.id} variant="summary" />
-                <section className="candidate-detail-panel job-applicant-side-panel"><h2>Lịch trình sắp tới</h2><p className="job-applicant-empty">Chưa có thông tin lịch phỏng vấn.</p></section>
                 <JobSummaryPanel jobId={item.jobId} title={item.jobTitle} />
                 <section className="candidate-detail-panel job-applicant-attachment-panel">
                     <div className="job-applicant-section-heading"><h2>Tệp đính kèm</h2><span>1 tệp</span></div>
@@ -137,6 +142,7 @@ function ApplicantContent({ id }: { id: string }) {
             </aside>
         </div>
         {viewCv && <JobApplicantCvDialog item={item} onClose={() => setViewCv(false)} />}
+        {booking && <ApplicantInterviewDialog applicant={item} close={() => setBooking(false)} />}
     </div>;
 }
 

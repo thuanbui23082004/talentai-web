@@ -8,3 +8,5 @@ export { ServicesPage } from './components/services-page';
 export { useCurrentSubscription } from './hooks/use-current-subscription';
 export { useAiMatchingAccess } from './hooks/use-ai-matching-access';
 export { AiMatchingUpgradeDialog } from './components/ai-matching-upgrade-dialog';
+export { subscriptionPlanKeys } from './query-keys';
+export { useHotPostAccess } from './hooks/use-hot-post-access';

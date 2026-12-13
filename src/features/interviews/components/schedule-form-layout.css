@@ -1,0 +1,80 @@
+/* Center the booking flow; only its body scrolls, keeping actions in view. */
+.iw-dialog.iw-form-dialog.iw-centered-booking{position:fixed;inset:50% auto auto 50%;translate:none;transform:translate(-50%,-50%);width:min(880px,calc(100vw - 48px));height:auto;max-width:none;max-height:calc(100dvh - 48px);padding:0;display:flex;flex-direction:column;overflow:hidden;border-radius:18px}
+.iw-centered-booking .iw-form-header{position:relative;isolation:isolate;overflow:hidden;flex-shrink:0;padding:22px 64px 22px 24px;background:linear-gradient(115deg,var(--brand-deep),var(--iw-primary) 65%,var(--brand-bright));color:var(--iw-surface)}
+.iw-centered-booking .iw-form-header::before,.iw-centered-booking .iw-form-header::after{content:"";position:absolute;z-index:-1;width:340px;height:340px;border-radius:50%;border:1px solid color-mix(in srgb,var(--iw-surface) 14%,transparent);pointer-events:none}
+.iw-centered-booking .iw-form-header::before{right:-50px;top:-245px;background:color-mix(in srgb,var(--iw-surface) 4%,transparent)}
+.iw-centered-booking .iw-form-header::after{right:-140px;top:-160px}
+.iw-centered-booking .iw-form-header>p{color:color-mix(in srgb,var(--iw-surface) 85%,transparent);font-size:13px;margin-top:5px}
+.iw-centered-booking>[aria-label="Đóng hộp thoại"]{z-index:1;top:18px;right:18px;color:var(--iw-surface);border-radius:8px}
+.iw-centered-booking>[aria-label="Đóng hộp thoại"]:hover{background:color-mix(in srgb,var(--iw-surface) 14%,transparent)}
+.iw-centered-booking>[aria-label="Đóng hộp thoại"]:focus-visible{outline:2px solid var(--iw-surface);outline-offset:2px}
+.iw-dialog.iw-centered-booking>.iw-dialog-body{flex:1;min-height:0;margin:0;padding:20px 24px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-gutter:stable}
+.iw-dialog.iw-centered-booking>.iw-form-footer{position:static;flex:0 0 auto;bottom:auto;gap:12px;margin:0;padding:16px 24px;background:var(--iw-surface);border-top:1px solid var(--iw-border)}
+.iw-centered-booking .iw-form-section{gap:12px;margin-top:18px;padding-top:18px}
+.iw-centered-booking .iw-form-section:first-child{margin-top:0;padding-top:0}
+.iw-centered-booking .iw-form-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.iw-centered-booking .iw-info-note{padding:10px 12px;line-height:1.65}
+.iw-centered-booking .iw-selected-person{min-height:78px;padding:12px;gap:10px}
+.iw-centered-booking .iw-selected-person>div{min-width:0;overflow-wrap:anywhere}
+.iw-datetime-field{display:flex;min-width:0;flex-direction:column;gap:7px}
+.iw-datetime-label,.iw-booking-mode>span{font-size:12px;font-weight:500}
+.iw-datetime-label>span{color:var(--iw-red)}
+.iw-datetime-controls{display:grid;grid-template-columns:minmax(0,1fr) 132px;gap:8px}
+.iw-datetime-controls>:is(button,input){width:100%;min-width:0;height:44px;font-size:13px}
+.iw-datetime-controls>.iw-booking-date{padding-inline:10px;gap:8px}
+.iw-datetime-controls>.iw-booking-date>span:first-child{width:24px;height:24px}
+.iw-datetime-controls>input{padding-inline:10px;font-variant-numeric:tabular-nums}
+.iw-booking-mode{display:flex;flex-direction:column;gap:7px;min-width:0}
+.iw-centered-booking .iw-mode-selector{height:44px;padding:3px;gap:4px}
+.iw-centered-booking .iw-mode-selector>button{min-height:36px;box-shadow:none}
+.iw-dialog.iw-centered-booking>.iw-picker-body{display:flex;min-height:320px;height:min(520px,65dvh);overflow:hidden;padding:18px 24px 24px}
+.iw-fixed-position{display:flex;flex-direction:column;gap:7px}
+.iw-fixed-position>span,.iw-fixed-label{font-size:12px;font-weight:500;color:var(--iw-muted)}
+.iw-fixed-position>strong{display:flex;align-items:center;min-height:78px;padding:12px 14px;background:var(--iw-bg);border:1px solid var(--iw-border);border-radius:10px;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.iw-fixed-label{margin-bottom:7px}
+.iw-form-dialog>.iw-form-footer>.ui-button{height:44px;min-height:44px;font-size:14px;box-shadow:none}
+.iw-form-dialog>.iw-form-footer>.ui-button:first-child{margin-right:auto}
+.iw-choice-field{display:flex;flex-direction:column;gap:8px;min-width:0}
+.iw-choice-card{display:flex;align-items:center;gap:12px;width:100%;min-height:78px;text-align:left;padding:15px 16px;background:var(--iw-surface);border:1px solid var(--iw-border);border-radius:10px;cursor:pointer}
+.iw-choice-card:hover:not(:disabled){border-color:var(--iw-primary);background:var(--iw-tint)}
+.iw-choice-card[data-selected=true]{border-color:var(--iw-primary)}
+.iw-choice-card:disabled{background:var(--iw-bg);color:var(--iw-muted);cursor:default}
+.iw-choice-card>svg{flex-shrink:0;color:var(--iw-muted)}
+.iw-choice-card>.iw-choice-icon{color:var(--iw-primary)}
+.iw-choice-card:disabled>.iw-choice-icon{color:var(--iw-muted)}
+.iw-picker-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.iw-picker-copy strong{font-size:14px;font-weight:600;line-height:1.5;overflow-wrap:anywhere}
+.iw-picker-copy small{font-size:12px;font-weight:400;line-height:1.5;color:var(--iw-muted);overflow-wrap:anywhere}
+.iw-choice-change{flex-shrink:0;font-size:13px;font-weight:600;color:var(--iw-primary)}
+.iw-picker-avatar{width:36px;height:36px;background:var(--iw-selected-bg);color:var(--iw-selected-ink);font-size:12px;font-weight:600}
+.iw-picker{display:flex;flex:1;flex-direction:column;min-height:0;min-width:0;gap:16px}
+.iw-picker>.iw-picker-back{align-self:flex-start;min-height:40px;padding:0 8px;margin-left:-8px;color:var(--iw-muted);font-size:13px;flex-shrink:0}
+.iw-picker-search{position:relative;flex-shrink:0}
+.iw-picker-search>svg{position:absolute;top:14px;left:13px;color:var(--iw-muted);pointer-events:none}
+.iw-picker-search input{height:44px;padding-left:40px;font-size:14px;background:var(--iw-surface)}
+.iw-picker-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 4px 16px 2px;margin-inline:-2px;scrollbar-width:thin}
+.iw-picker-row{display:flex;align-items:center;gap:12px;width:100%;min-height:78px;padding:16px 14px;border:1px solid transparent;border-bottom-color:var(--iw-border);background:var(--iw-surface);text-align:left;cursor:pointer;scroll-margin-block:6px}
+.iw-picker-row:hover{background:var(--iw-bg)}
+.iw-picker-row[aria-pressed=true]{background:var(--iw-selected-bg);border-color:transparent;border-bottom-color:var(--iw-border);border-radius:8px;color:var(--iw-selected-ink)}
+.iw-picker-row>svg{flex-shrink:0}
+.iw-picker-job-icon,.iw-picker-chevron{color:var(--iw-muted)}
+.iw-picker-check{color:var(--iw-primary)}
+.iw-picker-row:focus-visible,.iw-choice-card:focus-visible{outline:2px solid var(--iw-primary);outline-offset:2px}
+.iw-picker-empty{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:48px 20px;color:var(--iw-muted)}
+.iw-picker-empty strong{font-size:14px;font-weight:600;color:var(--iw-text)}
+.iw-picker-empty p{font-size:13px;max-width:340px}
+.iw-picker-loading>p{font-size:13px;color:var(--iw-muted);padding:10px 12px}
+.iw-picker-skeleton{display:flex;align-items:center;gap:12px;min-height:78px;padding:16px 14px;border-bottom:1px solid var(--iw-border)}
+.iw-picker-skeleton i,.iw-picker-skeleton span{height:32px;width:32px;background:var(--iw-neutral-soft);border-radius:8px}
+.iw-picker-skeleton span{width:65%;height:16px}
+.iw-picker-list>.iw-error{margin:4px 0}
+@media(max-width:700px){
+ .iw-dialog.iw-form-dialog.iw-centered-booking{width:calc(100vw - 24px);max-height:calc(100dvh - 24px);border:1px solid var(--iw-border);border-radius:16px}
+ .iw-centered-booking .iw-form-header{padding:20px 52px 20px 18px}
+ .iw-dialog.iw-centered-booking>.iw-dialog-body{padding:18px}
+ .iw-centered-booking .iw-form-grid{grid-template-columns:minmax(0,1fr);gap:14px}
+ .iw-dialog.iw-centered-booking>.iw-form-footer{padding:14px 18px max(14px,env(safe-area-inset-bottom));gap:10px}
+ .iw-form-dialog>.iw-form-footer>.ui-button{font-size:13px;padding-inline:12px}
+ .iw-dialog.iw-centered-booking>.iw-picker-body{min-height:280px;padding:16px 18px}
+ .iw-datetime-controls>input{font-size:16px}
+}

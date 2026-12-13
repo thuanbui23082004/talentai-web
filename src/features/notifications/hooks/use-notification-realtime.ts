@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSession } from "@/features/auth";
+import { isInterviewQueryForUser } from '@/lib/api/interview-query-metadata';
 import { useToast } from "@/components/ui/toast";
 import { useNotificationAttention } from "../attention-store";
 import { NOTIFICATION_MESSAGES } from "../messages";
@@ -42,10 +43,12 @@ export function useNotificationRealtime() {
         const before = previous.current;
         previous.current = { userId, id: item?.id, createdAt: item?.createdAt };
         // Initial load and reconnects with the same latest item must not ring again.
-        if (!item || !before || before.userId !== userId || before.id === item.id || item.isRead) return;
+        if (!item || !before || before.userId !== userId || before.id === item.id) return;
         if (before.createdAt && Date.parse(item.createdAt) < Date.parse(before.createdAt)) return;
+        if (item.type.startsWith('interview_')) void queryClient.invalidateQueries({ predicate: query => isInterviewQueryForUser(query.meta, userId) });
+        if (item.isRead) return;
         announce(item);
-    }, [userId, latest.isSuccess, latest.data]);
+    }, [userId, latest.isSuccess, latest.data, queryClient]);
 
     useEffect(() => {
         if (!userId) return;

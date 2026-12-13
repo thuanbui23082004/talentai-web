@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -15,29 +15,34 @@ export function ModalContent({
     description,
     children,
     footer,
+    footerClassName,
     className,
     forceBackdrop = true,
     headerClassName,
     headerActions,
     bodyClassName,
     finalFocus,
+    style,
 }: {
     title: string;
     description?: string;
     children?: ReactNode;
     footer?: ReactNode;
+    footerClassName?: string;
     className?: string;
     forceBackdrop?: boolean;
     headerClassName?: string;
     headerActions?: ReactNode;
     bodyClassName?: string;
     finalFocus?: Dialog.Popup.Props["finalFocus"];
+    style?: CSSProperties;
 }) {
     return (
         <Dialog.Portal>
             <Dialog.Backdrop data-modal-backdrop forceRender={forceBackdrop} className="fixed inset-0 z-50 bg-foreground/45 backdrop-blur-[2px] transition-opacity data-ending:opacity-0 data-starting:opacity-0" />
             <Dialog.Popup
                 finalFocus={finalFocus}
+                style={style}
                 className={cn(
                     "fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-float outline-none transition-[opacity,scale] data-ending:scale-95 data-ending:opacity-0 data-starting:scale-95 data-starting:opacity-0",
                     className,
@@ -68,7 +73,7 @@ export function ModalContent({
                 </Dialog.Close>
                 {children && <div className={cn("mt-6", bodyClassName)}>{children}</div>}
                 {footer && (
-                    <div className="mt-6 flex flex-wrap justify-end gap-3 border-t border-border pt-5">
+                    <div className={cn("mt-6 flex flex-wrap justify-end gap-3 border-t border-border pt-5", footerClassName)}>
                         {footer}
                     </div>
                 )}

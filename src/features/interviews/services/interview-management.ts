@@ -26,23 +26,23 @@ export function getInterview(id: string) {
     return managedInterviewSchema.parse(response.data);
   });
 }
-export function updateInterview(id: string, input: z.infer<typeof interviewUpdateSchema>) {
+export function updateInterview(id: string, input: z.infer<typeof interviewUpdateSchema>, version: number) {
   return session(async csrf => {
-    const response = await apiClient.PATCH('/recruiter/interviews/{interviewId}', { params: { path: { interviewId: z.uuid().parse(id) } }, body: interviewUpdateSchema.parse(input), headers: { 'X-CSRF-Token': csrf } });
+    const response = await apiClient.PATCH('/recruiter/interviews/{interviewId}', { params: { path: { interviewId: z.uuid().parse(id) } }, body: { ...interviewUpdateSchema.parse(input), version }, headers: { 'X-CSRF-Token': csrf } });
     if (response.error) throw candidateError(response.error, response.response.status);
     return managedInterviewSchema.parse(response.data);
   });
 }
-export function resendInvitation(id: string) {
+export function resendInvitation(id: string, version: number) {
   return session(async csrf => {
-    const response = await apiClient.POST('/recruiter/interviews/{interviewId}/send-invitation', { params: { path: { interviewId: z.uuid().parse(id) } }, headers: { 'X-CSRF-Token': csrf } });
+    const response = await apiClient.POST('/recruiter/interviews/{interviewId}/send-invitation', { params: { path: { interviewId: z.uuid().parse(id) } }, body: { version }, headers: { 'X-CSRF-Token': csrf } });
     if (response.error) throw candidateError(response.error, response.response.status);
     return managedInterviewSchema.parse(response.data);
   });
 }
-export function cancelInterview(id: string, reason: string) {
+export function cancelInterview(id: string, reason: string, version: number) {
   return session(async csrf => {
-    const response = await apiClient.POST('/recruiter/interviews/{interviewId}/cancel', { params: { path: { interviewId: z.uuid().parse(id) } }, body: cancelInterviewSchema.parse({ reason }), headers: { 'X-CSRF-Token': csrf } });
+    const response = await apiClient.POST('/recruiter/interviews/{interviewId}/cancel', { params: { path: { interviewId: z.uuid().parse(id) } }, body: { ...cancelInterviewSchema.parse({ reason }), version }, headers: { 'X-CSRF-Token': csrf } });
     if (response.error) throw candidateError(response.error, response.response.status);
     return managedInterviewSchema.parse(response.data);
   });

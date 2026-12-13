@@ -4056,130 +4056,274 @@ paths:
   /candidate/interviews:
     get:
       tags:
-      - Candidate Interviews
+        - Candidate Interviews
+      summary: Danh sách lời mời phỏng vấn đã gửi cho ứng viên
+      description: >-
+        Phân trang bắt đầu từ 1; lọc ngày theo timezone. Không trả bản nháp chưa gửi hoặc ghi chú nội bộ. Dữ liệu có thể
+        cập nhật chậm hơn thao tác ghi trong thời gian ngắn do đồng bộ CDC.
       operationId: listMyInterviews
-      summary: Lời mời và lịch sử phỏng vấn
-      description: '**Quyền:** Ứng viên.'
-      security:
-      - cookieAuth: []
-      x-roles:
-      - candidate
       parameters:
-      - name: invitationStatus
-        in: query
-        schema:
-          $ref: '#/components/schemas/InvitationStatus'
-      - name: upcoming
-        in: query
-        schema:
-          type: boolean
-      - name: from
-        in: query
-        schema:
-          type: string
-          format: date
-      - name: to
-        in: query
-        schema:
-          type: string
-          format: date
-      - $ref: '#/components/parameters/Page'
-      - $ref: '#/components/parameters/PageSize'
+        - name: applicationId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: jobId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - scheduled
+              - cancelled
+              - completed
+        - name: invitationStatus
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - draft
+              - pending
+              - accepted
+              - declined
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: timezone
+          in: query
+          required: false
+          schema:
+            type: string
+            default: Asia/Ho_Chi_Minh
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            default: 1
+            maximum: 10000
+            minimum: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            default: 20
+            maximum: 100
+            minimum: 1
       responses:
         '200':
           description: Thành công
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/InterviewPage'
+                $ref: '#/components/schemas/CandidateInterviewPage'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          description: Yêu cầu đăng nhập bằng Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          description: Không có quyền thực hiện thao tác
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy lịch; lịch còn là bản nháp hoặc thuộc ứng viên khác
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: >-
+            Xung đột: phiên bản cũ (STALE_VERSION), lời mời đã thay đổi (STALE_INVITATION), đã phản hồi
+            (INTERVIEW_ALREADY_RESPONDED), đã hết thời gian phản hồi (INTERVIEW_RESPONSE_CLOSED) hoặc lịch đã bị hủy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '422':
-          $ref: '#/components/responses/ValidationError'
-        '500':
-          $ref: '#/components/responses/InternalError'
+          description: Dữ liệu yêu cầu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '503':
+          description: Dịch vụ phụ thuộc tạm thời không khả dụng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      security:
+        - cookieAuth: []
+      x-roles:
+        - candidate
   /candidate/interviews/{interviewId}:
     get:
       tags:
-      - Candidate Interviews
+        - Candidate Interviews
+      summary: Xem chi tiết lời mời phỏng vấn, không gồm ghi chú nội bộ
       operationId: getMyInterview
-      summary: Chi tiết lời mời phỏng vấn
-      description: '**Quyền:** Ứng viên.'
-      security:
-      - cookieAuth: []
-      x-roles:
-      - candidate
       parameters:
-      - name: interviewId
-        in: path
-        required: true
-        schema:
-          $ref: '#/components/schemas/Id'
+        - name: interviewId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
       responses:
         '200':
           description: Thành công
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Interview'
+                $ref: '#/components/schemas/CandidateInterview'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          description: Yêu cầu đăng nhập bằng Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          description: Không có quyền thực hiện thao tác
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
+          description: Không tìm thấy lịch; lịch còn là bản nháp hoặc thuộc ứng viên khác
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: >-
+            Xung đột: phiên bản cũ (STALE_VERSION), lời mời đã thay đổi (STALE_INVITATION), đã phản hồi
+            (INTERVIEW_ALREADY_RESPONDED), đã hết thời gian phản hồi (INTERVIEW_RESPONSE_CLOSED) hoặc lịch đã bị hủy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '422':
+          description: Dữ liệu yêu cầu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '503':
+          description: Dịch vụ phụ thuộc tạm thời không khả dụng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      security:
+        - cookieAuth: []
+      x-roles:
+        - candidate
   /candidate/interviews/{interviewId}/respond:
     post:
       tags:
-      - Candidate Interviews
+        - Candidate Interviews
+      summary: Xác nhận hoặc từ chối lời mời phỏng vấn hiện tại
+      description: >-
+        Gửi version và invitationRevision lấy từ dữ liệu mới nhất. Từ chối lời mời không đồng nghĩa rút hoặc từ chối hồ sơ
+        ứng tuyển. Phản hồi cho lịch cũ sẽ bị chặn. Dùng Idempotency-Key để gửi lại yêu cầu an toàn.
       operationId: respondInterview
-      summary: Xác nhận hoặc từ chối lời mời
-      description: |-
-        **Quyền:** Ứng viên.
-
-        **Lỗi nghiệp vụ:**
-        - `409 INTERVIEW_ALREADY_RESPONDED`: Đã phản hồi lời mời này.
-        - `409 CONFLICT`: Lịch đã bị hủy.
-      security:
-      - cookieAuth: []
-        csrfToken: []
-      x-roles:
-      - candidate
       parameters:
-      - name: interviewId
-        in: path
-        required: true
-        schema:
-          $ref: '#/components/schemas/Id'
+        - name: interviewId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+        - name: X-Correlation-ID
+          in: header
+          required: false
+          schema:
+            type: string
+            format: uuid
       requestBody:
-        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/InterviewRespondRequest'
+        required: true
       responses:
         '200':
           description: Thành công
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Interview'
+                $ref: '#/components/schemas/CandidateInterview'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          description: Yêu cầu đăng nhập bằng Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          description: Không có quyền thực hiện thao tác
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '404':
-          $ref: '#/components/responses/NotFound'
+          description: Không tìm thấy lịch; lịch còn là bản nháp hoặc thuộc ứng viên khác
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '409':
-          $ref: '#/components/responses/Conflict'
+          description: >-
+            Xung đột: phiên bản cũ (STALE_VERSION), lời mời đã thay đổi (STALE_INVITATION), đã phản hồi
+            (INTERVIEW_ALREADY_RESPONDED), đã hết thời gian phản hồi (INTERVIEW_RESPONSE_CLOSED) hoặc lịch đã bị hủy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '422':
-          $ref: '#/components/responses/ValidationError'
-        '500':
-          $ref: '#/components/responses/InternalError'
+          description: Dữ liệu yêu cầu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '503':
+          description: Dịch vụ phụ thuộc tạm thời không khả dụng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      security:
+        - cookieAuth: []
+          csrfToken: []
+      x-roles:
+        - candidate
   /recruiter/company/catalogs:
     get:
       tags:
@@ -4462,6 +4606,52 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '500':
           $ref: '#/components/responses/InternalError'
+  /recruiter/jobs/{jobId}/hot:
+    parameters:
+    - name: jobId
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    get:
+      operationId: getHotJobRequest
+      summary: Trạng thái yêu cầu gắn tin hot
+      tags: [Recruiter Jobs]
+      security: [{cookieAuth: []}]
+      responses:
+        '200':
+          description: Trạng thái mới nhất hoặc NONE
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/HotPostOperation'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        default:
+          description: Lỗi quyền truy cập hoặc dịch vụ backend
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiError'}
+    post:
+      operationId: requestHotJob
+      summary: Gắn tin hot bằng lượt trong gói dịch vụ
+      description: Chỉ tin đang hoạt động và còn hạn. Theo dõi GET tới GRANTED hoặc REJECTED; không coi HTTP 202 là thành công.
+      tags: [Recruiter Jobs]
+      security: [{cookieAuth: []}]
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema: {type: string, format: uuid}
+      responses:
+        '202':
+          description: Đã nhận yêu cầu
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/HotPostOperation'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        default:
+          description: Tin chưa hoạt động (412), không có quyền (403), xung đột key (409), hoặc dịch vụ gián đoạn (503)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiError'}
   /recruiter/jobs/options:
     get:
       tags:
@@ -5519,333 +5709,688 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
-  /recruiter/interviews:
-    get:
-      tags:
-      - Recruiter Interviews
-      operationId: listInterviews
-      summary: Danh sách lịch phỏng vấn
-      description: '**Quyền:** Nhà tuyển dụng.'
-      security:
-      - cookieAuth: []
-      x-roles:
-      - recruiter
-      parameters:
-      - name: jobId
-        in: query
-        schema:
-          type: string
-          format: uuid
-      - name: applicationId
-        in: query
-        schema:
-          type: string
-          format: uuid
-      - name: status
-        in: query
-        schema:
-          $ref: '#/components/schemas/InterviewStatus'
-      - name: invitationStatus
-        in: query
-        schema:
-          $ref: '#/components/schemas/InvitationStatus'
-      - name: from
-        in: query
-        schema:
-          type: string
-          format: date
-      - name: to
-        in: query
-        schema:
-          type: string
-          format: date
-      - $ref: '#/components/parameters/Page'
-      - $ref: '#/components/parameters/PageSize'
-      responses:
-        '200':
-          description: Thành công
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/InterviewPage'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationError'
-        '500':
-          $ref: '#/components/responses/InternalError'
-    post:
-      tags:
-      - Recruiter Interviews
-      operationId: createInterview
-      summary: Tạo lịch phỏng vấn
-      description: |-
-        Kiểm tra thời gian, tạo lịch và (mặc định) gửi lời mời cho ứng viên.
-
-        **Quyền:** Nhà tuyển dụng.
-
-        **Lỗi nghiệp vụ:**
-        - `409 INTERVIEW_TIME_CONFLICT`: Trùng lịch phỏng vấn khác.
-      security:
-      - cookieAuth: []
-        csrfToken: []
-      x-roles:
-      - recruiter
-      parameters:
-      - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/InterviewCreateRequest'
-      responses:
-        '201':
-          description: Thành công
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Interview'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/ValidationError'
-        '500':
-          $ref: '#/components/responses/InternalError'
-  /recruiter/interviews/{interviewId}:
-    get:
-      tags:
-      - Recruiter Interviews
-      operationId: getInterview
-      summary: Chi tiết lịch phỏng vấn
-      description: '**Quyền:** Nhà tuyển dụng.'
-      security:
-      - cookieAuth: []
-      x-roles:
-      - recruiter
-      parameters:
-      - name: interviewId
-        in: path
-        required: true
-        schema:
-          $ref: '#/components/schemas/Id'
-      responses:
-        '200':
-          description: Thành công
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Interview'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
-    patch:
-      tags:
-      - Recruiter Interviews
-      operationId: updateInterview
-      summary: Cập nhật thời gian, hình thức, địa điểm
-      description: |-
-        **Quyền:** Nhà tuyển dụng.
-
-        **Lỗi nghiệp vụ:**
-        - `409 INTERVIEW_TIME_CONFLICT`: Trùng lịch phỏng vấn khác.
-      security:
-      - cookieAuth: []
-        csrfToken: []
-      x-roles:
-      - recruiter
-      parameters:
-      - name: interviewId
-        in: path
-        required: true
-        schema:
-          $ref: '#/components/schemas/Id'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/InterviewUpdateRequest'
-      responses:
-        '200':
-          description: Thành công
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Interview'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/ValidationError'
-        '500':
-          $ref: '#/components/responses/InternalError'
-  /recruiter/interviews/{interviewId}/send-invitation:
-    post:
-      tags:
-      - Recruiter Interviews
-      operationId: sendInterviewInvitation
-      summary: Gửi (hoặc gửi lại) lời mời
-      description: '**Quyền:** Nhà tuyển dụng.'
-      security:
-      - cookieAuth: []
-        csrfToken: []
-      x-roles:
-      - recruiter
-      parameters:
-      - name: interviewId
-        in: path
-        required: true
-        schema:
-          $ref: '#/components/schemas/Id'
-      responses:
-        '200':
-          description: Thành công
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Interview'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
-  /recruiter/interviews/{interviewId}/cancel:
-    post:
-      tags:
-      - Recruiter Interviews
-      operationId: cancelInterview
-      summary: Hủy lịch phỏng vấn
-      description: '**Quyền:** Nhà tuyển dụng.'
-      security:
-      - cookieAuth: []
-        csrfToken: []
-      x-roles:
-      - recruiter
-      parameters:
-      - name: interviewId
-        in: path
-        required: true
-        schema:
-          $ref: '#/components/schemas/Id'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/InterviewCancelRequest'
-      responses:
-        '200':
-          description: Thành công
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Interview'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '422':
-          $ref: '#/components/responses/ValidationError'
-        '500':
-          $ref: '#/components/responses/InternalError'
   /recruiter/interviews/{interviewId}/result:
     put:
       tags:
-      - Recruiter Interviews
+        - Recruiter Interviews
+      summary: Ghi hoặc chỉnh sửa kết quả phỏng vấn nội bộ
+      description: >-
+        Chỉ ghi kết quả cho buổi đã được ứng viên xác nhận và đã qua endTime; bắt buộc gửi version. Thao tác
+        chuyển buổi sang completed, không tự thay đổi trạng thái hồ sơ và không gửi đánh giá nội bộ cho ứng
+        viên.
       operationId: saveInterviewResult
-      summary: Ghi kết quả phỏng vấn
-      description: |-
-        Đạt / không đạt / cần phỏng vấn thêm.
-
-        **Quyền:** Nhà tuyển dụng.
-      security:
-      - cookieAuth: []
-        csrfToken: []
-      x-roles:
-      - recruiter
       parameters:
-      - name: interviewId
-        in: path
-        required: true
-        schema:
-          $ref: '#/components/schemas/Id'
+        - name: interviewId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
-        required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/InterviewResultRequest'
+              $ref: '#/components/schemas/RecruiterInterviewResultRequest'
+        required: true
       responses:
         '200':
           description: Thành công
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Interview'
+                $ref: '#/components/schemas/RecruiterInterview'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          description: Yêu cầu đăng nhập bằng Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          description: Không có quyền thực hiện thao tác
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '404':
-          $ref: '#/components/responses/NotFound'
+          description: Không tìm thấy lịch phỏng vấn thuộc công ty của nhà tuyển dụng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: >-
+            Xung đột: phiên bản cũ (STALE_VERSION), trùng lịch (INTERVIEW_TIME_CONFLICT), trạng thái lịch không
+            hợp lệ (INVALID_INTERVIEW_STATE), dùng lại khóa cho yêu cầu khác (IDEMPOTENCY_KEY_REUSED) hoặc hồ sơ
+            chưa ở bước phù hợp
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '422':
-          $ref: '#/components/responses/ValidationError'
-        '500':
-          $ref: '#/components/responses/InternalError'
+          description: Dữ liệu yêu cầu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '503':
+          description: Dịch vụ phụ thuộc tạm thời không khả dụng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      security:
+        - cookieAuth: []
+          csrfToken: []
+      x-roles:
+        - recruiter
+  /recruiter/interviews:
+    get:
+      tags:
+        - Recruiter Interviews
+      summary: Danh sách lịch phỏng vấn của công ty
+      description: >-
+        Phân trang bắt đầu từ 1. Bộ lọc from/to bao gồm các buổi giao với khoảng ngày theo timezone, kể cả buổi
+        qua nửa đêm. Dữ liệu đọc qua CDC nên có thể cập nhật chậm hơn thao tác ghi trong thời gian ngắn.
+      operationId: listInterviews
+      parameters:
+        - name: applicationId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: jobId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - scheduled
+              - cancelled
+              - completed
+        - name: invitationStatus
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - draft
+              - pending
+              - accepted
+              - declined
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: timezone
+          in: query
+          required: false
+          schema:
+            type: string
+            default: Asia/Ho_Chi_Minh
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            default: 1
+            maximum: 10000
+            minimum: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            default: 20
+            maximum: 100
+            minimum: 1
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecruiterInterviewPage'
+        '401':
+          description: Yêu cầu đăng nhập bằng Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không có quyền thực hiện thao tác
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy lịch phỏng vấn thuộc công ty của nhà tuyển dụng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: >-
+            Xung đột: phiên bản cũ (STALE_VERSION), trùng lịch (INTERVIEW_TIME_CONFLICT), trạng thái lịch không
+            hợp lệ (INVALID_INTERVIEW_STATE), dùng lại khóa cho yêu cầu khác (IDEMPOTENCY_KEY_REUSED) hoặc hồ sơ
+            chưa ở bước phù hợp
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '422':
+          description: Dữ liệu yêu cầu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '503':
+          description: Dịch vụ phụ thuộc tạm thời không khả dụng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      security:
+        - cookieAuth: []
+      x-roles:
+        - recruiter
+    post:
+      tags:
+        - Recruiter Interviews
+      summary: Tạo lịch nháp hoặc gửi lời mời phỏng vấn ngay
+      description: >-
+        Hồ sơ phải ở trạng thái shortlisted hoặc interview_scheduled. sendInvitation mặc định là true; truyền
+        false để lưu nháp và chưa thông báo cho ứng viên. Gửi lời mời sẽ kiểm tra trùng lịch và chuyển hồ sơ
+        shortlisted sang interview_scheduled trong cùng giao dịch. Dùng Idempotency-Key để gửi lại yêu cầu an
+        toàn và nhận kết quả ban đầu.
+      operationId: createInterview
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecruiterInterviewCreateRequest'
+        required: true
+      responses:
+        '201':
+          description: Tạo lịch phỏng vấn thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecruiterInterview'
+        '401':
+          description: Yêu cầu đăng nhập bằng Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không có quyền thực hiện thao tác
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy lịch phỏng vấn thuộc công ty của nhà tuyển dụng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: >-
+            Xung đột: phiên bản cũ (STALE_VERSION), trùng lịch (INTERVIEW_TIME_CONFLICT), trạng thái lịch không
+            hợp lệ (INVALID_INTERVIEW_STATE), dùng lại khóa cho yêu cầu khác (IDEMPOTENCY_KEY_REUSED) hoặc hồ sơ
+            chưa ở bước phù hợp
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '422':
+          description: Dữ liệu yêu cầu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '503':
+          description: Dịch vụ phụ thuộc tạm thời không khả dụng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      security:
+        - cookieAuth: []
+          csrfToken: []
+      x-roles:
+        - recruiter
+  /recruiter/interviews/{interviewId}/send-invitation:
+    post:
+      tags:
+        - Recruiter Interviews
+      summary: Gửi lịch nháp hoặc gửi lại lời mời đang chờ phản hồi
+      description: >-
+        Bắt buộc gửi version. Lời mời accepted/declined cần được đổi lịch để yêu cầu phản hồi mới. Hệ thống tạo
+        thông báo trong ứng dụng và đưa email vào hàng đợi; việc gửi SMTP được xử lý bất đồng bộ.
+      operationId: sendInterviewInvitation
+      parameters:
+        - name: interviewId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecruiterInterviewVersionRequest'
+        required: true
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecruiterInterview'
+        '401':
+          description: Yêu cầu đăng nhập bằng Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không có quyền thực hiện thao tác
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy lịch phỏng vấn thuộc công ty của nhà tuyển dụng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: >-
+            Xung đột: phiên bản cũ (STALE_VERSION), trùng lịch (INTERVIEW_TIME_CONFLICT), trạng thái lịch không
+            hợp lệ (INVALID_INTERVIEW_STATE), dùng lại khóa cho yêu cầu khác (IDEMPOTENCY_KEY_REUSED) hoặc hồ sơ
+            chưa ở bước phù hợp
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '422':
+          description: Dữ liệu yêu cầu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '503':
+          description: Dịch vụ phụ thuộc tạm thời không khả dụng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      security:
+        - cookieAuth: []
+          csrfToken: []
+      x-roles:
+        - recruiter
+  /recruiter/interviews/{interviewId}/cancel:
+    post:
+      tags:
+        - Recruiter Interviews
+      summary: Hủy lịch phỏng vấn kèm lý do
+      description: >-
+        Giữ lại lịch sử và không tự từ chối hồ sơ ứng tuyển. Hủy bản nháp chưa gửi sẽ không thông báo cho ứng
+        viên.
+      operationId: cancelInterview
+      parameters:
+        - name: interviewId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecruiterInterviewCancelRequest'
+        required: true
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecruiterInterview'
+        '401':
+          description: Yêu cầu đăng nhập bằng Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không có quyền thực hiện thao tác
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy lịch phỏng vấn thuộc công ty của nhà tuyển dụng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: >-
+            Xung đột: phiên bản cũ (STALE_VERSION), trùng lịch (INTERVIEW_TIME_CONFLICT), trạng thái lịch không
+            hợp lệ (INVALID_INTERVIEW_STATE), dùng lại khóa cho yêu cầu khác (IDEMPOTENCY_KEY_REUSED) hoặc hồ sơ
+            chưa ở bước phù hợp
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '422':
+          description: Dữ liệu yêu cầu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '503':
+          description: Dịch vụ phụ thuộc tạm thời không khả dụng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      security:
+        - cookieAuth: []
+          csrfToken: []
+      x-roles:
+        - recruiter
+  /recruiter/interviews/{interviewId}:
+    get:
+      tags:
+        - Recruiter Interviews
+      summary: Xem chi tiết lịch phỏng vấn và ghi chú đánh giá nội bộ
+      operationId: getInterview
+      parameters:
+        - name: interviewId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecruiterInterview'
+        '401':
+          description: Yêu cầu đăng nhập bằng Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không có quyền thực hiện thao tác
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy lịch phỏng vấn thuộc công ty của nhà tuyển dụng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: >-
+            Xung đột: phiên bản cũ (STALE_VERSION), trùng lịch (INTERVIEW_TIME_CONFLICT), trạng thái lịch không
+            hợp lệ (INVALID_INTERVIEW_STATE), dùng lại khóa cho yêu cầu khác (IDEMPOTENCY_KEY_REUSED) hoặc hồ sơ
+            chưa ở bước phù hợp
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '422':
+          description: Dữ liệu yêu cầu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '503':
+          description: Dịch vụ phụ thuộc tạm thời không khả dụng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      security:
+        - cookieAuth: []
+      x-roles:
+        - recruiter
+    patch:
+      tags:
+        - Recruiter Interviews
+      summary: Cập nhật hoặc đổi lịch phỏng vấn
+      description: >-
+        Bắt buộc gửi version hiện tại. Thay đổi thời gian, múi giờ, vòng, hình thức, địa chỉ hoặc link họp sẽ
+        đặt lời mời đã gửi về pending và tăng invitationRevision để ứng viên xác nhận lại. Lịch nháp vẫn được
+        giữ riêng tư. Thay đổi thông tin khác giữ phản hồi hiện có và thông báo cho ứng viên.
+      operationId: updateInterview
+      parameters:
+        - name: interviewId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecruiterInterviewUpdateRequest'
+        required: true
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecruiterInterview'
+        '401':
+          description: Yêu cầu đăng nhập bằng Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không có quyền thực hiện thao tác
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy lịch phỏng vấn thuộc công ty của nhà tuyển dụng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: >-
+            Xung đột: phiên bản cũ (STALE_VERSION), trùng lịch (INTERVIEW_TIME_CONFLICT), trạng thái lịch không
+            hợp lệ (INVALID_INTERVIEW_STATE), dùng lại khóa cho yêu cầu khác (IDEMPOTENCY_KEY_REUSED) hoặc hồ sơ
+            chưa ở bước phù hợp
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '422':
+          description: Dữ liệu yêu cầu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '503':
+          description: Dịch vụ phụ thuộc tạm thời không khả dụng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      security:
+        - cookieAuth: []
+          csrfToken: []
+      x-roles:
+        - recruiter
+  /recruiter/interviews/{interviewId}/history:
+    get:
+      tags:
+        - Recruiter Interviews
+      summary: Xem lịch sử thay đổi lịch và phản hồi trước đây, chỉ dành cho nhà tuyển dụng
+      operationId: getInterviewHistory
+      parameters:
+        - name: interviewId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecruiterInterviewHistoryList'
+        '401':
+          description: Yêu cầu đăng nhập bằng Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không có quyền thực hiện thao tác
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy lịch phỏng vấn thuộc công ty của nhà tuyển dụng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: >-
+            Xung đột: phiên bản cũ (STALE_VERSION), trùng lịch (INTERVIEW_TIME_CONFLICT), trạng thái lịch không
+            hợp lệ (INVALID_INTERVIEW_STATE), dùng lại khóa cho yêu cầu khác (IDEMPOTENCY_KEY_REUSED) hoặc hồ sơ
+            chưa ở bước phù hợp
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '422':
+          description: Dữ liệu yêu cầu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '503':
+          description: Dịch vụ phụ thuộc tạm thời không khả dụng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      security:
+        - cookieAuth: []
+      x-roles:
+        - recruiter
   /recruiter/applications/{applicationId}/interviews:
     get:
       tags:
-      - Recruiter Interviews
+        - Recruiter Interviews
+      summary: Xem tất cả vòng phỏng vấn của một hồ sơ ứng tuyển
       operationId: listApplicationInterviews
-      summary: Tiến trình phỏng vấn của một ứng viên
-      description: '**Quyền:** Nhà tuyển dụng.'
-      security:
-      - cookieAuth: []
-      x-roles:
-      - recruiter
       parameters:
-      - name: applicationId
-        in: path
-        required: true
-        schema:
-          $ref: '#/components/schemas/Id'
+        - name: applicationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
       responses:
         '200':
           description: Thành công
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/InterviewList'
+                $ref: '#/components/schemas/RecruiterInterviewList'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          description: Yêu cầu đăng nhập bằng Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          description: Không có quyền thực hiện thao tác
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
+          description: Không tìm thấy lịch phỏng vấn thuộc công ty của nhà tuyển dụng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: >-
+            Xung đột: phiên bản cũ (STALE_VERSION), trùng lịch (INTERVIEW_TIME_CONFLICT), trạng thái lịch không
+            hợp lệ (INVALID_INTERVIEW_STATE), dùng lại khóa cho yêu cầu khác (IDEMPOTENCY_KEY_REUSED) hoặc hồ sơ
+            chưa ở bước phù hợp
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '422':
+          description: Dữ liệu yêu cầu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '503':
+          description: Dịch vụ phụ thuộc tạm thời không khả dụng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      security:
+        - cookieAuth: []
+      x-roles:
+        - recruiter
   /recruiter/stats/overview:
     get:
       tags:
@@ -9929,6 +10474,14 @@ components:
       - COMPANY_REQUIRED
       - COMPANY_NOT_VERIFIED
       - INTERVIEW_TIME_CONFLICT
+      - STALE_VERSION
+      - STALE_INVITATION
+      - INTERVIEW_RESPONSE_CLOSED
+      - INVALID_INTERVIEW_STATE
+      - INTERVIEW_NOT_FINISHED
+      - CANDIDATE_EMAIL_MISSING
+      - INVALID_APPLICATION_STATUS
+      - IDEMPOTENCY_KEY_REUSED
       - INTERVIEW_ALREADY_RESPONDED
       - CATALOG_ITEM_IN_USE
       - CASSO_LOOKUP_FAILED
@@ -12153,9 +12706,21 @@ components:
         - isSalaryNegotiable
         - salaryCurrency
         - skillIds
+    HotPostOperation:
+      type: object
+      required: [jobId, status]
+      properties:
+        jobId: {type: string, format: uuid}
+        requestId: {type: string, format: uuid, nullable: true}
+        status: {type: string, enum: [NONE, PENDING, GRANTED, REJECTED]}
+        errorCode: {type: string, nullable: true}
+        grantId: {type: string, format: uuid, nullable: true}
+        hotUntil: {type: string, format: date-time, nullable: true}
     JobPostingRecord:
       type: object
       properties:
+        isHot:
+          type: boolean
         workplace:
           type: string
         addressLine:
@@ -13529,6 +14094,107 @@ components:
         notifyCandidate:
           type: boolean
           default: true
+    CandidateInterview:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        applicationId:
+          type: string
+          format: uuid
+        jobId:
+          type: string
+          format: uuid
+        jobTitle:
+          type: string
+        company:
+          $ref: '#/components/schemas/RecruiterInterviewCompany'
+        candidate:
+          $ref: '#/components/schemas/RecruiterInterviewCandidate'
+        round:
+          type: string
+        startTime:
+          type: string
+          format: date-time
+        endTime:
+          type: string
+          format: date-time
+        timezone:
+          type: string
+        mode:
+          type: string
+          enum:
+            - online
+            - offline
+        location:
+          type: string
+        meetingUrl:
+          type: string
+        interviewers:
+          type: array
+          items:
+            type: string
+        message:
+          type: string
+        invitationStatus:
+          type: string
+          enum:
+            - draft
+            - pending
+            - accepted
+            - declined
+        invitationRevision:
+          type: integer
+          format: int64
+        status:
+          type: string
+          enum:
+            - scheduled
+            - cancelled
+            - completed
+        declineReason:
+          type: string
+        cancelReason:
+          type: string
+        result:
+          type: string
+          enum:
+            - passed
+            - failed
+            - need_more
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          format: int64
+      required:
+        - applicationId
+        - endTime
+        - id
+        - invitationRevision
+        - invitationStatus
+        - mode
+        - startTime
+        - status
+        - timezone
+        - version
+    CandidateInterviewPage:
+      type: object
+      required:
+        - items
+        - meta
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CandidateInterview'
+        meta:
+          $ref: '#/components/schemas/RecruiterInterviewPageMeta'
     Interview:
       type: object
       required:
@@ -13607,108 +14273,30 @@ components:
             $ref: '#/components/schemas/Interview'
         meta:
           $ref: '#/components/schemas/PageMeta'
-    InterviewList:
-      type: object
-      required:
-      - items
-      properties:
-        items:
-          type: array
-          items:
-            $ref: '#/components/schemas/Interview'
-    InterviewCreateRequest:
-      type: object
-      required:
-      - applicationId
-      - startTime
-      - endTime
-      - mode
-      properties:
-        applicationId:
-          $ref: '#/components/schemas/Id'
-        round:
-          type: string
-        startTime:
-          type: string
-          format: date-time
-        endTime:
-          type: string
-          format: date-time
-        mode:
-          $ref: '#/components/schemas/InterviewMode'
-        location:
-          type: string
-        meetingUrl:
-          type: string
-          format: uri
-        interviewers:
-          type: array
-          items:
-            type: string
-        message:
-          type: string
-          maxLength: 3000
-        sendInvitation:
-          type: boolean
-          default: true
-          description: true = gửi lời mời ngay sau khi tạo.
-    InterviewUpdateRequest:
-      type: object
-      description: Đổi thời gian, hình thức hoặc địa điểm sẽ đặt lại invitationStatus về pending và thông báo cho ứng viên.
-      properties:
-        round:
-          type: string
-        startTime:
-          type: string
-          format: date-time
-        endTime:
-          type: string
-          format: date-time
-        mode:
-          $ref: '#/components/schemas/InterviewMode'
-        location:
-          type: string
-        meetingUrl:
-          type: string
-          format: uri
-        interviewers:
-          type: array
-          items:
-            type: string
-        message:
-          type: string
-    InterviewCancelRequest:
-      type: object
-      required:
-      - reason
-      properties:
-        reason:
-          type: string
-          maxLength: 500
-    InterviewResultRequest:
-      type: object
-      required:
-      - result
-      properties:
-        result:
-          $ref: '#/components/schemas/InterviewResult'
-        note:
-          type: string
-          maxLength: 2000
     InterviewRespondRequest:
       type: object
-      required:
-      - response
       properties:
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+        invitationRevision:
+          type: integer
+          format: int64
+          minimum: 1
         response:
           type: string
           enum:
-          - accepted
-          - declined
+            - accepted
+            - declined
         reason:
           type: string
           maxLength: 500
-          description: Lý do khi từ chối.
+          minLength: 0
+      required:
+        - invitationRevision
+        - response
+        - version
     Notification:
       type: object
       required:
@@ -15213,4 +15801,329 @@ components:
         delivery:
           type: string
           enum:
-          - unverified
+          - unverified    RecruiterInterview:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        applicationId:
+          type: string
+          format: uuid
+        jobId:
+          type: string
+          format: uuid
+        jobTitle:
+          type: string
+        company:
+          $ref: '#/components/schemas/RecruiterInterviewCompany'
+        candidate:
+          $ref: '#/components/schemas/RecruiterInterviewCandidate'
+        round:
+          type: string
+        startTime:
+          type: string
+          format: date-time
+        endTime:
+          type: string
+          format: date-time
+        timezone:
+          type: string
+        mode:
+          type: string
+          enum:
+            - online
+            - offline
+        location:
+          type: string
+        meetingUrl:
+          type: string
+        interviewers:
+          type: array
+          items:
+            type: string
+        message:
+          type: string
+        invitationStatus:
+          type: string
+          enum:
+            - draft
+            - pending
+            - accepted
+            - declined
+        invitationRevision:
+          type: integer
+          format: int64
+        status:
+          type: string
+          enum:
+            - scheduled
+            - cancelled
+            - completed
+        declineReason:
+          type: string
+        cancelReason:
+          type: string
+        result:
+          type: string
+          enum:
+            - passed
+            - failed
+            - need_more
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          format: int64
+        resultNote:
+          type: string
+          description: Ghi chú đánh giá nội bộ, chỉ trả cho nhà tuyển dụng; không xuất hiện trong phản hồi dành cho ứng viên
+      required:
+        - applicationId
+        - endTime
+        - id
+        - invitationRevision
+        - invitationStatus
+        - mode
+        - startTime
+        - status
+        - timezone
+        - version
+    RecruiterInterviewCandidate:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+      required:
+        - fullName
+        - id
+    RecruiterInterviewCompany:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+        - id
+        - name
+    RecruiterInterviewCreateRequest:
+      type: object
+      properties:
+        applicationId:
+          type: string
+          format: uuid
+        round:
+          type: string
+          maxLength: 200
+          minLength: 0
+        startTime:
+          type: string
+          format: date-time
+          example: '2027-01-15T02:00:00Z'
+        endTime:
+          type: string
+          format: date-time
+          example: '2027-01-15T03:00:00Z'
+        timezone:
+          type: string
+          default: Asia/Ho_Chi_Minh
+        mode:
+          type: string
+          enum:
+            - online
+            - offline
+        location:
+          type: string
+          maxLength: 1000
+          minLength: 0
+        meetingUrl:
+          type: string
+          maxLength: 2000
+          minLength: 0
+        interviewers:
+          type: array
+          items:
+            type: string
+            maxLength: 200
+            minLength: 0
+          maxItems: 30
+          minItems: 0
+        message:
+          type: string
+          maxLength: 3000
+          minLength: 0
+        sendInvitation:
+          type: boolean
+          default: true
+      required:
+        - applicationId
+        - endTime
+        - mode
+        - startTime
+    RecruiterInterviewUpdateRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+        round:
+          type: string
+          maxLength: 200
+          minLength: 0
+        startTime:
+          type: string
+          format: date-time
+        endTime:
+          type: string
+          format: date-time
+        timezone:
+          type: string
+        mode:
+          type: string
+          enum:
+            - online
+            - offline
+        location:
+          type: string
+          maxLength: 1000
+          minLength: 0
+        meetingUrl:
+          type: string
+          maxLength: 2000
+          minLength: 0
+        interviewers:
+          type: array
+          items:
+            type: string
+            maxLength: 200
+            minLength: 0
+          maxItems: 30
+          minItems: 0
+        message:
+          type: string
+          maxLength: 3000
+          minLength: 0
+      required:
+        - version
+    RecruiterInterviewVersionRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+      required:
+        - version
+    RecruiterInterviewCancelRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+        reason:
+          type: string
+          maxLength: 500
+          minLength: 0
+      required:
+        - reason
+        - version
+    RecruiterInterviewResultRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+        result:
+          type: string
+          enum:
+            - passed
+            - failed
+            - need_more
+        note:
+          type: string
+          maxLength: 2000
+          minLength: 0
+      required:
+        - result
+        - version
+    RecruiterInterviewPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecruiterInterview'
+        meta:
+          $ref: '#/components/schemas/RecruiterInterviewPageMeta'
+      required:
+        - items
+        - meta
+    RecruiterInterviewPageMeta:
+      type: object
+      properties:
+        page:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        totalItems:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int64
+      required:
+        - page
+        - pageSize
+        - totalItems
+        - totalPages
+    RecruiterInterviewHistoryList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecruiterInterviewHistory'
+    RecruiterInterviewHistory:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        interviewId:
+          type: string
+          format: uuid
+        actorId:
+          type: string
+          format: uuid
+        action:
+          type: string
+        before:
+          $ref: '#/components/schemas/RecruiterInterview'
+        after:
+          $ref: '#/components/schemas/RecruiterInterview'
+        createdAt:
+          type: string
+          format: date-time
+    RecruiterInterviewList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecruiterInterview'
+      required:
+        - items

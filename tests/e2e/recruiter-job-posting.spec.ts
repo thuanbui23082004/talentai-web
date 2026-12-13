@@ -88,8 +88,8 @@ test('creates a backend draft, reads it after reload and restores its values for
     const denied = await publishResponse;
     expect([403, 409]).toContain(denied.status());
     expect((await denied.json()).error.code).toBe('COMPANY_NOT_VERIFIED');
-    const confirmation = page.locator('.job-management-confirm');
-    await expect(confirmation.getByRole('alert')).toHaveText('Doanh nghiệp chưa được xác thực. Vui lòng hoàn tất xác thực trước khi đăng tin.');
+    const confirmation = page.getByRole('dialog');
+    await expect(page.locator('.ui-toast')).toContainText('Doanh nghiệp chưa được xác thực');
     await confirmation.screenshot({ path: info.outputPath('company-not-verified-message.png') });
     await confirmation.getByRole('button', { name: 'Hủy', exact: true }).click();
     const list = await (await page.request.get('/api/bff/recruiter/jobs?pageSize=100')).json();

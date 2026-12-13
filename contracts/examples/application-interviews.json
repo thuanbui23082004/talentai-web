@@ -5,15 +5,27 @@
       "applicationId": "a0000000-0000-4000-8000-000000000003",
       "jobId": "10000000-0000-4000-8000-000000000003",
       "jobTitle": "Thực tập sinh Marketing",
-      "company": { "id": "20000000-0000-4000-8000-000000000003", "name": "Công ty mẫu Bình Minh" },
+      "company": {
+        "id": "20000000-0000-4000-8000-000000000003",
+        "name": "Công ty mẫu Bình Minh"
+      },
       "round": "Vòng chuyên môn",
-      "startTime": "2026-10-26T02:00:00Z",
-      "endTime": "2026-10-26T03:00:00Z",
+      "startTime": "2026-12-14T02:00:00Z",
+      "endTime": "2026-12-14T03:00:00Z",
       "mode": "online",
       "invitationStatus": "pending",
       "status": "scheduled",
-      "message": "Bạn vui lòng chuẩn bị phần giới thiệu bản thân và các dự án đã thực hiện. Có mặt trước 10 phút để buổi trao đổi diễn ra thuận lợi."
+      "message": "Bạn vui lòng chuẩn bị phần giới thiệu bản thân và các dự án đã thực hiện. Có mặt trước 10 phút để buổi trao đổi diễn ra thuận lợi.",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "version": 0,
+      "invitationRevision": 1,
+      "meetingUrl": "https://meet.google.com/talentai-interview"
     }
   ],
-  "meta": { "page": 1, "pageSize": 1, "totalItems": 2, "totalPages": 2 }
+  "meta": {
+    "page": 1,
+    "pageSize": 1,
+    "totalItems": 1,
+    "totalPages": 1
+  }
 }
