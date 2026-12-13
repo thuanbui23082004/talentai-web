@@ -27,7 +27,7 @@ export const currentSubscriptionSchema = z.object({
 export const createSubscriptionOrderSchema = z.object({
     itemType: z.literal('SUBSCRIPTION'),
     itemId: z.guid(),
-    paymentMethod: z.enum(['MOMO', 'ZALOPAY']).optional(),
+    paymentMethod: z.enum(['VNPAY', 'MOMO', 'ZALOPAY']).optional(),
     returnUrl: z.url(),
     cancelUrl: z.url(),
 }).strict();
@@ -51,4 +51,10 @@ export const subscriptionOrderSchema = subscriptionOrderStatusSchema.extend({
     description: z.string().nullish(),
     createdAt: z.iso.datetime({ offset: true }).optional(),
     updatedAt: z.iso.datetime({ offset: true }).optional(),
+});
+
+export const vnpayReturnResultSchema = z.object({
+    processed: z.boolean(),
+    orderId: z.guid().optional(),
+    status: subscriptionOrderStateSchema.optional(),
 });

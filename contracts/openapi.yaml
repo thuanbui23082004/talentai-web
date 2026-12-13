@@ -2796,6 +2796,34 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /webhooks/vnpay/return:
+    get:
+      tags: [Recruiter Services]
+      operationId: confirmVnpayReturn
+      summary: Xác thực chữ ký HMAC-SHA512 và đồng bộ trạng thái đơn khi VNPay redirect về returnUrl
+      security: [{ cookieAuth: [] }]
+      x-roles: [recruiter]
+      parameters:
+      - name: vnp_TxnRef
+        in: query
+        required: true
+        schema: { type: string }
+      - name: vnp_SecureHash
+        in: query
+        required: true
+        schema: { type: string }
+      responses:
+        '200':
+          description: Kết quả xác thực returnUrl từ Payment Service
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VnpayReturnResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /subscriptions/me:
     get:
       tags: [Recruiter Services]
@@ -7025,7 +7053,7 @@ paths:
         schema: { type: string, format: uuid }
       - name: provider
         in: query
-        schema: { type: string, enum: [MOMO, ZALOPAY, VIETQR] }
+        schema: { type: string, enum: [VNPAY, MOMO, ZALOPAY, VIETQR] }
       responses:
         '200':
           description: Danh sách đơn hàng
@@ -10257,14 +10285,21 @@ components:
     CreateSubscriptionOrder:
       type: object
       additionalProperties: false
-      description: Phạm vi FE mua gói. Bỏ amount để Payment Service quyết định giá; bỏ paymentMethod để dùng VietQR mặc định.
+      description: Phạm vi FE mua gói. Bỏ amount để Payment Service quyết định giá; bỏ paymentMethod để dùng VNPay mặc định.
       required: [itemType, itemId, returnUrl, cancelUrl]
       properties:
         itemType: { type: string, enum: [SUBSCRIPTION] }
         itemId: { type: string, format: uuid }
-        paymentMethod: { type: string, enum: [MOMO, ZALOPAY] }
+        paymentMethod: { type: string, enum: [VNPAY, MOMO, ZALOPAY] }
         returnUrl: { type: string, format: uri }
         cancelUrl: { type: string, format: uri }
+    VnpayReturnResult:
+      type: object
+      required: [processed]
+      properties:
+        processed: { type: boolean }
+        orderId: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/SubscriptionOrderState' }
     PaymentOrderPage:
       type: object
       required: [items, meta]

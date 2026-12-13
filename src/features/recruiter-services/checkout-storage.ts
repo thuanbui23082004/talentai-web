@@ -1,7 +1,15 @@
 import { z } from 'zod';
 import type { PaymentMethod } from './types';
 
-const attemptSchema = z.object({ key: z.uuid(), planId: z.guid(), method: z.enum(['BANK', 'MOMO', 'ZALOPAY']), orderId: z.guid().optional(), finished: z.boolean().optional() });
+const storedMethodSchema = z.enum(['VNPAY', 'BANK', 'MOMO', 'ZALOPAY']).transform((value): PaymentMethod => (value === 'BANK' ? 'VNPAY' : value));
+const attemptSchema = z.object({
+    key: z.uuid(),
+    planId: z.guid(),
+    method: storedMethodSchema,
+    orderId: z.guid().optional(),
+    orderCode: z.number().int().safe().optional(),
+    finished: z.boolean().optional(),
+});
 export type CheckoutAttempt = z.infer<typeof attemptSchema>;
 type Attempt = CheckoutAttempt;
 const STORAGE_KEY = 'talentai:subscription-checkout';
@@ -59,10 +67,16 @@ export function discardRejectedCheckout() {
     } catch { /* A rejected request created no order. */ }
 }
 
-export function resolveCheckoutOrder(params: { orderId?: string; checkout?: string }) {
+export function resolveCheckoutOrder(params: { orderId?: string; checkout?: string; vnpTxnRef?: string }) {
     const attempt = readCheckoutAttempt();
     // The correlation key in our returnUrl survives provider-specific query fields.
     if (params.checkout) return attempt?.key === params.checkout ? attempt.orderId : undefined;
     const id = z.guid().safeParse(params.orderId);
-    return id.success ? id.data : undefined;
+    if (id.success) return id.data;
+    if (params.vnpTxnRef) {
+        const txnUuid = z.guid().safeParse(params.vnpTxnRef);
+        if (txnUuid.success) return txnUuid.data;
+        if (attempt?.orderCode !== undefined && String(attempt.orderCode) === params.vnpTxnRef) return attempt.orderId;
+    }
+    return undefined;
 }
