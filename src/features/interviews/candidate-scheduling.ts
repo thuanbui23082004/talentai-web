@@ -26,7 +26,7 @@ const calendarPath = '/candidate/interviews';
 export function candidateCalendarReturnPath(value?: string | null) {
     if (!value || !value.startsWith(calendarPath + '?')) return calendarPath;
     try { const url = new URL(value, 'https://talentai.invalid'); if (url.origin !== 'https://talentai.invalid' || url.pathname !== calendarPath) return calendarPath;
-        const params = new URLSearchParams(); for (const key of ['date', 'view', 'filter', 'company', 'q', 'applicationId']) { const entry = url.searchParams.get(key); if (entry) params.set(key, entry); } return calendarPath + (params.size ? `?${params}` : '');
+        const params = new URLSearchParams(); for (const key of ['date', 'view', 'filter', 'company', 'q', 'applicationId', 'from', 'to']) { const entry = url.searchParams.get(key); if (entry) params.set(key, entry); } return calendarPath + (params.size ? `?${params}` : '');
     } catch { return calendarPath; }
 }
 export function candidateInterviewHref(id: string, returnTo?: string) { const back = candidateCalendarReturnPath(returnTo); return `${calendarPath}/${encodeURIComponent(id)}${back === calendarPath ? '' : '?' + new URLSearchParams({ returnTo: back })}`; }

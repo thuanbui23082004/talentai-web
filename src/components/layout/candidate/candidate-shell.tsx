@@ -16,7 +16,7 @@ export function CandidateShell({
     const [mobileOpen, setMobileOpen] = useState(false);
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
     return (
-        <div className="min-h-dvh bg-background">
+        <div className="candidate-shell min-h-dvh bg-background">
             <a
                 href="#candidate-content"
                 className="sr-only fixed top-2 left-2 z-[100] rounded-lg bg-card p-3 text-primary focus:not-sr-only"
@@ -25,7 +25,7 @@ export function CandidateShell({
             </a>
             <Modal open={mobileOpen} onOpenChange={setMobileOpen}>
                 <CandidateHeader user={user} />
-                <div className="flex min-h-[calc(100dvh-4rem)] items-start">
+                <div className="candidate-shell-body flex min-h-[calc(100dvh-4rem)] items-start">
                     <aside
                         id="candidate-desktop-sidebar"
                         aria-label="Thanh bên ứng viên"
@@ -43,7 +43,7 @@ export function CandidateShell({
                         tabIndex={-1}
                         className="min-h-[calc(100dvh-4rem)] min-w-0 flex-1 p-4 outline-none sm:p-6 lg:p-8"
                     >
-                        <div className="mx-auto w-full min-w-0 max-w-6xl">
+                        <div className="candidate-shell-content mx-auto w-full min-w-0 max-w-6xl">
                             {children}
                         </div>
                     </main>
