@@ -1,5 +1,12 @@
 # Trạng thái triển khai
 
+## Chi tiết lịch phỏng vấn theo bố cục mới và phần đầu tím (2026-12-13)
+
+- Phần đầu chuyển sắc tím TalentAI, tên ứng viên trắng, avatar theo DTO, vị trí/vòng/trạng thái và hành động theo quyền hiện có. Thanh ba tab trắng liền khối bên dưới, gạch chân tím và điều hướng bàn phím.
+- Tách component thông tin: ngày/giờ/thời lượng ưu tiên ở cột chính, hàng thông tin căn nhãn/giá trị, lời nhắn giữ xuống dòng. Cột phụ có liên hệ với sao chép email/điện thoại, liên kết hồ sơ và tiến độ vòng từ trạng thái/kết quả thật. Không thêm API, không thêm số phiếu hoặc xác nhận gửi email không có dữ liệu.
+- Khung tối đa 1.200px, gap 24px, mobile lề 16px không cộng padding lặp; nút dễ chạm và tab xuống dòng khi cần. Avatar có ảnh/fallback, chữ fallback trắng đủ tương phản trên nền tím. Bộ xem trước ba tab desktop và Thông tin mobile tại `artifacts/interview-calendar/detail-preview.html`.
+- Nghiệm thu: typecheck, lint, production build, 128 file / 1.049 unit test và 47 E2E phỏng vấn pass. Kiểm tra hai cột ở 1280/1920px, ba tab ở 1440px, mobile 375px không tràn ngang, sao chép link/email/điện thoại, quyền truy cập và các luồng ghi hiện có. Đã xem lại ảnh desktop/mobile cuối và nạp frontend 5173, HTTP 200; các thao tác nghiệp vụ kiểm thử dùng mock.
+
 ## Popup đặt lịch trước khi chuyển hồ sơ sang phỏng vấn (2026-12-13)
 
 - Chặn chuyển trực tiếp sang `interview_scheduled` ở bảng kéo thả, menu trạng thái, thao tác sàng lọc và hai màn chi tiết ứng viên. Các điểm này mở chung form đặt lịch, điền/cố định đúng tin và ứng viên; hiển thị avatar, tên và email từ hồ sơ chuẩn. Không tải lại các danh sách chọn không cần thiết.

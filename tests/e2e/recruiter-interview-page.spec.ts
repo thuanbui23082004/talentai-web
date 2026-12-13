@@ -83,10 +83,20 @@ test('exports the same interview in all three desktop tabs and mobile informatio
     const panel = page.getByRole('tabpanel');
     await expect(panel).toContainText('minhanh@example.test'); await expect(panel).toContainText('22:43–22:45');
     await expect(panel).toContainText('Lê Hoàng Lan, Nguyễn Đức Anh');
+    await expect(panel.locator('.iw-detail-duration')).toHaveText('Thời lượng: 2 phút');
+    await expect(panel.locator('.iw-round-progress')).toContainText('Buổi phỏng vấn đã hoàn thành');
+    await expect(panel.locator('.iw-round-progress')).toContainText('Đạt yêu cầu');
     await expect(panel.locator('.iw-preserve')).toHaveText(sample.message!);
     await expect(page.getByRole('button', { name: 'Xem CV', exact: true })).toHaveCount(1);
     await expect(page.locator('.recruiter-user')).not.toContainText(/Đang tải|Đang kiểm tra/);
     await page.screenshot({ path: resolve(directory, 'detail-information-desktop.png'), fullPage: true, animations: 'disabled' });
+    for (const width of [1280, 1920]) {
+        await page.setViewportSize({ width, height: 1000 });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+        const main = await page.locator('.iw-detail-main').boundingBox(), aside = await page.locator('.iw-detail-aside').boundingBox();
+        expect(main!.x + main!.width).toBeLessThan(aside!.x);
+    }
+    await page.setViewportSize({ width: 1440, height: 1080 });
     await page.getByRole('tab', { name: 'Đánh giá & ghi chú', exact: true }).click();
     await expect(page.getByLabel('Ghi chú nội bộ')).toHaveValue(sample.resultNote!);
     await expect(page.getByRole('radio', { name: 'Đạt yêu cầu' })).toBeChecked();
@@ -106,6 +116,10 @@ test('exports the same interview in all three desktop tabs and mobile informatio
     await page.getByRole('button', { name: 'Sao chép liên kết', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Đã sao chép liên kết.' })).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(sample.meetingUrl);
+    await page.getByRole('button', { name: 'Sao chép email', exact: true }).click();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('minhanh@example.test');
+    await page.getByRole('button', { name: 'Sao chép số điện thoại', exact: true }).click();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('090 123 4567');
 });
 
 test('late short events and a 45 minute appointment stay readable and separate in day and week', async ({ page }) => {

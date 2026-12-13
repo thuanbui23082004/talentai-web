@@ -1,5 +1,24 @@
 # TalentAI — Đặc tả UI dùng chung
 
+## Chi tiết phỏng vấn với phần đầu tím — 2026-12-13
+
+Theo hai ảnh tham chiếu mới: phần đầu dùng chuyển sắc tím từ token thương hiệu,
+avatar 60px/48px lấy từ hồ sơ, tên ứng viên trắng 26px/23px, trạng thái có chữ,
+vị trí và tên vòng. Nút chính trắng/chữ tím, nút phụ trong suốt có viền sáng;
+focus trên nền tím dùng viền trắng. Thanh ba tab nền trắng nối liền phần đầu,
+tab chọn chữ tím và gạch chân, vẫn dùng điều hướng bàn phím của Base UI.
+
+Nội dung desktop tối đa 1.200px, hai cột tỷ lệ 2,1:1, gap 24px. Cột chính có
+lịch hẹn với ô ngày/giờ tím nhạt và thời lượng thật, các hàng hình thức/người
+phỏng vấn/link hoặc địa điểm, rồi lời nhắn giữ nguyên xuống dòng. Cột phụ có
+email/điện thoại sao chép được, liên kết hồ sơ và tiến độ vòng dựa trên trạng thái,
+kết quả thực tế; không suy diễn đã gửi email hoặc số phiếu đánh giá.
+
+Mobile một cột, lề 16px từ layout, bỏ padding lặp trong trang. Nút đủ cao,
+tab được xuống dòng, liên kết dài không gây cuộn ngang. Giữ quyền và điều kiện
+tham gia họp, xem CV, ghi đánh giá, gửi/sửa/hủy/tạo vòng hiện có. Không thêm API.
+Bốn ảnh cùng một lịch mẫu ở `artifacts/interview-calendar/detail-preview.html`.
+
 ## Card lịch Ngày và đổi thời gian — 2026-12-13
 
 Theo phản hồi mới, nới padding trang desktop lên 20px trên/24px hai bên/20px dưới,
