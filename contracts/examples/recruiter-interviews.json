@@ -1,0 +1,43 @@
+{
+  "create": {
+    "applicationId": "00000000-0000-4000-9000-000000000003",
+    "round": "Vòng 2 · Phỏng vấn kỹ thuật",
+    "startTime": "2027-01-15T02:00:00Z",
+    "endTime": "2027-01-15T03:00:00Z",
+    "timezone": "Asia/Ho_Chi_Minh",
+    "mode": "online",
+    "meetingUrl": "https://meet.google.com/example-room",
+    "interviewers": ["Người phỏng vấn mẫu"],
+    "message": "Vui lòng chuẩn bị CV và tham gia trước giờ hẹn 5 phút.",
+    "sendInvitation": false
+  },
+  "draft": {
+    "id": "91000000-0000-4000-8000-000000000009",
+    "applicationId": "00000000-0000-4000-9000-000000000003",
+    "candidate": {
+      "id": "00000000-0000-4000-a000-000000000003",
+      "fullName": "Hà Linh"
+    },
+    "round": "Vòng 2 · Phỏng vấn kỹ thuật",
+    "startTime": "2027-01-15T02:00:00Z",
+    "endTime": "2027-01-15T03:00:00Z",
+    "timezone": "Asia/Ho_Chi_Minh",
+    "mode": "online",
+    "meetingUrl": "https://meet.google.com/example-room",
+    "interviewers": ["Người phỏng vấn mẫu"],
+    "message": "Vui lòng chuẩn bị CV và tham gia trước giờ hẹn 5 phút.",
+    "status": "scheduled",
+    "invitationStatus": "draft",
+    "invitationRevision": 0,
+    "version": 0
+  },
+  "sendInvitation": { "version": 0 },
+  "update": {
+    "version": 1,
+    "startTime": "2027-01-16T02:00:00Z",
+    "endTime": "2027-01-16T03:00:00Z",
+    "timezone": "Asia/Ho_Chi_Minh"
+  },
+  "cancel": { "version": 2, "reason": "Điều chỉnh kế hoạch tuyển dụng." },
+  "result": { "version": 3, "result": "need_more", "note": "Cần thêm một vòng trao đổi về dự án." }
+}

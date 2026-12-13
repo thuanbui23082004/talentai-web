@@ -1966,8 +1966,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Lời mời và lịch sử phỏng vấn
-         * @description **Quyền:** Ứng viên.
+         * Danh sách lời mời phỏng vấn đã gửi cho ứng viên
+         * @description Phân trang bắt đầu từ 1; lọc ngày theo timezone. Không trả bản nháp chưa gửi hoặc ghi chú nội bộ. Dữ liệu có thể cập nhật chậm hơn thao tác ghi trong thời gian ngắn do đồng bộ CDC.
          */
         get: operations["listMyInterviews"];
         put?: never;
@@ -1985,10 +1985,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Chi tiết lời mời phỏng vấn
-         * @description **Quyền:** Ứng viên.
-         */
+        /** Xem chi tiết lời mời phỏng vấn, không gồm ghi chú nội bộ */
         get: operations["getMyInterview"];
         put?: never;
         post?: never;
@@ -2008,12 +2005,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Xác nhận hoặc từ chối lời mời
-         * @description **Quyền:** Ứng viên.
-         *
-         *     **Lỗi nghiệp vụ:**
-         *     - `409 INTERVIEW_ALREADY_RESPONDED`: Đã phản hồi lời mời này.
-         *     - `409 CONFLICT`: Lịch đã bị hủy.
+         * Xác nhận hoặc từ chối lời mời phỏng vấn hiện tại
+         * @description Gửi version và invitationRevision lấy từ dữ liệu mới nhất. Từ chối lời mời không đồng nghĩa rút hoặc từ chối hồ sơ ứng tuyển. Phản hồi cho lịch cũ sẽ bị chặn. Dùng Idempotency-Key để gửi lại yêu cầu an toàn.
          */
         post: operations["respondInterview"];
         delete?: never;
@@ -2631,6 +2624,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/recruiter/interviews/{interviewId}/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Ghi hoặc chỉnh sửa kết quả phỏng vấn nội bộ
+         * @description Chỉ ghi kết quả cho buổi đã được ứng viên xác nhận và đã qua endTime; bắt buộc gửi version. Thao tác chuyển buổi sang completed, không tự thay đổi trạng thái hồ sơ và không gửi đánh giá nội bộ cho ứng viên.
+         */
+        put: operations["saveInterviewResult"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/recruiter/interviews": {
         parameters: {
             query?: never;
@@ -2639,52 +2652,20 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Danh sách lịch phỏng vấn
-         * @description **Quyền:** Nhà tuyển dụng.
+         * Danh sách lịch phỏng vấn của công ty
+         * @description Phân trang bắt đầu từ 1. Bộ lọc from/to bao gồm các buổi giao với khoảng ngày theo timezone, kể cả buổi qua nửa đêm. Dữ liệu đọc qua CDC nên có thể cập nhật chậm hơn thao tác ghi trong thời gian ngắn.
          */
         get: operations["listInterviews"];
         put?: never;
         /**
-         * Tạo lịch phỏng vấn
-         * @description Kiểm tra thời gian, tạo lịch và (mặc định) gửi lời mời cho ứng viên.
-         *
-         *     **Quyền:** Nhà tuyển dụng.
-         *
-         *     **Lỗi nghiệp vụ:**
-         *     - `409 INTERVIEW_TIME_CONFLICT`: Trùng lịch phỏng vấn khác.
+         * Tạo lịch nháp hoặc gửi lời mời phỏng vấn ngay
+         * @description Hồ sơ phải ở trạng thái shortlisted hoặc interview_scheduled. sendInvitation mặc định là true; truyền false để lưu nháp và chưa thông báo cho ứng viên. Gửi lời mời sẽ kiểm tra trùng lịch và chuyển hồ sơ shortlisted sang interview_scheduled trong cùng giao dịch. Dùng Idempotency-Key để gửi lại yêu cầu an toàn và nhận kết quả ban đầu.
          */
         post: operations["createInterview"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
-        trace?: never;
-    };
-    "/recruiter/interviews/{interviewId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Chi tiết lịch phỏng vấn
-         * @description **Quyền:** Nhà tuyển dụng.
-         */
-        get: operations["getInterview"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Cập nhật thời gian, hình thức, địa điểm
-         * @description **Quyền:** Nhà tuyển dụng.
-         *
-         *     **Lỗi nghiệp vụ:**
-         *     - `409 INTERVIEW_TIME_CONFLICT`: Trùng lịch phỏng vấn khác.
-         */
-        patch: operations["updateInterview"];
         trace?: never;
     };
     "/recruiter/interviews/{interviewId}/send-invitation": {
@@ -2697,8 +2678,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Gửi (hoặc gửi lại) lời mời
-         * @description **Quyền:** Nhà tuyển dụng.
+         * Gửi lịch nháp hoặc gửi lại lời mời đang chờ phản hồi
+         * @description Bắt buộc gửi version. Lời mời accepted/declined cần được đổi lịch để yêu cầu phản hồi mới. Hệ thống tạo thông báo trong ứng dụng và đưa email vào hàng đợi; việc gửi SMTP được xử lý bất đồng bộ.
          */
         post: operations["sendInterviewInvitation"];
         delete?: never;
@@ -2717,8 +2698,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Hủy lịch phỏng vấn
-         * @description **Quyền:** Nhà tuyển dụng.
+         * Hủy lịch phỏng vấn kèm lý do
+         * @description Giữ lại lịch sử và không tự từ chối hồ sơ ứng tuyển. Hủy bản nháp chưa gửi sẽ không thông báo cho ứng viên.
          */
         post: operations["cancelInterview"];
         delete?: never;
@@ -2727,21 +2708,37 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/recruiter/interviews/{interviewId}/result": {
+    "/recruiter/interviews/{interviewId}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Xem chi tiết lịch phỏng vấn và ghi chú đánh giá nội bộ */
+        get: operations["getInterview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
         /**
-         * Ghi kết quả phỏng vấn
-         * @description Đạt / không đạt / cần phỏng vấn thêm.
-         *
-         *     **Quyền:** Nhà tuyển dụng.
+         * Cập nhật hoặc đổi lịch phỏng vấn
+         * @description Bắt buộc gửi version hiện tại. Thay đổi thời gian, múi giờ, vòng, hình thức, địa chỉ hoặc link họp sẽ đặt lời mời đã gửi về pending và tăng invitationRevision để ứng viên xác nhận lại. Lịch nháp vẫn được giữ riêng tư. Thay đổi thông tin khác giữ phản hồi hiện có và thông báo cho ứng viên.
          */
-        put: operations["saveInterviewResult"];
+        patch: operations["updateInterview"];
+        trace?: never;
+    };
+    "/recruiter/interviews/{interviewId}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Xem lịch sử thay đổi lịch và phản hồi trước đây, chỉ dành cho nhà tuyển dụng */
+        get: operations["getInterviewHistory"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -2756,10 +2753,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Tiến trình phỏng vấn của một ứng viên
-         * @description **Quyền:** Nhà tuyển dụng.
-         */
+        /** Xem tất cả vòng phỏng vấn của một hồ sơ ứng tuyển */
         get: operations["listApplicationInterviews"];
         put?: never;
         post?: never;
@@ -4766,7 +4760,7 @@ export interface components {
          *     | Danh mục | CATALOG_ITEM_IN_USE |
          * @enum {string}
          */
-        ErrorCode: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "RATE_LIMITED" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "CSRF_TOKEN_INVALID" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR" | "PAYMENT_GATEWAY_ERROR" | "EMAIL_ALREADY_EXISTS" | "INVALID_CREDENTIALS" | "AUTH_ROLE_MISMATCH" | "ACCOUNT_LOCKED" | "SELF_ACTION_FORBIDDEN" | "LAST_ADMIN_FORBIDDEN" | "ACCOUNT_ALREADY_DELETED" | "SESSION_EXPIRED" | "INVALID_RESET_TOKEN" | "CURRENT_PASSWORD_INCORRECT" | "CV_INVALID_FORMAT" | "CV_FILE_TOO_LARGE" | "CV_UNREADABLE" | "CV_IN_USE" | "CV_NOT_FOUND" | "CV_DOCUMENT_NOT_FOUND" | "CV_VERSION_CONFLICT" | "CV_REQUEST_KEY_REUSED" | "CV_SCHEMA_UNSUPPORTED" | "CV_TEMPLATE_UNSUPPORTED" | "CV_TEMPLATE_IMMUTABLE" | "CV_LOCALE_UNSUPPORTED" | "CV_ASSET_INVALID" | "CV_PDF_UNAVAILABLE" | "PROFILE_INCOMPLETE" | "JOB_NOT_FOUND" | "JD_INSUFFICIENT" | "AI_ANALYSIS_FAILED" | "AI_TASK_NOT_READY" | "JOB_CLOSED" | "JOB_NOT_OPEN" | "ALREADY_APPLIED" | "APPLICATION_NOT_WITHDRAWABLE" | "INVALID_STATUS_TRANSITION" | "COMPANY_REQUIRED" | "COMPANY_NOT_VERIFIED" | "INTERVIEW_TIME_CONFLICT" | "INTERVIEW_ALREADY_RESPONDED" | "CATALOG_ITEM_IN_USE" | "CASSO_LOOKUP_FAILED" | "CASSO_INDUSTRY_LOOKUP_FAILED" | "CASSO_HOUSEHOLD_LOOKUP_FAILED";
+        ErrorCode: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "RATE_LIMITED" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "CSRF_TOKEN_INVALID" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR" | "PAYMENT_GATEWAY_ERROR" | "EMAIL_ALREADY_EXISTS" | "INVALID_CREDENTIALS" | "AUTH_ROLE_MISMATCH" | "ACCOUNT_LOCKED" | "SELF_ACTION_FORBIDDEN" | "LAST_ADMIN_FORBIDDEN" | "ACCOUNT_ALREADY_DELETED" | "SESSION_EXPIRED" | "INVALID_RESET_TOKEN" | "CURRENT_PASSWORD_INCORRECT" | "CV_INVALID_FORMAT" | "CV_FILE_TOO_LARGE" | "CV_UNREADABLE" | "CV_IN_USE" | "CV_NOT_FOUND" | "CV_DOCUMENT_NOT_FOUND" | "CV_VERSION_CONFLICT" | "CV_REQUEST_KEY_REUSED" | "CV_SCHEMA_UNSUPPORTED" | "CV_TEMPLATE_UNSUPPORTED" | "CV_TEMPLATE_IMMUTABLE" | "CV_LOCALE_UNSUPPORTED" | "CV_ASSET_INVALID" | "CV_PDF_UNAVAILABLE" | "PROFILE_INCOMPLETE" | "JOB_NOT_FOUND" | "JD_INSUFFICIENT" | "AI_ANALYSIS_FAILED" | "AI_TASK_NOT_READY" | "JOB_CLOSED" | "JOB_NOT_OPEN" | "ALREADY_APPLIED" | "APPLICATION_NOT_WITHDRAWABLE" | "INVALID_STATUS_TRANSITION" | "COMPANY_REQUIRED" | "COMPANY_NOT_VERIFIED" | "INTERVIEW_TIME_CONFLICT" | "STALE_VERSION" | "STALE_INVITATION" | "INTERVIEW_RESPONSE_CLOSED" | "INVALID_INTERVIEW_STATE" | "INTERVIEW_NOT_FINISHED" | "CANDIDATE_EMAIL_MISSING" | "INVALID_APPLICATION_STATUS" | "IDEMPOTENCY_KEY_REUSED" | "INTERVIEW_ALREADY_RESPONDED" | "CATALOG_ITEM_IN_USE" | "CASSO_LOOKUP_FAILED" | "CASSO_INDUSTRY_LOOKUP_FAILED" | "CASSO_HOUSEHOLD_LOOKUP_FAILED";
         /** Format: uuid */
         Id: string;
         FieldError: {
@@ -6477,6 +6471,49 @@ export interface components {
             /** @default true */
             notifyCandidate: boolean;
         };
+        CandidateInterview: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            applicationId: string;
+            /** Format: uuid */
+            jobId?: string;
+            jobTitle?: string;
+            company?: components["schemas"]["RecruiterInterviewCompany"];
+            candidate?: components["schemas"]["RecruiterInterviewCandidate"];
+            round?: string;
+            /** Format: date-time */
+            startTime: string;
+            /** Format: date-time */
+            endTime: string;
+            timezone: string;
+            /** @enum {string} */
+            mode: "online" | "offline";
+            location?: string;
+            meetingUrl?: string;
+            interviewers?: string[];
+            message?: string;
+            /** @enum {string} */
+            invitationStatus: "draft" | "pending" | "accepted" | "declined";
+            /** Format: int64 */
+            invitationRevision: number;
+            /** @enum {string} */
+            status: "scheduled" | "cancelled" | "completed";
+            declineReason?: string;
+            cancelReason?: string;
+            /** @enum {string} */
+            result?: "passed" | "failed" | "need_more";
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        CandidateInterviewPage: {
+            items: components["schemas"]["CandidateInterview"][];
+            meta: components["schemas"]["RecruiterInterviewPageMeta"];
+        };
         Interview: {
             id: components["schemas"]["Id"];
             applicationId: components["schemas"]["Id"];
@@ -6516,53 +6553,13 @@ export interface components {
             items: components["schemas"]["Interview"][];
             meta: components["schemas"]["PageMeta"];
         };
-        InterviewList: {
-            items: components["schemas"]["Interview"][];
-        };
-        InterviewCreateRequest: {
-            applicationId: components["schemas"]["Id"];
-            round?: string;
-            /** Format: date-time */
-            startTime: string;
-            /** Format: date-time */
-            endTime: string;
-            mode: components["schemas"]["InterviewMode"];
-            location?: string;
-            /** Format: uri */
-            meetingUrl?: string;
-            interviewers?: string[];
-            message?: string;
-            /**
-             * @description true = gửi lời mời ngay sau khi tạo.
-             * @default true
-             */
-            sendInvitation: boolean;
-        };
-        /** @description Đổi thời gian, hình thức hoặc địa điểm sẽ đặt lại invitationStatus về pending và thông báo cho ứng viên. */
-        InterviewUpdateRequest: {
-            round?: string;
-            /** Format: date-time */
-            startTime?: string;
-            /** Format: date-time */
-            endTime?: string;
-            mode?: components["schemas"]["InterviewMode"];
-            location?: string;
-            /** Format: uri */
-            meetingUrl?: string;
-            interviewers?: string[];
-            message?: string;
-        };
-        InterviewCancelRequest: {
-            reason: string;
-        };
-        InterviewResultRequest: {
-            result: components["schemas"]["InterviewResult"];
-            note?: string;
-        };
         InterviewRespondRequest: {
+            /** Format: int64 */
+            version: number;
+            /** Format: int64 */
+            invitationRevision: number;
             /** @enum {string} */
             response: "accepted" | "declined";
-            /** @description Lý do khi từ chối. */
             reason?: string;
         };
         Notification: {
@@ -7166,6 +7163,147 @@ export interface components {
             persistence: "unverified";
             /** @enum {string} */
             delivery: "unverified";
+        };
+        RecruiterInterview: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            applicationId: string;
+            /** Format: uuid */
+            jobId?: string;
+            jobTitle?: string;
+            company?: components["schemas"]["RecruiterInterviewCompany"];
+            candidate?: components["schemas"]["RecruiterInterviewCandidate"];
+            round?: string;
+            /** Format: date-time */
+            startTime: string;
+            /** Format: date-time */
+            endTime: string;
+            timezone: string;
+            /** @enum {string} */
+            mode: "online" | "offline";
+            location?: string;
+            meetingUrl?: string;
+            interviewers?: string[];
+            message?: string;
+            /** @enum {string} */
+            invitationStatus: "draft" | "pending" | "accepted" | "declined";
+            /** Format: int64 */
+            invitationRevision: number;
+            /** @enum {string} */
+            status: "scheduled" | "cancelled" | "completed";
+            declineReason?: string;
+            cancelReason?: string;
+            /** @enum {string} */
+            result?: "passed" | "failed" | "need_more";
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int64 */
+            version: number;
+            /** @description Ghi chú đánh giá nội bộ, chỉ trả cho nhà tuyển dụng; không xuất hiện trong phản hồi dành cho ứng viên */
+            resultNote?: string;
+        };
+        RecruiterInterviewCandidate: {
+            /** Format: uuid */
+            id: string;
+            fullName: string;
+        };
+        RecruiterInterviewCompany: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        RecruiterInterviewCreateRequest: {
+            /** Format: uuid */
+            applicationId: string;
+            round?: string;
+            /**
+             * Format: date-time
+             * @example 2027-01-15T02:00:00Z
+             */
+            startTime: string;
+            /**
+             * Format: date-time
+             * @example 2027-01-15T03:00:00Z
+             */
+            endTime: string;
+            /** @default Asia/Ho_Chi_Minh */
+            timezone: string;
+            /** @enum {string} */
+            mode: "online" | "offline";
+            location?: string;
+            meetingUrl?: string;
+            interviewers?: string[];
+            message?: string;
+            /** @default true */
+            sendInvitation: boolean;
+        };
+        RecruiterInterviewUpdateRequest: {
+            /** Format: int64 */
+            version: number;
+            round?: string;
+            /** Format: date-time */
+            startTime?: string;
+            /** Format: date-time */
+            endTime?: string;
+            timezone?: string;
+            /** @enum {string} */
+            mode?: "online" | "offline";
+            location?: string;
+            meetingUrl?: string;
+            interviewers?: string[];
+            message?: string;
+        };
+        RecruiterInterviewVersionRequest: {
+            /** Format: int64 */
+            version: number;
+        };
+        RecruiterInterviewCancelRequest: {
+            /** Format: int64 */
+            version: number;
+            reason: string;
+        };
+        RecruiterInterviewResultRequest: {
+            /** Format: int64 */
+            version: number;
+            /** @enum {string} */
+            result: "passed" | "failed" | "need_more";
+            note?: string;
+        };
+        RecruiterInterviewPage: {
+            items: components["schemas"]["RecruiterInterview"][];
+            meta: components["schemas"]["RecruiterInterviewPageMeta"];
+        };
+        RecruiterInterviewPageMeta: {
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int64 */
+            totalPages: number;
+        };
+        RecruiterInterviewHistoryList: {
+            items?: components["schemas"]["RecruiterInterviewHistory"][];
+        };
+        RecruiterInterviewHistory: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            interviewId?: string;
+            /** Format: uuid */
+            actorId?: string;
+            action?: string;
+            before?: components["schemas"]["RecruiterInterview"];
+            after?: components["schemas"]["RecruiterInterview"];
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        RecruiterInterviewList: {
+            items: components["schemas"]["RecruiterInterview"][];
         };
     };
     responses: {
@@ -11564,14 +11702,15 @@ export interface operations {
     listMyInterviews: {
         parameters: {
             query?: {
-                invitationStatus?: components["schemas"]["InvitationStatus"];
-                upcoming?: boolean;
+                applicationId?: string;
+                jobId?: string;
+                status?: "scheduled" | "cancelled" | "completed";
+                invitationStatus?: "draft" | "pending" | "accepted" | "declined";
                 from?: string;
                 to?: string;
-                /** @description Trang (từ 1). */
-                page?: components["parameters"]["Page"];
-                /** @description Số phần tử mỗi trang. */
-                pageSize?: components["parameters"]["PageSize"];
+                timezone?: string;
+                page?: number;
+                pageSize?: number;
             };
             header?: never;
             path?: never;
@@ -11585,13 +11724,63 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["InterviewPage"];
+                    "application/json": components["schemas"]["CandidateInterviewPage"];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationError"];
-            500: components["responses"]["InternalError"];
+            /** @description Yêu cầu đăng nhập bằng Bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Không có quyền thực hiện thao tác */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Không tìm thấy lịch; lịch còn là bản nháp hoặc thuộc ứng viên khác */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Xung đột: phiên bản cũ (STALE_VERSION), lời mời đã thay đổi (STALE_INVITATION), đã phản hồi (INTERVIEW_ALREADY_RESPONDED), đã hết thời gian phản hồi (INTERVIEW_RESPONSE_CLOSED) hoặc lịch đã bị hủy */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Dữ liệu yêu cầu không hợp lệ */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Dịch vụ phụ thuộc tạm thời không khả dụng */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
         };
     };
     getMyInterview: {
@@ -11599,7 +11788,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                interviewId: components["schemas"]["Id"];
+                interviewId: string;
             };
             cookie?: never;
         };
@@ -11611,21 +11800,74 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Interview"];
+                    "application/json": components["schemas"]["CandidateInterview"];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            500: components["responses"]["InternalError"];
+            /** @description Yêu cầu đăng nhập bằng Bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Không có quyền thực hiện thao tác */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Không tìm thấy lịch; lịch còn là bản nháp hoặc thuộc ứng viên khác */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Xung đột: phiên bản cũ (STALE_VERSION), lời mời đã thay đổi (STALE_INVITATION), đã phản hồi (INTERVIEW_ALREADY_RESPONDED), đã hết thời gian phản hồi (INTERVIEW_RESPONSE_CLOSED) hoặc lịch đã bị hủy */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Dữ liệu yêu cầu không hợp lệ */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Dịch vụ phụ thuộc tạm thời không khả dụng */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
         };
     };
     respondInterview: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "X-Correlation-ID"?: string;
+            };
             path: {
-                interviewId: components["schemas"]["Id"];
+                interviewId: string;
             };
             cookie?: never;
         };
@@ -11641,15 +11883,63 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Interview"];
+                    "application/json": components["schemas"]["CandidateInterview"];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationError"];
-            500: components["responses"]["InternalError"];
+            /** @description Yêu cầu đăng nhập bằng Bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Không có quyền thực hiện thao tác */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Không tìm thấy lịch; lịch còn là bản nháp hoặc thuộc ứng viên khác */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Xung đột: phiên bản cũ (STALE_VERSION), lời mời đã thay đổi (STALE_INVITATION), đã phản hồi (INTERVIEW_ALREADY_RESPONDED), đã hết thời gian phản hồi (INTERVIEW_RESPONSE_CLOSED) hoặc lịch đã bị hủy */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Dữ liệu yêu cầu không hợp lệ */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Dịch vụ phụ thuộc tạm thời không khả dụng */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
         };
     };
     getRecruiterCompanyCatalogs: {
@@ -12632,19 +12922,101 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    saveInterviewResult: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Khóa chống gửi trùng (UUID do client sinh). */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                interviewId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecruiterInterviewResultRequest"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecruiterInterview"];
+                };
+            };
+            /** @description Yêu cầu đăng nhập bằng Bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Không có quyền thực hiện thao tác */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Không tìm thấy lịch phỏng vấn thuộc công ty của nhà tuyển dụng */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Xung đột: phiên bản cũ (STALE_VERSION), trùng lịch (INTERVIEW_TIME_CONFLICT), trạng thái lịch không hợp lệ (INVALID_INTERVIEW_STATE), dùng lại khóa cho yêu cầu khác (IDEMPOTENCY_KEY_REUSED) hoặc hồ sơ chưa ở bước phù hợp */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Dữ liệu yêu cầu không hợp lệ */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Dịch vụ phụ thuộc tạm thời không khả dụng */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     listInterviews: {
         parameters: {
             query?: {
-                jobId?: string;
                 applicationId?: string;
-                status?: components["schemas"]["InterviewStatus"];
-                invitationStatus?: components["schemas"]["InvitationStatus"];
+                jobId?: string;
+                status?: "scheduled" | "cancelled" | "completed";
+                invitationStatus?: "draft" | "pending" | "accepted" | "declined";
                 from?: string;
                 to?: string;
-                /** @description Trang (từ 1). */
-                page?: components["parameters"]["Page"];
-                /** @description Số phần tử mỗi trang. */
-                pageSize?: components["parameters"]["PageSize"];
+                timezone?: string;
+                page?: number;
+                pageSize?: number;
             };
             header?: never;
             path?: never;
@@ -12658,13 +13030,63 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["InterviewPage"];
+                    "application/json": components["schemas"]["RecruiterInterviewPage"];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationError"];
-            500: components["responses"]["InternalError"];
+            /** @description Yêu cầu đăng nhập bằng Bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Không có quyền thực hiện thao tác */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Không tìm thấy lịch phỏng vấn thuộc công ty của nhà tuyển dụng */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Xung đột: phiên bản cũ (STALE_VERSION), trùng lịch (INTERVIEW_TIME_CONFLICT), trạng thái lịch không hợp lệ (INVALID_INTERVIEW_STATE), dùng lại khóa cho yêu cầu khác (IDEMPOTENCY_KEY_REUSED) hoặc hồ sơ chưa ở bước phù hợp */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Dữ liệu yêu cầu không hợp lệ */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Dịch vụ phụ thuộc tạm thời không khả dụng */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
         };
     };
     createInterview: {
@@ -12679,24 +13101,239 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["InterviewCreateRequest"];
+                "application/json": components["schemas"]["RecruiterInterviewCreateRequest"];
             };
         };
         responses: {
-            /** @description Thành công */
+            /** @description Tạo lịch phỏng vấn thành công */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Interview"];
+                    "application/json": components["schemas"]["RecruiterInterview"];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationError"];
-            500: components["responses"]["InternalError"];
+            /** @description Yêu cầu đăng nhập bằng Bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Không có quyền thực hiện thao tác */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Không tìm thấy lịch phỏng vấn thuộc công ty của nhà tuyển dụng */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Xung đột: phiên bản cũ (STALE_VERSION), trùng lịch (INTERVIEW_TIME_CONFLICT), trạng thái lịch không hợp lệ (INVALID_INTERVIEW_STATE), dùng lại khóa cho yêu cầu khác (IDEMPOTENCY_KEY_REUSED) hoặc hồ sơ chưa ở bước phù hợp */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Dữ liệu yêu cầu không hợp lệ */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Dịch vụ phụ thuộc tạm thời không khả dụng */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    sendInterviewInvitation: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Khóa chống gửi trùng (UUID do client sinh). */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                interviewId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecruiterInterviewVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecruiterInterview"];
+                };
+            };
+            /** @description Yêu cầu đăng nhập bằng Bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Không có quyền thực hiện thao tác */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Không tìm thấy lịch phỏng vấn thuộc công ty của nhà tuyển dụng */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Xung đột: phiên bản cũ (STALE_VERSION), trùng lịch (INTERVIEW_TIME_CONFLICT), trạng thái lịch không hợp lệ (INVALID_INTERVIEW_STATE), dùng lại khóa cho yêu cầu khác (IDEMPOTENCY_KEY_REUSED) hoặc hồ sơ chưa ở bước phù hợp */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Dữ liệu yêu cầu không hợp lệ */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Dịch vụ phụ thuộc tạm thời không khả dụng */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    cancelInterview: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Khóa chống gửi trùng (UUID do client sinh). */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                interviewId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecruiterInterviewCancelRequest"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecruiterInterview"];
+                };
+            };
+            /** @description Yêu cầu đăng nhập bằng Bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Không có quyền thực hiện thao tác */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Không tìm thấy lịch phỏng vấn thuộc công ty của nhà tuyển dụng */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Xung đột: phiên bản cũ (STALE_VERSION), trùng lịch (INTERVIEW_TIME_CONFLICT), trạng thái lịch không hợp lệ (INVALID_INTERVIEW_STATE), dùng lại khóa cho yêu cầu khác (IDEMPOTENCY_KEY_REUSED) hoặc hồ sơ chưa ở bước phù hợp */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Dữ liệu yêu cầu không hợp lệ */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Dịch vụ phụ thuộc tạm thời không khả dụng */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
         };
     };
     getInterview: {
@@ -12704,7 +13341,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                interviewId: components["schemas"]["Id"];
+                interviewId: string;
             };
             cookie?: never;
         };
@@ -12716,27 +13353,80 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Interview"];
+                    "application/json": components["schemas"]["RecruiterInterview"];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            500: components["responses"]["InternalError"];
+            /** @description Yêu cầu đăng nhập bằng Bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Không có quyền thực hiện thao tác */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Không tìm thấy lịch phỏng vấn thuộc công ty của nhà tuyển dụng */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Xung đột: phiên bản cũ (STALE_VERSION), trùng lịch (INTERVIEW_TIME_CONFLICT), trạng thái lịch không hợp lệ (INVALID_INTERVIEW_STATE), dùng lại khóa cho yêu cầu khác (IDEMPOTENCY_KEY_REUSED) hoặc hồ sơ chưa ở bước phù hợp */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Dữ liệu yêu cầu không hợp lệ */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Dịch vụ phụ thuộc tạm thời không khả dụng */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
         };
     };
     updateInterview: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Khóa chống gửi trùng (UUID do client sinh). */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
             path: {
-                interviewId: components["schemas"]["Id"];
+                interviewId: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["InterviewUpdateRequest"];
+                "application/json": components["schemas"]["RecruiterInterviewUpdateRequest"];
             };
         };
         responses: {
@@ -12746,23 +13436,71 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Interview"];
+                    "application/json": components["schemas"]["RecruiterInterview"];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationError"];
-            500: components["responses"]["InternalError"];
+            /** @description Yêu cầu đăng nhập bằng Bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Không có quyền thực hiện thao tác */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Không tìm thấy lịch phỏng vấn thuộc công ty của nhà tuyển dụng */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Xung đột: phiên bản cũ (STALE_VERSION), trùng lịch (INTERVIEW_TIME_CONFLICT), trạng thái lịch không hợp lệ (INVALID_INTERVIEW_STATE), dùng lại khóa cho yêu cầu khác (IDEMPOTENCY_KEY_REUSED) hoặc hồ sơ chưa ở bước phù hợp */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Dữ liệu yêu cầu không hợp lệ */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Dịch vụ phụ thuộc tạm thời không khả dụng */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
         };
     };
-    sendInterviewInvitation: {
+    getInterviewHistory: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                interviewId: components["schemas"]["Id"];
+                interviewId: string;
             };
             cookie?: never;
         };
@@ -12774,75 +13512,63 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Interview"];
+                    "application/json": components["schemas"]["RecruiterInterviewHistoryList"];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    cancelInterview: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                interviewId: components["schemas"]["Id"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["InterviewCancelRequest"];
-            };
-        };
-        responses: {
-            /** @description Thành công */
-            200: {
+            /** @description Yêu cầu đăng nhập bằng Bearer token */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Interview"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationError"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    saveInterviewResult: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                interviewId: components["schemas"]["Id"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["InterviewResultRequest"];
-            };
-        };
-        responses: {
-            /** @description Thành công */
-            200: {
+            /** @description Không có quyền thực hiện thao tác */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Interview"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationError"];
-            500: components["responses"]["InternalError"];
+            /** @description Không tìm thấy lịch phỏng vấn thuộc công ty của nhà tuyển dụng */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Xung đột: phiên bản cũ (STALE_VERSION), trùng lịch (INTERVIEW_TIME_CONFLICT), trạng thái lịch không hợp lệ (INVALID_INTERVIEW_STATE), dùng lại khóa cho yêu cầu khác (IDEMPOTENCY_KEY_REUSED) hoặc hồ sơ chưa ở bước phù hợp */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Dữ liệu yêu cầu không hợp lệ */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Dịch vụ phụ thuộc tạm thời không khả dụng */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
         };
     };
     listApplicationInterviews: {
@@ -12850,7 +13576,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                applicationId: components["schemas"]["Id"];
+                applicationId: string;
             };
             cookie?: never;
         };
@@ -12862,13 +13588,63 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["InterviewList"];
+                    "application/json": components["schemas"]["RecruiterInterviewList"];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            500: components["responses"]["InternalError"];
+            /** @description Yêu cầu đăng nhập bằng Bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Không có quyền thực hiện thao tác */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Không tìm thấy lịch phỏng vấn thuộc công ty của nhà tuyển dụng */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Xung đột: phiên bản cũ (STALE_VERSION), trùng lịch (INTERVIEW_TIME_CONFLICT), trạng thái lịch không hợp lệ (INVALID_INTERVIEW_STATE), dùng lại khóa cho yêu cầu khác (IDEMPOTENCY_KEY_REUSED) hoặc hồ sơ chưa ở bước phù hợp */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Dữ liệu yêu cầu không hợp lệ */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Dịch vụ phụ thuộc tạm thời không khả dụng */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
         };
     };
     getRecruiterOverview: {

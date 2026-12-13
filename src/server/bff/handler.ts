@@ -1,3 +1,5 @@
+import { handleCandidateInterviews, isCandidateInterviewRequest } from './candidate/interview-service';
+import { handleRecruiterInterviews, isRecruiterInterviewRequest } from './recruiter/interview-service';
 import { handleAdminNotificationCreate } from './admin/notifications-service';
 import { handleAdminObservability, isAdminObservabilityRequest } from './admin/observability-service';
 import { handleAdminStatusBreakdown } from './admin/status-breakdown-service';
@@ -64,6 +66,14 @@ import { handleRecruiterDashboard, isRecruiterDashboardRequest } from './recruit
 
 export async function handleBffRequest(request: Request): Promise<Response> {
     try {
+        if (isCandidateInterviewRequest(request)) {
+            const env = getServerEnv();
+            return await handleCandidateInterviews(request, (env.APPLICATION_DATA_MODE ?? env.DATA_MODE) === 'real' ? getGatewayApiUrl(env.BACKEND_API_URL) : undefined);
+        }
+        if (isRecruiterInterviewRequest(request)) {
+            const env = getServerEnv();
+            return await handleRecruiterInterviews(request, (env.APPLICATION_DATA_MODE ?? env.DATA_MODE) === 'real' ? getGatewayApiUrl(env.BACKEND_API_URL) : undefined);
+        }
         if (isRecruiterDashboardRequest(request)) {
             const env = getServerEnv();
             return handleRecruiterDashboard(request, (env.APPLICATION_DATA_MODE ?? env.DATA_MODE) === 'real'
