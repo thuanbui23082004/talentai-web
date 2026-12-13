@@ -1,8 +1,15 @@
+import { z } from 'zod';
 import { apiClient } from '@/lib/api';
 import { toApiError } from '@/lib/api/errors';
 import { recruiterInterviewSchema, recruiterInterviewPageSchema, recruiterInterviewQuerySchema, recruiterInterviewHistorySchema } from '@/lib/api/recruiter-interview-schemas';
 import type { InterviewCreate, InterviewQuery, InterviewResult, InterviewUpdate } from '../types';
 import { readAllInterviewPages } from './read-all-pages';
+
+export async function readApplicationInterviews(applicationId: string, signal?: AbortSignal) {
+    const result = await apiClient.GET('/recruiter/applications/{applicationId}/interviews', { params: { path: { applicationId } }, signal });
+    if (result.error) throw toApiError(result.response.status, result.error);
+    return z.object({ items: z.array(recruiterInterviewSchema) }).parse(result.data);
+}
 
 export async function readInterviewPage(query: InterviewQuery, signal?: AbortSignal) {
     const result = await apiClient.GET('/recruiter/interviews', { params: { query: recruiterInterviewQuerySchema.parse(query) }, signal });

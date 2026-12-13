@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -12,14 +12,14 @@ import { useToast } from '@/components/ui/toast';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { interviewResultInputSchema, interviewSchema } from '@/lib/api/candidate-detail-schemas';
-import { listInterviewResults, saveInterviewResult } from '@/features/interviews/services/interview-results';
+import { saveInterviewResult } from '@/features/interviews/services/interview-results';
 import { recruiterApplicationKeys } from '@/features/applications';
 import { CandidateRequestError } from '@/features/applications';
 import './interview-results.css';
 import { interviewKeys } from '@/features/interviews/query-keys';
+import { useApplicationInterviews } from '../hooks/use-schedule';
 type Interview = z.infer<typeof interviewSchema>;
 const results = ['passed', 'failed', 'need_more'] as const;
-const key = (id: string) => [...recruiterApplicationKeys.all, 'interviews', id];
 export function ResultEditor({ interview, close }: { interview: Interview; close: (saved?: boolean) => void }) {
   const t = useTranslations('InterviewResults'); const client = useQueryClient();
   const { toast } = useToast();
@@ -40,7 +40,7 @@ export function ResultEditor({ interview, close }: { interview: Interview; close
 }
 export function InterviewResults({ applicationId }: { applicationId: string }) {
   const t = useTranslations('InterviewResults');
-  const query = useQuery({ queryKey: key(applicationId), queryFn: () => listInterviewResults(applicationId), retry: false });
+  const query = useApplicationInterviews(applicationId);
   const [editing, setEditing] = useState<string | null>(null);
   const date = (value: string) => new Intl.DateTimeFormat('vi', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(value));
   return <section className="candidate-detail-panel interview-results" aria-label={t('title')}><h2>{t('title')}</h2>

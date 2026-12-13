@@ -33,7 +33,7 @@ import { ApplicantInterviewDialogById } from './applicant-interview-dialog';
 import { CandidateRequestError } from "@/features/applications/errors";
 import "./candidate-detail.css";
 import { MatchingPanel } from "@/features/matching";
-import { InterviewResults } from "@/features/interviews";
+import { ApplicantInterviewAccess, InterviewResults } from "@/features/interviews";
 
 const date = (value?: string) =>
     value
@@ -199,6 +199,7 @@ function DetailContent({ application }: { application: CandidateDetail }) {
                                 {t("schedule")}
                             </Button>
                         </div>
+                        <ApplicantInterviewAccess applicationId={application.id} />
                     </div>
                     <DetailSection title={t("personal")}>
                         <dl className="candidate-personal-fields">

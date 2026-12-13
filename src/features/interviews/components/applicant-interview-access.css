@@ -1,0 +1,21 @@
+.ia-interview-access,.recruiter-app .ia-interview-access.ui-button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-width:0;min-height:42px;height:auto;margin-top:12px;padding:9px 12px;border:1px solid var(--secondary-hover);border-radius:9px;background:var(--card);color:var(--primary);font-size:13px;font-weight:500;line-height:20px;text-align:center;white-space:normal;box-shadow:none}
+.ia-interview-access>svg{flex-shrink:0}
+.ia-interview-access:hover,.recruiter-app .ia-interview-access.ui-button:hover{background:var(--secondary)}
+.ia-interview-access:focus-visible,.ia-interview-list a:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+.ia-interview-access-error{font-size:12px;line-height:1.7;margin-top:12px;color:var(--muted-foreground)}
+.ia-interview-access-error>.ui-button{margin-top:6px}
+.ia-interview-dialog{width:min(580px,calc(100vw - 32px))}
+.ia-interview-list{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.ia-interview-list a{position:relative;display:block;padding:16px 38px 16px 16px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--foreground)}
+.ia-interview-list a:hover{border-color:var(--secondary-hover);background:var(--secondary)}
+.ia-interview-heading{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-bottom:7px}
+.ia-interview-heading>strong{font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.ia-interview-dialog .iw-status{font-size:11px;background:var(--secondary);color:var(--primary)}
+.ia-interview-dialog .iw-status-completed{background:var(--success-soft);color:var(--success-foreground)}
+.ia-interview-dialog .iw-status-pending{background:var(--warning-soft);color:var(--warning-foreground)}
+.ia-interview-dialog .iw-status-cancelled,.ia-interview-dialog .iw-status-declined{background:var(--muted);color:var(--muted-foreground)}
+.ia-interview-list p{font-size:13px;line-height:1.7;font-variant-numeric:tabular-nums}
+.ia-interview-mode,.ia-interview-result{display:block;font-size:12px;line-height:1.7;color:var(--muted-foreground);margin-top:5px;overflow-wrap:anywhere}
+.ia-interview-result{color:var(--primary)}
+.ia-interview-chevron{position:absolute;right:14px;top:50%;translate:0 -50%;color:var(--muted-foreground)}
+@media(max-width:640px){.ia-interview-access,.recruiter-app .ia-interview-access.ui-button{min-height:44px}.ia-interview-list a{padding:14px 32px 14px 14px}.ia-interview-list p{font-size:12px}}

@@ -7,7 +7,7 @@ import { recruiterApplicationKeys } from '@/features/applications';
 import { interviewQueryMetadata } from '@/lib/api/interview-query-metadata';
 import { scheduleKeys } from '../schedule-query-keys';
 import { readInvitedApplicant } from '../services/schedule-options';
-import { cancelRecruiterInterview, createRecruiterInterview, editRecruiterInterview, readInterviewCalendar, readInterviewHistory, readRecruiterInterview, recordRecruiterResult, sendRecruiterInvitation } from '../services/recruiter-interviews';
+import { cancelRecruiterInterview, createRecruiterInterview, editRecruiterInterview, readApplicationInterviews, readInterviewCalendar, readInterviewHistory, readRecruiterInterview, recordRecruiterResult, sendRecruiterInvitation } from '../services/recruiter-interviews';
 import { interviewInRange, mergeInterviewSnapshots } from '../scheduling';
 import type { InterviewCreate, InterviewQuery, InterviewResult, InterviewUpdate, RecruiterInterview } from '../types';
 
@@ -42,6 +42,20 @@ export function useScheduleHistory(id: string) {
     const { user } = useSession();
     return useQuery({ queryKey: scheduleKeys.history(user?.id, id), meta: interviewQueryMetadata(user?.id), queryFn: ({ signal }) => readInterviewHistory(id, signal), enabled: !!id && user?.role === 'recruiter', retry: false });
 }
+export function useApplicationInterviews(applicationId: string) {
+    const { user } = useSession(); const client = useQueryClient();
+    return useQuery({ queryKey: scheduleKeys.application(user?.id, applicationId), meta: interviewQueryMetadata(user?.id), enabled: !!applicationId && user?.role === 'recruiter', retry: false, staleTime: 10000,
+        queryFn: async ({ signal }) => {
+            const rows = await readApplicationInterviews(applicationId, signal);
+            const items = new Map<string, RecruiterInterview>(rows.items.filter(item => item.applicationId === applicationId).map(item => [item.id, item]));
+            for (const item of client.getQueryData<RecruiterInterview[]>(scheduleKeys.confirmed(user?.id)) ?? []) {
+                if (item.applicationId === applicationId && (!items.has(item.id) || items.get(item.id)!.version < item.version)) items.set(item.id, item);
+            }
+            return { items: [...items.values()] };
+        },
+        structuralSharing: (previous, incoming) => ({ items: mergeInterviewSnapshots((previous as { items: RecruiterInterview[] } | undefined)?.items, (incoming as { items: RecruiterInterview[] }).items) }),
+    });
+}
 export function useScheduleMutations() {
     const { user } = useSession(); const client = useQueryClient(); const { toast } = useToast();
     const refreshApplications = (item: RecruiterInterview) => Promise.all([
@@ -52,9 +66,11 @@ export function useScheduleMutations() {
         await Promise.all([
             client.cancelQueries({ queryKey: scheduleKeys.collections(user?.id) }),
             client.cancelQueries({ queryKey: scheduleKeys.detail(user?.id, item.id) }),
+            client.cancelQueries({ queryKey: scheduleKeys.application(user?.id, item.applicationId) }),
         ]);
         client.setQueryData(scheduleKeys.detail(user?.id, item.id), item);
         client.setQueryData<RecruiterInterview[]>(scheduleKeys.confirmed(user?.id), previous => [...(previous ?? []).filter(old => old.id !== item.id), item]);
+        client.setQueryData<{ items: RecruiterInterview[] }>(scheduleKeys.application(user?.id, item.applicationId), previous => previous ? { items: [...previous.items.filter(old => old.id !== item.id), item] } : undefined);
         for (const [key, data] of client.getQueriesData<RecruiterInterview[]>({ queryKey: scheduleKeys.collections(user?.id) })) {
             if (!data) continue;
             const q = key.at(-1) as InterviewQuery;
@@ -67,6 +83,7 @@ export function useScheduleMutations() {
             client.invalidateQueries({ queryKey: scheduleKeys.collections(user?.id) }),
             client.invalidateQueries({ queryKey: scheduleKeys.detail(user?.id, item.id) }),
             client.invalidateQueries({ queryKey: scheduleKeys.history(user?.id, item.id) }),
+            client.invalidateQueries({ queryKey: scheduleKeys.application(user?.id, item.applicationId) }),
             client.invalidateQueries({ queryKey: ['recruiter-stats'] }),
             ...(refreshApplicant ? [refreshApplications(item)] : []),
         ]);
