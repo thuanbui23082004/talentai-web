@@ -1,11 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { mockRecruiterInterviews } from '@/mocks/fixtures/recruiter-interviews';
-import { addDays, canRecordResult, canSendInvitation, layoutDay, localInputToISO, matchesDay, mergeInterviewSnapshots, toLocalInput, visibleRange } from '@/features/interviews/scheduling';
+import { addDays, canRecordResult, canSendInvitation, interviewDuration, interviewModeLabel, layoutDay, localInputToISO, matchesDay, mergeInterviewSnapshots, toLocalInput, visibleRange } from '@/features/interviews/scheduling';
 import { recruiterInterviewCreateSchema, recruiterInterviewUpdateSchema } from '@/lib/api/recruiter-interview-schemas';
 import { scheduleFormSchema } from '@/features/interviews/schemas/schedule-form';
 import { calendarReturnPath, interviewDetailHref } from '@/features/interviews/schedule-navigation';
 
 describe('interview scheduling and timezones', () => {
+    it('describes real duration and meeting platforms without mistaking lookalike hosts', () => {
+        const item = { ...mockRecruiterInterviews[0], startTime: '2026-12-11T15:43:00Z', endTime: '2026-12-11T15:45:00Z' };
+        expect(interviewDuration(item)).toBe('2 phút');
+        expect(interviewModeLabel({ ...item, meetingUrl: 'https://meet.google.com/abc' })).toBe('Trực tuyến · Google Meet');
+        expect(interviewModeLabel({ ...item, meetingUrl: 'https://company.zoom.us/j/123' })).toBe('Trực tuyến · Zoom');
+        expect(interviewModeLabel({ ...item, meetingUrl: 'https://teams.microsoft.com/l/meetup' })).toBe('Trực tuyến · Microsoft Teams');
+        expect(interviewModeLabel({ ...item, meetingUrl: 'https://meet.google.com.example.test' })).toBe('Trực tuyến');
+        expect(interviewModeLabel({ ...item, meetingUrl: 'invalid' })).toBe('Trực tuyến');
+        expect(interviewModeLabel({ ...item, mode: 'offline', location: 'Phòng họp A, Hà Nội' })).toBe('Trực tiếp · Phòng họp A, Hà Nội');
+    });
     it('converts wall times to UTC and back without using the browser timezone', () => {
         expect(localInputToISO('2027-01-15T09:00', 'Asia/Ho_Chi_Minh')).toBe('2027-01-15T02:00:00.000Z');
         expect(localInputToISO('2027-01-15T09:00', 'Asia/Tokyo')).toBe('2027-01-15T00:00:00.000Z');

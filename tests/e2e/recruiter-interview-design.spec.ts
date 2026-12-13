@@ -49,7 +49,7 @@ test('exports desktop agenda, calendar states and compact filter menu', async ({
     await expect(mini.locator('[aria-current=date]')).toHaveText('13');
     await expect(mini.locator('.iw-mini-grid button[aria-pressed=true]')).toHaveText('14');
     await expect(mini.locator('.iw-mini-grid button[aria-pressed=true] i')).toHaveCount(1);
-    expect((await page.locator('.iw-sidebar').boundingBox())!.width).toBe(240);
+    expect((await page.locator('.iw-sidebar').boundingBox())!.width).toBe(328);
     await page.locator('.iw-sidebar').screenshot({ path: resolve(exportDirectory, 'sidebar-calendar.png'), animations: 'disabled' });
     await mini.getByRole('button', { name: 'Chọn ngày 13/12/2026', exact: true }).click();
     await selectScheduleFilter(page, 'Trạng thái', 'Chờ phản hồi');

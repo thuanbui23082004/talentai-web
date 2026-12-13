@@ -1,5 +1,13 @@
 # Trạng thái triển khai
 
+## Sidebar và khung lịch phỏng vấn rộng, gọn (2026-12-13)
+
+- Sidebar 288–328px, lịch tháng căn giữa tiêu đề với bộ chọn tháng/năm, ô ngày đều 40px, viền hôm nay/ngày chọn/chấm lịch và tổng số buổi của ngày được chọn. Buổi qua đêm đánh dấu đúng các ngày liên quan.
+- Giảm padding trên và hai bên, bỏ padding lặp. Khung trang vừa viewport, giữ tiêu đề/điều hướng/tìm kiếm; sidebar, danh sách và lưới cuộn riêng. Chỉ ẩn footer/khóa cuộn ngoài tại trang lịch nhà tuyển dụng; chi tiết vẫn cuộn bình thường.
+- Tách card danh sách có giờ/thời lượng, avatar, tên, vòng, vị trí, hình thức/nền tảng/địa điểm và trạng thái. Card Ngày có đủ thông tin, Tuần gọn hơn; bố trí hai buổi ngắn sát nhau theo chiều cao hiển thị và chừa khoảng cuộn cuối ngày, giữ nguyên giờ và thời lượng dữ liệu. Tận dụng nguồn avatar đã tải theo lô, không thêm API hoặc gọi nối tiếp từng card.
+- Bản xem trước desktop danh sách/lưới ngày, sidebar và mobile tại `artifacts/interview-workspace/index.html`. Kiểm thử dùng mock, không gửi lời mời thật.
+- Nghiệm thu: typecheck, lint, production build, 126 file / 1.040 unit test và 38 E2E phỏng vấn pass. Kiểm tra viewport 1280×720/1600×900/375×812 không cuộn ngoài, cuộn nội bộ giữ toolbar, mở chi tiết trả lại cuộn trang, chọn tháng/năm nhuận và bố trí ba ca lịch ngắn/cuối ngày/45 phút. Frontend 5173 đã nạp build mới, HTTP 200.
+
 ## Card quản lý tin tuyển dụng gọn và dễ quét (2026-12-13)
 
 - Tách `RecruiterJobCard` dùng dữ liệu đã ánh xạ từ API. Card trắng, viền mảnh, bo 12px, padding 16/14px và chiều cao theo nội dung; logo 52/48px căn đầu cụm nội dung desktop, có fallback khi thiếu hoặc tải lỗi.

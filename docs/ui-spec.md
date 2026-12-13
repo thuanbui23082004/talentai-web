@@ -1,5 +1,33 @@
 # TalentAI — Đặc tả UI dùng chung
 
+## Khung lịch phỏng vấn nhà tuyển dụng — 2026-12-13
+
+Trang lịch dùng trọn chiều cao còn lại dưới header TalentAI, không cuộn ngoài.
+Khoảng đệm nội dung 12px trên/16px hai bên trên desktop, 10px/12px trên mobile;
+không cộng thêm padding của workspace vào padding layout. Tiêu đề, điều hướng
+và tìm kiếm cố định trong khung; danh sách, lưới giờ/tháng và sidebar dài cuộn
+riêng. Footer toàn site không chiếm chỗ ở trang lịch. Trang chi tiết vẫn cuộn
+theo trang bình thường.
+
+Sidebar tăng từ 240px lên 288–328px theo viewport. Lịch tháng nền phẳng, tiêu đề
+tháng/năm căn giữa, chevron hai phía và bộ chọn tháng/năm khi bấm tiêu đề.
+Bảy cột đều, ô ngày cao 40px/bo 14px; ngày chọn tím nhạt, hôm nay viền tím,
+chấm lịch thống nhất và số buổi của ngày đang chọn ở chân lịch. Buổi qua đêm
+được đánh dấu ở cả hai ngày, không đánh dấu thêm ngày kết thúc đúng 00:00.
+
+Card danh sách có ô giờ bắt đầu–kết thúc và thời lượng, avatar thật khi có,
+tên ứng viên, tên vòng cụ thể, vị trí, hình thức/nền tảng hoặc địa điểm và
+badge trạng thái có chữ. Không lặp ngày, người phỏng vấn hay nút chi tiết:
+toàn card là một liên kết có hover/focus. Mobile đưa giờ và thông tin phụ
+xuống dưới tên, giữ trạng thái dễ thấy.
+
+Card Ngày tối thiểu 80px để đọc được tên/avatar, trạng thái, giờ, thời lượng
+và ngữ cảnh; Tuần tối thiểu 48px ưu tiên tên/giờ. Chiều cao hiển thị không
+thay đổi thời lượng đã lưu. Xếp cột theo cả chiều cao đọc được, giữ mốc bắt
+đầu chính xác theo phút và chừa phần cuộn cuối đủ để bấm trọn card cuối ngày.
+Nền/màu/focus dùng token hiện có, không thêm icon trang trí. Bản xem trước:
+`artifacts/interview-workspace/index.html`.
+
 ## Card quản lý tin tuyển dụng — 2026-12-13
 
 Card trắng, viền xám mảnh, bo 12px, padding 16px desktop/14px mobile và cao theo
