@@ -32,6 +32,7 @@ import './schedule-refinements.css';
 import './schedule-cards.css';
 import './schedule-workspace-shell.css';
 import './schedule-day-events.css';
+import './schedule-grid-cards.css';
 
 const views: { value: InterviewView; label: string }[] = [{ value: 'agenda', label: 'Danh sách' }, { value: 'day', label: 'Ngày' }, { value: 'week', label: 'Tuần' }, { value: 'month', label: 'Tháng' }];
 function validDay(value: string | null, fallback: string) { return value && /^\d{4}-\d{2}-\d{2}$/.test(value) && !isNaN(Date.parse(value)) && Number(value.slice(0, 4)) > 99 ? value : fallback; }
@@ -103,7 +104,7 @@ export function ScheduleWorkspace() {
             {!compact && <aside className="iw-sidebar" aria-label="Ngày và bộ lọc phỏng vấn">{miniCalendar}<section className="iw-sidebar-filters" aria-label="Lọc lịch phỏng vấn">{filterFields}</section></aside>}
             <section className="iw-main-calendar" aria-label="Lịch phỏng vấn của doanh nghiệp">
                 <ScheduleListTools search={search} from={from} to={to} datesValid={datesValid} change={change} />
-                {!datesValid ? <div className="iw-error" role="alert">Khoảng ngày không hợp lệ. Hãy kiểm tra lại bộ lọc.</div> : query.isPending ? <ScheduleLoading /> : query.isError ? <ScheduleError error={query.error} retry={() => void query.refetch()} /> : view === 'agenda' ? <AgendaCalendar identities={identities.data} items={visible} anchor={day} filtered={active} clear={resetFilters} detailHref={detailHref} create={() => setNewSchedule({ day })} /> : view === 'month' ? <MonthCalendar day={day} items={visible} detailHref={detailHref} select={date => selectDay(date, 'day')} /> : <TimeCalendar onMove={setMove} identities={identities.data} day={day} items={visible} filtered={active} clear={resetFilters} nextAction={view === 'day' ? <ScheduleNextInterview day={day} select={date => selectDay(date, 'day')} /> : undefined} week={view === 'week'} detailHref={detailHref} create={(date, hour) => setNewSchedule({ day: date, startHour: hour })} />}
+                {!datesValid ? <div className="iw-error" role="alert">Khoảng ngày không hợp lệ. Hãy kiểm tra lại bộ lọc.</div> : query.isPending ? <ScheduleLoading /> : query.isError ? <ScheduleError error={query.error} retry={() => void query.refetch()} /> : view === 'agenda' ? <AgendaCalendar identities={identities.data} items={visible} anchor={day} filtered={active} clear={resetFilters} detailHref={detailHref} create={() => setNewSchedule({ day })} /> : view === 'month' ? <MonthCalendar identities={identities.data} day={day} items={visible} detailHref={detailHref} select={date => selectDay(date, 'day')} /> : <TimeCalendar onMove={setMove} identities={identities.data} day={day} items={visible} filtered={active} clear={resetFilters} nextAction={view === 'day' ? <ScheduleNextInterview day={day} select={date => selectDay(date, 'day')} /> : undefined} week={view === 'week'} detailHref={detailHref} create={(date, hour) => setNewSchedule({ day: date, startHour: hour })} />}
             </section>
         </div>
         <Modal open={panel === 'date'} onOpenChange={open => { if (!open) setPanel(null); }}><ModalContent title="Chọn ngày phỏng vấn" className="iw-dialog iw-date-picker">{miniCalendar}</ModalContent></Modal>

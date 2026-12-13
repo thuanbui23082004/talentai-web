@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
-import { ChevronRight, Plus } from 'lucide-react';
+import { ChevronRight, MapPin, Plus, Video } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tooltip } from '@/components/ui/tooltip';
 import { addDays, dateLabel, displayStatus, interviewDuration, interviewModeLabel, interviewStatusLabels, layoutDay, localDay, matchesDay, monthDates, timeLabel, weekStart } from '../scheduling';
@@ -12,6 +12,7 @@ import type { InterviewIdentityMap } from '../services/interview-identities';
 import { ScheduleAppointmentCard } from './schedule-appointment-card';
 import { ScheduleTimeDrag, ScheduleTimeColumn } from './schedule-time-drag';
 import { ScheduleTimeEvent } from './schedule-time-event';
+import { ScheduleEventPreview } from './schedule-event-preview';
 import type { InterviewMove } from '../schedule-move';
 
 type Audience = 'recruiter' | 'candidate';
@@ -63,7 +64,7 @@ export function TimeCalendar({ day, items, week, detailHref, create, filtered, c
     useEffect(() => { if (scroll.current) scroll.current.scrollTop = Math.max(0, (initialHour - firstHour) * hourHeight); }, [day, week, firstHour, initialHour, hourHeight]);
     const empty = segments.every(events => events.length === 0);
     return <ScheduleTimeDrag now={now} onMove={onMove} scrollRef={scroll}><div className="iw-time-view">{empty && <div className="iw-day-empty" role="status"><p>{filtered ? 'Không có lịch phù hợp' : week ? 'Chưa có lịch phỏng vấn trong tuần' : `Chưa có lịch phỏng vấn ngày ${dateLabel(day).slice(0, 5)}`}</p>{filtered ? <Button variant="ghost" onClick={clear}>Xóa bộ lọc</Button> : nextAction}</div>}<div ref={scroll} className={`iw-time-scroll${week ? ' iw-week-view' : ' iw-day-view'}`}><div className="iw-time-calendar" style={{ '--iw-day-count': days.length, '--iw-hour-height': `${hourHeight}px`, minWidth: week ? 68 + 7 * minimumWeekColumn : 68 + maxColumns * (audience === 'recruiter' ? 420 : 150) } as CSSProperties}>
-        <div className="iw-time-heading"><span>GMT+7</span>{week && days.map(date => <div key={date} className={date === today ? 'iw-time-day iw-is-today' : 'iw-time-day'}><span>{dateLabel(date, { weekday: 'short' })}</span><strong>{date.slice(-2)}</strong></div>)}</div>
+        <div className="iw-time-heading"><span>GMT+7</span>{week && days.map(date => <div key={date} className={`iw-time-day${date === today ? ' iw-is-today' : ''}${date === day ? ' iw-is-selected' : ''}`}><span>{dateLabel(date, { weekday: 'short' })}</span><strong>{date.slice(-2)}</strong></div>)}</div>
         <div className="iw-time-body"><div className="iw-hours" aria-hidden="true">{hours.map(hour => <div key={hour}>{String(hour).padStart(2, '0')}:00</div>)}<div className="iw-hour-end">{String(lastHour).padStart(2, '0')}:00</div></div>
             {days.map((date, index) => <ScheduleTimeColumn key={date} day={date} firstHour={firstHour} minuteHeight={minuteHeight} paddingBottom={tailPadding} enabled={!!onMove}>
                 {hours.map(hour => create ? <button type="button" className="iw-hour-slot" key={hour} title={`Đặt lịch ${String(hour).padStart(2, '0')}:00`} aria-label={`Đặt lịch ${hour}:00 ngày ${dateLabel(date)}`} onClick={() => create(date, hour)}><span><Plus size={14} />Đặt lịch</span></button> : <div className="iw-hour-slot iw-readonly-slot" key={hour} aria-hidden="true" />)}
@@ -83,10 +84,20 @@ export function TimeCalendar({ day, items, week, detailHref, create, filtered, c
     </div></div></div></ScheduleTimeDrag>;
 }
 
-export function MonthCalendar({ day, items, select, detailHref, audience = 'recruiter' }: CalendarActions & { day: string; select: (day: string) => void }) {
+export function MonthCalendar({ day, items, select, detailHref, identities, audience = 'recruiter' }: CalendarActions & { day: string; select: (day: string) => void }) {
     const today = localDay(new Date().toISOString());
-    return <div className="iw-month-scroll"><div className="iw-month-calendar"><div className="iw-month-weekdays">{['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'].map(label => <span key={label}>{label}</span>)}</div><div className="iw-month-grid">{monthDates(day.slice(0, 7)).map(date => {
+    const limit = audience === 'recruiter' ? 2 : 3;
+    return <div className={`iw-month-scroll${audience === 'recruiter' ? ' iw-month-modern' : ''}`}><div className="iw-month-calendar"><div className="iw-month-weekdays">{['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'].map(label => <span key={label}>{label}</span>)}</div><div className="iw-month-grid">{monthDates(day.slice(0, 7)).map(date => {
         const events = items.filter(item => matchesDay(item, date)).sort((a, b) => Date.parse(a.startTime) - Date.parse(b.startTime));
-        return <div className={`iw-month-cell${date.slice(0, 7) !== day.slice(0, 7) ? ' iw-other-month' : ''}`} key={date}><button type="button" className={date === today ? 'iw-month-day iw-is-today' : 'iw-month-day'} onClick={() => select(date)} aria-label={`Xem lịch ngày ${dateLabel(date)}`}>{Number(date.slice(-2))}</button>{events.slice(0, 3).map(item => <Tooltip key={item.id} content={eventTooltip(item, audience)}><Link className={`iw-month-event iw-event-${displayStatus(item)}`} href={detailHref(item.id)} aria-label={eventLabel(item, audience)}><span className="iw-month-event-title"><time>{timeLabel(item.startTime)}</time><strong>{nameOf(item, audience)}</strong></span><ScheduleStatus item={item} /></Link></Tooltip>)}{events.length > 3 && <button type="button" className="iw-month-more" onClick={() => select(date)}>+{events.length - 3} lịch khác</button>}</div>;
+        return <div className={`iw-month-cell${date.slice(0, 7) !== day.slice(0, 7) ? ' iw-other-month' : ''}${date === today ? ' iw-today-cell' : ''}`} key={date}>
+            <div className="iw-month-date-row"><button type="button" className={`iw-month-day${date === today ? ' iw-is-today' : ''}${date === day ? ' iw-is-selected' : ''}`} onClick={() => select(date)} aria-label={`Xem lịch ngày ${dateLabel(date)}`}>{Number(date.slice(-2))}</button>{audience === 'recruiter' && date === today && <span className="iw-month-today-label">Hôm nay</span>}</div>
+            {events.slice(0, limit).map(item => audience === 'recruiter' ? <ScheduleEventPreview key={item.id} item={item} href={detailHref(item.id)} identity={identities?.[item.applicationId]}>
+                <Link className={`iw-month-event iw-grid-card-open iw-event-${displayStatus(item)}`} href={detailHref(item.id)} prefetch={false} aria-label={eventLabel(item)}>
+                    <span className="iw-grid-card-time"><i aria-hidden="true" /><time>{timeLabel(item.startTime)}–{timeLabel(item.endTime)}</time>{item.mode === 'online' ? <Video size={12} aria-hidden="true" /> : <MapPin size={12} aria-hidden="true" />}</span>
+                    <strong className="iw-month-event-name">{nameOf(item)}</strong><span className="iw-grid-card-job">{secondaryOf(item)}</span><span className="sr-only"><ScheduleStatus item={item} /></span>
+                </Link>
+            </ScheduleEventPreview> : <Tooltip key={item.id} content={eventTooltip(item, audience)}><Link className={`iw-month-event iw-event-${displayStatus(item)}`} href={detailHref(item.id)} aria-label={eventLabel(item, audience)}><span className="iw-month-event-title"><time>{timeLabel(item.startTime)}</time><strong>{nameOf(item, audience)}</strong></span><ScheduleStatus item={item} /></Link></Tooltip>)}
+            {events.length > limit && <button type="button" className="iw-month-more" onClick={() => select(date)}>+{events.length - limit} lịch khác</button>}
+        </div>;
     })}</div></div></div>;
 }
