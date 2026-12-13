@@ -1,5 +1,19 @@
 # TalentAI — Đặc tả UI dùng chung
 
+## Card quản lý tin tuyển dụng — 2026-12-13
+
+Card trắng, viền xám mảnh, bo 12px, padding 16px desktop/14px mobile và cao theo
+nội dung. Logo 52px căn đầu tiêu đề trên desktop, 48px trên mobile; ảnh lỗi hoặc
+thiếu ảnh dùng chữ viết tắt công ty. Tên vị trí 16px semibold được xuống dòng,
+tiếp theo là công ty và thông tin lương/địa điểm/loại việc 13px. Trạng thái lấy
+từ dữ liệu, Đang tuyển dùng nền tím nhạt/chữ tím. Dòng cập nhật 12px ở cuối,
+không tạo thời điểm giả khi dữ liệu không có ngày cập nhật.
+
+Hiện mỗi card có một đích nên toàn card là liên kết, chevron thay nút Xem chi
+tiết; không lồng nút/liên kết con. Hover nhẹ, không bóng dày; bàn phím có vòng
+focus tím. Mobile đưa tên vị trí và metadata ra toàn chiều rộng, logo và trạng
+thái ở hàng trên. Tìm kiếm, bộ lọc, phân trang và chuyển lưới/danh sách giữ nguyên.
+
 ## Icon trong luồng phỏng vấn — 2026-12-13
 
 Dùng Lucide nét mảnh, giữ icon cho điều hướng, tìm kiếm, bộ lọc, sao chép,

@@ -1,5 +1,12 @@
 # Trạng thái triển khai
 
+## Card quản lý tin tuyển dụng gọn và dễ quét (2026-12-13)
+
+- Tách `RecruiterJobCard` dùng dữ liệu đã ánh xạ từ API. Card trắng, viền mảnh, bo 12px, padding 16/14px và chiều cao theo nội dung; logo 52/48px căn đầu cụm nội dung desktop, có fallback khi thiếu hoặc tải lỗi.
+- Tiêu đề 16px semibold không cắt một dòng; công ty, lương, địa điểm đầy đủ và loại việc 13px; badge theo trạng thái thực tế, Đang tuyển dùng tím nhạt. Dòng cập nhật 12px ở cuối, chỉ hiện khi có thời điểm cập nhật. Toàn card có một liên kết tới chi tiết và chevron, bỏ nút giả lồng trong liên kết, chip nền và icon lặp.
+- Mobile đưa tiêu đề và thông tin phụ ra toàn chiều rộng, logo/trạng thái ở trên. Giữ tìm kiếm, lọc trạng thái, phân trang, hai chế độ lưới/danh sách và API hiện có. Loại CSS card cũ khỏi file bộ lọc để tránh xung đột typography.
+- Nghiệm thu: typecheck, lint, production build, 126 file / 1.039 unit test và 2 E2E card pass. Kiểm tra 375/768/1280/1440px, tiêu đề dài, địa điểm, trạng thái, chiều cao tự nhiên, logo lỗi và điều hướng bằng bàn phím. Ảnh xem trước tại `artifacts/recruiter-job-cards/index.html`; không tạo tin thật trong lượt chỉnh UI.
+
 ## Tinh giản icon và tách commit luồng phỏng vấn (2026-12-13)
 
 - Bỏ icon lặp trong badge trạng thái, tiêu đề nhóm, các nút xác nhận/từ chối/lưu và liên kết đã có nhãn rõ. Giữ Lucide cho điều hướng, tìm kiếm, lọc, sao chép, CV và vào họp; giữ avatar/logo từ dữ liệu. Khối lời mời dùng nền trắng/viền nhẹ, giảm các mảng tím trang trí.
