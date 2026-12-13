@@ -3,6 +3,7 @@
 import { Download, ExternalLink } from "lucide-react";
 import { Alert, Button, Modal, ModalContent, Skeleton } from "@/components/ui";
 import { CvFilePreview, useCvPreviewUrl } from "@/components/shared/cv-file-preview";
+import { LoadingState } from "@/components/shared/loading-state";
 import {
     useJobApplicantCv,
     useJobApplicantResume,
@@ -43,7 +44,7 @@ export function JobApplicantCvDialog({
                 headerActions={previewUrl ? <a href={previewUrl} download={fileName} className={actionClass}><Download size={15} aria-hidden="true" />Tải CV</a> : download.data ? <a href={download.data.url} target="_blank" rel="noopener noreferrer" className={actionClass}><ExternalLink size={15} aria-hidden="true" />Mở tệp CV</a> : query.isPending ? <Skeleton className="h-9 w-24" /> : undefined}
             >
                 {query.isPending ? (
-                    <div role="status" aria-label="Đang tải CV" className={pdf ? 'h-full' : 'h-40'}><Skeleton className="h-full w-full rounded-lg" /></div>
+                    <LoadingState title="Đang tải CV…" description="Vui lòng chờ trong khi tệp CV được tải." className={pdf ? 'h-full w-full rounded-lg' : 'w-full rounded-lg'} />
                 ) : query.isError ? (
                     <Alert variant="error" title="Không thể tải CV">
                         <Button
