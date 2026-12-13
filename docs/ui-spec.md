@@ -209,6 +209,14 @@ vị trí không có hồ sơ hợp lệ hiển thị “Chưa có ứng viên �
 Màn chọn có loading, lỗi + Thử lại, danh sách rỗng và tìm kiếm không khớp.
 Giữ hợp đồng API và luồng lưu nháp/gửi lời mời/chỉnh sửa hiện tại.
 
+Form đặt lịch/chỉnh sửa nằm giữa màn hình, tối đa 880px; header tím chuyển sắc
+có các nét tròn nhẹ. Desktop chia vị trí/ứng viên, bắt đầu/kết thúc và múi giờ/
+hình thức thành hai cột. Dưới 700px chuyển một cột, chừa lề 12px. Chỉ nội dung
+form cuộn; header và hàng nút lưu/gửi luôn hiển thị. Chọn vị trí/ứng viên vẫn
+thay nội dung trong cùng modal. Ngày bắt đầu/kết thúc dùng lại `DatePicker`
+tiếng Việt chung cùng ô giờ riêng, hiển thị dd/MM/yyyy và giữ giá trị datetime
+nội bộ, múi giờ và payload hiện tại. Escape đóng lịch trước khi đóng modal.
+
 Mobile ≤640px mặc định Danh sách, nhóm theo ngày; hiển thị từ ngày chọn đến sáu
 ngày tiếp theo. Ngày và trạng thái lọc giữ trong URL. Tablet/mobile ≤900px mở
 lịch tháng qua bộ chọn ngày, bộ lọc qua bottom sheet có focus trap/Escape.

@@ -1,3 +1,4 @@
+import { fillScheduleDateTime } from './schedule-date-time';
 import { expect, test, type Page } from './recruiter-fixture';
 import { z } from 'zod';
 
@@ -59,8 +60,8 @@ test('schedule interview using Vietnam time and show the created schedule', asyn
   await page.getByRole('button', { name: 'Lên lịch phỏng vấn', exact: true }).click();
   const form = page.locator('.iw-form-dialog'); await expect(form).toBeVisible();
   await form.locator('#iw-round').fill('Phỏng vấn chuyên môn');
-  await form.locator('#iw-start').fill('2030-11-01T10:00');
-  await form.locator('#iw-end').fill('2030-11-01T11:00');
+  await fillScheduleDateTime(form, 'start', '2030-11-01T10:00');
+  await fillScheduleDateTime(form, 'end', '2030-11-01T11:00');
   await form.locator('#iw-meeting').fill('https://example.test/interview');
   await form.getByRole('button', { name: 'Gửi lời mời', exact: true }).click();
   const created = page.waitForResponse(response => response.url().endsWith('/api/bff/recruiter/interviews') && response.request().method() === 'POST');

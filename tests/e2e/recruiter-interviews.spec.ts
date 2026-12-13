@@ -1,3 +1,4 @@
+import { fillScheduleDateTime } from './schedule-date-time';
 import { test, expect, selectScheduleFilter } from './interview-fixture';
 
 test('calendar views lay out overlapping appointments and preserve filters in the URL', async ({ page }, info) => {
@@ -24,7 +25,7 @@ test('creates a draft then edits, invites, cancels and audits using reviewed ver
     const form = page.locator('.iw-form-dialog'); await form.getByRole('button', { name: 'Lưu nháp', exact: true }).click(); await expect(form.getByText('Chọn vị trí tuyển dụng.', { exact: true })).toBeVisible();
     await form.locator('#iw-job').click(); await form.locator('.iw-picker-row').filter({ hasText: 'Web Developer (React.js)' }).click();
     await form.locator('#iw-applicant').click(); await form.locator('.iw-picker-row').first().click();
-    await form.locator('#iw-round').fill('Vòng kiểm thử giao diện'); await form.locator('#iw-start').fill('2027-01-15T09:00'); await form.locator('#iw-end').fill('2027-01-15T10:00'); await form.locator('#iw-meeting').fill('https://meet.google.com/interview-ui');
+    await form.locator('#iw-round').fill('Vòng kiểm thử giao diện'); await fillScheduleDateTime(form, 'start', '2027-01-15T09:00'); await fillScheduleDateTime(form, 'end', '2027-01-15T10:00'); await form.locator('#iw-meeting').fill('https://meet.google.com/interview-ui');
     const created = page.waitForResponse(response => response.url().endsWith('/api/bff/recruiter/interviews') && response.request().method() === 'POST');
     await form.getByRole('button', { name: 'Lưu nháp', exact: true }).click(); const response = await created; expect(response.status()).toBe(201);
     const item = await response.json(); expect(item.invitationStatus).toBe('draft'); expect(item.startTime).toBe('2027-01-15T02:00:00.000Z'); await expect(form).toHaveCount(0);

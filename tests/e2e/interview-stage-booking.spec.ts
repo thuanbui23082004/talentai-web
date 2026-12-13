@@ -1,3 +1,4 @@
+import { fillScheduleDateTime } from './schedule-date-time';
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { Page, Locator } from '@playwright/test';
@@ -38,8 +39,8 @@ async function setup(page: Page) {
 
 async function fillBooking(form: Locator) {
     await form.locator('#iw-round').fill('Vòng 1 · Trao đổi chuyên môn');
-    await form.locator('#iw-start').fill('2027-02-25T10:00');
-    await form.locator('#iw-end').fill('2027-02-25T11:00');
+    await fillScheduleDateTime(form, 'start', '2027-02-25T10:00');
+    await fillScheduleDateTime(form, 'end', '2027-02-25T11:00');
     await form.locator('#iw-meeting').fill('https://meet.google.com/talentai-booking');
 }
 

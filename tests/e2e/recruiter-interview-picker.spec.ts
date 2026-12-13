@@ -1,3 +1,4 @@
+import { fillScheduleDateTime, expectScheduleDateTime } from './schedule-date-time';
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { Page } from '@playwright/test';
@@ -38,8 +39,8 @@ test('card pickers preserve form values, support search and keyboard, and reset 
     await expect(form.locator('#iw-applicant')).toBeDisabled();
     await expect(form.locator('#iw-applicant')).toContainText('Chọn vị trí tuyển dụng trước');
     await form.locator('#iw-round').fill('Vòng chuyên môn');
-    await form.locator('#iw-start').fill('2027-01-15T14:00');
-    await form.locator('#iw-end').fill('2027-01-15T15:30');
+    await fillScheduleDateTime(form, 'start', '2027-01-15T14:00');
+    await fillScheduleDateTime(form, 'end', '2027-01-15T15:30');
     await form.locator('#iw-meeting').fill('https://meet.google.com/picker-test');
     await form.locator('#iw-message').fill('Mang theo portfolio.');
     await form.locator('#iw-job').click();
@@ -78,8 +79,8 @@ test('card pickers preserve form values, support search and keyboard, and reset 
     await form.locator('#iw-job').click(); await form.locator('.iw-picker-row').filter({ hasText: 'Kỹ sư Backend' }).click();
     await expect(form.locator('#iw-applicant')).toContainText('Chưa có ứng viên đã qua sàng lọc cho vị trí này');
     await expect(form.locator('#iw-applicant')).toBeDisabled();
-    await expect(form.locator('#iw-start')).toHaveValue('2027-01-15T14:00');
-    await expect(form.locator('#iw-end')).toHaveValue('2027-01-15T15:30');
+    await expectScheduleDateTime(form, 'start', '2027-01-15T14:00');
+    await expectScheduleDateTime(form, 'end', '2027-01-15T15:30');
     await expect(form.locator('#iw-meeting')).toHaveValue('https://meet.google.com/picker-test');
     await form.locator('#iw-job').click(); await form.locator('.iw-picker-row').filter({ hasText: title }).click();
     await expect(form.locator('#iw-applicant')).toContainText('Chọn ứng viên');
@@ -103,7 +104,7 @@ test('picker errors can be retried and loading and empty states stay inside the 
     release();
     await expect(form.getByText('Chưa có vị trí tuyển dụng', { exact: true })).toBeVisible();
     await form.getByRole('button', { name: 'Quay lại', exact: true }).click();
-    await expect(form.locator('#iw-start')).toHaveValue('2027-01-15T09:00');
+    await expectScheduleDateTime(form, 'start', '2027-01-15T09:00');
 });
 
 test('applicant loading and retry preserve the selected position', async ({ page }) => {
