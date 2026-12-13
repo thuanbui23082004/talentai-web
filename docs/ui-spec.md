@@ -1,5 +1,119 @@
 # TalentAI — Đặc tả UI dùng chung
 
+## Icon trong luồng phỏng vấn — 2026-12-13
+
+Dùng Lucide nét mảnh, giữ icon cho điều hướng, tìm kiếm, bộ lọc, sao chép,
+CV và tham gia họp. Badge trạng thái dùng nhãn chữ và màu; tiêu đề nhóm,
+nút xác nhận/từ chối, nút lưu và liên kết đã rõ nghĩa không thêm icon trang trí.
+Giữ avatar/logo lấy từ dữ liệu. Khối lời mời dùng nền trắng và viền nhẹ để giảm
+mảng tím lặp, chỉ dùng tím cho hành động chính và trạng thái được chọn.
+
+## Lịch phỏng vấn ứng viên — 2026-12-13
+
+Trang `/candidate/interviews` nằm trong layout ứng viên. Giữ tím TalentAI,
+Inter, nội dung 14px, nền trung tính rất nhạt, card trắng viền mảnh/bo 12px;
+không có thao tác tạo lịch. Danh sách mặc định ưu tiên vị trí, doanh nghiệp,
+giờ và trạng thái, nhóm theo ngày. Cùng lưới giờ/mini calendar với nhà tuyển
+dụng; có Ngày/Tuần/Tháng, tìm kiếm không dấu, trạng thái/doanh nghiệp và banner
+lời mời đang chờ. URL lưu ngày/chế độ/tìm kiếm/bộ lọc/hồ sơ. Mobile đưa lịch tháng
+vào bộ chọn ngày và bộ lọc vào sheet, giữ danh sách dễ quét, không cuộn ngang trang.
+
+Chi tiết theo ID có liên kết quay lại khôi phục ngữ cảnh, tiêu đề vị trí/công ty
+và trạng thái. Cột chính hiển thị ngày giờ GMT+7, hình thức, người phỏng vấn khi
+có, link hoặc địa điểm và lời nhắn giữ xuống dòng. Cột phụ có phản hồi lời mời,
+tham gia/tải lịch khi hợp lệ và liên kết hồ sơ/tin/doanh nghiệp. Mobile đưa cụm
+phản hồi lên trước nội dung, giữ các liên kết liên quan ở dưới. Modal xác nhận
+hoặc từ chối hiển thị lịch đang phản hồi; lý do tối đa 500 ký tự, không bắt buộc.
+Khi lịch đổi, giữ nội dung, yêu cầu xem lại trước khi gửi tiếp. Không hiển thị
+ghi chú nội bộ. Có loading, empty, error, retry và thông báo kết quả thao tác.
+
+Khối `CandidateUpcomingInterviews` chèn vào Tổng quan và chi tiết hồ sơ; menu và
+thông báo phỏng vấn dẫn vào luồng ứng viên. Dữ liệu thực tế lấy từ ba endpoint
+Swagger, không có lịch mẫu hard-code trong UI.
+
+## Trang chi tiết và card lịch phỏng vấn — 2026-12-13
+
+Đặc tả mới thay thế phần drawer chi tiết trong các bản cũ. Tất cả card Danh sách,
+Ngày, Tuần, Tháng dùng liên kết tới `/recruiter/interviews/[interviewId]` trong
+layout nhà tuyển dụng; trang mở trực tiếp/tải lại được, không có khung popup hay
+nút X. Liên kết Lịch phỏng vấn khôi phục ngày, chế độ, trạng thái, vị trí, khoảng
+ngày và tìm kiếm qua `returnTo` đã giới hạn vào route lịch. Truy cập trực tiếp
+về lịch mặc định; URL cũ có `?interview=` chuyển tới trang mới.
+
+Nội dung rộng tối đa 1200px, tên ứng viên 28px, avatar và badge trạng thái cạnh
+tên. Dưới tên là vị trí/vòng. Hành động nằm ở header, mỗi thao tác chỉ một vị trí;
+giữ điều kiện đổi/hủy/gửi/tham gia/tạo vòng và ghi kết quả hiện có. CV và liên kết
+hồ sơ chỉ xuất hiện khi đọc được hồ sơ qua API hiện có. Ba tab Thông tin, Đánh giá
+& ghi chú, Lịch sử dùng component tabs chung, bàn phím và gạch chân tím.
+
+Thông tin desktop hai cột 70/30, mobile một cột. Nhóm nền trắng, viền mảnh, bo
+12px, khoảng cách 24px. Ngày/giờ lấy từ bản ghi lịch, hiển thị GMT+7; có người
+phỏng vấn, hình thức/nền tảng, địa điểm hoặc link + Sao chép liên kết. Lời nhắn
+giữ xuống dòng trong nhóm riêng toàn chiều rộng cột chính. Đánh giá có ba hàng
+radio tím nhạt khi chọn, ghi chú tối đa 2000 ký tự và trạng thái lưu/lỗi/thành
+công ngay gần nút. Không đổi hành vi đối với trạng thái hồ sơ ứng tuyển.
+Timeline nhóm theo ngày, mới nhất trước; hiển thị giờ, hành động, tài khoản thực
+hiện theo dữ liệu, phản hồi ứng viên và ngày/giờ đầy đủ Trước/Sau khi đổi lịch.
+
+Danh sách dùng header ngày dd/MM + số buổi, card ngang trắng bo 12px, giờ bắt đầu
+16px và giờ kết thúc 13px ở cột 72px; avatar 32px, tên 16px, dòng phụ vị trí/hình
+thức và vòng cụ thể. Badge hoàn thành xanh nhạt, chevron cuối hàng. Mobile ưu
+tiên tên/trạng thái rồi giờ/dòng phụ. Không ép chiều cao danh sách khi ít dữ liệu.
+Tháng giữ lưới, sự kiện hai dòng cao 46px: giờ + tên rút gọn, nhãn trạng thái; có
+tooltip chuột/bàn phím và +N lịch khác sau ba thẻ. Ngày/Tuần đặt theo phút, thẻ
+ngắn tối thiểu 32px một dòng giữ trọn khung giờ, chỉ rút gọn tên. Chia cột theo
+cả chiều cao hiển thị, không sửa thời lượng dữ liệu. Lưới mở rộng theo giờ có
+lịch, có khoảng cuộn cuối; nút + Đặt lịch chỉ hiện khi hover/focus ô trống, card
+ở lớp trên. Bản xem trước cùng một buổi: `artifacts/interview-calendar/detail-preview.html`.
+
+## Đặc tả lịch phỏng vấn nhà tuyển dụng — 2026-12-13
+
+Đặc tả này thay thế các mô tả sidebar/lịch phỏng vấn cũ bên dưới. Desktop dùng
+tiêu đề + nút Đặt lịch, hàng điều hướng ngày và nhóm Danh sách/Ngày/Tuần/Tháng.
+Mặc định Danh sách trên mọi màn hình. Sidebar 240px có lịch tháng và khối Bộ lọc
+phẳng với hai trường Trạng thái/Vị trí tuyển dụng. Tìm kiếm và nút Khoảng ngày
+đặt ở đầu vùng làm việc. Tên ứng viên và giờ được ưu tiên; toàn bộ hàng mở chi
+tiết. Dòng phụ có vị trí và hình thức, không hiển thị người phỏng vấn.
+Chấm lịch tháng được lấy theo tháng đang xem. Màu nền xám rất nhạt, bề mặt trắng,
+viền mảnh, tím TalentAI; nội dung khoảng 14px, hạn chế shadow và badge trang trí.
+
+Lưới giờ mặc định 08:00–18:00, 56px/giờ, có GMT+7. Lịch ngoài khoảng vẫn truy cập
+được bằng cuộn, mở ban đầu tại 08:00. Tên ứng viên là thông tin chính trên thẻ,
+sau đó giờ/vị trí/nhãn trạng thái. Buổi ≤30 phút ưu tiên tên + giờ một dòng.
+Thẻ mở trang chi tiết riêng. Ngày trống giữ lưới, thông báo “Chưa có lịch
+phỏng vấn ngày dd/MM” ở đầu, không có card nổi/CTA lặp giữa lưới. Nếu có lịch
+ngày sau, cho đi tới lịch tiếp theo; lọc trống dùng “Không có lịch phù hợp” + Xóa bộ lọc.
+
+Mini calendar có header “Tháng 12, 2026” 14px semibold; T2–CN cùng màu xám,
+ngày 13px và tuần bắt đầu từ thứ Hai. Ngày xem dùng #F1EBFF/#5B21B6, ngày hôm
+nay có viền riêng khi khác ngày chọn. Chấm lịch giữ cùng vị trí/độ tương phản.
+Khối Bộ lọc padding 16px, nhãn 13px, giá trị 14px, hai select cao 40px/bo 8px.
+Popup rộng bằng trigger, offset 6px/bo 10px; hover xám, mục chọn tím nhạt + ✓,
+tên vị trí tối đa hai dòng, không có badge số lượng. Đặt lại có màu tím.
+
+Form đặt lịch bỏ trường Người phỏng vấn và phần xác nhận tương ứng; dữ liệu
+người phỏng vấn đã lưu vẫn giữ nguyên khi sửa. Footer Lưu nháp/Gửi lời mời nằm
+ngoài body cuộn, luôn hiện ở đáy dialog cả desktop lẫn mobile.
+
+Trong form tạo lịch, Vị trí tuyển dụng và Ứng viên dùng card chọn xếp dọc trước
+ngày giờ/hình thức. Card đã chọn hiển thị tóm tắt + Đổi. Mỗi lần chỉ mở một màn
+chọn ngay trong dialog, có Quay lại, tìm kiếm không phân biệt dấu, danh sách cuộn
+và các hàng bấm được bằng chuột/bàn phím. Hàng chọn có nền tím nhạt và dấu ✓.
+Ứng viên có tên, email và ảnh khi API cung cấp; chỉ lấy hồ sơ `shortlisted` hoặc
+`interview_scheduled` của vị trí đang chọn. Số ứng viên đủ điều kiện chỉ hiện khi
+API có đủ thống kê hai trạng thái này. Quay lại giữ dữ liệu; chọn vị trí khác xóa
+ứng viên cũ và giữ ngày giờ/lời nhắn. Chưa chọn vị trí thì khóa trường ứng viên;
+vị trí không có hồ sơ hợp lệ hiển thị “Chưa có ứng viên đã qua sàng lọc cho vị trí này”.
+Màn chọn có loading, lỗi + Thử lại, danh sách rỗng và tìm kiếm không khớp.
+Giữ hợp đồng API và luồng lưu nháp/gửi lời mời/chỉnh sửa hiện tại.
+
+Mobile ≤640px mặc định Danh sách, nhóm theo ngày; hiển thị từ ngày chọn đến sáu
+ngày tiếp theo. Ngày và trạng thái lọc giữ trong URL. Tablet/mobile ≤900px mở
+lịch tháng qua bộ chọn ngày, bộ lọc qua bottom sheet có focus trap/Escape.
+Khoảng ngày dùng DatePicker tiếng Việt chung của dự án. Bản xuất desktop Danh
+sách nhiều ngày, desktop Ngày trống, mobile Danh sách và sidebar trạng thái
+tại `artifacts/interview-calendar/`.
+
 ## Nguồn và phạm vi
 
 Theo yêu cầu thiết kế và ảnh demo người dùng cung cấp: Modern, Professional, Clean, Recruitment Platform.
@@ -48,6 +162,29 @@ dạng AM/PM; timeline có cột giờ riêng và hàng nền tím xen kẽ theo
 | Icon | Lucide React, line icon, thường 16–20px |
 
 Token nằm trong `src/app/globals.css`; không chép mã màu vào mỗi component.
+
+Header nhà tuyển dụng đồng bộ phong cách header ứng viên: nền `brand-deep`,
+logo trắng dùng `BrandLogo light`, chữ trắng, tìm kiếm dạng pill trong suốt,
+tin nhắn và thông báo chung một nhóm bo tròn. Avatar tròn và menu tài khoản
+không dùng card gradient; vẫn hiển thị tên gói hoặc trạng thái xác thực phù hợp.
+Dropdown và popup giữ nền trắng để đọc thông tin; mobile ẩn tìm kiếm, chữ tài
+khoản và tin nhắn, giữ nút menu điều hướng, thông báo và avatar.
+
+Theo ảnh tham chiếu bổ sung ngày 2026-12-12, trang quản lý phỏng vấn
+`/recruiter/interviews` dùng một khung lịch trắng liền mạch, mặc định lịch ngày.
+Sidebar lịch tháng có đường phân cách dọc; trạng thái và bộ lọc nâng cao được
+thu gọn. Bỏ mô tả dưới tiêu đề, bảng lịch sắp tới lặp lại và các hàng thông tin
+phụ. Tím chỉ nhấn ngày được chọn và hành động chính. Thẻ lịch ngày nền trắng,
+viền nhẹ, hiện vòng phỏng vấn, giờ, tên ứng viên, người phỏng vấn và nút vào họp;
+thông tin công việc, địa điểm, phản hồi chi tiết, kết quả và lịch sử mở trong drawer.
+Trên điện thoại, lịch tháng/bộ lọc mở qua nút Bộ lọc; các chế độ xem vẫn dùng được.
+
+Lịch tháng trong sidebar tách tháng/năm, dùng nút chuyển tháng có viền nhẹ,
+ngày được chọn là ô tím bo góc, ngày hôm nay có đường viền khi chưa được chọn.
+Chỉ hiển thị các tuần có ngày trong tháng, có nút Hôm nay và tóm tắt ngày đang
+chọn phía dưới. Sidebar rộng 272px trên desktop, 252px ở màn hình vừa; bộ lọc
+trạng thái/nâng cao là hai nhóm thu gọn có biểu tượng và nhãn phụ dễ đọc.
+
 Các trang chức năng ứng viên và nhà tuyển dụng dùng `PageTitle` và
 `PageDescription` từ `src/components/shared/page-heading.tsx`, cùng một thang chữ
 trên mobile và desktop. `CandidatePageTitle` dùng lại `PageTitle`. Class của trang

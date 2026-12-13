@@ -1,5 +1,86 @@
 # Trạng thái triển khai
 
+## Tinh giản icon và tách commit luồng phỏng vấn (2026-12-13)
+
+- Bỏ icon lặp trong badge trạng thái, tiêu đề nhóm, các nút xác nhận/từ chối/lưu và liên kết đã có nhãn rõ. Giữ Lucide cho điều hướng, tìm kiếm, lọc, sao chép, CV và vào họp; giữ avatar/logo từ dữ liệu. Khối lời mời dùng nền trắng/viền nhẹ, giảm các mảng tím trang trí.
+- Nghiệm thu: typecheck, lint, production build, 126 file / 1.039 unit test và 36 E2E phỏng vấn pass; kiểm tra thêm thao tác sidebar/header bằng bàn phím. Bản xem trước desktop/mobile đã cập nhật.
+- Tách commit theo contract/BFF, giao diện/luồng sử dụng, kiểm thử và tài liệu/ảnh xem trước. Các phần CV, tin HOT, ngành nghề trang chủ và thay đổi ngoài phỏng vấn được giữ nguyên; phần diff dùng chung trong contract/generated types/BFF/tokens chỉ lấy nội dung liên quan phỏng vấn.
+
+## Rà soát luồng phỏng vấn hai vai trò, avatar và hiệu năng API (2026-12-13)
+
+- Mock dùng cùng bản ghi lịch giữa nhà tuyển dụng và đúng ứng viên được xác thực: nháp → gửi → phản hồi → đổi lịch/revision mới → phản hồi lại → kết quả. Lịch sử ghi actor ứng viên; hủy chặn phản hồi, ghi kết quả trước giờ kết thúc bị chặn, ghi chú nội bộ được loại khỏi DTO ứng viên. Giữ các fixture minh họa cũ và kiểm tra tài khoản bị khóa tại BFF.
+- Tách dialog xác nhận gửi/hủy, giữ version đã xem và lý do khi lỗi. Form sửa lịch có tải lại/kiểm tra phiên bản mới, giữ dữ liệu nhập; lỗi tải nền không làm mất dialog. Lưu đánh giá giữ version từ lúc bắt đầu sửa. Tạo lịch thử lại cùng payload dùng cùng khóa, đổi payload dùng khóa mới. Sửa giờ kết thúc mặc định khi bắt đầu lúc 23:00 và so sánh/sắp xếp các timestamp có UTC offset bằng thời điểm thực tế.
+- Avatar ứng viên/logo doanh nghiệp dùng URL từ collection hồ sơ, đồng bộ ở danh sách, chi tiết, form và widget. Có fallback khi nguồn không có ảnh; hiển thị ảnh trên mobile. Điều chỉnh card và widget để tên, giờ, trạng thái không cạnh tranh chiều ngang ở cột hẹp.
+- Một query phủ lịch chính và mini calendar, các bộ lọc cục bộ không tải lại lịch. Phân trang có giới hạn ba request song song mỗi collection; hai nhóm hồ sơ đủ điều kiện tải song song. Ảnh dùng collection cache theo tài khoản, tránh request từng card. Mutation cập nhật snapshot trước, làm mới các query liên quan ở nền; thông báo phỏng vấn chỉ làm mới cache lịch của đúng user qua metadata chung, không thêm polling lịch.
+- Nghiệm thu build cuối: typecheck, lint, production build, 126 file / 1.039 unit test và 36 E2E pass. Các ca mới kiểm tra hai vai trò trên một bản ghi, quyền riêng tư, khóa tài khoản, UTC offset/trùng lịch, phân trang song song, cache thông báo đúng user, số request, avatar 375px và khôi phục form khi xung đột/tải lỗi. Frontend 5173 đã nạp build mới; hai route lịch HTTP 200. Luồng ghi dùng mock, chưa nghiệm thu email/thông báo backend thật.
+- Tài liệu review: `docs/interview-flow-review.md`. Xem trước: `artifacts/interview-flow/index.html`, liên kết tới các gallery lịch/chi tiết của cả hai vai trò.
+
+## Lịch phỏng vấn dành cho ứng viên (2026-12-13)
+
+- Thêm `/candidate/interviews` với Danh sách mặc định, Ngày/Tuần/Tháng, lịch tháng nhỏ, tìm kiếm, bộ lọc trạng thái/doanh nghiệp và trạng thái tải/rỗng/lỗi. Chi tiết có URL riêng, mở trực tiếp/tải lại được và quay lại giữ chế độ/ngày/bộ lọc. Mobile có bộ chọn ngày, bảng lọc và danh sách một cột.
+- Chi tiết hiển thị vị trí/doanh nghiệp, giờ GMT+7, hình thức, địa điểm/link họp, lời nhắn và kết quả công khai khi có. Xác nhận/từ chối dùng phiên bản lời mời đã xem, Idempotency-Key và xử lý xung đột bằng bước kiểm tra lại rõ ràng. Giữ lý do đã nhập khi lỗi; không tự chuyển trạng thái hồ sơ. Lịch đã xác nhận có tham gia và tải file ICS theo điều kiện.
+- Bổ sung menu Lịch phỏng vấn, lịch sắp tới trên Tổng quan, lịch liên quan trong hồ sơ ứng tuyển và điều hướng thông báo tới buổi phỏng vấn. Giữ hành vi lịch nhà tuyển dụng khi dùng chung component.
+- Đồng bộ ba endpoint ứng viên với Swagger 3005, DTO công khai và generated types. BFF kiểm tra vai trò/phiên/CSRF, đi qua Gateway ở chế độ real, không fallback mock; không trả ghi chú nội bộ hoặc bản nháp. Mock riêng theo tài khoản, có phân trang, version/revision và idempotency. Chi tiết tại `docs/candidate-interviews-integration.md`.
+- Nghiệm thu: typecheck, lint, production build, 124 file / 1.032 unit test và 32 E2E pass (7 ứng viên + 25 hồi quy nhà tuyển dụng); chạy lại đủ 7 E2E ứng viên trên build cuối sau chỉnh CSS. Contract lint pass với 5 cảnh báo. GET không xác thực tới Service/Gateway trả 401; các luồng nghiệp vụ có xác thực được kiểm thử bằng mock, không phản hồi vào lịch thật. Bản xem trước desktop/mobile tại `artifacts/candidate-interviews/index.html`.
+
+## Chi tiết phỏng vấn thành trang riêng và làm mới card lịch (2026-12-13)
+
+- Tất cả card Danh sách/Ngày/Tuần/Tháng là liên kết tới `/recruiter/interviews/[interviewId]` trong layout nhà tuyển dụng. Mở trực tiếp/tải lại được, bỏ drawer chi tiết/nút X. Liên kết Lịch phỏng vấn khôi phục chế độ, ngày, trạng thái, vị trí, khoảng ngày và từ khóa qua URL `returnTo` có giới hạn route. URL cũ `?interview=` được chuyển tiếp; vào trực tiếp có đường về lịch mặc định.
+- Header ưu tiên ứng viên/avatar/trạng thái, vị trí/vòng và hành động theo nghiệp vụ hiện có. Ba tab dùng component chung và bàn phím. Thông tin hai cột desktop/một cột mobile, ngày giờ lấy từ bản ghi, có người phỏng vấn, nền tảng/link sao chép hoặc địa điểm, lời nhắn giữ xuống dòng. CV/hồ sơ dựa trên dữ liệu đọc được. Đánh giá dùng hàng radio tím nhạt, ghi chú 2000 ký tự, phản hồi lưu gần nút và giữ nội dung khi lỗi. Timeline nhóm theo ngày mới nhất trước, hiển thị tài khoản thực tế, phản hồi và ngày giờ Trước/Sau đầy đủ.
+- Danh sách dùng card ngang, cột giờ 72px, avatar 32px, tên 16px, vị trí/hình thức/vòng, badge và chevron. Ngày dd/MM, số buổi ở header nhóm; không ép min-height danh sách. Sự kiện Tháng hai dòng cao 46px, màu theo trạng thái, tooltip chuột/bàn phím, ba thẻ rồi +N lịch khác. Ngày/Tuần định vị theo phút, thẻ ngắn tối thiểu 32px một dòng, chia cột theo chiều cao hiển thị, không sửa thời lượng; có vùng cuộn cuối và lớp đặt lịch nằm dưới card.
+- Giữ contract, quyền truy cập và các mutation/version/idempotency hiện có. Sửa focus khi thay màn chọn trong modal: đợi frame khôi phục focus của Base UI rồi trả focus cho card/ô tìm kiếm mới.
+- Nghiệm thu: typecheck, lint, production build, 123 file / 1.022 unit test và 25 E2E pass. Bao gồm URL trực tiếp/tải lại/quay lại đầy đủ bộ lọc, quyền/lỗi/thử lại, tab bàn phím, sao chép link, lưu kết quả/xung đột phiên bản, các luồng sửa/gửi/hủy và card 22:43–22:45, hai buổi ngắn sát nhau, buổi 45 phút trên Ngày/Tuần. Bốn bản xem trước dùng cùng buổi mẫu tại `artifacts/interview-calendar/detail-preview.html`; dữ liệu chỉ trong browser test, không gửi lời mời thật. Frontend 5173 nạp build mới; gói bàn giao `artifacts/interview-calendar-design.zip` đã cập nhật.
+
+## Form đặt lịch phỏng vấn dùng bộ chọn card (2026-12-13)
+
+- Thay dropdown Vị trí tuyển dụng/Ứng viên bằng card chọn, tóm tắt + Đổi. Màn chọn thay nội dung trong cùng dialog, có Quay lại, tìm kiếm không phân biệt dấu theo tên/email, danh sách cuộn, hàng đã chọn tím nhạt + ✓ và điều hướng bàn phím. Khi quay lại, focus trở về card sau khi form được gắn lại.
+- Chỉ lấy ứng viên `shortlisted`/`interview_scheduled` theo vị trí; ảnh/email dùng dữ liệu API. Số ứng viên đủ điều kiện chỉ hiển thị khi đủ thống kê hai trạng thái. Chưa chọn vị trí thì khóa ứng viên; đổi vị trí xóa ứng viên cũ, giữ ngày giờ và lời nhắn. Trường ứng viên hiển thị rõ khi vị trí chưa có hồ sơ qua sàng lọc.
+- Có loading, lỗi + Thử lại, dữ liệu rỗng và không khớp tìm kiếm. Giữ payload, luồng lưu nháp/gửi lời mời/sửa lịch hiện có. Ảnh desktop/mobile của màn chọn và tóm tắt tại `artifacts/interview-calendar/booking-*.png`; gallery và gói bàn giao được cập nhật.
+- Nghiệm thu: typecheck, lint, production build, 123 file / 1.020 unit test và 20 E2E pass. Các E2E mới kiểm tra dữ liệu giữ khi quay lại, đổi vị trí, lọc ứng viên, tìm kiếm tên/email, bàn phím/focus, tải/lỗi/thử lại/rỗng và không cuộn ngang ở 375px. Frontend 5173 nạp build mới; kiểm thử dùng dữ liệu mock, không gửi lời mời thật.
+
+## Lịch phỏng vấn ưu tiên danh sách, sidebar phẳng và form cố định hành động (2026-12-13)
+
+- Mặc định Danh sách trên mọi kích thước; nhóm theo ngày, cả hàng bấm được, ưu tiên tên/giờ và giữ vị trí, hình thức, nhãn trạng thái. Tìm kiếm/Khoảng ngày đặt đầu nội dung; sidebar 240px chỉ có lịch tháng và hai select trong khối Bộ lọc phẳng. Select dùng component chung, popup rộng bằng trigger, gap 6px, tên dài tối đa hai dòng, trạng thái dùng chấm màu và dấu ✓ cho mục chọn.
+- Mini calendar dùng header một dòng, ngày 13px, nhãn T2–CN xám, ngày chọn #F1EBFF/#5B21B6, hôm nay có viền khi khác ngày chọn, chấm lịch thống nhất. Ảnh sidebar riêng kiểm tra đúng 240px và ba trạng thái.
+- Ngày trống dùng thông báo đầu lưới “Chưa có lịch phỏng vấn ngày dd/MM”, không có CTA/card nổi giữa lưới. Hành động đến lịch tiếp theo đọc lịch tương lai qua service/hook hiện có; lọc trống vẫn có Xóa bộ lọc.
+- Bỏ người phỏng vấn khỏi form/xác nhận/chi tiết, giữ dữ liệu đã lưu khi PATCH. Footer form nằm ngoài vùng cuộn, cố định cả desktop/mobile. Giữ các endpoint và hợp đồng API hiện có; không gửi lời mời thật trong kiểm thử UI.
+- Bản bàn giao tại `artifacts/interview-calendar/`: desktop Danh sách nhiều ngày, desktop Ngày trống, mobile Danh sách; thêm sidebar, menu bộ lọc và form có footer cố định. Dữ liệu minh họa chỉ chặn ở browser test.
+- Nghiệm thu: typecheck, lint, production build, 123 file / 1.020 unit test và 16 E2E pass. Kiểm tra cả hàng mở chi tiết, định dạng dd/MM/yyyy, đến lịch kế tiếp, menu rộng bằng trigger sau hiệu ứng mở, select trên mobile, ngày hiện tại/ngày xem/chấm lịch, footer luôn trong viewport và PATCH giữ nguyên người phỏng vấn cũ. Sửa đồng bộ URL từ vị trí hiện tại để thao tác đổi chế độ/tìm kiếm nhanh không ghi đè nhau. Frontend 5173 đã nạp build cuối, HTTP 200; gói bàn giao được cập nhật tại `artifacts/interview-calendar-design.zip`.
+
+## Lịch phỏng vấn: desktop ngày trống/có lịch và mobile danh sách (2026-12-13)
+
+- Theo đặc tả mới, màn hình có tiêu đề + nút Đặt lịch, hàng điều hướng ngày và bốn chế độ xem. Sidebar 240px giữ lịch tháng và ba trường lọc, bỏ tóm tắt ngày/nút Hôm nay trùng. Chấm lịch tháng đọc dữ liệu riêng theo tháng đang mở, không phụ thuộc chế độ ngày.
+- Lưới mặc định 08:00–18:00, 56px/giờ, mở rộng khi có buổi ngoài giờ; thẻ đúng vị trí/thời lượng, ưu tiên tên ứng viên, giờ, vị trí và nhãn trạng thái. Buổi ≤30 phút hiện tên và giờ trên một dòng. Ngày không có lịch giữ lưới và nút Đặt lịch; lọc không có kết quả dùng thông báo/nút Xóa bộ lọc riêng.
+- Mobile mặc định danh sách từ ngày chọn đến sáu ngày tiếp theo, nhóm theo ngày. Bộ chọn tháng mở riêng, bộ lọc trượt từ dưới có focus trap/Escape. Giữ đặt lịch, chi tiết bên phải và toàn bộ thao tác API hiện có.
+- Bản so sánh xuất tại `artifacts/interview-calendar/index.html` cùng các PNG desktop trống, desktop ba buổi minh họa, mobile danh sách; thêm ảnh bảng chi tiết/bộ lọc. Dữ liệu ba buổi chỉ được chặn trong browser test, không ghi vào backend hoặc gửi lời mời thật.
+- Nghiệm thu: typecheck, lint, production build, 123 file / 1.020 unit test và 14 E2E pass. Đã xem ảnh xuất, kiểm tra tỷ lệ thẻ 60/90/30 phút, trạng thái trống do lọc, khoảng ngày đảo, sidebar/picker/sheet ở 375/768/1280/1600px và các luồng API hiện có. Sửa căn vị trí bottom sheet và chồng nút ở tablet; frontend 5173 đã nạp build cuối, HTTP 200. Gói bàn giao: `artifacts/interview-calendar-design.zip`.
+
+## Làm mới lịch tháng và bộ lọc phỏng vấn (2026-12-13)
+
+- Sidebar lịch rộng hơn, tách rõ tháng/năm và nút chuyển tháng, ngày chọn tím bo góc, ngày hôm nay có viền riêng. Bỏ các tuần dư không chứa ngày trong tháng; thêm nút về hôm nay và tóm tắt thứ/ngày đang chọn. Dùng component `ScheduleMiniCalendar` riêng.
+- Bộ lọc lịch dùng hai nhóm thu gọn với biểu tượng, nhãn phụ, trạng thái chọn và số lượng dễ theo dõi. Mobile/tablet vẫn mở trong khu vực Bộ lọc. Không thay đổi contract hoặc nghiệp vụ API.
+- Typecheck, lint, production build, 123 file / 1.020 unit test và 10 E2E pass. Kiểm tra lịch qua năm mới, về hôm nay, chọn ngày, áp dụng/xóa bộ lọc và ảnh thu gọn/mở rộng ở 375/768/1280/1600px. Đã nạp build vào frontend 5173, HTTP 200. Một lượt E2E gặp bộ chọn header trùng trong lúc chuyển trang; đã chờ header hiển thị ổn định và chạy lại đủ 10/10 thành công.
+
+## Đồng bộ header nhà tuyển dụng với ứng viên (2026-12-12)
+
+- Header dùng nền tím `brand-deep`, `BrandLogo light`, tìm kiếm dạng pill trong suốt, nhóm tin nhắn/thông báo bo tròn và avatar tròn. Menu tài khoản bỏ card gradient, giữ tên người dùng và nhãn gói/xác thực; dropdown/popup vẫn nền trắng. CSS mới chỉ áp dụng trong recruiter header, không đổi phân quyền hoặc API.
+- Giữ tìm kiếm ứng viên/vị trí, liên kết hộp thư, thông báo và menu gói/tài khoản. Kiểm tra 375/768/1280/1600px, mở/đóng popup bằng bàn phím và tìm kiếm rồi điều hướng hộp thư; ảnh header ở `tmp/interview-redesign/results/`.
+- Typecheck, lint, production build, 123 file / 1.020 unit test và 9 E2E pass. Đã xem ảnh header desktop/mobile và sửa xung đột dịch ảnh trong CSS logo cũ. Frontend 5173 đã nạp build mới; các luồng E2E dùng dữ liệu kiểm thử.
+
+## Tinh gọn giao diện lịch theo ảnh tham chiếu mới (2026-12-12)
+
+- Mặc định lịch ngày; dùng một khung trắng liên tục, sidebar tháng có vạch phân cách thay cho nhiều card rời. Bỏ mô tả phụ, hàng tìm kiếm riêng, khối sắp diễn ra lặp lại và footer thông tin. Trạng thái/bộ lọc khác mặc định thu gọn; tìm kiếm đặt cạnh nút đặt lịch.
+- Thẻ lịch ngày dùng nền trắng, viền mảnh, icon nhỏ, tên vòng, giờ/ứng viên và avatar người phỏng vấn; nút vào họp có viền nhẹ. Chạm thẻ mở drawer hiện có; giữ lịch tuần/tháng/danh sách và các luồng API đã tích hợp. Lịch trùng giờ vẫn chia cột, nút vào họp tách khỏi nút mở chi tiết để điều hướng được bằng bàn phím.
+- Nghiệm thu: typecheck, lint, production build, 123 file / 1.020 unit test và 7 E2E pass. Đã xem ảnh lịch ngày ở 375/1600px; kiểm thử cả 375/768/1280/1600px, sidebar thu gọn, mở chi tiết từ thẻ lịch, phân cột lịch tuần và các luồng đặt/sửa/gửi/hủy/ghi kết quả. Frontend 5173 đã cập nhật build mới; không gửi email thật trong lượt chỉnh UI.
+
+## Lịch phỏng vấn nhà tuyển dụng và tích hợp API (2026-12-12)
+
+- Thiết kế lại `/recruiter/interviews` với danh sách, lịch ngày/tuần/tháng; sidebar lịch nhỏ, bộ lọc trạng thái/vị trí/khoảng ngày, tìm trong khoảng đang xem, trạng thái tải/rỗng/lỗi và responsive. Lịch tuần chia cột buổi giao nhau; hỗ trợ buổi qua nửa đêm và hiển thị giờ Việt Nam.
+- Form đặt lịch, lưu nháp, xác nhận gửi lời mời, chỉnh sửa/đổi lịch, gửi lại, hủy có lý do, ghi/chỉnh sửa kết quả nội bộ, lịch sử và preview CV. Thêm liên kết đặt lịch từ hồ sơ ứng viên đủ điều kiện. Giữ quy tắc version, invitationRevision, thời gian kết thúc và điều kiện accepted theo Swagger.
+- Đồng bộ 8 thao tác quản lý lịch và danh sách phỏng vấn theo hồ sơ với Swagger application-service 3005. BFF dùng Gateway, session/role/CSRF/Origin, không retry ghi, không fallback real sang mock. Cache có phạm vi tài khoản, giữ dữ liệu ghi đã xác nhận khi CDC chậm; mock có trạng thái theo công ty và kiểm tra idempotency/phiên bản.
+- Chi tiết endpoint, phạm vi tìm kiếm, cách chạy kiểm thử và giới hạn nghiệm thu thật: `docs/recruiter-interviews-integration.md`. Không gửi lời mời/email đến ứng viên thật trong lượt này.
+- Nghiệm thu: typecheck, lint, production build, 123 file / 1.020 unit test và 6 E2E pass; contract lint giữ 4 cảnh báo có sẵn. Đã kiểm tra các kích thước 375/768/1280/1600px, luồng nháp → sửa → gửi → hủy, kết quả/lịch sử và xung đột phiên bản. Frontend 5173 đã chạy build mới; Gateway có route recruiter tới application-service. Nghiệp vụ có xác thực được kiểm thử bằng auth stub/mock, chưa nghiệm thu gửi email thật.
+
 ## Đổi tên và thay file CV dùng để ứng tuyển (2026-12-09)
 
 - Theo yêu cầu người dùng, thẻ CV có nút Đổi tên CV và Thay file. Form dùng modal hiện có: tên được chuẩn hóa, không trống, tối đa 200 ký tự; file dùng validation PDF/DOCX tối đa 5 MB hiện có. Có lỗi cạnh trường, trạng thái đang lưu, giữ dữ liệu khi lỗi, hủy và trả focus về nút mở. Chặn thao tác trùng trong khi gửi.
