@@ -70,7 +70,7 @@ export function ScheduleDetailInformation({ item, applicant, loading, error, ret
                 {applicant && !error && <Link href={`/recruiter/candidates/${item.applicationId}?from=job`} className="iw-candidate-link">Xem hồ sơ ứng tuyển<ExternalLink size={15} aria-hidden="true" /></Link>}
             </section>
             <section className="iw-detail-card iw-round-progress"><h2>Tiến độ vòng này</h2><ol>
-                <li data-state={status === 'completed' ? 'complete' : status === 'cancelled' || status === 'declined' ? 'closed' : 'current'}><span className="iw-progress-dot" /><div><strong>{status === 'completed' ? 'Buổi phỏng vấn đã hoàn thành' : interviewStatusLabels[status]}</strong><p>{status === 'completed' ? `Kết thúc lúc ${timeLabel(item.endTime)}, ${dateLabel(item.endTime)}` : `Lịch hẹn ${dateLabel(item.startTime)}`}</p></div></li>
+                <li data-state={status === 'completed' ? 'complete' : status === 'cancelled' || status === 'declined' ? 'closed' : 'current'}><span className="iw-progress-dot" /><div><strong>{status === 'completed' ? 'Buổi phỏng vấn đã hoàn thành' : interviewStatusLabels[status]}</strong><p>{status === 'completed' ? `Giờ kết thúc theo lịch: ${timeLabel(item.endTime)}, ${dateLabel(item.endTime)}` : `Lịch hẹn ${dateLabel(item.startTime)}`}</p></div></li>
                 <li data-state={item.result ? 'current' : 'waiting'}><span className="iw-progress-dot" /><div><strong>{item.result ? 'Đã có đánh giá phỏng vấn' : 'Chưa có đánh giá'}</strong><p>{item.result ? resultLabels[item.result] : item.status === 'cancelled' ? 'Lịch đã hủy không nhận đánh giá mới.' : 'Kết quả được ghi sau buổi phỏng vấn.'}</p></div></li>
             </ol></section>
         </aside>
