@@ -1,5 +1,16 @@
 # TalentAI — Đặc tả UI dùng chung
 
+## Thông báo gọn và khung chi tiết
+
+Danh sách thông báo giới hạn tiêu đề và nội dung xem trước tối đa hai dòng mỗi
+phần. Trên trang Thông báo, toàn bộ hàng mở nội dung đầy đủ ở khung bên phải,
+giữ xuống dòng, ngày giờ và trạng thái đọc. Khung có nút đóng luôn nhìn thấy,
+cuộn nội dung riêng và liên kết Xem lịch phỏng vấn cho thông báo phỏng vấn.
+Màn hình ≤900px dùng modal chi tiết, có Escape và khôi phục focus. Giữ dữ liệu
+đang mở sau khi đánh dấu đã đọc làm hàng biến mất khỏi bộ lọc Chưa đọc; lỗi
+đánh dấu không làm mất nội dung. URL giữ ID đang xem; chi tiết dùng dữ liệu
+danh sách đã tải, không thêm API lấy từng thông báo. Nội dung lưu theo tài khoản.
+
 ## Xem lịch từ chi tiết ứng viên — 2026-12-13
 
 Hai màn chi tiết nhà tuyển dụng có nút Xem lịch phỏng vấn khi hồ sơ có lịch thực tế,
