@@ -1,4 +1,4 @@
-import { fillScheduleDateTime } from './schedule-date-time';
+import { fillScheduleDateTime, expectScheduleDateTime } from './schedule-date-time';
 import { test, expect, selectScheduleFilter } from './interview-fixture';
 
 test('calendar views lay out overlapping appointments and preserve filters in the URL', async ({ page }, info) => {
@@ -40,4 +40,71 @@ test('shows an independent error and recovers without fabricated appointments', 
     await page.route('**/api/bff/recruiter/interviews?*', route => route.fulfill({ status: 503, json: { error: { code: 'SERVICE_UNAVAILABLE', message: 'private database error' } } }));
     await page.goto('/recruiter/interviews?date=2026-12-12&view=agenda'); const main = page.getByRole('region', { name: 'Lịch phỏng vấn của doanh nghiệp' }); await expect(main.getByRole('alert')).toContainText('Dịch vụ phỏng vấn tạm gián đoạn'); await expect(main).not.toContainText('private database error');
     await page.unroute('**/api/bff/recruiter/interviews?*'); await main.getByRole('button', { name: 'Thử lại' }).click(); await expect(main.locator('.iw-appointment')).toHaveCount(8);
+});
+
+test.describe('booking from past calendar times', () => {
+    test.use({ timezoneId: 'America/Los_Angeles' });
+    const notice = 'Vui lòng chọn thời gian trong tương lai để đặt lịch phỏng vấn.';
+
+    test('past day and week slots remain visible, explain blocked booking and preserve historical details', async ({ page }) => {
+        let writes = 0;
+        page.on('request', request => { if (request.method() === 'POST' && request.url().endsWith('/api/bff/recruiter/interviews')) writes++; });
+        for (const view of ['day', 'week']) {
+            await page.goto(`/recruiter/interviews?date=2026-12-10&view=${view}`);
+            const slots = page.locator('.iw-hour-slot');
+            await expect(slots).toHaveCount(view === 'day' ? 10 : 70);
+            const past = page.getByRole('button', { name: 'Đặt lịch 8:00 ngày 10/12/2026', exact: true });
+            await expect(past).toBeVisible();
+            await past.click();
+            await expect(page.locator('.ui-toast').filter({ hasText: notice })).toBeVisible();
+            await expect(page.locator('.iw-form-dialog')).toHaveCount(0);
+            await page.locator('.iw-page-heading').getByRole('button', { name: 'Đặt lịch', exact: true }).click();
+            await expect(page.locator('.iw-form-dialog')).toHaveCount(0);
+            const historical = page.locator('[data-interview-id="91000000-0000-4000-8000-000000000006"]');
+            await expect(historical).toContainText('09:00');
+            await historical.locator('a').first().click();
+            await expect(page).toHaveURL(/interviews\/91000000-0000-4000-8000-000000000006/);
+            await expect(page.locator('.iw-detail-name')).toContainText('Đã hoàn thành');
+        }
+        await page.goto('/recruiter/interviews?date=2026-12-10&view=month');
+        await page.getByRole('button', { name: 'Xem lịch ngày 10/12/2026', exact: true }).click();
+        await expect(page).toHaveURL(/view=day/);
+        await expect(page.locator('.iw-hour-slot')).toHaveCount(10);
+        await page.goto('/recruiter/interviews?date=2026-11-01&view=agenda');
+        await page.locator('.iw-empty').getByRole('button', { name: 'Đặt lịch', exact: true }).click();
+        await expect(page.locator('.ui-toast').filter({ hasText: notice })).toBeVisible();
+        await expect(page.locator('.iw-form-dialog')).toHaveCount(0);
+        expect(writes).toBe(0);
+    });
+
+    test('today blocks elapsed and exact-current slots while future booking and fresh clock checks work', async ({ page }) => {
+        await page.goto('/recruiter/interviews?date=2026-12-12&view=day');
+        for (const hour of [8, 10]) {
+            await page.getByRole('button', { name: `Đặt lịch ${hour}:00 ngày 12/12/2026`, exact: true }).click({ position: { x: 8, y: 8 } });
+            await expect(page.locator('.ui-toast').filter({ hasText: notice })).toBeVisible();
+            await expect(page.locator('.iw-form-dialog')).toHaveCount(0);
+        }
+        await page.locator('.iw-page-heading').getByRole('button', { name: 'Đặt lịch', exact: true }).click();
+        const form = page.locator('.iw-form-dialog');
+        await expectScheduleDateTime(form, 'start', '2026-12-12T11:00');
+        await form.getByRole('button', { name: 'Đóng hộp thoại', exact: true }).click();
+        const future = page.getByRole('button', { name: 'Đặt lịch 12:00 ngày 12/12/2026', exact: true });
+        await future.click({ position: { x: 8, y: 8 } });
+        await expectScheduleDateTime(form, 'start', '2026-12-12T12:00');
+        await expectScheduleDateTime(form, 'end', '2026-12-12T13:00');
+        await form.getByRole('button', { name: 'Đóng hộp thoại', exact: true }).click();
+        // No clock interval/render is needed for an already-open page to reject it.
+        await page.clock.setFixedTime(new Date('2026-12-12T05:00:00Z'));
+        await future.click({ position: { x: 8, y: 8 } });
+        await expect(page.locator('.ui-toast').filter({ hasText: notice })).toBeVisible();
+        await expect(form).toHaveCount(0);
+    });
+
+    test('late-night general booking suggests the next day in Vietnam timezone', async ({ page }) => {
+        await page.clock.setFixedTime(new Date('2026-12-12T16:30:00Z'));
+        await page.goto('/recruiter/interviews?date=2026-12-12&view=day');
+        await page.locator('.iw-page-heading').getByRole('button', { name: 'Đặt lịch', exact: true }).click();
+        await expectScheduleDateTime(page.locator('.iw-form-dialog'), 'start', '2026-12-13T00:00');
+        await expectScheduleDateTime(page.locator('.iw-form-dialog'), 'end', '2026-12-13T01:00');
+    });
 });

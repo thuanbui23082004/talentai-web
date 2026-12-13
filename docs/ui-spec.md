@@ -168,6 +168,12 @@ cả chiều cao hiển thị, không sửa thời lượng dữ liệu. Lưới
 lịch, có khoảng cuộn cuối; nút + Đặt lịch chỉ hiện khi hover/focus ô trống, card
 ở lớp trên. Bản xem trước cùng một buổi: `artifacts/interview-calendar/detail-preview.html`.
 
+Giữ nguyên lưới và lịch hẹn đã qua để xem lịch sử. Bấm đặt lịch tại ngày/giờ
+đã qua hoặc đúng thời điểm hiện tại hiển thị thông báo “Vui lòng chọn thời gian
+trong tương lai để đặt lịch phỏng vấn.”, không mở form. So sánh theo GMT+7 tại
+thời điểm bấm. Nút Đặt lịch chung cho hôm nay gợi ý giờ tiếp theo (sau 23 giờ
+chuyển sang 00:00 hôm sau); các ô giờ cụ thể giữ đúng mốc được bấm.
+
 ## Đặc tả lịch phỏng vấn nhà tuyển dụng — 2026-12-13
 
 Đặc tả này thay thế các mô tả sidebar/lịch phỏng vấn cũ bên dưới. Desktop dùng
