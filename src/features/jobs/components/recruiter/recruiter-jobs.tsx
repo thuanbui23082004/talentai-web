@@ -3,26 +3,23 @@ import { PageTitle, PageDescription } from "@/components/shared/page-heading";
 
 import { useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
     BriefcaseBusiness,
     ChevronLeft,
     ChevronRight,
-    Clock3,
     LayoutGrid,
     List,
-    MapPin,
     Plus,
-    Wallet,
 } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useRecruiterJobs } from '../../hooks/use-create-job';
 import { useRecruiterJobCounts } from '../../hooks/use-recruiter-job-counts';
 import { toRecruiterJobView } from '../../utils/job-view';
 import { JobDataState } from './job-data-state';
+import { RecruiterJobCard } from './recruiter-job-card';
 import {
     postingStatusLabels,
     type PostingStatus,
@@ -233,86 +230,7 @@ export function RecruiterJobs({
                             <div
                                 className={`job-card-grid ${grid ? "" : "list-view"}`}
                             >
-                                {jobs.map((job) => (
-                                    <Link
-                                        className="recruiter-panel job-card recruiter-job-card-link"
-                                        key={job.id}
-                                        href={`/recruiter/jobs/${job.id}`}
-                                        aria-label={`${t("detail")}: ${job.title}`}
-                                    >
-                                        <div
-                                            className={`company-monogram overflow-hidden monogram-${job.initials.toLowerCase()}`}
-                                            aria-hidden="true"
-                                        >
-                                            {job.companyLogoUrl ? (
-                                                <Image
-                                                    src={job.companyLogoUrl}
-                                                    alt=""
-                                                    width={82}
-                                                    height={82}
-                                                    unoptimized
-                                                    className="size-full object-contain"
-                                                />
-                                            ) : (
-                                                <>
-                                                    {job.initials}
-                                                    <span>GROUP</span>
-                                                </>
-                                            )}
-                                        </div>
-                                        <div className="job-card-content">
-                                            <div className="job-card-title">
-                                                <h2 title={job.title}>
-                                                    {job.title}
-                                                </h2>
-                                                <span
-                                                    className={`job-status ${job.status === "draft" ? "draft-status" : ""}`}
-                                                >
-                                                    <span className="status-dot" />
-                                                    {job.postingStatus
-                                                        ? postingStatusLabels[
-                                                              job.postingStatus
-                                                          ]
-                                                        : t(job.status)}
-                                                </span>
-                                            </div>
-                                            <p className="company-name">
-                                                {job.company}
-                                            </p>
-                                            <div className="job-card-meta">
-                                                <span className="job-salary">
-                                                    <Wallet size={12} />
-                                                    {job.salary === "negotiable"
-                                                        ? t("negotiable")
-                                                        : job.salary}
-                                                </span>
-                                                <span>
-                                                    <MapPin size={12} />
-                                                    {job.location}
-                                                </span>
-                                                <span>
-                                                    <Clock3 size={12} />
-                                                    {t(job.type)}
-                                                </span>
-                                            </div>
-                                            <div className="job-card-footer">
-                                                <small>
-                                                    {t("updated", {
-                                                        hours: job.hours,
-                                                    })}
-                                                </small>
-                                                <span
-                                                    className={buttonVariants({
-                                                        variant: "outline",
-                                                        size: "sm",
-                                                    })}
-                                                >
-                                                    {t("detail")}
-                                                </span>
-                                            </div>
-                                        </div>
-                                    </Link>
-                                ))}
+                                {jobs.map((job) => <RecruiterJobCard key={job.id} job={job} />)}
                             </div>
                         ) : (
                             <section className="recruiter-panel empty-state">
