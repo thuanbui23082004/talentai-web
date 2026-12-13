@@ -53,7 +53,6 @@ export function ScheduleDetailInformation({ item, applicant, loading, error, ret
                 </div>
                 <dl className="iw-appointment-facts">
                     <div><dt>{item.mode === 'online' ? <Video size={15} aria-hidden="true" /> : <MapPin size={15} aria-hidden="true" />}Hình thức</dt><dd>{item.mode === 'online' ? interviewModeLabel(item) : 'Trực tiếp'}</dd></div>
-                    <div><dt>Người phỏng vấn</dt><dd>{item.interviewers?.length ? item.interviewers.join(', ') : <span className="iw-unassigned">Chưa phân công</span>}</dd></div>
                     <div><dt>{item.mode === 'online' ? <Link2 size={15} aria-hidden="true" /> : <MapPin size={15} aria-hidden="true" />}{item.mode === 'online' ? 'Liên kết cuộc họp' : 'Địa điểm'}</dt><dd>{item.mode === 'online' ? <>
                         <span className="iw-meeting-url" title={item.meetingUrl}>{item.meetingUrl || 'Chưa có liên kết'}</span>
                         {meeting.success && <Button variant="outline" className="iw-copy-meeting" onClick={() => void copyMeeting()}><Copy size={14} aria-hidden="true" />Sao chép liên kết</Button>}

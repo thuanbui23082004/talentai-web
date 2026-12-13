@@ -82,7 +82,7 @@ test('exports the same interview in all three desktop tabs and mobile informatio
     await page.setViewportSize({ width: 1440, height: 1080 }); await page.goto(`/recruiter/interviews/${sample.id}`);
     const panel = page.getByRole('tabpanel');
     await expect(panel).toContainText('minhanh@example.test'); await expect(panel).toContainText('22:43–22:45');
-    await expect(panel).toContainText('Lê Hoàng Lan, Nguyễn Đức Anh');
+    await expect(panel).not.toContainText('Người phỏng vấn');
     await expect(panel.locator('.iw-detail-duration')).toHaveText('Thời lượng: 2 phút');
     await expect(panel.locator('.iw-round-progress')).toContainText('Buổi phỏng vấn đã hoàn thành');
     await expect(panel.locator('.iw-round-progress')).toContainText('Đạt yêu cầu');

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, FileText } from 'lucide-react';
+import { ArrowLeft, Check, Ellipsis, FileText, X } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { CandidateAvatar } from '@/components/shared/candidate-avatar';
 import { Button } from '@/components/ui/button';
@@ -21,7 +21,7 @@ import { readScheduleApplicant } from '../services/schedule-options';
 import type { RecruiterInterview } from '../types';
 import { JoinInterview, ScheduleError, ScheduleLoading, ScheduleStatus } from './schedule-shared';
 import { ScheduleFormDialog } from './schedule-form';
-import { InterviewHistory } from './schedule-history';
+import { InterviewHistory, InterviewHistorySummary } from './schedule-history';
 import { ScheduleDetailInformation } from './schedule-detail-information';
 import './schedule.css';
 import './schedule-detail-page.css';
@@ -79,16 +79,16 @@ function ScheduleDetailContent({ id, onNextRound }: { id: string; onNextRound: (
                 <TabsList className="iw-page-tabs" aria-label="Thông tin buổi phỏng vấn"><TabsTrigger value="information">Thông tin</TabsTrigger><TabsTrigger value="result">Đánh giá & ghi chú</TabsTrigger><TabsTrigger value="history">Lịch sử</TabsTrigger></TabsList>
             </div>
             <TabsContent value="information" className="iw-page-tab-content"><ScheduleDetailInformation item={item} applicant={applicant.data} loading={applicant.isPending} error={applicant.error} retry={() => void applicant.refetch()} /></TabsContent>
-            <TabsContent value="result" className="iw-page-tab-content"><section className="iw-detail-card iw-evaluation"><h2>Đánh giá sau phỏng vấn</h2><p className="iw-section-description">Chỉ nhà tuyển dụng có quyền mới xem được</p>
-                <p className="iw-result-rule">Kết quả được lưu nội bộ và không tự thay đổi trạng thái hồ sơ ứng tuyển.</p>
+            <TabsContent value="result" className="iw-page-tab-content"><div className="iw-detail-review-grid"><section className="iw-detail-card iw-evaluation"><h2>Đánh giá sau phỏng vấn</h2><p className="iw-section-description">Ghi nhận kết quả và nhận xét cho vòng phỏng vấn này.</p>
                 {!recordable && <p className="iw-info-note">{item.status === 'cancelled' ? 'Buổi phỏng vấn đã bị hủy.' : 'Bạn có thể ghi kết quả khi ứng viên đã xác nhận và buổi phỏng vấn đã kết thúc.'}</p>}
-                <form onSubmit={event => { event.preventDefault(); void saveResult(); }}><fieldset disabled={busy || !recordable}><legend>Quyết định đánh giá</legend><div className="iw-evaluation-options">{(Object.keys(resultLabels) as (keyof typeof resultLabels)[]).map(value => <label className="iw-evaluation-option" data-checked={selectedResult === value} key={value}><span className="iw-evaluation-radio"><input type="radio" name={`result-${id}`} value={value} checked={selectedResult === value} aria-checked={selectedResult === value} onChange={() => { setResult(value); setResultVersion(previous => previous ?? item.version); actions.result.reset(); }} /></span><span><strong>{resultLabels[value]}</strong><small>{value === 'passed' ? 'Đáp ứng yêu cầu của vòng phỏng vấn.' : value === 'failed' ? 'Chưa đáp ứng yêu cầu ở thời điểm hiện tại.' : 'Cần thêm thông tin hoặc một vòng trao đổi.'}</small></span></label>)}</div>
-                    <label className="iw-note-label" htmlFor={`iw-result-note-${id}`}>Ghi chú nội bộ</label><Textarea id={`iw-result-note-${id}`} rows={6} maxLength={2000} placeholder="Nhận xét chuyên môn, kỹ năng, điểm cần trao đổi ở vòng tiếp theo…" value={resultNote} onChange={event => { setNote(event.target.value); setResult(previous => previous ?? item.result); setResultVersion(previous => previous ?? item.version); actions.result.reset(); }} /><p className="iw-note-count">{resultNote.length}/2.000 ký tự</p>
+                <form onSubmit={event => { event.preventDefault(); void saveResult(); }}><fieldset disabled={busy || !recordable}><legend>Quyết định đánh giá</legend><div className="iw-evaluation-options">{(Object.keys(resultLabels) as (keyof typeof resultLabels)[]).map(value => <label className="iw-evaluation-option" data-checked={selectedResult === value} key={value}><span className="iw-evaluation-symbol" data-outcome={value}>{value === 'passed' ? <Check size={17} aria-hidden="true" /> : value === 'failed' ? <X size={17} aria-hidden="true" /> : <Ellipsis size={17} aria-hidden="true" />}</span><span className="iw-evaluation-copy"><strong>{resultLabels[value]}</strong><small>{value === 'passed' ? 'Đáp ứng yêu cầu của vòng phỏng vấn.' : value === 'failed' ? 'Chưa đáp ứng yêu cầu ở thời điểm hiện tại.' : 'Cần thêm thông tin hoặc một vòng trao đổi.'}</small></span><span className="iw-evaluation-radio"><input type="radio" name={`result-${id}`} value={value} checked={selectedResult === value} aria-checked={selectedResult === value} onChange={() => { setResult(value); setResultVersion(previous => previous ?? item.version); actions.result.reset(); }} /></span></label>)}</div>
+                    <div className="iw-note-heading"><label className="iw-note-label" htmlFor={`iw-result-note-${id}`}>Ghi chú nội bộ</label><span>Chỉ nhà tuyển dụng có quyền mới xem được</span></div><Textarea id={`iw-result-note-${id}`} rows={6} maxLength={2000} placeholder="Nhận xét chuyên môn, kỹ năng, điểm cần trao đổi ở vòng tiếp theo…" value={resultNote} onChange={event => { setNote(event.target.value); setResult(previous => previous ?? item.result); setResultVersion(previous => previous ?? item.version); actions.result.reset(); }} /><p className="iw-note-count">{resultNote.length}/2.000 ký tự</p>
                 </fieldset>
+                    <p className="iw-result-rule">Kết quả được lưu nội bộ và không tự thay đổi trạng thái hồ sơ ứng tuyển.</p>
                     <div className="iw-result-feedback" aria-live="polite">{actions.result.isSuccess && <p role="status">Đã lưu kết quả phỏng vấn.</p>}{actions.result.error && <ScheduleError error={actions.result.error} retry={() => void reloadResult()} />}{resultChanged && !actions.result.error && <div className="iw-version-review"><p>Lịch vừa thay đổi. Hãy tải lại và kiểm tra trước khi lưu đánh giá.</p><Button type="button" variant="outline" onClick={() => void reloadResult()}>Tải lịch mới nhất</Button></div>}</div><div className="iw-result-submit"><Button type="submit" disabled={!selectedResult || busy || !recordable || resultChanged}>{actions.result.isPending ? 'Đang lưu…' : 'Lưu kết quả'}</Button></div>
                 </form>
-            </section></TabsContent>
-            <TabsContent value="history" className="iw-page-tab-content"><InterviewHistory item={item} /></TabsContent>
+            </section><InterviewHistory item={item} compact showAll={() => setTab('history')} /></div></TabsContent>
+            <TabsContent value="history" className="iw-page-tab-content"><div className="iw-detail-review-grid"><InterviewHistory item={item} /><InterviewHistorySummary item={item} /></div></TabsContent>
         </Tabs>
         {dialog === 'edit' && <ScheduleFormDialog item={item} day={localDay(item.startTime)} close={() => setDialog(null)} />}
         {(dialog === 'send' || dialog === 'cancel') && <ScheduleActionDialog item={item} action={dialog} close={() => setDialog(null)} reload={async () => (await query.refetch({ throwOnError: true })).data} />}
