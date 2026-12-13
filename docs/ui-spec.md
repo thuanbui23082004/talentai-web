@@ -304,6 +304,10 @@ Nội dung form nghiệp vụ vẫn cần Zod trong feature; component UI không
 
 ## UX và nghiệm thu
 
+- Chuyển ứng viên sang Đã lên lịch phỏng vấn phải mở form đặt lịch có sẵn vị trí,
+  tên/avatar/email ứng viên; không cho đổi sang hồ sơ khác trong ngữ cảnh này.
+  Giữ footer Lưu nháp/Gửi lời mời và bước xác nhận hiện có. Chỉ cập nhật trạng thái
+  sau khi tạo và gửi thành công; đóng form, lưu nháp hoặc lỗi giữ bước hiện tại.
 - Label luôn hiện, placeholder không thay thế label. Lỗi có chữ/icon và nối đúng input.
 - Loading phải ngăn gửi trùng; trạng thái disabled không chỉ dựa vào màu.
 - Tên truy cập cho icon-only button, trạng thái chọn dùng aria-pressed/aria-current khi phù hợp.

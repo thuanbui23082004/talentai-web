@@ -42,6 +42,17 @@ accepted, online và liên kết HTTP(S) hợp lệ.
 
 - Đặt lịch từ trang lịch hoặc hồ sơ ứng viên có trạng thái shortlisted/interview_scheduled.
   Chọn vị trí rồi tải các ứng viên đủ điều kiện qua API danh sách theo tin.
+- Khi chuyển hồ sơ sang `interview_scheduled` từ bảng kéo thả, menu hoặc chi tiết,
+  mở `ScheduleFormDialog` với vị trí/ứng viên cố định, dùng avatar và email thật từ DTO.
+  Dùng chung query hồ sơ theo tài khoản; không tải toàn bộ tin hoặc ứng viên để chọn lại.
+  Luồng chi tiết cũ cũng mở cùng dialog sau khi đọc hồ sơ chuẩn theo ID.
+- Không PATCH trạng thái riêng trước/sau khi đặt lịch. POST tạo lịch với
+  `sendInvitation=true` thực hiện việc gửi và chuyển hồ sơ trong giao dịch backend.
+  Đóng form, lưu nháp và lỗi tạo lịch không chuyển trạng thái. Form giữ nội dung khi lỗi.
+- Sau phản hồi gửi thành công, cập nhật lịch ngay và đọc hồ sơ ở nền để lấy version thật.
+  Nếu projection vẫn cũ, đọc tối đa hai lần nữa sau 500/1.500ms; không retry GET bị lỗi
+  hay ghi lại thao tác. Cache giữ version mới hơn và tôn trọng trạng thái kết thúc
+  được cập nhật đồng thời. Nếu chưa đồng bộ, báo thông tin để người dùng làm mới.
 - Lưu nháp dùng `sendInvitation=false`; gửi ngay có bước kiểm tra lại thông tin.
 - Chỉnh sửa, gửi lời mời, hủy và ghi kết quả gửi đúng `version` đã xem.
   Gửi lại chỉ dành cho draft/pending. Đổi lịch đã gửi yêu cầu ứng viên phản hồi lại.

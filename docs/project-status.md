@@ -1,5 +1,13 @@
 # Trạng thái triển khai
 
+## Popup đặt lịch trước khi chuyển hồ sơ sang phỏng vấn (2026-12-13)
+
+- Chặn chuyển trực tiếp sang `interview_scheduled` ở bảng kéo thả, menu trạng thái, thao tác sàng lọc và hai màn chi tiết ứng viên. Các điểm này mở chung form đặt lịch, điền/cố định đúng tin và ứng viên; hiển thị avatar, tên và email từ hồ sơ chuẩn. Không tải lại các danh sách chọn không cần thiết.
+- POST tạo và gửi lời mời thực hiện chuyển bước trong giao dịch backend theo contract; frontend không PATCH trạng thái riêng. Hủy, lưu nháp hoặc lỗi giữ bước hiện tại; lỗi giữ dữ liệu nhập. Kiểm tra lại quyền/trạng thái hồ sơ, khóa gửi khi tải lỗi hoặc hồ sơ không còn đủ điều kiện.
+- Cập nhật lịch sau phản hồi thành công; đọc hồ sơ ở nền để lấy đúng trạng thái/version đã lưu. Projection chậm được đọc tối đa ba lần (500/1.500ms giữa các lần), không retry GET lỗi và không giả lập version. Giữ bản mới hơn/các trạng thái kết thúc đồng thời; báo rõ nếu chưa đồng bộ.
+- Có kiểm thử gửi bị giữ phản hồi, projection trả cũ một lần, menu/kéo thả, luồng chi tiết cũ, đóng/lưu nháp/lỗi và mobile. Bản xem trước tại `artifacts/interview-workspace/index.html`; kiểm thử ghi dùng mock, không gửi lời mời thật.
+- Nghiệm thu: typecheck, lint, production build, 128 file / 1.049 unit test, 47 E2E phỏng vấn và 4 E2E bảng/chi tiết cũ pass. Chạy lại bốn ca popup trên build cuối đều pass; frontend 5173 đã nạp build mới, HTTP 200. Cập nhật kiểm thử cũ theo màn chi tiết trực tiếp và điểm AI từ dữ liệu, bỏ giả định danh sách cũ và điểm cố định không còn đúng.
+
 ## Card lịch Ngày, kéo đổi lịch và xử lý trạng thái hồ sơ (2026-12-13)
 
 - Nới padding desktop 20/24/20px, mobile 14/16/16px, giữ khung cố định và cuộn nội bộ. Card Ngày theo ảnh: ô ngày/giờ, vòng, trạng thái, vị trí/hình thức, footer avatar/tên ứng viên. Lưới Ngày tăng khoảng giờ để chứa card đầy đủ; Tuần giữ thang giờ gọn.
