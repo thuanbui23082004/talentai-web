@@ -1,5 +1,14 @@
 # TalentAI — Đặc tả UI dùng chung
 
+## Xem lịch từ chi tiết ứng viên — 2026-12-13
+
+Hai màn chi tiết nhà tuyển dụng có nút Xem lịch phỏng vấn khi hồ sơ có lịch thực tế,
+không suy đoán từ trạng thái hồ sơ. Một buổi mở thẳng URL chi tiết; nhiều buổi mở
+danh sách chọn, ưu tiên buổi sắp diễn ra và hiển thị vòng/ngày giờ/hình thức/trạng
+thái/kết quả. Giữ truy cập lịch cũ sau khi hồ sơ đã tuyển, từ chối hoặc rút.
+Dùng chung GET lịch theo hồ sơ/cache theo tài khoản với widget đánh giá; có loading,
+lỗi/thử lại, ẩn khi không có lịch và cập nhật từ phản hồi tạo lịch thành công.
+
 ## Lịch Tuần/Tháng theo ảnh tham chiếu — 2026-12-13
 
 Lịch Tháng dùng thẻ ba dòng cao 70px: giờ bắt đầu–kết thúc, tên ứng viên, vị trí;

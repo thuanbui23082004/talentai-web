@@ -20,6 +20,7 @@ async function setup(page: Page) {
         const row = lag > 0 ? (lag--, original) : applicant;
         return route.fulfill({ json: row });
     });
+    await page.route(`**/api/bff/recruiter/applications/${applicant.id}/interviews`, route => route.fulfill({ json: { items: [] } }));
     await page.route(`**/api/bff/recruiter/applications/${applicant.id}`, route => route.fulfill({ json: { ...mockCandidateDetails[0], id: applicant.id, jobId: applicant.jobId, status: applicant.status === 'interview_scheduled' ? 'interview' : 'reviewing', candidate: { ...mockCandidateDetails[0].candidate, fullName: applicant.fullName } } }));
     await page.route('**/api/bff/recruiter/jobs?*', route => route.fulfill({ json: { items: [{ ...mockJobs[0], title: applicant.jobTitle }], meta: { page: 1, pageSize: 100, totalItems: 1, totalPages: 1 } } }));
     await page.route(`**/api/bff/recruiter/jobs/${applicant.jobId}/applications?*`, route => route.fulfill({ json: { items: [applicant], meta: { page: 1, pageSize: 100, totalItems: 1, totalPages: 1 } } }));
@@ -65,6 +66,7 @@ test('detail opens a fixed booking and changes stage only after a successful inv
     await expect.poll(() => state.writes.length).toBe(1);
     await expect(page.locator('.candidate-current-round')).toContainText('Ứng viên phù hợp');
     state.release(); await expect(form).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Xem lịch phỏng vấn', exact: true })).toHaveAttribute('href', /99000000-0000-4000-8000-000000000001$/);
     await expect(page.locator('.candidate-current-round')).toContainText('Đã lên lịch phỏng vấn');
     expect(state.writes[0]).toMatchObject({ applicationId: state.original.id, sendInvitation: true, startTime: '2027-02-25T03:00:00.000Z' });
     expect(state.statusWrites).toHaveLength(0);

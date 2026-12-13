@@ -1,5 +1,11 @@
 # Trạng thái triển khai
 
+## Xem lịch phỏng vấn từ chi tiết ứng viên (2026-12-13)
+
+- Thêm nút Xem lịch phỏng vấn ở cả chi tiết hồ sơ theo tin và màn chi tiết cũ. Một buổi mở trực tiếp, nhiều vòng mở danh sách chọn có giờ/hình thức/trạng thái/kết quả và ưu tiên buổi sắp diễn ra. Hiển thị theo lịch thực tế, không chỉ theo trạng thái hồ sơ, nên vẫn xem được sau tuyển/từ chối/rút hồ sơ.
+- Dùng endpoint GET theo applicationId đã có trong contract, chia sẻ query theo user với widget đánh giá, không gọi thêm danh sách theo từng vòng. Có tải/lỗi/thử lại/rỗng, lọc đúng applicationId, cache nhận bản ghi đã ghi thành công và giữ version mới khi projection còn chậm. Không đổi API, quyền hoặc luồng ghi.
+- Bỏ khối thông báo chưa có lịch tĩnh ở chi tiết theo tin để tránh mâu thuẫn với lịch thật. Kiểm tra unit: 128 file / 1.049 test pass; chín E2E liên quan xem lịch/đặt lịch/đánh giá pass. Có kiểm tra mobile 375px, một request dùng chung ở màn cũ, hồ sơ đã tuyển, không hiển thị lịch của applicationId khác và tạo thành công khi projection danh sách còn rỗng.
+
 ## Chi tiết lịch phỏng vấn theo bố cục mới và phần đầu tím (2026-12-13)
 
 - Phần đầu chuyển sắc tím TalentAI, tên ứng viên trắng, avatar theo DTO, vị trí/vòng/trạng thái và hành động theo quyền hiện có. Thanh ba tab trắng liền khối bên dưới, gạch chân tím và điều hướng bàn phím.
