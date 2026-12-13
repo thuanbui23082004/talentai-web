@@ -15,7 +15,8 @@ import {
 } from "lucide-react";
 import { AvailabilityButton } from "@/components/shared/availability-button";
 import { ApplicationButton } from "@/features/applications";
-import { useCandidateTracking, useInterviews } from "@/features/applications";
+import { useCandidateTracking } from "@/features/applications";
+import { CandidateUpcomingInterviews, useCandidateInterviews, useInterviewClock } from '@/features/interviews';
 import { useSavedJobs } from "@/features/jobs";
 import { Button, Card } from "@/components/ui";
 import type { AuthUser } from "@/features/auth";
@@ -89,11 +90,12 @@ function MiniChart({ line = false }: { line?: boolean }) {
 
 export function CandidateDashboard({ user }: { user: AuthUser }) {
     const applications = useCandidateTracking(1);
-    const interviews = useInterviews();
+    const interviews = useCandidateInterviews();
+    const now = useInterviewClock();
     const savedJobs = useSavedJobs();
     const pendingInvitations = interviews.data?.filter(
         (item) =>
-            item.status === "scheduled" && item.invitationStatus === "pending",
+            item.status === "scheduled" && item.invitationStatus === "pending" && Date.parse(item.endTime) > now,
     ).length;
     const applicationCount = applications.data?.meta.totalItems;
 
@@ -193,6 +195,7 @@ export function CandidateDashboard({ user }: { user: AuthUser }) {
                     </span>
                 </Card>
             </div>
+            <CandidateUpcomingInterviews />
             {(applications.isError || interviews.isError || savedJobs.isError) && (
                 <div
                     role="alert"

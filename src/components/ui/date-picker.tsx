@@ -8,20 +8,20 @@ import { cn } from "@/lib/utils";
 
 type DatePickerProps = {
     id?: string; value: string; onValueChange: (value: string) => void; onBlur?: () => void;
-    precision?: CalendarPrecision; disabled?: boolean; required?: boolean; max?: string; className?: string;
+    precision?: CalendarPrecision; disabled?: boolean; required?: boolean; max?: string; className?: string; placeholder?: string;
     ref?: Ref<HTMLButtonElement>;
     "aria-describedby"?: string; "aria-invalid"?: boolean; "aria-label"?: string;
 };
 const TITLES: Record<CalendarPrecision, string> = { date: "Chọn ngày", month: "Chọn tháng", year: "Chọn năm" };
 const PLACEHOLDERS: Record<CalendarPrecision, string> = { date: "Chọn ngày / tháng / năm", month: "Chọn tháng / năm", year: "Chọn năm" };
 
-export function DatePicker({ id, value, onValueChange, onBlur, precision = "date", disabled, required, max, className, ref, ...aria }: DatePickerProps) {
+export function DatePicker({ id, value, onValueChange, onBlur, precision = "date", disabled, required, max, className, placeholder, ref, ...aria }: DatePickerProps) {
     const [open, setOpen] = useState(false);
     const formatted = displayCalendarValue(value, precision);
     return <Popover.Root open={open && !disabled} onOpenChange={(next) => { setOpen(next); if (!next) onBlur?.(); }}>
         <Popover.Trigger ref={ref} id={id} type="button" disabled={disabled} {...aria} aria-required={required || undefined} onBlur={() => { if (!open) onBlur?.(); }} className={cn("ui-input group flex items-center gap-3 text-left hover:border-primary/40 data-popup-open:border-primary data-popup-open:ring-3 data-popup-open:ring-primary/10", className)}>
             <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-secondary/70 text-primary transition-colors group-data-popup-open:bg-primary group-data-popup-open:text-white"><CalendarDays className="size-4" aria-hidden="true" /></span>
-            <span className={cn("min-w-0 flex-1 truncate", !formatted && "text-muted-foreground/80")}>{formatted || PLACEHOLDERS[precision]}</span><ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-data-popup-open:rotate-180" aria-hidden="true" />
+            <span className={cn("min-w-0 flex-1 truncate", !formatted && "text-muted-foreground/80")}>{formatted || placeholder || PLACEHOLDERS[precision]}</span><ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-data-popup-open:rotate-180" aria-hidden="true" />
         </Popover.Trigger>
         <Popover.Portal><Popover.Positioner side="bottom" align="start" sideOffset={8} collisionPadding={16} className="z-[70]">
             {open && !disabled && <CalendarPanel precision={precision} value={value} max={max} onSelect={(next) => { onValueChange(next); setOpen(false); onBlur?.(); }} />}

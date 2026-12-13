@@ -63,6 +63,30 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Interview scheduling surfaces also render inside modal portals. */
+.interview-workspace, .iw-dialog, .iw-filter-menu, .iw-range-popover, .ci-upcoming, .ci-mobile-dialog, .ci-response-dialog {
+  --iw-bg: var(--background);
+  --iw-surface: var(--card);
+  --iw-text: #292a34;
+  --iw-muted: #646b79;
+  --iw-border: #e8eaf0;
+  --iw-primary: var(--primary);
+  --iw-soft: var(--secondary);
+  --iw-tint: #faf8ff;
+  --iw-line: #f0f1f5;
+  --iw-amber: #9a5b08;
+  --iw-amber-soft: #fff8e8;
+  --iw-green: var(--success-foreground);
+  --iw-green-soft: var(--success-soft);
+  --iw-red: var(--destructive);
+  --iw-red-soft: var(--destructive-soft);
+  --iw-neutral: #77758b;
+  --iw-neutral-soft: #f2f3f7;
+  --iw-radius: 16px;
+  --iw-selected-bg: #f1ebff;
+  --iw-selected-ink: #5b21b6;
+}
+
 @theme inline {
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --color-background: var(--background);

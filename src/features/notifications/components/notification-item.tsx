@@ -3,6 +3,7 @@ import { Bell, BriefcaseBusiness, CalendarDays, ChevronRight, FileCheck2 } from 
 import { formatDate } from "@/lib/utils";
 import { getNotificationLabel } from "../labels";
 import type { Notification } from "../types";
+import { candidateNotificationDestination } from '../destination';
 
 export function NotificationItem({ item, compact = false, selected = false, onOpen, audience = "candidate" }: { item: Notification; compact?: boolean; selected?: boolean; onOpen?: () => void; audience?: "candidate" | "recruiter" }) {
     const Icon = item.type.startsWith("interview_") ? CalendarDays : item.type.startsWith("application_") ? FileCheck2 : item.type.startsWith("job_") ? BriefcaseBusiness : Bell;
@@ -18,5 +19,5 @@ export function NotificationItem({ item, compact = false, selected = false, onOp
     </>;
     return audience === "recruiter"
         ? <button type="button" onClick={onOpen} className={className}>{content}</button>
-        : <Link id={`notification-${item.id}`} href={`/candidate/notifications?notification=${item.id}#notification-${item.id}`} onClick={onOpen} aria-current={selected ? "true" : undefined} className={className}>{content}</Link>;
+        : <Link id={`notification-${item.id}`} href={candidateNotificationDestination(item)} onClick={onOpen} aria-current={selected ? "true" : undefined} className={className}>{content}</Link>;
 }

@@ -128,7 +128,7 @@ export function CandidateSidebar({
             {link(candidateNavigation[1])}
             {link(candidateSavedJobs)}
             {heading("Quản lý ứng tuyển")}
-            {link(candidateNavigation[2])}
+            {candidateNavigation.slice(2).map(link)}
             {link({ href: "/candidate/notifications", label: "Thông báo", Icon: Bell })}
         </nav>
         <div className={`shrink-0 ${collapsed ? "space-y-2 p-2" : "space-y-2 p-3"}`}>

@@ -11,3 +11,8 @@ export { interviewManagementMessages } from './management-messages';
 export { InterviewResults } from './components/interview-results';
 export { InterviewListPage } from './components/interview-list';
 export { InterviewDetailPage } from './components/interview-detail';
+export { CandidateInterviewWorkspace } from './components/candidate-interview-workspace';
+export { CandidateInterviewDetail } from './components/candidate-interview-detail';
+export { CandidateUpcomingInterviews } from './components/candidate-upcoming-interviews';
+export { useCandidateInterviews } from './hooks/use-candidate-interviews';
+export { useScheduleClock as useInterviewClock } from './hooks/use-schedule';

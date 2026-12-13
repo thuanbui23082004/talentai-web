@@ -1,0 +1,12 @@
+import type { components, operations } from '@/lib/api/generated/schema';
+export type RecruiterInterview = components['schemas']['RecruiterInterview'];
+export type RecruiterInterviewHistory = components['schemas']['RecruiterInterviewHistory'];
+export type InterviewCreate = components['schemas']['RecruiterInterviewCreateRequest'];
+export type InterviewUpdate = components['schemas']['RecruiterInterviewUpdateRequest'];
+export type InterviewQuery = NonNullable<operations['listInterviews']['parameters']['query']>;
+export type InterviewResult = components['schemas']['RecruiterInterviewResultRequest'];
+export type InterviewView = 'agenda' | 'day' | 'week' | 'month';
+export type InterviewFilter = 'all' | 'pending' | 'accepted' | 'completed' | 'draft' | 'declined' | 'cancelled';
+export type CandidateInterview = components['schemas']['CandidateInterview'];
+export type CandidateInterviewResponse = components['schemas']['InterviewRespondRequest'];
+export type CandidateInterviewQuery = NonNullable<operations['listMyInterviews']['parameters']['query']>;

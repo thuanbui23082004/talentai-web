@@ -31,7 +31,7 @@ export function saveCandidateEvaluation(id: string, input: z.input<typeof evalua
 }
 export function createCandidateInterview(input: z.input<typeof interviewInputSchema>, idempotencyKey: string) {
   return withSession(async csrf => {
-    const result = await apiClient.POST('/recruiter/interviews', { body: interviewInputSchema.parse(input), headers: { 'X-CSRF-Token': csrf, 'Idempotency-Key': idempotencyKey } });
+    const result = await apiClient.POST('/recruiter/interviews', { body: { ...interviewInputSchema.parse(input), timezone: 'Asia/Ho_Chi_Minh' }, headers: { 'X-CSRF-Token': csrf, 'Idempotency-Key': idempotencyKey } });
     if (result.error) throw candidateError(result.error, result.response.status);
     return interviewSchema.parse(result.data);
   });

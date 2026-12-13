@@ -24,7 +24,10 @@ export function ResultEditor({ interview, close }: { interview: Interview; close
   const t = useTranslations('InterviewResults'); const client = useQueryClient();
   const { toast } = useToast();
   const form = useForm<z.infer<typeof interviewResultInputSchema>>({ resolver: zodResolver(interviewResultInputSchema), defaultValues: { result: interview.result, note: interview.resultNote ?? '' } });
-  const mutation = useMutation({ mutationFn: (input: z.infer<typeof interviewResultInputSchema>) => saveInterviewResult(interview.id, input), retry: false,
+  const mutation = useMutation({ mutationFn: (input: z.infer<typeof interviewResultInputSchema>) => {
+    if (interview.version === undefined) throw new CandidateRequestError('invalidTransition', 409);
+    return saveInterviewResult(interview.id, input, interview.version);
+  }, retry: false,
     onSuccess: async () => { await Promise.all([client.invalidateQueries({ queryKey: recruiterApplicationKeys.all }), client.invalidateQueries({ queryKey: interviewKeys.all })]); toast({ title: t('saved') }); close(true); },
   });
   return <form className="interview-result-form" aria-label={t('record')} noValidate onSubmit={form.handleSubmit(values => mutation.mutate(values))}>
@@ -41,7 +44,7 @@ export function InterviewResults({ applicationId }: { applicationId: string }) {
   const [editing, setEditing] = useState<string | null>(null);
   const date = (value: string) => new Intl.DateTimeFormat('vi', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(value));
   return <section className="candidate-detail-panel interview-results" aria-label={t('title')}><h2>{t('title')}</h2>
-    {query.isPending ? <div className="interview-result-skeleton" aria-busy="true" aria-label={t('loading')} /> : query.isError ? <div role="alert"><p>{t('error')}</p><Button variant="outline" size="sm" onClick={() => void query.refetch()}>{t('retry')}</Button></div> : !query.data?.items.length ? <p className="candidate-detail-empty">{t('empty')}</p> : <ol className="interview-result-list">{[...query.data.items].sort((a, b) => b.startTime.localeCompare(a.startTime)).map(interview => <li key={interview.id} data-interview-id={interview.id}><div className="interview-result-heading"><h3>{interview.round || t('round')}</h3><span className={`interview-result-badge result-${interview.result ?? interview.status}`}>{t(interview.result ?? interview.status)}</span></div><p className="interview-result-time"><time dateTime={interview.startTime}>{date(interview.startTime)}</time> · {t(interview.mode)}</p>{interview.resultNote && <p className="interview-result-note">{interview.resultNote}</p>}
+    {query.isPending ? <div className="interview-result-skeleton" aria-busy="true" aria-label={t('loading')} /> : query.isError ? <div role="alert"><p>{t('error')}</p><Button variant="outline" size="sm" onClick={() => void query.refetch()}>{t('retry')}</Button></div> : !query.data?.items.length ? <p className="candidate-detail-empty">{t('empty')}</p> : <ol className="interview-result-list">{[...query.data.items].sort((a, b) => Date.parse(b.startTime) - Date.parse(a.startTime)).map(interview => <li key={interview.id} data-interview-id={interview.id}><div className="interview-result-heading"><h3>{interview.round || t('round')}</h3><span className={`interview-result-badge result-${interview.result ?? interview.status}`}>{t(interview.result ?? interview.status)}</span></div><p className="interview-result-time"><time dateTime={interview.startTime}>{date(interview.startTime)}</time> · {t(interview.mode)}</p>{interview.resultNote && <p className="interview-result-note">{interview.resultNote}</p>}
       <Link className="interview-result-link" href={`/recruiter/interviews/${interview.id}`}>{t('detail')}</Link>
       {editing === interview.id ? <ResultEditor interview={interview} close={() => setEditing(null)} /> : interview.status !== 'cancelled' && <Button size="sm" variant="outline" onClick={() => setEditing(interview.id)}>{t(interview.result ? 'edit' : 'record')}</Button>}
     </li>)}</ol>}

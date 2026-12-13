@@ -1,0 +1,81 @@
+.interview-workspace.iw-detail-page{max-width:1256px;margin:0 auto;padding:26px 28px 48px;font-size:14px;line-height:1.6;color:var(--iw-text);min-width:0}
+.iw-detail-page .iw-back-link{display:inline-flex;align-items:center;gap:8px;min-height:40px;font-size:14px;font-weight:500;color:var(--iw-muted);margin-bottom:22px}
+.iw-detail-page .iw-back-link:hover{color:var(--iw-primary)}
+.iw-detail-header{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-bottom:26px}
+.iw-detail-identity{display:flex;align-items:flex-start;gap:14px;min-width:0;flex:1}
+.iw-detail-avatar{width:44px;height:44px;margin-top:3px;font-size:15px;font-weight:600;background:var(--iw-selected-bg);color:var(--iw-selected-ink)}
+.iw-detail-identity>div{min-width:0}
+.iw-detail-name{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.recruiter-app .iw-detail-name h1{font-size:28px;font-weight:650;letter-spacing:-.6px;line-height:1.35;overflow-wrap:anywhere}
+.iw-detail-name .iw-status{font-size:12px;white-space:nowrap;align-self:center}
+.iw-detail-identity p{font-size:14px;color:var(--iw-muted);margin-top:7px;overflow-wrap:anywhere}
+.iw-page-actions{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;max-width:48%}
+.iw-page-actions>.ui-button,.iw-page-actions>.iw-join{min-height:40px;height:40px;font-size:13px;box-shadow:none;border-radius:8px;padding-inline:12px;white-space:nowrap}
+.iw-page-actions>.iw-cancel-action{color:var(--iw-red)}
+.iw-detail-page .iw-page-tabs{display:flex;width:100%;max-width:100%;gap:28px;flex-wrap:nowrap;padding:0;margin:0 0 24px;background:transparent;border:0;border-bottom:1px solid var(--iw-border);border-radius:0}
+.iw-detail-page .iw-page-tabs>[role=tab]{font-size:14px;font-weight:500;padding:13px 0;min-height:48px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;box-shadow:none;color:var(--iw-muted);white-space:nowrap}
+.recruiter-app .iw-detail-page .iw-page-tabs>[role=tab][data-active]{color:var(--iw-selected-ink);border-bottom-color:var(--iw-primary);background:transparent;box-shadow:none}
+.iw-detail-page .iw-page-tab-content{margin:0;border-radius:0;min-width:0;outline:none}
+.iw-detail-columns{display:grid;grid-template-columns:minmax(0,7fr) minmax(260px,3fr);gap:24px;align-items:start}
+.iw-detail-main{display:flex;flex-direction:column;gap:24px;min-width:0}
+.iw-detail-card{background:var(--iw-surface);border:1px solid var(--iw-border);border-radius:12px;padding:24px;min-width:0;box-shadow:none}
+.recruiter-app .iw-detail-card h2{font-size:16px;line-height:24px;font-weight:600;letter-spacing:-.15px;margin:0 0 20px}
+.iw-current-time{padding-bottom:22px;border-bottom:1px solid var(--iw-line);margin-bottom:22px}
+.iw-current-time p{font-size:14px;font-weight:500;margin-bottom:6px}
+.iw-current-time strong{font-size:22px;line-height:30px;font-weight:600;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+.iw-current-time strong>span{font-size:13px;font-weight:400;color:var(--iw-muted);letter-spacing:0;white-space:nowrap}
+.iw-appointment-facts{display:flex;flex-direction:column;gap:20px}
+.iw-appointment-facts>div{display:grid;grid-template-columns:145px minmax(0,1fr);gap:16px}
+.iw-appointment-facts dt,.iw-candidate-card dt{font-size:13px;color:var(--iw-muted)}
+.iw-appointment-facts dd{display:flex;align-items:flex-start;flex-direction:column;gap:10px;font-size:14px;min-width:0;overflow-wrap:anywhere}
+.iw-meeting-url{font-size:13px;line-height:21px;overflow-wrap:anywhere;user-select:all}
+.iw-copy-meeting.ui-button{font-size:13px;min-height:36px;height:36px;border-radius:7px;box-shadow:none;padding-inline:10px}
+.iw-copy-status{font-size:12px;color:var(--iw-muted)}
+.iw-copy-status:empty{display:none}
+.iw-candidate-card dl{display:flex;flex-direction:column;gap:20px}
+.iw-candidate-card dd{font-size:14px;margin-top:5px;overflow-wrap:anywhere}
+.iw-candidate-link{display:inline-flex;align-items:center;gap:6px;margin-top:24px;min-height:40px;font-size:13px;font-weight:500;color:var(--iw-primary)}
+.iw-candidate-card .iw-error{margin:0;padding:12px}
+.iw-message-card p{font-size:14px;line-height:1.9}
+.iw-response-note{border-top:1px solid var(--iw-line);padding-top:20px;margin-top:22px;font-size:13px}
+.iw-response-note strong{font-weight:600}
+.iw-response-note p{margin-top:7px;color:var(--iw-muted)}
+.iw-section-description{font-size:13px;color:var(--iw-muted);line-height:1.7}
+.iw-detail-card>h2+.iw-section-description{margin-top:-12px}
+.iw-evaluation,.iw-detail-page .iw-history{max-width:860px}
+.iw-result-rule{font-size:13px;color:var(--iw-muted);margin-top:12px}
+.iw-evaluation fieldset{min-width:0;margin-top:26px}
+.iw-evaluation legend,.iw-note-label{display:block;font-size:14px;font-weight:600;margin-bottom:12px}
+.iw-evaluation-options{display:flex;flex-direction:column;gap:10px;margin-bottom:26px}
+.iw-evaluation-option{display:flex;align-items:center;gap:14px;cursor:pointer;padding:15px 16px;border:1px solid var(--iw-border);border-radius:9px;background:var(--iw-surface)}
+.iw-detail-page .iw-evaluation-option[data-checked=true]{background:var(--iw-selected-bg);color:var(--iw-text);border-color:color-mix(in srgb,var(--iw-primary) 50%,var(--iw-border));box-shadow:none}
+.iw-evaluation-option:hover{border-color:var(--iw-primary)}
+.iw-evaluation-option input{width:17px;height:17px;flex-shrink:0;accent-color:var(--iw-primary);cursor:inherit}
+.iw-evaluation-radio{display:flex;align-items:center;flex:0 0 17px}
+.recruiter-app .iw-detail-page .iw-page-tabs>[role=tab]:is(:hover,:focus-visible){background:transparent;color:var(--iw-selected-ink);box-shadow:none}
+.iw-evaluation-option strong{display:block;font-size:14px;font-weight:600}
+.iw-evaluation-option small{display:block;font-size:13px;color:var(--iw-muted);margin-top:3px}
+.iw-evaluation-option:has(:focus-visible){outline:2px solid var(--iw-primary);outline-offset:2px}
+.iw-evaluation fieldset:disabled .iw-evaluation-option{cursor:default;opacity:.75}
+.iw-evaluation textarea{min-height:140px;font-size:14px;line-height:1.7;border-radius:8px;background:var(--iw-surface)}
+.iw-note-count{text-align:right;font-size:12px;color:var(--iw-muted);margin-top:7px}
+.iw-result-submit{display:flex;justify-content:flex-end;border-top:1px solid var(--iw-line);padding-top:20px;margin-top:20px}
+.iw-result-submit>.ui-button{min-height:44px;border-radius:8px;font-size:14px;box-shadow:none}
+.iw-result-feedback{margin-top:14px;font-size:13px;color:var(--iw-green)}
+.iw-result-feedback:empty{display:none}
+.iw-result-feedback .iw-error{margin:0}
+.iw-detail-page .iw-history h3{font-size:13px;font-weight:600;margin:20px 0 12px}
+.iw-detail-page .iw-history ol{margin:0 0 0 5px}
+.iw-detail-page .iw-history li{padding:0 0 14px 23px}
+.iw-history-line{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
+.iw-detail-page .iw-history time{font-size:12px;margin:0;font-variant-numeric:tabular-nums;min-width:36px}
+.iw-detail-page .iw-history strong{font-size:14px;font-weight:600}
+.iw-detail-page .iw-history li p{font-size:13px;line-height:1.7;overflow-wrap:anywhere;margin-top:5px}
+.iw-detail-page .iw-history .iw-history-change{display:flex;flex-direction:column;gap:9px;border-left:2px solid var(--iw-border);padding-left:14px;margin-top:12px;font-size:13px}
+.iw-history-change>div{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px}
+.iw-history-change dt{color:var(--iw-muted)}
+.iw-history-change dd{overflow-wrap:anywhere}
+.iw-history-change>div:last-child dd{color:var(--iw-selected-ink)}
+.iw-detail-page :is(a,button):focus-visible{outline:2px solid var(--iw-primary);outline-offset:3px}
+@media(max-width:1050px){.iw-detail-header{flex-direction:column;gap:20px}.iw-page-actions{max-width:100%;justify-content:flex-start}.iw-detail-columns{grid-template-columns:minmax(0,2fr) minmax(240px,1fr);gap:20px}.iw-detail-card{padding:20px}.iw-appointment-facts>div{grid-template-columns:125px minmax(0,1fr);gap:12px}}
+@media(max-width:700px){.interview-workspace.iw-detail-page{padding:18px 14px 32px}.iw-detail-page .iw-back-link{margin-bottom:18px}.iw-detail-header{gap:18px;margin-bottom:20px}.iw-detail-identity{gap:10px}.iw-detail-avatar{width:36px;height:36px;font-size:13px}.recruiter-app .iw-detail-name h1{font-size:26px;line-height:1.4}.iw-detail-name{gap:8px}.iw-detail-identity p{font-size:13px}.iw-page-actions{gap:8px;width:100%}.iw-page-actions>.ui-button,.iw-page-actions>.iw-join{min-height:44px;height:44px}.iw-detail-page .iw-page-tabs{gap:20px;justify-content:space-between;margin-bottom:20px}.iw-detail-page .iw-page-tabs>[role=tab]{font-size:13px;padding-block:12px}.iw-detail-columns{grid-template-columns:minmax(0,1fr);gap:20px}.iw-detail-main{gap:20px}.iw-detail-card{padding:20px 16px}.iw-appointment-facts>div{grid-template-columns:minmax(0,1fr);gap:6px}.iw-appointment-facts{gap:18px}.iw-current-time strong{font-size:22px}.iw-evaluation-option{padding:14px 12px;gap:11px}.iw-evaluation-option small{font-size:12px}.iw-evaluation textarea{font-size:16px}.iw-history-line{gap:12px}.iw-detail-page .iw-history .iw-history-change{padding-left:10px}.iw-history-change>div{grid-template-columns:34px minmax(0,1fr);gap:8px}.iw-detail-page .iw-history strong{font-size:13px}}

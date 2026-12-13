@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { ArrowLeft, BriefcaseBusiness, CalendarDays, Copy, Download, Eye, FileText, Info, Mail, MapPin, Phone, UserRound } from "lucide-react";
 import { Button, Select, useToast } from "@/components/ui";
+import { buttonVariants } from '@/components/ui/button';
 import { PageTitle, PageDescription } from "@/components/shared/page-heading";
 import { ActionFeedback } from "@/components/shared/action-feedback";
 import { CandidateAvatar } from '@/components/shared/candidate-avatar';
@@ -95,6 +96,7 @@ function ApplicantContent({ id }: { id: string }) {
                 </div>
                 <div className="job-applicant-intro-meta"><CalendarDays size={14} aria-hidden="true" />Đã ứng tuyển ngày <strong>{formatDate(item.appliedAt)}</strong></div>
                 <div className="job-applicant-quick-actions"><Button onClick={() => setViewCv(true)}><FileText size={16} aria-hidden="true" />Xem CV</Button><Button variant="outline" size="icon" aria-label="Tải CV" loading={download.isFetching} onClick={() => void downloadCv()}><Download size={16} aria-hidden="true" /></Button></div>
+                {['shortlisted', 'interview_scheduled'].includes(item.status) && <Link className={buttonVariants({ variant: 'outline', className: 'mt-3 w-full' })} href={`/recruiter/interviews?create=1&applicationId=${item.id}&jobId=${item.jobId}`}><CalendarDays size={16} aria-hidden="true" />Đặt lịch phỏng vấn</Link>}
                 <section className="candidate-resume-section"><h2>Thông tin cá nhân</h2><dl className="job-applicant-personal-fields">
                     <ContactField icon={<UserRound size={16} aria-hidden="true" />} label="Giới tính" />
                     <ContactField icon={<CalendarDays size={16} aria-hidden="true" />} label="Ngày sinh" />

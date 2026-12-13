@@ -13,9 +13,9 @@ export function listInterviewResults(applicationId: string) {
     return z.object({ items: z.array(interviewSchema) }).parse(response.data);
   });
 }
-export function saveInterviewResult(id: string, input: z.infer<typeof interviewResultInputSchema>) {
+export function saveInterviewResult(id: string, input: z.infer<typeof interviewResultInputSchema>, version: number) {
   return session(async csrf => {
-    const response = await apiClient.PUT('/recruiter/interviews/{interviewId}/result', { params: { path: { interviewId: z.uuid().parse(id) } }, headers: { 'X-CSRF-Token': csrf }, body: interviewResultInputSchema.parse(input) });
+    const response = await apiClient.PUT('/recruiter/interviews/{interviewId}/result', { params: { path: { interviewId: z.uuid().parse(id) } }, headers: { 'X-CSRF-Token': csrf }, body: { ...interviewResultInputSchema.parse(input), version } });
     if (response.error) throw candidateError(response.error, response.response.status);
     return interviewSchema.parse(response.data);
   });

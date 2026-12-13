@@ -1,5 +1,6 @@
 import {
     Bookmark,
+    CalendarDays,
     BriefcaseBusiness,
     LayoutDashboard,
     Sparkles,
@@ -13,6 +14,7 @@ export const candidateNavigation = [
         label: "Việc làm đã ứng tuyển",
         Icon: BriefcaseBusiness,
     },
+    { href: '/candidate/interviews', label: 'Lịch phỏng vấn', Icon: CalendarDays },
 ];
 export const candidateSavedJobs = {
     href: "/candidate/saved-jobs",

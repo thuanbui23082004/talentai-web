@@ -1,0 +1,43 @@
+/* Keep the booking actions outside the independently scrolling form body. */
+.iw-dialog.iw-form-dialog{display:flex;flex-direction:column;overflow:hidden}
+.iw-form-dialog>div:first-child{flex-shrink:0}
+.iw-form-dialog>.iw-dialog-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:3px;padding-bottom:18px;scrollbar-width:thin}
+.iw-dialog.iw-form-dialog>.iw-form-footer{position:static;flex:0 0 auto;bottom:auto;gap:12px;margin:0;padding:18px 0 0;background:var(--iw-surface);border-top:1px solid var(--iw-border)}
+.iw-form-dialog>.iw-form-footer>.ui-button{height:44px;min-height:44px;font-size:14px;box-shadow:none}
+.iw-form-dialog>.iw-form-footer>.ui-button:first-child{margin-right:auto}
+.iw-choice-field{display:flex;flex-direction:column;gap:8px;min-width:0}
+.iw-choice-card{display:flex;align-items:center;gap:12px;width:100%;min-height:78px;text-align:left;padding:15px 16px;background:var(--iw-surface);border:1px solid var(--iw-border);border-radius:10px;cursor:pointer}
+.iw-choice-card:hover:not(:disabled){border-color:var(--iw-primary);background:var(--iw-tint)}
+.iw-choice-card[data-selected=true]{border-color:var(--iw-primary)}
+.iw-choice-card:disabled{background:var(--iw-bg);color:var(--iw-muted);cursor:default}
+.iw-choice-card>svg{flex-shrink:0;color:var(--iw-muted)}
+.iw-choice-card>.iw-choice-icon{color:var(--iw-primary)}
+.iw-choice-card:disabled>.iw-choice-icon{color:var(--iw-muted)}
+.iw-picker-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.iw-picker-copy strong{font-size:14px;font-weight:600;line-height:1.5;overflow-wrap:anywhere}
+.iw-picker-copy small{font-size:12px;font-weight:400;line-height:1.5;color:var(--iw-muted);overflow-wrap:anywhere}
+.iw-choice-change{flex-shrink:0;font-size:13px;font-weight:600;color:var(--iw-primary)}
+.iw-picker-avatar{width:36px;height:36px;background:var(--iw-selected-bg);color:var(--iw-selected-ink);font-size:12px;font-weight:600}
+.iw-dialog.iw-form-dialog>.iw-picker-body{display:flex;overflow:hidden;padding:0}
+.iw-picker{display:flex;flex:1;flex-direction:column;min-height:0;min-width:0;gap:16px}
+.iw-picker>.iw-picker-back{align-self:flex-start;min-height:40px;padding:0 8px;margin-left:-8px;color:var(--iw-muted);font-size:13px;flex-shrink:0}
+.iw-picker-search{position:relative;flex-shrink:0}
+.iw-picker-search>svg{position:absolute;top:14px;left:13px;color:var(--iw-muted);pointer-events:none}
+.iw-picker-search input{height:44px;padding-left:40px;font-size:14px;background:var(--iw-surface)}
+.iw-picker-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 4px 16px 2px;margin-inline:-2px;scrollbar-width:thin}
+.iw-picker-row{display:flex;align-items:center;gap:12px;width:100%;min-height:78px;padding:16px 14px;border:1px solid transparent;border-bottom-color:var(--iw-border);background:var(--iw-surface);text-align:left;cursor:pointer;scroll-margin-block:6px}
+.iw-picker-row:hover{background:var(--iw-bg)}
+.iw-picker-row[aria-pressed=true]{background:var(--iw-selected-bg);border-color:transparent;border-bottom-color:var(--iw-border);border-radius:8px;color:var(--iw-selected-ink)}
+.iw-picker-row>svg{flex-shrink:0}
+.iw-picker-job-icon,.iw-picker-chevron{color:var(--iw-muted)}
+.iw-picker-check{color:var(--iw-primary)}
+.iw-picker-row:focus-visible,.iw-choice-card:focus-visible{outline:2px solid var(--iw-primary);outline-offset:2px}
+.iw-picker-empty{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:48px 20px;color:var(--iw-muted)}
+.iw-picker-empty strong{font-size:14px;font-weight:600;color:var(--iw-text)}
+.iw-picker-empty p{font-size:13px;max-width:340px}
+.iw-picker-loading>p{font-size:13px;color:var(--iw-muted);padding:10px 12px}
+.iw-picker-skeleton{display:flex;align-items:center;gap:12px;min-height:78px;padding:16px 14px;border-bottom:1px solid var(--iw-border)}
+.iw-picker-skeleton i,.iw-picker-skeleton span{height:32px;width:32px;background:var(--iw-neutral-soft);border-radius:8px}
+.iw-picker-skeleton span{width:65%;height:16px}
+.iw-picker-list>.iw-error{margin:4px 0}
+@media(max-width:600px){.iw-dialog.iw-form-dialog>.iw-form-footer{padding:16px 0 env(safe-area-inset-bottom);margin:0}.iw-form-dialog>.iw-form-footer>.ui-button{font-size:13px;padding-inline:12px}}
