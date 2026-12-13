@@ -106,6 +106,7 @@ export const jobInputSchema = z
 export const recruiterJobSchema = z
     .object({
         posting: jobPostingRecordSchema.optional(),
+        isHot: z.boolean().optional(),
         id: z.uuid(),
         title: z.string(),
         company: z

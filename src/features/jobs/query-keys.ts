@@ -12,6 +12,7 @@ export const savedJobKeys = {
 };
 
 export const recruiterJobKeys = {
+    hot: (id: string) => ['recruiter-jobs', 'hot', id] as const,
     all: ["recruiter-jobs"] as const,
     lists: () => [...recruiterJobKeys.all, "list"] as const,
     counts: (userId?: string) =>

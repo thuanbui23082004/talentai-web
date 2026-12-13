@@ -147,6 +147,14 @@
   --card: #ffffff;
   --brand-deep: #46009b;
   --brand-bright: #7c3aed;
+  /* Purple and gold artwork shared with the mobile industry illustrations. */
+  --industry-art-backdrop: #f4f0ff;
+  --industry-art-pale: #e0d6ff;
+  --industry-art-lavender: #c7b5ff;
+  --industry-art-outline: #bda2e7;
+  --industry-art-gold: #ffe95c;
+  --industry-art-gold-ink: #8a5700;
+  --industry-art-gold-soft: #fff7e5;
   --footer: #371880;
   --primary: #6525c5;
   --primary-hover: #531ba8;

@@ -4578,6 +4578,52 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '500':
           $ref: '#/components/responses/InternalError'
+  /recruiter/jobs/{jobId}/hot:
+    parameters:
+    - name: jobId
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    get:
+      operationId: getHotJobRequest
+      summary: Trạng thái yêu cầu gắn tin hot
+      tags: [Recruiter Jobs]
+      security: [{cookieAuth: []}]
+      responses:
+        '200':
+          description: Trạng thái mới nhất hoặc NONE
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/HotPostOperation'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        default:
+          description: Lỗi quyền truy cập hoặc dịch vụ backend
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiError'}
+    post:
+      operationId: requestHotJob
+      summary: Gắn tin hot bằng lượt trong gói dịch vụ
+      description: Chỉ tin đang hoạt động và còn hạn. Theo dõi GET tới GRANTED hoặc REJECTED; không coi HTTP 202 là thành công.
+      tags: [Recruiter Jobs]
+      security: [{cookieAuth: []}]
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema: {type: string, format: uuid}
+      responses:
+        '202':
+          description: Đã nhận yêu cầu
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/HotPostOperation'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        default:
+          description: Tin chưa hoạt động (412), không có quyền (403), xung đột key (409), hoặc dịch vụ gián đoạn (503)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiError'}
   /recruiter/jobs/options:
     get:
       tags:
@@ -12625,9 +12671,21 @@ components:
         - isSalaryNegotiable
         - salaryCurrency
         - skillIds
+    HotPostOperation:
+      type: object
+      required: [jobId, status]
+      properties:
+        jobId: {type: string, format: uuid}
+        requestId: {type: string, format: uuid, nullable: true}
+        status: {type: string, enum: [NONE, PENDING, GRANTED, REJECTED]}
+        errorCode: {type: string, nullable: true}
+        grantId: {type: string, format: uuid, nullable: true}
+        hotUntil: {type: string, format: date-time, nullable: true}
     JobPostingRecord:
       type: object
       properties:
+        isHot:
+          type: boolean
         workplace:
           type: string
         addressLine:

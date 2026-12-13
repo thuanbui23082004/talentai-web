@@ -2137,6 +2137,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/recruiter/jobs/{jobId}/hot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jobId: string;
+            };
+            cookie?: never;
+        };
+        /** Trạng thái yêu cầu gắn tin hot */
+        get: operations["getHotJobRequest"];
+        put?: never;
+        /**
+         * Gắn tin hot bằng lượt trong gói dịch vụ
+         * @description Chỉ tin đang hoạt động và còn hạn. Theo dõi GET tới GRANTED hoặc REJECTED; không coi HTTP 202 là thành công.
+         */
+        post: operations["requestHotJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/recruiter/jobs/options": {
         parameters: {
             query?: never;
@@ -5826,7 +5849,21 @@ export interface components {
             /** @description BFF-only detailed street address. */
             addressLine?: string;
         };
+        HotPostOperation: {
+            /** Format: uuid */
+            jobId: string;
+            /** Format: uuid */
+            requestId?: string | null;
+            /** @enum {string} */
+            status: "NONE" | "PENDING" | "GRANTED" | "REJECTED";
+            errorCode?: string | null;
+            /** Format: uuid */
+            grantId?: string | null;
+            /** Format: date-time */
+            hotUntil?: string | null;
+        };
         JobPostingRecord: {
+            isHot?: boolean;
             workplace?: string;
             addressLine?: string;
             /** Format: uuid */
@@ -12160,6 +12197,72 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+        };
+    };
+    getHotJobRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jobId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Trạng thái mới nhất hoặc NONE */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HotPostOperation"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Lỗi quyền truy cập hoặc dịch vụ backend */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    requestHotJob: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                jobId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Đã nhận yêu cầu */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HotPostOperation"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Tin chưa hoạt động (412), không có quyền (403), xung đột key (409), hoặc dịch vụ gián đoạn (503) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
         };
     };
     getJobPostingOptions: {

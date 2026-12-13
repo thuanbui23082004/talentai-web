@@ -125,6 +125,31 @@
 - Chi tiết endpoint, phạm vi tìm kiếm, cách chạy kiểm thử và giới hạn nghiệm thu thật: `docs/recruiter-interviews-integration.md`. Không gửi lời mời/email đến ứng viên thật trong lượt này.
 - Nghiệm thu: typecheck, lint, production build, 123 file / 1.020 unit test và 6 E2E pass; contract lint giữ 4 cảnh báo có sẵn. Đã kiểm tra các kích thước 375/768/1280/1600px, luồng nháp → sửa → gửi → hủy, kết quả/lịch sử và xung đột phiên bản. Frontend 5173 đã chạy build mới; Gateway có route recruiter tới application-service. Nghiệp vụ có xác thực được kiểm thử bằng auth stub/mock, chưa nghiệm thu gửi email thật.
 
+## Chọn tin HOT trong form tạo tin (2026-12-11)
+
+- Nghiệm thu: typecheck, lint và production build pass; 7 unit test quyền lợi HOT pass; 2 E2E bản production (375px/1280px) pass, đã xem ảnh khối HOT và popup, kiểm tra màu chữ CTA và không tràn ngang. Bộ hồi quy 998/999 pass, guard kiến trúc timeout lúc build tranh tài nguyên; chạy riêng sau build đạt 2/2. Frontend local 5173 đã khởi động lại bằng build cuối, HTTP 200; không gọi kích hoạt HOT hoặc mua gói thật trong lần này.
+
+- Theo yêu cầu người dùng, đưa khối chọn tin HOT lên đầu form, dùng tông cam theo token HOT hiện có. Gói còn hiệu lực và có HOT_POSTS.remaining dương/UNLIMITED mới có ô chọn; hiển thị lượt thật từ GET `/subscriptions/me`. Loading/lỗi có thử lại, không diễn giải lỗi dịch vụ thành chưa mua gói.
+- Chưa có gói hoặc hết lượt: thông báo và nút Mua gói tin HOT mở popup, liên kết `/recruiter/pricing` trong tab mới để giữ nội dung đang nhập. Khi quay lại, hook hiện có đọc lại gói. Popup kích hoạt cũng có hướng dẫn mua gói; giữ khả năng yêu cầu kích hoạt lại với grant còn hạn.
+- Lựa chọn trong form được nhắc ở màn hình lưu thành công; không gửi trường hot tự bịa vào API tạo draft. Backend chỉ cho kích hoạt khi tin ACTIVE: người dùng đăng/đợi duyệt rồi xác nhận qua API hot hiện có. Nếu publish trả open ngay, tự mở popup xác nhận. Không hứa tự kích hoạt sau khi rời trang/chờ duyệt.
+
+
+## Gắn tin hot theo gói dịch vụ (2026-12-11)
+- Điều tra tin cũ mất hot: truy vấn chỉ đọc ngày 2026-12-11 xác nhận hai tin Backend/Frontend Developer có `is_hot=false` nhưng grant còn GRANTED, chưa thu hồi, cùng kỳ PRO còn hiệu lực. Timestamp cập nhật hai tin khoảng 13:50 GMT+7, trước yêu cầu gắn hot tin Kế toán lúc 16:33; chưa xác định thao tác đã xóa cờ hot. Không sửa dữ liệu backend hoặc giả lập hot trên frontend.
+- Sửa popup không dùng GRANTED lịch sử để chặn kích hoạt lại khi API tin trả isHot=false; đọc lại tin sau GRANTED để cập nhật cờ thực tế. Mock và regression test kiểm tra kích hoạt lại không dùng thêm quota, gắn hot tin thứ hai giữ nguyên tin đầu, quota hết không xóa hot các tin đã cấp.
+
+- Theo yêu cầu người dùng, thêm nút Gắn tin hot sau khi tạo tin và trong thanh quản lý tin. Popup hướng dẫn đăng/duyệt tin nháp trước khi dùng; xác nhận sử dụng lượt của gói, có loading/error/kiểm tra lại và trạng thái đang xử lý/hết lượt.
+- BFF GET/POST `/recruiter/jobs/{jobId}/hot` gọi đúng endpoint backend, giữ `Idempotency-Key`, session recruiter, CSRF/Origin, kiểm tra jobId của response và không tự retry POST. HTTP 202 chỉ là tiếp nhận; polling GET tối đa 60 giây mỗi đợt rồi cho kiểm tra lại. Làm mới cache sau GRANTED; hiển thị cờ isHot do backend trả, không suy ra chỉ từ lịch sử cấp lượt.
+- Đối chiếu source `HotPostController`, contract company-subscriptions backend và Swagger local 3004 có endpoint hot. Mock hỗ trợ pending/granted/rejected theo quota hiện tại, ownership và chống lặp key. Chưa nghiệm thu tiêu thụ lượt/kích hoạt trên backend thật.
+- Kiểm tra đạt: contract lint (4 cảnh báo có sẵn), gen:api, typecheck, lint, production build và toàn bộ 120 file / 992 unit test (6 test mới về tin hot). Chưa chạy browser test riêng cho nút mới.
+
+
+## Tinh chỉnh hộp thoại cập nhật CV (2026-12-09)
+
+- Thay ô chọn file mặc định bằng vùng chọn tông tím có focus bàn phím, trạng thái chưa chọn/đã chọn và tên/dung lượng tệp. File hiện tại nằm trong thẻ riêng; mô tả ngắn hơn và lưu ý sao lưu tách khỏi phần đầu. Nút xác nhận co giãn trên mobile. Giữ nguyên API và validation hiện có.
+- Browser test CV kiểm tra nhấn vào vùng chọn để mở file chooser, hủy/chọn lại, trạng thái gửi, lỗi và cập nhật thành công ở 375px/1280px; đã xem ảnh trước/sau khi chọn tệp.
+- Typecheck, lint, toàn bộ 118 file / 986 unit test và 3 browser test CV pass.
+
 ## Đổi tên và thay file CV dùng để ứng tuyển (2026-12-09)
 
 - Theo yêu cầu người dùng, thẻ CV có nút Đổi tên CV và Thay file. Form dùng modal hiện có: tên được chuẩn hóa, không trống, tối đa 200 ký tự; file dùng validation PDF/DOCX tối đa 5 MB hiện có. Có lỗi cạnh trường, trạng thái đang lưu, giữ dữ liệu khi lỗi, hủy và trả focus về nút mở. Chặn thao tác trùng trong khi gửi.
