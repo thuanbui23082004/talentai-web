@@ -18,6 +18,7 @@ export { CandidateRequestError } from './errors';
 export { recruiterApplicationKeys } from './query-keys';
 export { candidateError } from './errors';
 export { useRecruiterApplications } from './hooks/use-recruiter-applications';
+export { useJobApplicant } from './hooks/use-recruiter-applications';
 export { useApplicantCv } from './hooks/use-recruiter-applications';
 export { CandidateCvViewer } from './components/recruiter/candidate-cv-viewer';
 export { candidateSearchSchema } from './schemas/recruiter-applications';

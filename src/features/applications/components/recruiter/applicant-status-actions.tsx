@@ -6,6 +6,7 @@ import { JOB_APPLICANT_TRANSITIONS } from "@/lib/api/job-applicant-transitions";
 import { JOB_APPLICANT_STATUS_LABELS, jobApplicantStatusError } from "../../job-applicant-messages";
 import { useJobPipelineMove } from "../../hooks/use-job-pipeline";
 import type { JobApplicant } from "../../types";
+import { ApplicantInterviewDialog } from './applicant-interview-dialog';
 
 const ACTION_LABELS: Partial<Record<JobApplicant['status'], string>> = {
     reviewing: "Xem xét hồ sơ", shortlisted: "Đưa vào danh sách chọn",
@@ -22,9 +23,11 @@ export function ApplicantStatusActions({ applicant, onUpdated, compact = false }
     const move = useJobPipelineMove(applicant.jobId);
     const { toast } = useToast();
     const [confirmation, setConfirmation] = useState<"hired" | "rejected" | null>(null);
+    const [booking, setBooking] = useState(false);
     const targets = JOB_APPLICANT_TRANSITIONS[applicant.status];
 
     function updateStatus(status: JobApplicant["status"]) {
+        if (status === 'interview_scheduled') { setBooking(true); return; }
         move.mutate({ id: applicant.id, values: { status, version: applicant.version } }, {
             onSuccess: () => { setConfirmation(null); toast({ title: 'Đã cập nhật trạng thái hồ sơ.' }); },
             onError: error => toast({ title: 'Chưa thể đổi trạng thái', description: jobApplicantStatusError(error), variant: 'error' }),
@@ -45,5 +48,6 @@ export function ApplicantStatusActions({ applicant, onUpdated, compact = false }
                 <p className="text-sm leading-6">Chuyển hồ sơ của <strong>{applicant.fullName || "ứng viên"}</strong> sang trạng thái <strong>{JOB_APPLICANT_STATUS_LABELS[confirmation]}</strong>?</p>
             </ModalContent>}
         </Modal>
+        {booking && <ApplicantInterviewDialog applicant={applicant} close={() => { setBooking(false); onUpdated(); }} />}
     </div>;
 }

@@ -27,9 +27,9 @@ import { useApplicantCv } from "@/features/applications/hooks/use-recruiter-appl
 import { CandidateCvViewer } from "@/features/applications/components/recruiter/candidate-cv-viewer";
 import {
     EvaluationForm,
-    InterviewForm,
     StatusForm,
 } from "@/features/applications/components/recruiter/candidate-action-forms";
+import { ApplicantInterviewDialogById } from './applicant-interview-dialog';
 import { CandidateRequestError } from "@/features/applications/errors";
 import "./candidate-detail.css";
 import { MatchingPanel } from "@/features/matching";
@@ -318,7 +318,7 @@ function DetailContent({ application }: { application: CandidateDetail }) {
                             </p>
                         )}
                     </section>
-                    {action && (
+                    {action && action !== 'interview' && (
                         <section
                             id="candidate-action-panel"
                             className="candidate-detail-panel candidate-form-panel"
@@ -338,20 +338,15 @@ function DetailContent({ application }: { application: CandidateDetail }) {
                                     rounds={rounds}
                                     onDone={done}
                                 />
-                            ) : action === "evaluation" ? (
+                            ) : (
                                 <EvaluationForm
                                     application={application}
-                                    onDone={done}
-                                />
-                            ) : (
-                                <InterviewForm
-                                    application={application}
-                                    rounds={rounds}
                                     onDone={done}
                                 />
                             )}
                         </section>
                     )}
+                    {action === 'interview' && <ApplicantInterviewDialogById applicationId={application.id} close={() => setAction(null)} />}
                     {showCv && (
                         <CandidateCvViewer
                             blob={cv.data}

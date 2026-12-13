@@ -11,22 +11,24 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/toast';
 import { useSession } from '@/features/auth';
+import { useJobApplicant } from '@/features/applications';
 import { INTERVIEW_TIMEZONE } from '@/lib/api/recruiter-interview-schemas';
 import { ApiError } from '@/lib/api';
+import type { components } from '@/lib/api/generated/schema';
 import { scheduleFormSchema, type ScheduleForm } from '../schemas/schedule-form';
 import { useScheduleClock, useScheduleMutations } from '../hooks/use-schedule';
 import { scheduleKeys } from '../schedule-query-keys';
-import { readScheduleApplicant, readScheduleApplicants, readScheduleJobs } from '../services/schedule-options';
+import { readScheduleApplicants, readScheduleJobs } from '../services/schedule-options';
 import { readRecruiterInterview } from '../services/recruiter-interviews';
-import { addDays, dateLabel, localInputToISO, timeLabel, toLocalInput } from '../scheduling';
+import { addDays, dateLabel, localDay, localInputToISO, timeLabel, toLocalInput } from '../scheduling';
 import type { RecruiterInterview } from '../types';
 import { ScheduleAvatar, ScheduleError } from './schedule-shared';
 import { SchedulePicker } from './schedule-picker';
 import './schedule.css';
 import './schedule-form-layout.css';
 
-export function ScheduleFormDialog({ item, day, startHour = 9, applicationId, jobId, close }: {
-    item?: RecruiterInterview; day: string; startHour?: number; applicationId?: string; jobId?: string; close: () => void;
+export function ScheduleFormDialog({ item, day, startHour = 9, applicationId, jobId, lockedApplicant, close }: {
+    item?: RecruiterInterview; day?: string; startHour?: number; applicationId?: string; jobId?: string; lockedApplicant?: components['schemas']['JobApplicant']; close: () => void;
 }) {
     const { user } = useSession(); const { toast } = useToast(); const actions = useScheduleMutations(); const now = useScheduleClock();
     const request = useRef<{ fingerprint: string; key: string } | undefined>(undefined);
@@ -45,10 +47,11 @@ export function ScheduleFormDialog({ item, day, startHour = 9, applicationId, jo
     }, [picker]);
     const reload = useMutation({ mutationFn: () => readRecruiterInterview(item!.id), retry: false, onSuccess: setReviewSnapshot });
     const formId = useId();
+    const initialDay = day || addDays(localDay(new Date(now).toISOString()), 1);
     const form = useForm<ScheduleForm>({ resolver: zodResolver(scheduleFormSchema), mode: 'onChange', defaultValues: {
-        jobId: item?.jobId ?? jobId ?? '', applicationId: item?.applicationId ?? applicationId ?? '', round: item?.round ?? '',
-        start: item ? toLocalInput(item.startTime, item.timezone) : `${day}T${String(startHour).padStart(2, '0')}:00`,
-        end: item ? toLocalInput(item.endTime, item.timezone) : startHour === 23 ? `${addDays(day, 1)}T00:00` : `${day}T${String(startHour + 1).padStart(2, '0')}:00`,
+        jobId: item?.jobId ?? lockedApplicant?.jobId ?? jobId ?? '', applicationId: item?.applicationId ?? lockedApplicant?.id ?? applicationId ?? '', round: item?.round ?? '',
+        start: item ? toLocalInput(item.startTime, item.timezone) : `${initialDay}T${String(startHour).padStart(2, '0')}:00`,
+        end: item ? toLocalInput(item.endTime, item.timezone) : startHour === 23 ? `${addDays(initialDay, 1)}T00:00` : `${initialDay}T${String(startHour + 1).padStart(2, '0')}:00`,
         timezone: item?.timezone ?? INTERVIEW_TIMEZONE, mode: item?.mode ?? 'online', meetingUrl: item?.meetingUrl ?? '',
         location: item?.location ?? '', message: item?.message ?? '', interviewers: item?.interviewers ?? [],
     } });
@@ -56,10 +59,12 @@ export function ScheduleFormDialog({ item, day, startHour = 9, applicationId, jo
     const selectedApplication = useWatch({ control: form.control, name: 'applicationId' });
     const { errors } = useFormState({ control: form.control });
     const mode = useWatch({ control: form.control, name: 'mode' });
-    const jobs = useQuery({ queryKey: scheduleKeys.jobs(user?.id), queryFn: ({ signal }) => readScheduleJobs(signal), enabled: !item, retry: false });
-    const editingApplicant = useQuery({ queryKey: scheduleKeys.applicant(user?.id, item?.applicationId), queryFn: ({ signal }) => readScheduleApplicant(item!.applicationId, signal), enabled: !!item, retry: false });
-    const applicants = useQuery({ queryKey: scheduleKeys.applicants(user?.id, selectedJob), queryFn: ({ signal }) => readScheduleApplicants(selectedJob, signal), enabled: !item && !!selectedJob, retry: false });
-    const selectedApplicant = applicants.data?.find(app => app.id === selectedApplication);
+    const jobs = useQuery({ queryKey: scheduleKeys.jobs(user?.id), queryFn: ({ signal }) => readScheduleJobs(signal), enabled: !item && !lockedApplicant, retry: false });
+    const fixedId = item?.applicationId ?? lockedApplicant?.id;
+    const editingApplicant = useJobApplicant(fixedId ?? '');
+    const applicants = useQuery({ queryKey: scheduleKeys.applicants(user?.id, selectedJob), queryFn: ({ signal }) => readScheduleApplicants(selectedJob, signal), enabled: !item && !lockedApplicant && !!selectedJob, retry: false });
+    const selectedApplicant = lockedApplicant ? editingApplicant.data ?? lockedApplicant : applicants.data?.find(app => app.id === selectedApplication);
+    const fixedEligible = !lockedApplicant || editingApplicant.isSuccess && editingApplicant.data.jobId === lockedApplicant.jobId && ['shortlisted', 'interview_scheduled'].includes(editingApplicant.data.status);
     const selectedPosition = jobs.data?.find(job => job.id === selectedJob);
     const noApplicants = !!selectedJob && applicants.isSuccess && !applicants.data.length;
     function returnToForm(kind: 'job' | 'applicant') {
@@ -74,7 +79,7 @@ export function ScheduleFormDialog({ item, day, startHour = 9, applicationId, jo
     const accessibility = (name: keyof ScheduleForm) => ({ 'aria-invalid': !!errors[name], 'aria-describedby': errors[name] ? `iw-error-${name}` : undefined });
     async function save(values: ScheduleForm, sendInvitation: boolean) {
         if (needsReview || busy) return;
-        if (!item && (!selectedApplicant || applicants.isError || applicants.isFetching)) {
+        if (!item && (!selectedApplicant || (lockedApplicant ? !fixedEligible || editingApplicant.isError || editingApplicant.isFetching : applicants.isError || applicants.isFetching))) {
             setConfirm(null); form.setError('applicationId', { message: 'Hãy tải và chọn lại ứng viên đủ điều kiện trước khi lưu lịch.' }); return;
         }
         if (Date.parse(localInputToISO(values.start, values.timezone)) <= now) {
@@ -92,7 +97,7 @@ export function ScheduleFormDialog({ item, day, startHour = 9, applicationId, jo
             toast({ title: item ? 'Đã cập nhật lịch phỏng vấn.' : sendInvitation ? 'Đã tạo lịch và gửi lời mời phỏng vấn.' : 'Đã lưu lịch nháp.' }); close();
         } catch { /* Retry identical payloads with the same key; edits get a new command. */ }
     }
-    const submitBlocked = busy || needsReview || !item && (applicants.isFetching || applicants.isError);
+    const submitBlocked = busy || needsReview || !item && (lockedApplicant ? !fixedEligible || editingApplicant.isFetching || editingApplicant.isError : applicants.isFetching || applicants.isError);
     const footer = confirm ? <><Button variant="outline" disabled={busy} onClick={() => { actions.create.reset(); setConfirm(null); }}><ArrowLeft size={16} />Kiểm tra lại</Button><Button disabled={submitBlocked} onClick={() => void save(confirm, true)}>{busy ? 'Đang gửi…' : 'Xác nhận gửi lời mời'}</Button></> : <><Button type="button" variant="outline" disabled={busy} onClick={event => { if (item) close(); else void form.handleSubmit(values => void save(values, false))(event); }}>{item ? 'Quay lại' : 'Lưu nháp'}</Button><Button type="submit" form={formId} disabled={submitBlocked}>{busy ? 'Đang lưu…' : item ? 'Lưu thay đổi' : 'Gửi lời mời'}</Button></>;
     return <Modal open onOpenChange={open => { if (!open && !busy) close(); }}><ModalContent
         title={picker === 'job' ? 'Chọn vị trí tuyển dụng' : picker === 'applicant' ? 'Chọn ứng viên' : confirm ? 'Xác nhận gửi lời mời' : item ? 'Chỉnh sửa lịch phỏng vấn' : 'Đặt lịch phỏng vấn'}
@@ -111,14 +116,22 @@ export function ScheduleFormDialog({ item, day, startHour = 9, applicationId, jo
                     if (id !== selectedJob) { form.setValue('jobId', id, { shouldValidate: true, shouldDirty: true }); form.setValue('applicationId', '', { shouldDirty: true }); form.clearErrors('applicationId'); }
                 } else form.setValue('applicationId', id, { shouldValidate: true, shouldDirty: true });
                 returnToForm(picker);
-            }} /> : confirm ? <div className="iw-confirm"><div className="iw-confirm-person"><ScheduleAvatar name={selectedApplicant?.fullName ?? item?.candidate?.fullName} src={selectedApplicant?.avatarUrl ?? editingApplicant.data?.avatarUrl} /><div><strong>{selectedApplicant?.fullName ?? item?.candidate?.fullName ?? 'Ứng viên đã chọn'}</strong><p>{jobs.data?.find(job => job.id === confirm.jobId)?.title ?? item?.jobTitle}</p></div></div>
+            }} /> : confirm ? <div className="iw-confirm"><div className="iw-confirm-person"><ScheduleAvatar name={selectedApplicant?.fullName ?? item?.candidate?.fullName} src={selectedApplicant?.avatarUrl ?? editingApplicant.data?.avatarUrl} /><div><strong>{selectedApplicant?.fullName ?? item?.candidate?.fullName ?? 'Ứng viên đã chọn'}</strong><p>{jobs.data?.find(job => job.id === confirm.jobId)?.title ?? item?.jobTitle ?? lockedApplicant?.jobTitle}</p></div></div>
             <dl className="iw-confirm-summary"><div><dt>Vòng phỏng vấn</dt><dd>{confirm.round}</dd></div><div><dt>Thời gian</dt><dd>{dateLabel(localInputToISO(confirm.start, confirm.timezone), undefined, confirm.timezone)} · {timeLabel(localInputToISO(confirm.start, confirm.timezone), confirm.timezone)} – {timeLabel(localInputToISO(confirm.end, confirm.timezone), confirm.timezone)}</dd></div><div><dt>Múi giờ</dt><dd>{confirm.timezone}</dd></div><div><dt>Hình thức</dt><dd>{confirm.mode === 'online' ? 'Trực tuyến' : 'Trực tiếp'}</dd></div></dl>
             <p className="iw-info-note">Ứng viên sẽ nhận thông báo trên hệ thống. Email được xử lý theo cấu hình gửi thư của doanh nghiệp.</p>
             {error && <ScheduleError error={error} retry={item ? () => reload.mutate() : undefined} />}
+            {lockedApplicant && editingApplicant.isError && <ScheduleError error={editingApplicant.error} retry={() => void editingApplicant.refetch()} />}
         </div> : <form id={formId} className="iw-form" noValidate onSubmit={event => void form.handleSubmit(values => item ? void save(values, false) : setConfirm(values))(event)}>
             <fieldset disabled={busy}>
                 <div className="iw-form-section"><h3>Thông tin lịch hẹn</h3>
-                    {item ? <div className="iw-selected-person"><ScheduleAvatar name={item.candidate?.fullName} src={editingApplicant.data?.avatarUrl} /><div><strong>{item.candidate?.fullName ?? 'Ứng viên'}</strong><p>{item.jobTitle ?? 'Vị trí tuyển dụng'}</p></div></div> : <>
+                    {item ? <div className="iw-selected-person"><ScheduleAvatar name={item.candidate?.fullName} src={editingApplicant.data?.avatarUrl} /><div><strong>{item.candidate?.fullName ?? 'Ứng viên'}</strong><p>{item.jobTitle ?? 'Vị trí tuyển dụng'}</p></div></div> : lockedApplicant ? <>
+                        <div className="iw-fixed-position"><span>Vị trí tuyển dụng</span><strong>{selectedApplicant?.jobTitle || lockedApplicant.jobTitle || 'Vị trí ứng tuyển của hồ sơ'}</strong></div>
+                        <div><p className="iw-fixed-label">Ứng viên</p><div className="iw-selected-person"><ScheduleAvatar name={selectedApplicant?.fullName} src={selectedApplicant?.avatarUrl} /><div><strong>{selectedApplicant?.fullName || 'Ứng viên'}</strong><p>{selectedApplicant?.email}</p></div></div></div>
+                        <p className="iw-info-note">Hồ sơ chỉ chuyển sang Đã lên lịch phỏng vấn sau khi tạo lịch và gửi lời mời thành công. Lưu nháp giữ nguyên trạng thái.</p>
+                        {editingApplicant.isPending && <p role="status">Đang kiểm tra hồ sơ ứng viên…</p>}
+                        {editingApplicant.isError && <ScheduleError error={editingApplicant.error} retry={() => void editingApplicant.refetch()} />}
+                        {editingApplicant.isSuccess && !fixedEligible && <p className="iw-field-error" role="alert">Hồ sơ không còn ở trạng thái cho phép đặt lịch. Hãy đóng form và kiểm tra lại hồ sơ.</p>}
+                    </> : <>
                         <div className="iw-choice-field"><label id="iw-job-label" htmlFor="iw-job">Vị trí tuyển dụng <span>*</span></label>
                             <Controller name="jobId" control={form.control} render={({ field }) => <button ref={field.ref} type="button" id="iw-job" className="iw-choice-card" data-selected={!!selectedJob} onBlur={field.onBlur} aria-label={selectedJob ? 'Đổi vị trí tuyển dụng' : 'Chọn vị trí tuyển dụng'} {...accessibility('jobId')} onClick={() => setPicker('job')}>
                                 <CandidateAvatar name={selectedPosition?.company.name || selectedPosition?.title || "TalentAI"} src={selectedPosition?.company.logoUrl} className="iw-picker-avatar" /><span className="iw-picker-copy"><strong>{selectedPosition?.title ?? (selectedJob ? 'Vị trí đã chọn' : 'Chọn vị trí tuyển dụng')}</strong><small>{jobs.isPending ? 'Đang tải vị trí…' : jobs.isError ? 'Không thể tải vị trí. Bấm để thử lại.' : selectedJob ? 'Vị trí tuyển dụng đang đặt lịch' : 'Chọn vị trí để xem ứng viên đủ điều kiện'}</small></span>{selectedJob ? <span className="iw-choice-change">Đổi</span> : <ChevronRight size={18} aria-hidden="true" />}

@@ -44,6 +44,7 @@ import {
 import type { JobApplicant } from "../../types";
 import { JobPipelineCard } from "./job-pipeline-card";
 import { JobApplicantCvDialog } from "./job-applicant-cv-dialog";
+import { ApplicantInterviewDialog } from './applicant-interview-dialog';
 import "./recruiter-pipeline.css";
 import "./job-pipeline-board.css";
 type Status = JobApplicant["status"];
@@ -119,6 +120,7 @@ function JobPipelineBoard({
     const mutation = useJobPipelineMove(jobId);
     const [dragging, setDragging] = useState<JobApplicant | null>(null);
     const [activeCv, setActiveCv] = useState<JobApplicant | null>(null);
+    const [booking, setBooking] = useState<JobApplicant | null>(null);
     const [optimisticMove, setOptimisticMove] = useState<{ id: string; status: Status } | null>(null);
     const { toast } = useToast();
     const sensors = useSensors(
@@ -148,6 +150,7 @@ function JobPipelineBoard({
             !JOB_APPLICANT_TRANSITIONS[item.status].includes(status)
         )
             return;
+        if (status === 'interview_scheduled') { setBooking(item); return; }
         setOptimisticMove({ id: item.id, status });
         mutation.mutate(
             {
@@ -284,6 +287,7 @@ function JobPipelineBoard({
                     onClose={() => setActiveCv(null)}
                 />
             )}
+            {booking && <ApplicantInterviewDialog applicant={booking} close={() => setBooking(null)} />}
         </>
     );
 }

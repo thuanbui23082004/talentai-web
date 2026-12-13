@@ -1,4 +1,8 @@
 /* Keep the booking actions outside the independently scrolling form body. */
+.iw-fixed-position{display:flex;flex-direction:column;gap:7px}
+.iw-fixed-position>span,.iw-fixed-label{font-size:12px;font-weight:500;color:var(--iw-muted)}
+.iw-fixed-position>strong{font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.iw-fixed-label{margin-bottom:8px}
 .iw-dialog.iw-form-dialog{display:flex;flex-direction:column;overflow:hidden}
 .iw-form-dialog>div:first-child{flex-shrink:0}
 .iw-form-dialog>.iw-dialog-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:3px;padding-bottom:18px;scrollbar-width:thin}

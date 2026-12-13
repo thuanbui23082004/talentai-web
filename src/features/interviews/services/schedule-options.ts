@@ -6,6 +6,17 @@ export async function readScheduleApplicant(id: string, signal?: AbortSignal) {
     if (result.error || !result.data) throw toApiError(result.response.status, result.error);
     return result.data;
 }
+
+/** Read-after-write convergence only; a failed GET is never retried here. */
+export async function readInvitedApplicant(id: string) {
+    let item = await readScheduleApplicant(id);
+    for (const delay of [500, 1500]) {
+        if (['interview_scheduled', 'offered', 'hired', 'rejected', 'withdrawn'].includes(item.status)) break;
+        await new Promise(resolve => setTimeout(resolve, delay));
+        item = await readScheduleApplicant(id);
+    }
+    return item;
+}
 export async function readScheduleJobs(signal?: AbortSignal) {
     return readAllInterviewPages(async page => {
         const result = await apiClient.GET('/recruiter/jobs', { params: { query: { page, pageSize: 100 } }, signal });

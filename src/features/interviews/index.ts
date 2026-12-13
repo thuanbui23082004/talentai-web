@@ -16,3 +16,4 @@ export { CandidateInterviewDetail } from './components/candidate-interview-detai
 export { CandidateUpcomingInterviews } from './components/candidate-upcoming-interviews';
 export { useCandidateInterviews } from './hooks/use-candidate-interviews';
 export { useScheduleClock as useInterviewClock } from './hooks/use-schedule';
+export { ScheduleFormDialog } from './components/schedule-form';

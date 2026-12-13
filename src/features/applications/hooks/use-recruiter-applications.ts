@@ -16,7 +16,7 @@ export function useJobApplicants(jobId: string, query: JobApplicantFilters, enab
 }
 export function useJobApplicant(id: string) {
   const { user } = useSession();
-  return useQuery({ queryKey: recruiterApplicationKeys.jobApplicant(user?.id, id), queryFn: ({ signal }) => getJobApplicant(id, signal), enabled: user?.role === 'recruiter', retry: false, structuralSharing: (previous, incoming) => reconcileJobApplicant(previous as JobApplicant | undefined, incoming as JobApplicant) });
+  return useQuery({ queryKey: recruiterApplicationKeys.jobApplicant(user?.id, id), queryFn: ({ signal }) => getJobApplicant(id, signal), enabled: !!id && user?.role === 'recruiter', retry: false, structuralSharing: (previous, incoming) => reconcileJobApplicant(previous as JobApplicant | undefined, incoming as JobApplicant) });
 }
 export function useJobApplicantResume(id: string, enabled = true) {
   const { user } = useSession();

@@ -1,10 +1,12 @@
 'use client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
+import { useToast } from '@/components/ui/toast';
 import { useSession } from '@/features/auth';
 import { recruiterApplicationKeys } from '@/features/applications';
 import { interviewQueryMetadata } from '@/lib/api/interview-query-metadata';
 import { scheduleKeys } from '../schedule-query-keys';
+import { readInvitedApplicant } from '../services/schedule-options';
 import { cancelRecruiterInterview, createRecruiterInterview, editRecruiterInterview, readInterviewCalendar, readInterviewHistory, readRecruiterInterview, recordRecruiterResult, sendRecruiterInvitation } from '../services/recruiter-interviews';
 import { interviewInRange, mergeInterviewSnapshots } from '../scheduling';
 import type { InterviewCreate, InterviewQuery, InterviewResult, InterviewUpdate, RecruiterInterview } from '../types';
@@ -41,8 +43,12 @@ export function useScheduleHistory(id: string) {
     return useQuery({ queryKey: scheduleKeys.history(user?.id, id), meta: interviewQueryMetadata(user?.id), queryFn: ({ signal }) => readInterviewHistory(id, signal), enabled: !!id && user?.role === 'recruiter', retry: false });
 }
 export function useScheduleMutations() {
-    const { user } = useSession(); const client = useQueryClient();
-    const success = async (item: RecruiterInterview) => {
+    const { user } = useSession(); const client = useQueryClient(); const { toast } = useToast();
+    const refreshApplications = (item: RecruiterInterview) => Promise.all([
+        client.invalidateQueries({ queryKey: recruiterApplicationKeys.all }),
+        ...(item.jobId ? [client.invalidateQueries({ queryKey: recruiterApplicationKeys.jobApplicantsForJob(user?.id, item.jobId) }), client.invalidateQueries({ queryKey: recruiterApplicationKeys.jobPipeline(user?.id, item.jobId) }), client.invalidateQueries({ queryKey: recruiterApplicationKeys.jobApplicant(user?.id, item.applicationId) })] : []),
+    ]);
+    const success = async (item: RecruiterInterview, refreshApplicant = true) => {
         await Promise.all([
             client.cancelQueries({ queryKey: scheduleKeys.collections(user?.id) }),
             client.cancelQueries({ queryKey: scheduleKeys.detail(user?.id, item.id) }),
@@ -61,20 +67,28 @@ export function useScheduleMutations() {
             client.invalidateQueries({ queryKey: scheduleKeys.collections(user?.id) }),
             client.invalidateQueries({ queryKey: scheduleKeys.detail(user?.id, item.id) }),
             client.invalidateQueries({ queryKey: scheduleKeys.history(user?.id, item.id) }),
-            client.invalidateQueries({ queryKey: ['recruiter-applications'] }),
             client.invalidateQueries({ queryKey: ['recruiter-stats'] }),
-            ...(item.jobId ? [
-                client.invalidateQueries({ queryKey: recruiterApplicationKeys.jobApplicantsForJob(user?.id, item.jobId) }),
-                client.invalidateQueries({ queryKey: recruiterApplicationKeys.jobPipeline(user?.id, item.jobId) }),
-                client.invalidateQueries({ queryKey: recruiterApplicationKeys.jobApplicant(user?.id, item.applicationId) }),
-            ] : []),
+            ...(refreshApplicant ? [refreshApplications(item)] : []),
         ]);
     };
+    const invited = async (item: RecruiterInterview) => {
+        const sent = item.status === 'scheduled' && item.invitationStatus === 'pending';
+        await success(item, !sent);
+        if (!sent) return;
+        // The invitation command already commits the application stage. Read its
+        // real version from the projection; never PATCH the status separately.
+        void readInvitedApplicant(item.applicationId).then(applicant => {
+            if (!['interview_scheduled', 'offered', 'hired', 'rejected', 'withdrawn'].includes(applicant.status)) throw new Error('Projection pending');
+            client.setQueryData<typeof applicant>(recruiterApplicationKeys.jobApplicant(user?.id, applicant.id), previous => previous && previous.version > applicant.version ? previous : applicant);
+            client.setQueryData<(typeof applicant)[]>(recruiterApplicationKeys.jobPipeline(user?.id, applicant.jobId), previous => previous?.map(current => current.id === applicant.id && current.version <= applicant.version ? applicant : current));
+            return refreshApplications(item);
+        }).catch(() => toast({ title: 'Lịch đã được gửi. Trạng thái hồ sơ đang đồng bộ; hãy làm mới để kiểm tra.', variant: 'info' }));
+    };
     return {
-        create: useMutation({ mutationFn: ({ input, key }: { input: InterviewCreate; key: string }) => createRecruiterInterview(input, key), retry: false, onSuccess: success }),
-        update: useMutation({ mutationFn: ({ id, input }: { id: string; input: InterviewUpdate }) => editRecruiterInterview(id, input), retry: false, onSuccess: success }),
-        send: useMutation({ mutationFn: ({ id, version }: { id: string; version: number }) => sendRecruiterInvitation(id, version), retry: false, onSuccess: success }),
-        cancel: useMutation({ mutationFn: ({ id, version, reason }: { id: string; version: number; reason: string }) => cancelRecruiterInterview(id, version, reason), retry: false, onSuccess: success }),
-        result: useMutation({ mutationFn: ({ id, input }: { id: string; input: InterviewResult }) => recordRecruiterResult(id, input), retry: false, onSuccess: success }),
+        create: useMutation({ mutationFn: ({ input, key }: { input: InterviewCreate; key: string }) => createRecruiterInterview(input, key), retry: false, onSuccess: invited }),
+        update: useMutation({ mutationFn: ({ id, input }: { id: string; input: InterviewUpdate }) => editRecruiterInterview(id, input), retry: false, onSuccess: item => success(item) }),
+        send: useMutation({ mutationFn: ({ id, version }: { id: string; version: number }) => sendRecruiterInvitation(id, version), retry: false, onSuccess: invited }),
+        cancel: useMutation({ mutationFn: ({ id, version, reason }: { id: string; version: number; reason: string }) => cancelRecruiterInterview(id, version, reason), retry: false, onSuccess: item => success(item) }),
+        result: useMutation({ mutationFn: ({ id, input }: { id: string; input: InterviewResult }) => recordRecruiterResult(id, input), retry: false, onSuccess: item => success(item) }),
     };
 }

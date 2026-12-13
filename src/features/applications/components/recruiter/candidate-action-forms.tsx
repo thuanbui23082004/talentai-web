@@ -23,6 +23,7 @@ import {
     statusFormSchema,
 } from "@/features/applications/schemas/candidate-detail-forms";
 import { useCandidateActions } from "@/features/applications/hooks/use-candidate-detail";
+import { ApplicantInterviewDialogById } from './applicant-interview-dialog';
 import { CandidateRequestError } from "@/features/applications/errors";
 import { ActionFeedback } from '@/components/shared/action-feedback';
 
@@ -109,6 +110,7 @@ export function StatusForm({
     const t = useTranslations("CandidateDetail");
     const statuses = useTranslations("Candidates.statuses");
     const { status } = useCandidateActions(application.id);
+    const [booking, setBooking] = useState(false);
     const form = useForm<z.infer<typeof statusFormSchema>>({
         resolver: zodResolver(statusFormSchema),
         defaultValues: {
@@ -122,9 +124,10 @@ export function StatusForm({
         },
     });
     return (
-        <form
+        <><form
             className="candidate-action-form"
             onSubmit={form.handleSubmit(async (values) => {
+                if (values.status === 'interview' && application.status !== 'interview') { setBooking(true); return; }
                 try {
                     await status.mutateAsync({
                         status: values.status,
@@ -214,7 +217,7 @@ export function StatusForm({
             <Button type="submit" disabled={status.isPending}>
                 {t(status.isPending ? "saving" : "save")}
             </Button>
-        </form>
+        </form>{booking && <ApplicantInterviewDialogById applicationId={application.id} close={() => setBooking(false)} />}</>
     );
 }
 export function EvaluationForm({
