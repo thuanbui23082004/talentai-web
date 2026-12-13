@@ -5,14 +5,21 @@
 Theo hai ảnh tham chiếu mới: phần đầu dùng chuyển sắc tím từ token thương hiệu,
 avatar 60px/48px lấy từ hồ sơ, tên ứng viên trắng 26px/23px, trạng thái có chữ,
 vị trí và tên vòng. Nút chính trắng/chữ tím, nút phụ trong suốt có viền sáng;
-focus trên nền tím dùng viền trắng. Thanh ba tab nền trắng nối liền phần đầu,
+focus trên nền tím dùng viền trắng. Thêm nét tròn mờ sau nội dung và nới tên vòng
+cách dòng ứng tuyển 12px. Thanh ba tab nền trắng nối liền phần đầu,
 tab chọn chữ tím và gạch chân, vẫn dùng điều hướng bàn phím của Base UI.
 
 Nội dung desktop tối đa 1.200px, hai cột tỷ lệ 2,1:1, gap 24px. Cột chính có
-lịch hẹn với ô ngày/giờ tím nhạt và thời lượng thật, các hàng hình thức/người
-phỏng vấn/link hoặc địa điểm, rồi lời nhắn giữ nguyên xuống dòng. Cột phụ có
+lịch hẹn với ô ngày/giờ tím nhạt và thời lượng thật, các hàng hình thức/link hoặc
+địa điểm, rồi lời nhắn giữ nguyên xuống dòng. Bỏ dòng người phỏng vấn khỏi UI.
+Cột phụ có
 email/điện thoại sao chép được, liên kết hồ sơ và tiến độ vòng dựa trên trạng thái,
 kết quả thực tế; không suy diễn đã gửi email hoặc số phiếu đánh giá.
+
+Tab Đánh giá dùng form bên trái và tối đa bốn hoạt động mới nhất bên phải,
+dùng lại query lịch sử hiện có. Lựa chọn kết quả có ký hiệu màu nhẹ và radio bên
+phải; ghi chú có nhãn riêng tư và bộ đếm. Tab Lịch sử có timeline chia ngày,
+khối Trước/Sau và cột lịch hẹn hiện tại để đối chiếu, bỏ giới hạn rộng 860px cũ.
 
 Mobile một cột, lề 16px từ layout, bỏ padding lặp trong trang. Nút đủ cao,
 tab được xuống dòng, liên kết dài không gây cuộn ngang. Giữ quyền và điều kiện
