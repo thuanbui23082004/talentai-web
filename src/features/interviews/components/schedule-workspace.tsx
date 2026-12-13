@@ -8,12 +8,15 @@ import { PageTitle } from '@/components/shared/page-heading';
 import { Button } from '@/components/ui/button';
 import { Tooltip } from '@/components/ui/tooltip';
 import { Modal, ModalContent } from '@/components/ui/modal';
+import { useToast } from '@/components/ui/toast';
 import { useSession } from '@/features/auth';
+import { INTERVIEW_TIMEZONE } from '@/lib/api/recruiter-interview-schemas';
 import { useSchedule, useScheduleClock } from '../hooks/use-schedule';
 import { useInterviewIdentities } from '../hooks/use-interview-identities';
 import { scheduleKeys } from '../schedule-query-keys';
 import { readScheduleJobs } from '../services/schedule-options';
-import { addDays, dateLabel, displayStatus, interviewInRange, localDay, visibleRange } from '../scheduling';
+import { addDays, dateLabel, displayStatus, interviewInRange, localDay, localInputToISO, timeLabel, visibleRange } from '../scheduling';
+import { interviewManagementMessages } from '../management-messages';
 import { monthRange, shiftMonth } from '../calendar';
 import type { InterviewFilter, InterviewView } from '../types';
 import { calendarReturnPath, interviewDetailHref } from '../schedule-navigation';
@@ -42,6 +45,7 @@ const serverViewport = () => 'desktop';
 
 export function ScheduleWorkspace() {
     const params = useSearchParams(); const pathname = usePathname(); const router = useRouter(); const { user } = useSession();
+    const { toast } = useToast();
     const viewport = useSyncExternalStore(subscribeViewport, viewportSnapshot, serverViewport);
     const compact = viewport !== 'desktop';
     const now = useScheduleClock(); const today = localDay(new Date(now).toISOString());
@@ -76,6 +80,19 @@ export function ScheduleWorkspace() {
         if (view === 'week' || view === 'day') selectDay(addDays(day, direction * (view === 'week' ? 7 : 1)));
         else selectDay(shiftMonth(day.slice(0, 7), direction) + '-01');
     }
+    function openSchedule(date: string, hour?: number) {
+        // Read the clock at the click, including when a page has been left open.
+        const clickedAt = Date.now();
+        const current = new Date(clickedAt).toISOString();
+        const currentDay = localDay(current);
+        if (date < currentDay || hour !== undefined && Date.parse(localInputToISO(`${date}T${String(hour).padStart(2, '0')}:00`, INTERVIEW_TIMEZONE)) <= clickedAt) {
+            toast({ title: interviewManagementMessages.Interviews.futureTimeRequired, variant: 'info' }, 'interview-past-slot');
+            return;
+        }
+        // The general CTA has no chosen time; suggest the next future hour today.
+        const startHour = hour ?? (date === currentDay ? Math.max(9, Number(timeLabel(current).slice(0, 2)) + 1) : 9);
+        setNewSchedule({ day: startHour === 24 ? addDays(date, 1) : date, startHour: startHour % 24 });
+    }
     const needle = search.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase();
     const visible = (query.data ?? []).filter(item => interviewInRange(item, visibleQuery) && (!needle || [item.candidate?.fullName, item.jobTitle, item.round].filter(Boolean).join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase().includes(needle)) && (filter === 'all' || displayStatus(item) === filter)).sort((a, b) => Date.parse(a.startTime) - Date.parse(b.startTime));
     const active = Boolean(filter !== 'all' || selectedJob || from || to || search);
@@ -87,7 +104,7 @@ export function ScheduleWorkspace() {
     const filterFields = <ScheduleFilters filter={filter} jobId={selectedJob} jobs={jobs.data ?? []} jobsLoading={jobs.isPending} jobsError={jobs.isError ? jobs.error : null} active={active} change={change} reset={resetFilters} retryJobs={() => void jobs.refetch()} />;
 
     return <div className="interview-workspace iw-schedule-workspace">
-        <header className="iw-page-heading"><PageTitle>Lịch phỏng vấn</PageTitle><Button onClick={() => setNewSchedule({ day })}><Plus size={17} aria-hidden="true" />Đặt lịch</Button></header>
+        <header className="iw-page-heading"><PageTitle>Lịch phỏng vấn</PageTitle><Button onClick={() => openSchedule(day)}><Plus size={17} aria-hidden="true" />Đặt lịch</Button></header>
         <nav className="iw-topbar" aria-label="Điều hướng lịch phỏng vấn">
             <div className="iw-date-navigation">
                 <div className="iw-arrows"><Tooltip content="Khoảng trước"><Button variant="ghost" size="icon" aria-label="Khoảng trước" onClick={() => navigate(-1)}><ChevronLeft size={18} /></Button></Tooltip><Tooltip content="Khoảng sau"><Button variant="ghost" size="icon" aria-label="Khoảng sau" onClick={() => navigate(1)}><ChevronRight size={18} /></Button></Tooltip></div>
@@ -104,7 +121,7 @@ export function ScheduleWorkspace() {
             {!compact && <aside className="iw-sidebar" aria-label="Ngày và bộ lọc phỏng vấn">{miniCalendar}<section className="iw-sidebar-filters" aria-label="Lọc lịch phỏng vấn">{filterFields}</section></aside>}
             <section className="iw-main-calendar" aria-label="Lịch phỏng vấn của doanh nghiệp">
                 <ScheduleListTools search={search} from={from} to={to} datesValid={datesValid} change={change} />
-                {!datesValid ? <div className="iw-error" role="alert">Khoảng ngày không hợp lệ. Hãy kiểm tra lại bộ lọc.</div> : query.isPending ? <ScheduleLoading /> : query.isError ? <ScheduleError error={query.error} retry={() => void query.refetch()} /> : view === 'agenda' ? <AgendaCalendar identities={identities.data} items={visible} anchor={day} filtered={active} clear={resetFilters} detailHref={detailHref} create={() => setNewSchedule({ day })} /> : view === 'month' ? <MonthCalendar identities={identities.data} day={day} items={visible} detailHref={detailHref} select={date => selectDay(date, 'day')} /> : <TimeCalendar onMove={setMove} identities={identities.data} day={day} items={visible} filtered={active} clear={resetFilters} nextAction={view === 'day' ? <ScheduleNextInterview day={day} select={date => selectDay(date, 'day')} /> : undefined} week={view === 'week'} detailHref={detailHref} create={(date, hour) => setNewSchedule({ day: date, startHour: hour })} />}
+                {!datesValid ? <div className="iw-error" role="alert">Khoảng ngày không hợp lệ. Hãy kiểm tra lại bộ lọc.</div> : query.isPending ? <ScheduleLoading /> : query.isError ? <ScheduleError error={query.error} retry={() => void query.refetch()} /> : view === 'agenda' ? <AgendaCalendar identities={identities.data} items={visible} anchor={day} filtered={active} clear={resetFilters} detailHref={detailHref} create={() => openSchedule(day)} /> : view === 'month' ? <MonthCalendar identities={identities.data} day={day} items={visible} detailHref={detailHref} select={date => selectDay(date, 'day')} /> : <TimeCalendar onMove={setMove} identities={identities.data} day={day} items={visible} filtered={active} clear={resetFilters} nextAction={view === 'day' ? <ScheduleNextInterview day={day} select={date => selectDay(date, 'day')} /> : undefined} week={view === 'week'} detailHref={detailHref} create={openSchedule} />}
             </section>
         </div>
         <Modal open={panel === 'date'} onOpenChange={open => { if (!open) setPanel(null); }}><ModalContent title="Chọn ngày phỏng vấn" className="iw-dialog iw-date-picker">{miniCalendar}</ModalContent></Modal>

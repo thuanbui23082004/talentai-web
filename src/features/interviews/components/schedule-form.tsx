@@ -83,7 +83,7 @@ export function ScheduleFormDialog({ item, day, startHour = 9, applicationId, jo
         if (!item && (!selectedApplicant || (lockedApplicant ? !fixedEligible || editingApplicant.isError || editingApplicant.isFetching : applicants.isError || applicants.isFetching))) {
             setConfirm(null); form.setError('applicationId', { message: 'Hãy tải và chọn lại ứng viên đủ điều kiện trước khi lưu lịch.' }); return;
         }
-        if (Date.parse(localInputToISO(values.start, values.timezone)) <= now) {
+        if (Date.parse(localInputToISO(values.start, values.timezone)) <= Date.now()) {
             setConfirm(null); form.setError('start', { message: 'Chọn thời gian bắt đầu trong tương lai.' }); return;
         }
         const input = { applicationId: values.applicationId, round: values.round, startTime: localInputToISO(values.start, values.timezone), endTime: localInputToISO(values.end, values.timezone), timezone: values.timezone, mode: values.mode,
