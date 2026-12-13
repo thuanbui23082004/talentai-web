@@ -88,6 +88,7 @@ describe('candidate interview presentation rules', () => {
     it('keeps safe calendar return state and maps interview notifications to a scoped page', () => {
         expect(candidateCalendarReturnPath('/candidate/interviews?date=2026-12-14&view=week&q=React')).toContain('view=week');
         expect(candidateCalendarReturnPath('https://evil.test/candidate/interviews')).toBe('/candidate/interviews');
+        expect(candidateCalendarReturnPath('/candidate/interviews?from=2026-12-14&to=2026-12-15&unknown=value')).toBe('/candidate/interviews?from=2026-12-14&to=2026-12-15');
         const notification = { id: item.id, title: 'Lời mời', type: 'interview_invited' as const, isRead: false, createdAt: item.startTime, data: { interviewId: item.id } };
         expect(candidateNotificationDestination(notification)).toBe('/candidate/interviews/' + item.id);
         expect(candidateNotificationDestination({ ...notification, data: { interviewId: 'javascript:alert(1)' } })).toBe('/candidate/interviews');

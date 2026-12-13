@@ -129,6 +129,16 @@ cho từng card. Thiếu logo dùng tên viết tắt công ty. Phía ứng viê
 đi vào chi tiết để phản hồi; các thao tác đặt lịch/kéo đổi giờ giữ riêng cho nhà
 tuyển dụng.
 
+Trang lịch ứng viên dùng khung làm việc như nhà tuyển dụng: chiếm phần viewport
+dưới header, bỏ giới hạn 1152px của nội dung trang thông thường. Padding desktop
+20px trên/dưới và 24px hai bên; mobile 14px trên, 16px hai bên/dưới. Sidebar lịch
+288–328px, thanh điều hướng cố định phía trên vùng làm việc; danh sách/lịch và
+sidebar cuộn độc lập. Desktop hiển thị đủ bảy cột tháng theo chiều rộng còn lại;
+tuần có lịch chồng nhau vẫn được cuộn ngang để giữ các card bấm được. Chia sẻ
+thanh tìm kiếm/Khoảng ngày với nhà tuyển dụng. Khoảng ngày lọc ở client, lưu
+`from`/`to` trong URL và khôi phục khi quay lại từ chi tiết. Các trang chi tiết
+và hồ sơ vẫn dùng cuộn trang thông thường.
+
 Chi tiết theo ID có liên kết quay lại khôi phục ngữ cảnh, tiêu đề vị trí/công ty
 và trạng thái. Cột chính hiển thị ngày giờ GMT+7, hình thức, người phỏng vấn khi
 có, link hoặc địa điểm và lời nhắn giữ xuống dòng. Cột phụ có phản hồi lời mời,

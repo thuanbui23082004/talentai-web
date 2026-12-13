@@ -7,6 +7,10 @@ không gửi phản hồi cho lịch thật. Mốc kiểm thử: 13/12/2026, Asi
 Trang thực tế: `http://localhost:5173/candidate/interviews`.
 API và các giới hạn kiểm chứng: `docs/candidate-interviews-integration.md`.
 
+Các ảnh `workspace-*` kiểm tra padding giống nhà tuyển dụng, bố cục toàn chiều
+rộng, đủ bảy cột tháng ở 1280/1660px và cuộn nội bộ trên mobile. Bộ chọn Khoảng
+ngày dùng component chung, giữ bộ lọc khi quay lại từ chi tiết.
+
 Các ảnh `shared-*` kiểm tra card dùng chung với nhà tuyển dụng: tiêu đề là tên
 vị trí, ảnh là logo công ty; có tiêu đề dài trên desktop/mobile. Tên vị trí và
 doanh nghiệp trong nhóm này là dữ liệu minh họa kiểm thử. Logo lấy từ bộ sưu tập

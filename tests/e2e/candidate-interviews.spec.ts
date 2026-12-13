@@ -74,6 +74,75 @@ test('candidate views reuse recruiter cards with job titles and company logos wi
     await expect(main.getByRole('button', { name: 'Xác nhận tham gia', exact: true })).toBeVisible();
 });
 
+test('calendar workspace uses recruiter spacing, internal scrolling and seven visible desktop month columns', async ({ page }) => {
+    await mkdir(directory, { recursive: true });
+    const items = Array.from({ length: 18 }, (_, index) => ({ ...first, id: `99000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}` }));
+    await page.route('**/api/bff/candidate/interviews?*', route => route.fulfill({ json: { items, meta: { page: 1, pageSize: 100, totalItems: items.length, totalPages: 1 } } }));
+    for (const viewport of [{ width: 1280, height: 720 }, { width: 1660, height: 900 }, { width: 375, height: 812 }]) {
+        await page.setViewportSize(viewport);
+        await page.goto('/candidate/interviews?date=2026-12-14');
+        await expect(page.locator('.ci-workspace .iw-rich-appointment')).toHaveCount(18);
+        const main = await page.locator('#candidate-content').boundingBox();
+        const workspace = await page.locator('.ci-workspace').boundingBox();
+        expect(workspace!.x - main!.x).toBe(viewport.width > 900 ? 24 : 16);
+        expect(workspace!.y - main!.y).toBe(viewport.width > 900 ? 20 : 14);
+        expect(main!.x + main!.width - workspace!.x - workspace!.width).toBe(viewport.width > 900 ? 24 : 16);
+        const agenda = page.locator('.ci-workspace .iw-agenda');
+        const toolbar = page.locator('.ci-workspace .iw-topbar');
+        const before = await toolbar.boundingBox();
+        await agenda.evaluate(element => { element.scrollTop = element.scrollHeight; });
+        await expect(page.locator('.ci-workspace .iw-rich-appointment').last()).toBeInViewport();
+        expect((await toolbar.boundingBox())!.y).toBe(before!.y);
+        expect(await agenda.evaluate(element => element.scrollTop > 0)).toBe(true);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight)).toBe(true);
+        if (viewport.width > 900) {
+            await page.getByRole('main').getByRole('button', { name: 'Tháng', exact: true }).click();
+            const calendar = page.locator('.ci-workspace .iw-month-scroll');
+            expect(await calendar.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+            const lastDay = await page.locator('.ci-workspace .iw-month-weekdays>span').last().boundingBox();
+            const region = await page.locator('.ci-workspace .iw-main-calendar').boundingBox();
+            expect(lastDay!.x + lastDay!.width).toBeLessThanOrEqual(region!.x + region!.width);
+            await page.screenshot({ path: resolve(directory, `workspace-month-${viewport.width}.png`), animations: 'disabled' });
+            await page.getByRole('button', { name: 'Thu gọn sidebar', exact: true }).click();
+            await expect(page.locator('#candidate-desktop-sidebar')).toHaveCSS('width', '80px');
+            expect(await calendar.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+            await page.getByRole('button', { name: 'Mở rộng sidebar', exact: true }).click();
+            await expect(page.locator('#candidate-desktop-sidebar')).toHaveCSS('width', '252px');
+        } else {
+            await agenda.evaluate(element => { element.scrollTop = 0; });
+            await page.screenshot({ path: resolve(directory, 'workspace-mobile-agenda.png'), animations: 'disabled' });
+        }
+    }
+});
+
+test('shared range toolbar filters dates, restores them from detail and recovers invalid input', async ({ page }) => {
+    await page.goto('/candidate/interviews?date=2026-12-13');
+    const main = page.getByRole('main');
+    await main.getByRole('button', { name: 'Khoảng ngày', exact: true }).click();
+    await page.getByRole('button', { name: 'Từ ngày', exact: true }).click();
+    await page.getByRole('group', { name: 'Danh sách ngày', exact: true }).getByRole('button', { name: '14/12/2026', exact: true }).click();
+    await page.getByRole('button', { name: 'Đến ngày', exact: true }).click();
+    await page.getByRole('group', { name: 'Danh sách ngày', exact: true }).getByRole('button', { name: '15/12/2026', exact: true }).click();
+    await page.locator('.iw-range-popover').getByRole('button', { name: 'Xong', exact: true }).click();
+    await expect(main.locator('.iw-rich-appointment')).toHaveCount(2);
+    await main.locator('.iw-rich-appointment-open').first().click();
+    await expect(main.locator('.ci-detail')).toBeVisible();
+    expect(await page.locator('body').evaluate(element => getComputedStyle(element).overflow)).not.toBe('hidden');
+    await main.getByRole('link', { name: 'Lịch phỏng vấn', exact: true }).click();
+    await expect(page).toHaveURL(/from=2026-12-14/); await expect(page).toHaveURL(/to=2026-12-15/);
+    await expect(main.locator('.iw-rich-appointment')).toHaveCount(2);
+    await main.getByRole('button', { name: 'Khoảng ngày', exact: true }).click();
+    await page.getByRole('button', { name: 'Đến ngày', exact: true }).click();
+    await page.getByRole('group', { name: 'Danh sách ngày', exact: true }).getByRole('button', { name: '12/12/2026', exact: true }).click();
+    await expect(page.locator('.iw-range-popover').getByRole('alert')).toBeVisible();
+    await page.locator('.iw-range-popover').getByRole('button', { name: 'Đặt lại', exact: true }).click();
+    await expect(page).not.toHaveURL(/from=|to=/);
+    await page.goto('/candidate/interviews?date=2026-12-13&from=invalid');
+    await expect(main.getByRole('alert')).toContainText('Khoảng ngày không hợp lệ');
+    await main.getByRole('button', { name: 'Đặt lại', exact: true }).click();
+    await expect(main.locator('.iw-rich-appointment')).toHaveCount(6);
+});
+
 test('candidate calendar supports all views and confirms the current invitation with versioned API data', async ({ page }) => {
     await mkdir(directory, { recursive: true });
     await page.goto('/candidate/interviews?date=2026-12-13');
