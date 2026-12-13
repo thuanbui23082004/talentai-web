@@ -1,5 +1,13 @@
 # Trạng thái triển khai
 
+## Card lịch Ngày, kéo đổi lịch và xử lý trạng thái hồ sơ (2026-12-13)
+
+- Nới padding desktop 20/24/20px, mobile 14/16/16px, giữ khung cố định và cuộn nội bộ. Card Ngày theo ảnh: ô ngày/giờ, vòng, trạng thái, vị trí/hình thức, footer avatar/tên ứng viên. Lưới Ngày tăng khoảng giờ để chứa card đầy đủ; Tuần giữ thang giờ gọn.
+- Dùng dnd-kit sẵn có cho Ngày/Tuần, hỗ trợ chuột/cảm ứng/bàn phím, bước 15 phút, đổi ngày và giữ đúng thời lượng. Chỉ kéo lịch tương lai chưa kết thúc/hủy/có kết quả. Thả mở xác nhận thời gian cũ/mới; PATCH chỉ version và thời gian, không auto retry. Có giữ lịch cũ, chặn quá khứ/trùng đã biết, xung đột version bắt tải/xem lại, giữ đề xuất khi lỗi. Lời mời đã gửi cần ứng viên xác nhận lại theo backend.
+- Chẩn đoán thật lỗi Đang xem xét → Phù hợp: hồ sơ Frontend Junior đã `shortlisted/version=2` trong PostgreSQL nhưng projection vẫn `reviewing/version=1`; task CDC FAILED. Đã restart task và snapshot giới hạn đúng hồ sơ/lịch sử qua connector tạm, khôi phục projection version 2 và lịch sử 0/1/2, giữ cấu hình/offset luồng chính; không sửa trạng thái hồ sơ hoặc gửi lời mời thật.
+- BFF giữ mã STALE_VERSION; UI có thông báo riêng và làm mới chi tiết/bảng/danh sách song song sau cập nhật/lỗi. Chi tiết giữ version đã xác nhận khi projection cũ trả về. Chi tiết triển khai: `docs/interview-calendar-rescheduling.md`; ảnh tại `artifacts/interview-workspace/index.html`.
+- Nghiệm thu: typecheck, lint, production build, 127 file / 1.045 unit test và 43 E2E phỏng vấn pass. Có kiểm tra kéo bằng chuột/bàn phím, đổi ngày, thả ngoài vùng cuộn/header, hủy không ghi, giữ thời lượng, revision, version cũ, backend trùng lịch, tải lại chi tiết ứng viên và viewport 375/1280/1600px. Frontend 5173 đã nạp build mới, HTTP 200. Một lượt unit timeout khi chạy cùng browser; chạy độc lập lại đủ 1.045/1.045 pass, không đổi timeout của test.
+
 ## Sidebar và khung lịch phỏng vấn rộng, gọn (2026-12-13)
 
 - Sidebar 288–328px, lịch tháng căn giữa tiêu đề với bộ chọn tháng/năm, ô ngày đều 40px, viền hôm nay/ngày chọn/chấm lịch và tổng số buổi của ngày được chọn. Buổi qua đêm đánh dấu đúng các ngày liên quan.

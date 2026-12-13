@@ -1,5 +1,20 @@
 # TalentAI — Đặc tả UI dùng chung
 
+## Card lịch Ngày và đổi thời gian — 2026-12-13
+
+Theo phản hồi mới, nới padding trang desktop lên 20px trên/24px hai bên/20px dưới,
+mobile 14/16/16px. Card Ngày theo ảnh tham chiếu: ô ngày giờ tím nhạt bên trái,
+vòng phỏng vấn và trạng thái ở đầu, vị trí/hình thức ở giữa và ứng viên/avatar
+ở chân có đường phân cách. Không thêm danh sách người phỏng vấn. Giữ một liên
+kết mở chi tiết và một nút kéo riêng khi nghiệp vụ cho phép. Lưới Ngày dùng
+160px/giờ, card tối thiểu 156px; Tuần giữ 56px/giờ và card 64px. Ngày trống vẫn
+08:00–18:00; có lịch thì cuộn gần buổi đầu để giảm vùng trống trước cuộc hẹn.
+
+Dùng dnd-kit hiện có, kéo đến giờ/ngày khác và mở xác nhận Trước/Sau, không lưu
+ngay khi thả. Nhãn rõ lời mời đã gửi cần ứng viên xác nhận lại; lịch nháp vẫn
+riêng tư. Có bàn phím, hủy, tải/lỗi, trùng lịch và kiểm tra lại version. Chi tiết
+quy tắc và chẩn đoán lệch trạng thái tại `docs/interview-calendar-rescheduling.md`.
+
 ## Khung lịch phỏng vấn nhà tuyển dụng — 2026-12-13
 
 Trang lịch dùng trọn chiều cao còn lại dưới header TalentAI, không cuộn ngoài.
