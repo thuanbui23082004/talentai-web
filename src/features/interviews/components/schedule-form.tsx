@@ -24,6 +24,7 @@ import { addDays, dateLabel, localDay, localInputToISO, timeLabel, toLocalInput 
 import type { RecruiterInterview } from '../types';
 import { ScheduleAvatar, ScheduleError } from './schedule-shared';
 import { SchedulePicker } from './schedule-picker';
+import { ScheduleDateTimeField } from './schedule-date-time-field';
 import './schedule.css';
 import './schedule-form-layout.css';
 
@@ -102,7 +103,7 @@ export function ScheduleFormDialog({ item, day, startHour = 9, applicationId, jo
     return <Modal open onOpenChange={open => { if (!open && !busy) close(); }}><ModalContent
         title={picker === 'job' ? 'Chọn vị trí tuyển dụng' : picker === 'applicant' ? 'Chọn ứng viên' : confirm ? 'Xác nhận gửi lời mời' : item ? 'Chỉnh sửa lịch phỏng vấn' : 'Đặt lịch phỏng vấn'}
         description={picker === 'applicant' ? selectedPosition?.title ?? 'Ứng viên đã qua sàng lọc của vị trí đang chọn.' : picker === 'job' ? 'Chọn vị trí bạn muốn đặt lịch phỏng vấn.' : confirm ? 'Kiểm tra lịch hẹn trước khi gửi đến ứng viên.' : 'Một lịch hẹn rõ ràng cho cuộc trò chuyện hiệu quả.'}
-        className="iw-dialog iw-form-dialog" bodyClassName={`iw-dialog-body${picker ? ' iw-picker-body' : ''}`} footer={picker ? undefined : footer} footerClassName="iw-form-footer">
+        className="iw-dialog iw-form-dialog iw-centered-booking" headerClassName="iw-form-header" bodyClassName={`iw-dialog-body${picker ? ' iw-picker-body' : ''}`} footer={picker ? undefined : footer} footerClassName="iw-form-footer">
         {picker ? <SchedulePicker key={picker} kind={picker} selected={picker === 'job' ? selectedJob : selectedApplication}
             options={picker === 'job' ? (jobs.data ?? []).map(job => {
                 const counts = job.stats?.byStatus;
@@ -125,13 +126,15 @@ export function ScheduleFormDialog({ item, day, startHour = 9, applicationId, jo
             <fieldset disabled={busy}>
                 <div className="iw-form-section"><h3>Thông tin lịch hẹn</h3>
                     {item ? <div className="iw-selected-person"><ScheduleAvatar name={item.candidate?.fullName} src={editingApplicant.data?.avatarUrl} /><div><strong>{item.candidate?.fullName ?? 'Ứng viên'}</strong><p>{item.jobTitle ?? 'Vị trí tuyển dụng'}</p></div></div> : lockedApplicant ? <>
+                        <div className="iw-form-grid iw-booking-identity">
                         <div className="iw-fixed-position"><span>Vị trí tuyển dụng</span><strong>{selectedApplicant?.jobTitle || lockedApplicant.jobTitle || 'Vị trí ứng tuyển của hồ sơ'}</strong></div>
                         <div><p className="iw-fixed-label">Ứng viên</p><div className="iw-selected-person"><ScheduleAvatar name={selectedApplicant?.fullName} src={selectedApplicant?.avatarUrl} /><div><strong>{selectedApplicant?.fullName || 'Ứng viên'}</strong><p>{selectedApplicant?.email}</p></div></div></div>
+                        </div>
                         <p className="iw-info-note">Hồ sơ chỉ chuyển sang Đã lên lịch phỏng vấn sau khi tạo lịch và gửi lời mời thành công. Lưu nháp giữ nguyên trạng thái.</p>
                         {editingApplicant.isPending && <p role="status">Đang kiểm tra hồ sơ ứng viên…</p>}
                         {editingApplicant.isError && <ScheduleError error={editingApplicant.error} retry={() => void editingApplicant.refetch()} />}
                         {editingApplicant.isSuccess && !fixedEligible && <p className="iw-field-error" role="alert">Hồ sơ không còn ở trạng thái cho phép đặt lịch. Hãy đóng form và kiểm tra lại hồ sơ.</p>}
-                    </> : <>
+                    </> : <div className="iw-form-grid iw-booking-identity">
                         <div className="iw-choice-field"><label id="iw-job-label" htmlFor="iw-job">Vị trí tuyển dụng <span>*</span></label>
                             <Controller name="jobId" control={form.control} render={({ field }) => <button ref={field.ref} type="button" id="iw-job" className="iw-choice-card" data-selected={!!selectedJob} onBlur={field.onBlur} aria-label={selectedJob ? 'Đổi vị trí tuyển dụng' : 'Chọn vị trí tuyển dụng'} {...accessibility('jobId')} onClick={() => setPicker('job')}>
                                 <CandidateAvatar name={selectedPosition?.company.name || selectedPosition?.title || "TalentAI"} src={selectedPosition?.company.logoUrl} className="iw-picker-avatar" /><span className="iw-picker-copy"><strong>{selectedPosition?.title ?? (selectedJob ? 'Vị trí đã chọn' : 'Chọn vị trí tuyển dụng')}</strong><small>{jobs.isPending ? 'Đang tải vị trí…' : jobs.isError ? 'Không thể tải vị trí. Bấm để thử lại.' : selectedJob ? 'Vị trí tuyển dụng đang đặt lịch' : 'Chọn vị trí để xem ứng viên đủ điều kiện'}</small></span>{selectedJob ? <span className="iw-choice-change">Đổi</span> : <ChevronRight size={18} aria-hidden="true" />}
@@ -142,18 +145,20 @@ export function ScheduleFormDialog({ item, day, startHour = 9, applicationId, jo
                                 {selectedApplicant ? <CandidateAvatar name={selectedApplicant.fullName ?? 'Ứng viên'} src={selectedApplicant.avatarUrl} className="iw-picker-avatar" /> : <Users size={21} className="iw-choice-icon" aria-hidden="true" />}<span className="iw-picker-copy"><strong>{!selectedJob ? 'Chọn vị trí tuyển dụng trước' : noApplicants ? 'Chưa có ứng viên đã qua sàng lọc cho vị trí này' : selectedApplicant?.fullName || 'Chọn ứng viên'}</strong>{selectedJob && !noApplicants && <small>{applicants.isPending ? 'Đang tải ứng viên…' : applicants.isError ? 'Không thể tải ứng viên. Bấm để thử lại.' : selectedApplicant?.email || 'Chỉ hiển thị ứng viên đã qua sàng lọc'}</small>}</span>{selectedApplicant ? <span className="iw-choice-change">Đổi</span> : selectedJob && !noApplicants && <ChevronRight size={18} aria-hidden="true" />}
                             </button>} />{fieldError('applicationId')}
                         </div>
-                    </>}
+                    </div>}
                     <label htmlFor="iw-round">Tên vòng phỏng vấn <span>*</span><Input id="iw-round" placeholder="VD: Vòng 2 · Phỏng vấn kỹ thuật chuyên sâu" maxLength={200} {...form.register('round')} {...accessibility('round')} />{fieldError('round')}</label>
                 </div>
                 <div className="iw-form-section"><h3>Thời gian & địa điểm</h3>
-                    <div className="iw-form-grid"><label htmlFor="iw-start">Bắt đầu <span>*</span><Input id="iw-start" type="datetime-local" {...form.register('start')} {...accessibility('start')} />{fieldError('start')}</label><label htmlFor="iw-end">Kết thúc <span>*</span><Input id="iw-end" type="datetime-local" {...form.register('end')} {...accessibility('end')} />{fieldError('end')}</label></div>
+                    <div className="iw-form-grid">{(['start', 'end'] as const).map(name => <Controller key={name} name={name} control={form.control} render={({ field }) => <ScheduleDateTimeField id={`iw-${name}`} label={name === 'start' ? 'Bắt đầu' : 'Kết thúc'} value={field.value} onChange={field.onChange} onBlur={field.onBlur} inputRef={field.ref} invalid={!!errors[name]} describedBy={errors[name] ? `iw-error-${name}` : undefined} error={errors[name]?.message} />} />)}</div>
+                    <div className="iw-form-grid iw-booking-options">
                     <label htmlFor="iw-timezone"><span className="iw-label-icon">Múi giờ</span><select id="iw-timezone" {...form.register('timezone')}>{[INTERVIEW_TIMEZONE, 'Asia/Bangkok', 'Asia/Singapore', 'Asia/Tokyo', 'UTC'].map(zone => <option value={zone} key={zone}>{zone}{zone === INTERVIEW_TIMEZONE ? ' (GMT+7)' : ''}</option>)}</select>{fieldError('timezone')}</label>
-                    <Controller name="mode" control={form.control} render={({ field }) => <div className="iw-mode-selector" role="group" aria-label="Hình thức phỏng vấn"><button type="button" aria-pressed={field.value === 'online'} onClick={() => field.onChange('online')}><Video size={17} />Trực tuyến</button><button type="button" aria-pressed={field.value === 'offline'} onClick={() => field.onChange('offline')}><MapPin size={17} />Trực tiếp</button></div>} />
+                    <div className="iw-booking-mode"><span>Hình thức phỏng vấn</span><Controller name="mode" control={form.control} render={({ field }) => <div className="iw-mode-selector" role="group" aria-label="Hình thức phỏng vấn"><button type="button" aria-pressed={field.value === 'online'} onClick={() => field.onChange('online')}><Video size={17} />Trực tuyến</button><button type="button" aria-pressed={field.value === 'offline'} onClick={() => field.onChange('offline')}><MapPin size={17} />Trực tiếp</button></div>} /></div>
+                    </div>
                     {mode === 'online' ? <label htmlFor="iw-meeting">Liên kết cuộc họp <span>*</span><Input id="iw-meeting" placeholder="https://meet.google.com/…" {...form.register('meetingUrl')} {...accessibility('meetingUrl')} />{fieldError('meetingUrl')}<small>Thêm liên kết Google Meet, Zoom, Teams hoặc nền tảng doanh nghiệp sử dụng.</small></label> : <label htmlFor="iw-location">Địa điểm phỏng vấn <span>*</span><Input id="iw-location" placeholder="Tên phòng họp, địa chỉ văn phòng…" maxLength={1000} {...form.register('location')} {...accessibility('location')} />{fieldError('location')}</label>}
                     {item && item.invitationStatus !== 'draft' && <p className="iw-info-note">Đổi thời gian, vòng hoặc địa điểm sẽ yêu cầu ứng viên xác nhận lại lời mời.</p>}
                 </div>
-                <div className="iw-form-section"><h3>Lời nhắn</h3>
-                    <label htmlFor="iw-message">Lời nhắn cho ứng viên <small>Không bắt buộc</small><Textarea id="iw-message" placeholder="Hướng dẫn tham gia, nội dung cần chuẩn bị…" rows={4} maxLength={3000} {...form.register('message')} {...accessibility('message')} />{fieldError('message')}</label>
+                <div className="iw-form-section">
+                    <label htmlFor="iw-message">Lời nhắn cho ứng viên <small>Không bắt buộc</small><Textarea id="iw-message" placeholder="Hướng dẫn tham gia, nội dung cần chuẩn bị…" rows={3} maxLength={3000} {...form.register('message')} {...accessibility('message')} />{fieldError('message')}</label>
                 </div>
             </fieldset>
             {error && <ScheduleError error={error} />}
