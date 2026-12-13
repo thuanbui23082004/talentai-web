@@ -42,7 +42,7 @@ test('sidebar expands and collapses on desktop and uses a keyboard accessible mo
   const toggle = page.getByRole('button', { name: 'Mở rộng sidebar', exact: true });
   await expect(sidebar.getByRole('button', { name: 'Mở rộng sidebar', exact: true })).toBeVisible();
   const logo = page.locator('.recruiter-header > .recruiter-brand');
-  await expect(logo).toHaveCSS('width', '148px');
+  await expect(logo).toHaveCSS('width', '128px');
   const logoBounds = await logo.boundingBox();
   const toggleBounds = await toggle.boundingBox();
   expect(toggleBounds!.y).toBeGreaterThanOrEqual(logoBounds!.y + logoBounds!.height);
