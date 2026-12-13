@@ -13,7 +13,7 @@ import { formatDate, formatMonthYear, formatProfilePeriod } from "@/lib/utils";
 import { JOB_APPLICANT_TRANSITIONS } from "@/lib/api/job-applicant-transitions";
 import { useJobApplicant, useJobApplicantResume } from "../../hooks/use-recruiter-applications";
 import { useJobPipelineMove } from "../../hooks/use-job-pipeline";
-import { JOB_APPLICANT_STATUS_LABELS } from "../../job-applicant-messages";
+import { JOB_APPLICANT_STATUS_LABELS, jobApplicantStatusError } from "../../job-applicant-messages";
 import type { JobApplicant } from "../../types";
 import { JobApplicantCvDialog } from "./job-applicant-cv-dialog";
 import { ApplicationMatchPanel } from "@/features/matching";
@@ -118,7 +118,7 @@ function ApplicantContent({ id }: { id: string }) {
                     <Select aria-label="Chuyển trạng thái hồ sơ" value={item.status} disabled={move.isPending || targets.length === 0} options={[{ value: item.status, label: JOB_APPLICANT_STATUS_LABELS[item.status], disabled: true }, ...targets.map(status => ({ value: status, label: JOB_APPLICANT_STATUS_LABELS[status] }))]} onValueChange={value => { const status = targets.find(target => target === value); if (status) update(status); }} />
                     </div>
                     {move.isSuccess && <ActionFeedback title="Đã cập nhật trạng thái hồ sơ." />}
-                    {move.isError && <ActionFeedback variant="error" title="Không thể cập nhật trạng thái. Vui lòng tải lại hồ sơ trước khi thử lại." />}
+                    {move.isError && <ActionFeedback variant="error" title={jobApplicantStatusError(move.error)} />}
                 </section>
                 <article className="candidate-detail-panel job-applicant-profile">
                     <section className="candidate-resume-section"><h2>Tổng quan</h2>{item.coverLetter ? <p>{item.coverLetter}</p> : <div className="job-applicant-empty-summary"><Info size={15} aria-hidden="true" /><em>Ứng viên chưa thêm phần giới thiệu tổng quan.</em></div>}</section>

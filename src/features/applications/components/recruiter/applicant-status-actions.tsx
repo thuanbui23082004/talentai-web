@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Button, Modal, ModalContent, useToast } from "@/components/ui";
 import { JOB_APPLICANT_TRANSITIONS } from "@/lib/api/job-applicant-transitions";
-import { JOB_APPLICANT_STATUS_LABELS } from "../../job-applicant-messages";
+import { JOB_APPLICANT_STATUS_LABELS, jobApplicantStatusError } from "../../job-applicant-messages";
 import { useJobPipelineMove } from "../../hooks/use-job-pipeline";
 import type { JobApplicant } from "../../types";
 
@@ -27,7 +27,7 @@ export function ApplicantStatusActions({ applicant, onUpdated, compact = false }
     function updateStatus(status: JobApplicant["status"]) {
         move.mutate({ id: applicant.id, values: { status, version: applicant.version } }, {
             onSuccess: () => { setConfirmation(null); toast({ title: 'Đã cập nhật trạng thái hồ sơ.' }); },
-            onError: () => toast({ title: 'Chưa thể đổi trạng thái', description: 'Hồ sơ có thể vừa được cập nhật. Vui lòng tải lại kết quả rồi thử lại.', variant: 'error' }),
+            onError: error => toast({ title: 'Chưa thể đổi trạng thái', description: jobApplicantStatusError(error), variant: 'error' }),
             onSettled: onUpdated,
         });
     }

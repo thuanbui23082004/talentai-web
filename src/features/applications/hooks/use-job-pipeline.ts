@@ -41,12 +41,13 @@ export function useJobPipelineMove(jobId: string) {
       );
     },
     // Refresh even after a timeout/conflict: the server may have already saved the change.
-    onSettled: async () => {
+    onSettled: async (_data, _error, variables) => {
       await Promise.all([client.invalidateQueries({
         queryKey: recruiterApplicationKeys.jobPipeline(user?.id, jobId)
       }), client.invalidateQueries({
         queryKey: recruiterApplicationKeys.jobApplicantsForJob(user?.id, jobId)
-      })]);
+      }), client.invalidateQueries({ queryKey: recruiterApplicationKeys.jobApplicant(user?.id, variables.id) }),
+      client.invalidateQueries({ queryKey: recruiterApplicationKeys.all })]);
     }
   });
 }
