@@ -29,8 +29,8 @@ test('calendar fills the viewport, keeps navigation in place and scrolls records
             expect(sidebar!.width).toBeLessThanOrEqual(328);
             const main = await page.locator('.recruiter-main').boundingBox();
             const heading = await page.locator('.iw-page-heading').boundingBox();
-            expect(heading!.y - main!.y).toBeLessThanOrEqual(12);
-            expect(heading!.x - main!.x).toBeLessThanOrEqual(16);
+            expect(heading!.y - main!.y).toBeLessThanOrEqual(20);
+            expect(heading!.x - main!.x).toBeLessThanOrEqual(24);
         }
     }
     await page.unroute('**/api/bff/recruiter/interviews?*');

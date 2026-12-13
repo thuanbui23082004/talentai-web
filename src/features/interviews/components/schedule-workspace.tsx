@@ -23,12 +23,15 @@ import { ScheduleMiniCalendar } from './schedule-mini-calendar';
 import { ScheduleFilters, scheduleFilters } from './schedule-filters';
 import { ScheduleListTools } from './schedule-list-tools';
 import { ScheduleNextInterview } from './schedule-next-interview';
+import { ScheduleMoveDialog } from './schedule-move-dialog';
+import type { InterviewMove } from '../schedule-move';
 import { ScheduleError, ScheduleLoading } from './schedule-shared';
 import './schedule.css';
 import './schedule-layout.css';
 import './schedule-refinements.css';
 import './schedule-cards.css';
 import './schedule-workspace-shell.css';
+import './schedule-day-events.css';
 
 const views: { value: InterviewView; label: string }[] = [{ value: 'agenda', label: 'Danh sách' }, { value: 'day', label: 'Ngày' }, { value: 'week', label: 'Tuần' }, { value: 'month', label: 'Tháng' }];
 function validDay(value: string | null, fallback: string) { return value && /^\d{4}-\d{2}-\d{2}$/.test(value) && !isNaN(Date.parse(value)) && Number(value.slice(0, 4)) > 99 ? value : fallback; }
@@ -46,6 +49,7 @@ export function ScheduleWorkspace() {
     const filter = scheduleFilters.includes(params.get('filter') as InterviewFilter) ? params.get('filter') as InterviewFilter : 'all';
     const [miniMonth, setMiniMonth] = useState(day.slice(0, 7));
     const [panel, setPanel] = useState<'date' | 'filters' | null>(null);
+    const [move, setMove] = useState<InterviewMove>();
     const [newSchedule, setNewSchedule] = useState<{ day: string; startHour?: number; applicationId?: string; jobId?: string } | undefined>(() => params.get('create') === '1' ? { day, applicationId: params.get('applicationId') ?? undefined, jobId: params.get('jobId') ?? undefined } : undefined);
     const selectedId = params.get('interview'); const selectedJob = params.get('jobId') || undefined;
     const returnTo = calendarReturnPath(`${pathname}?${params}`);
@@ -99,11 +103,12 @@ export function ScheduleWorkspace() {
             {!compact && <aside className="iw-sidebar" aria-label="Ngày và bộ lọc phỏng vấn">{miniCalendar}<section className="iw-sidebar-filters" aria-label="Lọc lịch phỏng vấn">{filterFields}</section></aside>}
             <section className="iw-main-calendar" aria-label="Lịch phỏng vấn của doanh nghiệp">
                 <ScheduleListTools search={search} from={from} to={to} datesValid={datesValid} change={change} />
-                {!datesValid ? <div className="iw-error" role="alert">Khoảng ngày không hợp lệ. Hãy kiểm tra lại bộ lọc.</div> : query.isPending ? <ScheduleLoading /> : query.isError ? <ScheduleError error={query.error} retry={() => void query.refetch()} /> : view === 'agenda' ? <AgendaCalendar identities={identities.data} items={visible} anchor={day} filtered={active} clear={resetFilters} detailHref={detailHref} create={() => setNewSchedule({ day })} /> : view === 'month' ? <MonthCalendar day={day} items={visible} detailHref={detailHref} select={date => selectDay(date, 'day')} /> : <TimeCalendar identities={identities.data} day={day} items={visible} filtered={active} clear={resetFilters} nextAction={view === 'day' ? <ScheduleNextInterview day={day} select={date => selectDay(date, 'day')} /> : undefined} week={view === 'week'} detailHref={detailHref} create={(date, hour) => setNewSchedule({ day: date, startHour: hour })} />}
+                {!datesValid ? <div className="iw-error" role="alert">Khoảng ngày không hợp lệ. Hãy kiểm tra lại bộ lọc.</div> : query.isPending ? <ScheduleLoading /> : query.isError ? <ScheduleError error={query.error} retry={() => void query.refetch()} /> : view === 'agenda' ? <AgendaCalendar identities={identities.data} items={visible} anchor={day} filtered={active} clear={resetFilters} detailHref={detailHref} create={() => setNewSchedule({ day })} /> : view === 'month' ? <MonthCalendar day={day} items={visible} detailHref={detailHref} select={date => selectDay(date, 'day')} /> : <TimeCalendar onMove={setMove} identities={identities.data} day={day} items={visible} filtered={active} clear={resetFilters} nextAction={view === 'day' ? <ScheduleNextInterview day={day} select={date => selectDay(date, 'day')} /> : undefined} week={view === 'week'} detailHref={detailHref} create={(date, hour) => setNewSchedule({ day: date, startHour: hour })} />}
             </section>
         </div>
         <Modal open={panel === 'date'} onOpenChange={open => { if (!open) setPanel(null); }}><ModalContent title="Chọn ngày phỏng vấn" className="iw-dialog iw-date-picker">{miniCalendar}</ModalContent></Modal>
         <Modal open={panel === 'filters'} onOpenChange={open => { if (!open) setPanel(null); }}><ModalContent title="Bộ lọc lịch" className="iw-dialog iw-filter-sheet" style={{ translate: '0 0', transform: 'none' }}>{filterFields}<Button className="iw-apply-filters" onClick={() => setPanel(null)}>Xem lịch</Button></ModalContent></Modal>
         {newSchedule && <ScheduleFormDialog {...newSchedule} close={() => { setNewSchedule(undefined); if (params.has('create')) change({ create: undefined, applicationId: undefined }); }} />}
+        {move && <ScheduleMoveDialog move={move} items={query.data ?? []} avatarUrl={identities.data?.[move.item.applicationId]?.avatarUrl} close={() => setMove(undefined)} />}
     </div>;
 }

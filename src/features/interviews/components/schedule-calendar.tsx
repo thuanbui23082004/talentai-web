@@ -10,6 +10,9 @@ import { ScheduleAvatar, ScheduleEmpty, ScheduleStatus } from './schedule-shared
 import { useScheduleClock } from '../hooks/use-schedule';
 import type { InterviewIdentityMap } from '../services/interview-identities';
 import { ScheduleAppointmentCard } from './schedule-appointment-card';
+import { ScheduleTimeDrag, ScheduleTimeColumn } from './schedule-time-drag';
+import { ScheduleTimeEvent } from './schedule-time-event';
+import type { InterviewMove } from '../schedule-move';
 
 type Audience = 'recruiter' | 'candidate';
 type CalendarActions = { items: RecruiterInterview[]; detailHref: (id: string) => string; filtered?: boolean; clear?: () => void; audience?: Audience; identities?: InterviewIdentityMap };
@@ -37,10 +40,10 @@ export function AgendaCalendar({ items, detailHref, create, filtered, clear, anc
     </section>)}</div>;
 }
 
-export function TimeCalendar({ day, items, week, detailHref, create, filtered, clear, nextAction, identities, audience = 'recruiter' }: CalendarActions & { day: string; week: boolean; create?: (day: string, hour: number) => void; nextAction?: ReactNode }) {
+export function TimeCalendar({ day, items, week, detailHref, create, filtered, clear, nextAction, identities, onMove, audience = 'recruiter' }: CalendarActions & { day: string; week: boolean; create?: (day: string, hour: number) => void; nextAction?: ReactNode; onMove?: (move: InterviewMove) => void }) {
     const now = useScheduleClock(); const scroll = useRef<HTMLDivElement>(null);
-    const hourHeight = 56, minuteHeight = hourHeight / 60;
-    const minimumCardHeight = audience === 'recruiter' ? week ? 48 : 80 : 32;
+    const hourHeight = audience === 'recruiter' && !week ? 160 : 56, minuteHeight = hourHeight / 60;
+    const minimumCardHeight = audience === 'recruiter' ? week ? 64 : 156 : 32;
     const days = week ? Array.from({ length: 7 }, (_, index) => addDays(weekStart(day), index)) : [day];
     const segments = days.map(date => layoutDay(items, date, (minimumCardHeight + 4) / minuteHeight));
     const firstHour = Math.min(8, ...segments.flat().map(event => Math.floor(event.start / 60)));
@@ -54,27 +57,30 @@ export function TimeCalendar({ day, items, week, detailHref, create, filtered, c
     const today = localDay(new Date(now).toISOString());
     const nowMinutes = Number(timeLabel(new Date(now).toISOString()).slice(0, 2)) * 60 + Number(timeLabel(new Date(now).toISOString()).slice(3));
     const onlyOutsideBusinessHours = segments.flat().length > 0 && segments.flat().every(event => event.start >= 18 * 60 || event.end <= 8 * 60);
-    const initialHour = onlyOutsideBusinessHours ? Math.floor(Math.min(...segments.flat().map(event => event.start)) / 60) : 8;
-    useEffect(() => { if (scroll.current) scroll.current.scrollTop = Math.max(0, (initialHour - firstHour) * hourHeight); }, [day, week, firstHour, initialHour]);
+    const initialHour = audience === 'recruiter' && !week && !segments.every(events => events.length === 0)
+        ? Math.max(firstHour, Math.floor(Math.min(...segments.flat().map(event => event.start)) / 60) - 1)
+        : onlyOutsideBusinessHours ? Math.floor(Math.min(...segments.flat().map(event => event.start)) / 60) : 8;
+    useEffect(() => { if (scroll.current) scroll.current.scrollTop = Math.max(0, (initialHour - firstHour) * hourHeight); }, [day, week, firstHour, initialHour, hourHeight]);
     const empty = segments.every(events => events.length === 0);
-    return <div className="iw-time-view">{empty && <div className="iw-day-empty" role="status"><p>{filtered ? 'Không có lịch phù hợp' : week ? 'Chưa có lịch phỏng vấn trong tuần' : `Chưa có lịch phỏng vấn ngày ${dateLabel(day).slice(0, 5)}`}</p>{filtered ? <Button variant="ghost" onClick={clear}>Xóa bộ lọc</Button> : nextAction}</div>}<div ref={scroll} className={`iw-time-scroll${week ? ' iw-week-view' : ' iw-day-view'}`}><div className="iw-time-calendar" style={{ '--iw-day-count': days.length, '--iw-hour-height': `${hourHeight}px`, minWidth: week ? 68 + 7 * minimumWeekColumn : 68 + maxColumns * 150 } as CSSProperties}>
+    return <ScheduleTimeDrag now={now} onMove={onMove} scrollRef={scroll}><div className="iw-time-view">{empty && <div className="iw-day-empty" role="status"><p>{filtered ? 'Không có lịch phù hợp' : week ? 'Chưa có lịch phỏng vấn trong tuần' : `Chưa có lịch phỏng vấn ngày ${dateLabel(day).slice(0, 5)}`}</p>{filtered ? <Button variant="ghost" onClick={clear}>Xóa bộ lọc</Button> : nextAction}</div>}<div ref={scroll} className={`iw-time-scroll${week ? ' iw-week-view' : ' iw-day-view'}`}><div className="iw-time-calendar" style={{ '--iw-day-count': days.length, '--iw-hour-height': `${hourHeight}px`, minWidth: week ? 68 + 7 * minimumWeekColumn : 68 + maxColumns * (audience === 'recruiter' ? 420 : 150) } as CSSProperties}>
         <div className="iw-time-heading"><span>GMT+7</span>{week && days.map(date => <div key={date} className={date === today ? 'iw-time-day iw-is-today' : 'iw-time-day'}><span>{dateLabel(date, { weekday: 'short' })}</span><strong>{date.slice(-2)}</strong></div>)}</div>
         <div className="iw-time-body"><div className="iw-hours" aria-hidden="true">{hours.map(hour => <div key={hour}>{String(hour).padStart(2, '0')}:00</div>)}<div className="iw-hour-end">{String(lastHour).padStart(2, '0')}:00</div></div>
-            {days.map((date, index) => <div className="iw-time-column" key={date} style={{ paddingBottom: tailPadding }} aria-label={dateLabel(date)}>
+            {days.map((date, index) => <ScheduleTimeColumn key={date} day={date} firstHour={firstHour} minuteHeight={minuteHeight} paddingBottom={tailPadding} enabled={!!onMove}>
                 {hours.map(hour => create ? <button type="button" className="iw-hour-slot" key={hour} title={`Đặt lịch ${String(hour).padStart(2, '0')}:00`} aria-label={`Đặt lịch ${hour}:00 ngày ${dateLabel(date)}`} onClick={() => create(date, hour)}><span><Plus size={14} />Đặt lịch</span></button> : <div className="iw-hour-slot iw-readonly-slot" key={hour} aria-hidden="true" />)}
                 {segments[index].map(({ item, start, end, column, columns }) => {
                     const height = Math.max(minimumCardHeight, (end - start) * minuteHeight - 4); const compact = height < (audience === 'candidate' ? 48 : 72);
-                    return <article key={item.id} data-interview-id={item.id} className={`iw-time-event iw-event-${displayStatus(item)}${compact ? ' iw-short-event' : ''}${audience === 'recruiter' ? ' iw-recruiter-event' : ''}`}
+                    if (audience === 'recruiter') return <ScheduleTimeEvent key={item.id} item={item} day={date} href={detailHref(item.id)} week={week} now={now} minuteHeight={minuteHeight} movable={!!onMove} identity={identities?.[item.applicationId]} tooltip={eventTooltip(item)} label={eventLabel(item)} style={{ top: (start - firstHour * 60) * minuteHeight + 2, height, left: `calc(${column * 100 / columns}% + 6px)`, width: `calc(${100 / columns}% - 12px)` }} />;
+                    return <article key={item.id} data-interview-id={item.id} className={`iw-time-event iw-event-${displayStatus(item)}${compact ? ' iw-short-event' : ''}`}
                         style={{ top: (start - firstHour * 60) * minuteHeight + 2, height, left: `calc(${column * 100 / columns}% + 4px)`, width: `calc(${100 / columns}% - 8px)` }}>
                         <Tooltip content={eventTooltip(item, audience)}><Link href={detailHref(item.id)} className="iw-time-event-open" aria-label={eventLabel(item, audience)}>
-                            {audience === 'recruiter' ? <><span className="iw-time-event-head"><ScheduleAvatar name={item.candidate?.fullName} src={identities?.[item.applicationId]?.avatarUrl} small /><strong>{nameOf(item)}</strong><ScheduleStatus item={item} /></span><span className="iw-time-event-meta"><time>{timeLabel(item.startTime)}–{timeLabel(item.endTime)}</time><span>{interviewDuration(item)}</span></span><span className="iw-time-event-context">{item.round?.trim() ? `${item.round} · ` : ''}{item.jobTitle || 'Vị trí tuyển dụng'}</span></> : compact ? <span className="iw-short-line"><time>{timeLabel(item.startTime)}–{timeLabel(item.endTime)}</time><span aria-hidden="true">·</span><strong>{nameOf(item, audience)}</strong></span> : <><span className="iw-time-event-head"><strong>{nameOf(item, audience)}</strong></span><span className="iw-time-event-meta"><time>{timeLabel(item.startTime)}–{timeLabel(item.endTime)}</time><span className="iw-event-job">{secondaryOf(item, audience)}</span></span></>}
+                            {compact ? <span className="iw-short-line"><time>{timeLabel(item.startTime)}–{timeLabel(item.endTime)}</time><span aria-hidden="true">·</span><strong>{nameOf(item, audience)}</strong></span> : <><span className="iw-time-event-head"><strong>{nameOf(item, audience)}</strong></span><span className="iw-time-event-meta"><time>{timeLabel(item.startTime)}–{timeLabel(item.endTime)}</time><span className="iw-event-job">{secondaryOf(item, audience)}</span></span></>}
                         </Link></Tooltip>
                     </article>;
                 })}
                 {date === today && nowMinutes >= firstHour * 60 && nowMinutes < lastHour * 60 && <div className="iw-now-line" aria-label="Thời gian hiện tại" style={{ top: (nowMinutes - firstHour * 60) * minuteHeight }}><span /></div>}
-            </div>)}
+            </ScheduleTimeColumn>)}
         </div>
-    </div></div></div>;
+    </div></div></div></ScheduleTimeDrag>;
 }
 
 export function MonthCalendar({ day, items, select, detailHref, audience = 'recruiter' }: CalendarActions & { day: string; select: (day: string) => void }) {

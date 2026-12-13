@@ -119,8 +119,8 @@ test('late short events and a 45 minute appointment stay readable and separate i
         await page.goto(`/recruiter/interviews?date=2026-12-11&view=${view}`);
         const events = page.locator('.iw-time-event'); await expect(events).toHaveCount(3);
         const first = page.locator(`[data-interview-id="${items[0].id}"]`), second = page.locator(`[data-interview-id="${items[1].id}"]`);
-        expect(await first.evaluate(element => parseFloat((element as HTMLElement).style.top))).toBeCloseTo((22 * 60 + 43 - 8 * 60) * 56 / 60 + 2, 1);
-        const a = await first.boundingBox(), b = await second.boundingBox(); expect(a!.height).toBe(view === 'day' ? 80 : 48);
+        expect(await first.evaluate(element => parseFloat((element as HTMLElement).style.top))).toBeCloseTo((22 * 60 + 43 - 8 * 60) * (view === 'day' ? 160 : 56) / 60 + 2, 1);
+        const a = await first.boundingBox(), b = await second.boundingBox(); expect(a!.height).toBe(view === 'day' ? 156 : 64);
         expect(a!.x + a!.width).toBeLessThanOrEqual(b!.x);
         await expect(first).toContainText('22:43–22:45'); await expect(events.filter({ hasText: '21:00–21:45' })).toHaveCount(1);
         const scroll = page.locator('.iw-time-scroll'); await scroll.evaluate(element => { element.scrollTop = element.scrollHeight; });

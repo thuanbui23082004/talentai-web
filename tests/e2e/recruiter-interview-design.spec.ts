@@ -13,7 +13,7 @@ test('empty day keeps the grid and navigates to the next scheduled day', async (
     const calendar = page.getByRole('region', { name: 'Lịch phỏng vấn của doanh nghiệp' });
     await expect(calendar.getByText('Chưa có lịch phỏng vấn ngày 13/12', { exact: true })).toBeVisible();
     await expect(page.locator('.iw-hour-slot')).toHaveCount(10);
-    const first = await page.locator('.iw-hour-slot').first().boundingBox(); expect(first!.height).toBe(56);
+    const first = await page.locator('.iw-hour-slot').first().boundingBox(); expect(first!.height).toBe(160);
     await expect(calendar.locator('.iw-empty')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Đặt lịch', exact: true })).toHaveCount(1);
     await expect(page.getByRole('button', { name: 'Đến lịch tiếp theo', exact: true })).toBeVisible();
