@@ -14,6 +14,7 @@ import { dateLabel, localDay, resultLabels, timeLabel } from '../scheduling';
 import { ScheduleAvatar, ScheduleLoading, ScheduleStatus } from './schedule-shared';
 import { AddInterviewToCalendar, CandidateInterviewError, CandidateMeetingLink } from './candidate-interview-shared';
 import { CandidateInterviewResponseDialog } from './candidate-interview-response';
+import { interviewCardContent } from '../schedule-presentation';
 import './schedule.css';
 import './candidate-interviews.css';
 
@@ -27,7 +28,8 @@ export function CandidateInterviewDetail({ id }: { id: string }) {
     const accessLost = query.error instanceof ApiError && [401, 403, 404].includes(query.error.status);
     if (!item || accessLost) return <div className="candidate-page interview-workspace ci-detail">{back}<CandidateInterviewError error={query.error} retry={() => void query.refetch()} /></div>;
     const canRespond = canRespondToInterview(item, now); const meeting = interviewMeetingSchema.safeParse(item.meetingUrl);
-    return <div className="candidate-page interview-workspace ci-detail">{back}<header className="ci-detail-heading"><ScheduleAvatar name={item.company?.name} src={identities.data?.[item.applicationId]?.avatarUrl} /><div><p>{item.company?.name || 'Doanh nghiệp tuyển dụng'}</p><h1>{item.jobTitle || 'Buổi phỏng vấn'}</h1>{item.round && <span>{item.round}</span>}</div><ScheduleStatus item={item} /></header>
+    const card = interviewCardContent(item, 'candidate', identities.data?.[item.applicationId]);
+    return <div className="candidate-page interview-workspace ci-detail">{back}<header className="ci-detail-heading"><ScheduleAvatar name={card.avatarName} src={card.avatarUrl} company /><div><p>{card.subtitle}</p><h1>{card.title}</h1>{item.round && <span>{item.round}</span>}</div><ScheduleStatus item={item} /></header>
         {query.isError && <CandidateInterviewError error={query.error} retry={() => void query.refetch()} />}
         <div className="ci-detail-grid"><div className="ci-detail-main"><section className="ci-detail-card"><h2>Thông tin buổi phỏng vấn</h2><div className="ci-detail-time"><p>{dateLabel(item.startTime, { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' })}</p><strong>{timeLabel(item.startTime)}–{timeLabel(item.endTime)}</strong><span>Giờ Việt Nam · GMT+7{localDay(item.startTime) !== localDay(item.endTime) ? ` · Kết thúc ngày ${dateLabel(item.endTime)}` : ''}</span></div><dl className="ci-detail-facts"><div><dt>Hình thức</dt><dd>{item.mode === 'online' ? <>Trực tuyến</> : <>Trực tiếp</>}</dd></div>{item.interviewers?.length ? <div><dt>Người phỏng vấn</dt><dd>{item.interviewers.join(', ')}</dd></div> : null}<div><dt>{item.mode === 'online' ? 'Liên kết cuộc họp' : 'Địa điểm phỏng vấn'}</dt><dd className="ci-detail-location">{item.mode === 'online' ? <><span>{item.meetingUrl || 'Nhà tuyển dụng chưa cung cấp liên kết.'}</span>{meeting.success && <Button variant="outline" onClick={async () => { try { await navigator.clipboard.writeText(meeting.data); setCopied('Đã sao chép liên kết.'); } catch { setCopied('Hãy chọn và sao chép liên kết ở trên.'); } }}><Copy size={14} />Sao chép liên kết</Button>}<small role="status">{copied}</small></> : item.location || 'Nhà tuyển dụng chưa cung cấp địa điểm.'}</dd></div></dl></section>
             <section className="ci-detail-card"><h2>Lời nhắn từ nhà tuyển dụng</h2><p className="ci-preserve">{item.message || 'Không có lời nhắn kèm theo.'}</p></section>

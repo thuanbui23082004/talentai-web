@@ -238,7 +238,7 @@ body:has(.recruiter-app .iw-schedule-workspace) {
 }
 
 /* More useful agenda cards without repeating the date or interviewer list. */
-.iw-schedule-workspace .iw-rich-appointment-open {
+:is(.iw-schedule-workspace,.ci-workspace) .iw-rich-appointment-open {
   display: grid;
   grid-template-columns: 112px minmax(0, 1fr) auto 17px;
   grid-template-areas: "time person status chevron" "time round status chevron" "time role status chevron" "time mode status chevron";
@@ -324,7 +324,7 @@ body:has(.recruiter-app .iw-schedule-workspace) {
   overflow-wrap: anywhere;
 }
 
-.iw-schedule-workspace .iw-rich-appointment-open > .iw-status {
+:is(.iw-schedule-workspace,.ci-workspace) .iw-rich-appointment-open > .iw-status {
   grid-area: status;
   align-self: start;
   margin-top: 3px;
@@ -336,7 +336,7 @@ body:has(.recruiter-app .iw-schedule-workspace) {
 }
 
 @media (max-width: 1000px) {
-  .iw-schedule-workspace .iw-rich-appointment-open {
+  :is(.iw-schedule-workspace,.ci-workspace) .iw-rich-appointment-open {
     grid-template-columns: 96px minmax(0, 1fr) auto 14px;
     column-gap: 10px;
     padding: 14px 12px;
@@ -372,7 +372,7 @@ body:has(.recruiter-app .iw-schedule-workspace) {
     padding: 4px 2px 14px;
   }
 
-  .iw-schedule-workspace .iw-rich-appointment-open {
+  :is(.iw-schedule-workspace,.ci-workspace) .iw-rich-appointment-open {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: "person status" "time time" "round round" "role role" "mode mode";
     gap: 6px 10px;

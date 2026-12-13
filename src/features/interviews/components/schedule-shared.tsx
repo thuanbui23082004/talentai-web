@@ -12,8 +12,8 @@ export function ScheduleStatus({ item }: { item: RecruiterInterview }) {
     const status = displayStatus(item);
     return <span className={`iw-status iw-status-${status}`}>{interviewStatusLabels[status]}</span>;
 }
-export function ScheduleAvatar({ name, src, small = false }: { name?: string; src?: string; small?: boolean }) {
-    return <CandidateAvatar name={name || 'Chưa có ảnh'} src={src} className={`iw-avatar${small ? ' iw-avatar-small' : ''}`} />;
+export function ScheduleAvatar({ name, src, small = false, company = false }: { name?: string; src?: string; small?: boolean; company?: boolean }) {
+    return <CandidateAvatar name={name || 'Chưa có ảnh'} src={src} className={`iw-avatar${small ? ' iw-avatar-small' : ''}${company ? ' iw-company-logo' : ''}`} />;
 }
 export function InterviewerAvatars({ names = [] }: { names?: string[] }) {
     return <span className="iw-people" aria-label={`Người phỏng vấn: ${names.join(', ') || 'Chưa phân công'}`}>

@@ -1,5 +1,5 @@
 /* Recruiter week/month cards share the same quiet status palette. */
-.iw-schedule-workspace .iw-month-modern .iw-month-calendar { min-width: 980px; }
+:is(.iw-schedule-workspace,.ci-workspace) .iw-month-modern .iw-month-calendar { min-width: 980px; }
 .iw-month-modern .iw-month-weekdays { padding: 13px 0; background: var(--iw-bg); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .35px; border-bottom-color: var(--iw-border); }
 .iw-month-modern .iw-month-weekdays > span:last-child { color: var(--iw-primary); }
 .iw-month-modern .iw-month-cell { min-height: 156px; padding: 8px; border-color: var(--iw-border); background: var(--iw-surface); }
@@ -10,7 +10,7 @@
 .iw-month-modern .iw-month-day.iw-is-selected:not(.iw-is-today) { color: var(--iw-selected-ink); background: var(--iw-selected-bg); }
 .iw-month-modern .iw-month-day.iw-is-today { color: var(--iw-surface); background: var(--iw-primary); box-shadow: 0 0 0 3px var(--iw-selected-bg); }
 .iw-month-today-label { padding: 2px 5px; border-radius: 5px; font-size: 10px; font-weight: 500; color: var(--iw-selected-ink); background: var(--iw-selected-bg); }
-.iw-schedule-workspace .iw-month-modern .iw-month-event { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 3px; height: 70px; min-height: 70px; margin-top: 5px; padding: 6px 8px; border-radius: 8px; border-left: 3px solid var(--iw-event-color); background: var(--iw-event-bg); }
+:is(.iw-schedule-workspace,.ci-workspace) .iw-month-modern .iw-month-event { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 3px; height: 70px; min-height: 70px; margin-top: 5px; padding: 6px 8px; border-radius: 8px; border-left: 3px solid var(--iw-event-color); background: var(--iw-event-bg); }
 .iw-grid-card-time { display: flex; align-items: center; gap: 5px; width: 100%; min-width: 0; font-size: 10px; line-height: 14px; font-variant-numeric: tabular-nums; }
 .iw-grid-card-time > i { width: 5px; height: 5px; flex: 0 0 5px; border-radius: 50%; background: var(--iw-event-color); }
 .iw-grid-card-time > time { flex-shrink: 0; white-space: nowrap; }
@@ -21,19 +21,19 @@
 .iw-month-modern .iw-month-event:hover,.iw-month-modern .iw-month-event[data-popup-open] { border-color: var(--iw-event-color); background: color-mix(in srgb,var(--iw-event-color) 11%,var(--iw-surface)); }
 .iw-month-modern .iw-month-more { display: block; width: 100%; margin-top: 5px; padding: 4px 6px; min-height: 26px; border: 1px dashed var(--iw-selected-bg); border-radius: 6px; background: var(--iw-tint); color: var(--iw-primary); font-size: 11px; text-align: center; }
 .iw-month-modern .iw-month-more:hover { background: var(--iw-selected-bg); }
-.iw-schedule-workspace .iw-week-view .iw-time-heading { min-height: 70px; background: var(--iw-surface); border-bottom-color: var(--iw-border); }
-.iw-schedule-workspace .iw-week-view .iw-time-day { flex-direction: column; gap: 4px; padding: 9px 4px; border-left: 1px solid var(--iw-line); }
+:is(.iw-schedule-workspace,.ci-workspace) .iw-week-view .iw-time-heading { min-height: 70px; background: var(--iw-surface); border-bottom-color: var(--iw-border); }
+:is(.iw-schedule-workspace,.ci-workspace) .iw-week-view .iw-time-day { flex-direction: column; gap: 4px; padding: 9px 4px; border-left: 1px solid var(--iw-line); }
 .iw-week-view .iw-time-day > span { font-size: 11px; font-weight: 500; text-transform: uppercase; }
 .iw-week-view .iw-time-day > strong { width: 30px; height: 30px; font-size: 15px; }
 .iw-week-view .iw-time-day.iw-is-selected:not(.iw-is-today) > strong { background: var(--iw-selected-bg); color: var(--iw-selected-ink); }
 .iw-week-view .iw-time-day:last-child > span { color: var(--iw-primary); }
-.iw-schedule-workspace .iw-week-event { border-left: 3px solid var(--iw-event-color); border-radius: 8px; }
-.iw-schedule-workspace .iw-week-event .iw-grid-card-open { padding: 5px 7px; gap: 2px; justify-content: center; align-items: stretch; background: transparent; }
+:is(.iw-schedule-workspace,.ci-workspace) .iw-week-event { border-left: 3px solid var(--iw-event-color); border-radius: 8px; }
+:is(.iw-schedule-workspace,.ci-workspace) .iw-week-event .iw-grid-card-open { padding: 5px 7px; gap: 2px; justify-content: center; align-items: stretch; background: transparent; }
 .iw-week-event .iw-grid-card-time { font-size: 10px; line-height: 14px; }
 .iw-week-event .iw-grid-card-time time { font-size: inherit; line-height: inherit; }
 .iw-week-event.iw-event-movable .iw-grid-card-time { padding-right: 17px; }
-.iw-schedule-workspace .iw-week-event-name { padding: 0; font-size: 12px; line-height: 16px; }
-.iw-schedule-workspace .iw-week-event .iw-grid-card-job { font-size: 10px; line-height: 13px; }
+:is(.iw-schedule-workspace,.ci-workspace) .iw-week-event-name { padding: 0; font-size: 12px; line-height: 16px; }
+:is(.iw-schedule-workspace,.ci-workspace) .iw-week-event .iw-grid-card-job { font-size: 10px; line-height: 13px; }
 .iw-week-event .iw-event-drag-handle { background: transparent; }
 .iw-week-event .iw-event-drag-handle:hover { background: var(--iw-surface); }
 .iw-grid-card-open:focus-visible { outline: 2px solid var(--iw-primary); outline-offset: 2px; }
@@ -62,3 +62,7 @@
 .iw-preview-detail:hover { background: var(--primary-hover); }
 .iw-event-preview :is(a,button):focus-visible { outline: 2px solid var(--iw-primary); outline-offset: 3px; }
 @media(max-width:640px) { .iw-event-preview { padding: 14px; }.iw-preview-copy.ui-button,.iw-preview-detail { min-height: 40px; } }
+
+.iw-logo-title{display:flex;align-items:center;gap:6px;min-width:0}
+.iw-logo-title>.iw-avatar{width:20px;height:20px;flex:0 0 20px;font-size:9px}
+.iw-logo-title>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

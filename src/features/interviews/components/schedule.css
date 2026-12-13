@@ -11,3 +11,6 @@
 .iw-version-review{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:16px;border:1px solid var(--iw-border);border-radius:8px;background:var(--iw-selected-bg);font-size:13px;line-height:1.6;margin-top:16px}
 .iw-version-review>p{width:100%;color:var(--iw-text)}
 .iw-version-review .ui-button{min-height:40px;font-size:13px;box-shadow:none}
+
+.iw-avatar.iw-company-logo{border-radius:8px;border:1px solid var(--iw-border);background:var(--iw-surface)}
+.iw-avatar.iw-company-logo img{object-fit:contain;padding:2px}

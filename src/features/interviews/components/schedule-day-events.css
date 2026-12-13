@@ -1,13 +1,13 @@
 /* Day appointments follow the reference: time panel, round and facts, candidate footer. */
-.iw-schedule-workspace .iw-day-view .iw-time-heading { position: sticky; z-index: 5; }
-.iw-schedule-workspace .iw-day-event {
+:is(.iw-schedule-workspace,.ci-workspace) .iw-day-view .iw-time-heading { position: sticky; z-index: 5; }
+:is(.iw-schedule-workspace,.ci-workspace) .iw-day-event {
   border-color: var(--iw-border);
   border-radius: 12px;
   background: var(--iw-surface);
   container-type: inline-size;
 }
 
-.iw-schedule-workspace .iw-day-event .iw-day-event-open {
+:is(.iw-schedule-workspace,.ci-workspace) .iw-day-event .iw-day-event-open {
   display: grid;
   grid-template-columns: 132px minmax(0, 1fr);
   align-items: stretch;
@@ -59,7 +59,7 @@
 .iw-event-drag-handle:focus-visible { outline: 2px solid var(--iw-primary); outline-offset: 2px; }
 .iw-event-dragging { z-index: 10; opacity: .85; box-shadow: var(--shadow-card); }
 .iw-time-drop-target { background: color-mix(in srgb, var(--iw-primary) 3%, transparent); }
-.iw-schedule-workspace .iw-week-event .iw-time-event-open { align-items: flex-start; padding: 6px 8px; gap: 3px; }
+:is(.iw-schedule-workspace,.ci-workspace) .iw-week-event .iw-time-event-open { align-items: flex-start; padding: 6px 8px; gap: 3px; }
 .iw-week-event-name { width: 100%; padding-right: 20px; font-size: 12px; line-height: 17px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .iw-week-event time { flex-shrink: 0; font-size: 11px; line-height: 15px; white-space: nowrap; }
 .iw-week-event .iw-status { padding: 0; background: transparent; font-size: 10px; line-height: 13px; }
@@ -74,7 +74,7 @@
 .iw-move-dialog .ui-button[data-variant="outline"] { border-color: var(--iw-border); background: var(--iw-surface); color: var(--iw-text); box-shadow: none; }
 .iw-move-dialog .ui-button[data-variant="outline"]:hover { border-color: var(--iw-primary); background: var(--iw-tint); }
 @container (max-width: 650px) {
-  .iw-schedule-workspace .iw-day-event .iw-day-event-open { grid-template-columns: 108px minmax(0, 1fr); gap: 12px; padding: 10px; }
+  :is(.iw-schedule-workspace,.ci-workspace) .iw-day-event .iw-day-event-open { grid-template-columns: 108px minmax(0, 1fr); gap: 12px; padding: 10px; }
   .iw-day-event-time { padding: 9px; gap: 5px; }
   .iw-day-event-time > strong { font-size: 13px; }
   .iw-day-event-time > time { font-size: 11px; }
