@@ -56,6 +56,8 @@ import { JobEditor } from "./job-editor";
 import { JobDataState } from "./job-data-state";
 import "./create-job.css";
 import { JobCreatedSuccess } from "./job-created-success";
+import { useHotPostAccess } from '@/features/recruiter-services';
+import { CreateJobHotOption } from './create-job-hot-option';
 
 type TextName = "title" | "salaryMin" | "salaryMax" | "headCount" | "address";
 function TextField({
@@ -312,6 +314,8 @@ export function CreateJobForm({ job }: { job?: RecruiterJob }) {
     const mutation = useSaveJob(job?.id);
     const [guide, setGuide] = useState(false);
     const [createdJob, setCreatedJob] = useState<RecruiterJob | null>(null);
+    const hotAccess = useHotPostAccess();
+    const [hotSelected, setHotSelected] = useState(false);
     const saving = useRef(false);
     const form = useForm<JobPostingFormValues>({
         resolver: zodResolver(jobPostingFormSchema),
@@ -344,7 +348,7 @@ export function CreateJobForm({ job }: { job?: RecruiterJob }) {
     }
     if (createdJob)
         return (
-            <JobCreatedSuccess job={createdJob} onPublished={setCreatedJob} />
+            <JobCreatedSuccess job={createdJob} onPublished={setCreatedJob} hotRequested={hotSelected && hotAccess.allowed} />
         );
     if (!options.data)
         return (
@@ -406,6 +410,7 @@ export function CreateJobForm({ job }: { job?: RecruiterJob }) {
                             className="create-job-fieldset"
                             disabled={mutation.isPending}
                         >
+                            {!job && <CreateJobHotOption access={hotAccess} selected={hotSelected && hotAccess.allowed} onChange={setHotSelected} />}
                             <JobFormSection id="job-basic" title={t("basic")}>
                                 <TextField
                                     name="title"

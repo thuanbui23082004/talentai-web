@@ -8,12 +8,22 @@ import type { components } from "@/lib/api/generated/schema";
 import { apiError } from "../responses";
 import { z } from "zod";
 import { COMPANY_INDUSTRIES } from "@/lib/companies/search";
-import { provinces, provinceCity, findProvinceByCity } from "@/lib/locations/vietnam";
+import {
+    provinces,
+    provinceCity,
+    findProvinceByCity,
+} from "@/lib/locations/vietnam";
 
 export function getMockCompanyCatalogs() {
     const body: components["schemas"]["CompanyCatalogs"] = {
-        industries: COMPANY_INDUSTRIES.map(item => ({ id: item.value, name: item.label })),
-        locations: provinces.map(item => ({ id: item.code, name: provinceCity(item.name) })),
+        industries: COMPANY_INDUSTRIES.map((item) => ({
+            id: item.value,
+            name: item.label,
+        })),
+        locations: provinces.map((item) => ({
+            id: item.code,
+            name: provinceCity(item.name),
+        })),
     };
     return Response.json(body, { headers: { "Cache-Control": "no-store" } });
 }
@@ -33,11 +43,14 @@ export function getMockCompany(id: string, empty = false) {
     if (!company) return apiError(404, "NOT_FOUND", "Không tìm thấy công ty.");
     const body: components["schemas"]["CompanyPublic"] = {
         ...company,
-        description: [company.description,
+        description: [
+            company.description,
             `Tại ${company.name}, chúng tôi tin rằng con người là nền tảng cho sự phát triển bền vững. Mỗi thành viên được khuyến khích chia sẻ ý tưởng, chủ động học hỏi và cùng nhau tạo ra những giá trị thiết thực cho khách hàng.`,
             "Đội ngũ làm việc trong môi trường cởi mở, đề cao tinh thần hợp tác và trách nhiệm. Các hoạt động đào tạo nội bộ, trao đổi chuyên môn giúp nhân viên phát triển kỹ năng và định hướng nghề nghiệp rõ ràng.",
             "Chúng tôi chào đón những ứng viên có tinh thần cầu tiến, sẵn sàng thử thách bản thân và mong muốn đóng góp lâu dài. Khám phá các vị trí đang tuyển bên dưới để tìm cơ hội phù hợp với bạn.",
-        ].filter(Boolean).join("\n\n"),
+        ]
+            .filter(Boolean)
+            .join("\n\n"),
     };
     return Response.json(body, { headers: { "Cache-Control": "no-store" } });
 }
@@ -52,17 +65,69 @@ export function getMockCompanyJobs(id: string, params: URLSearchParams, empty = 
     return Response.json(body, { headers: { "Cache-Control": "no-store" } });
 }
 export function searchMockCompanies(params: URLSearchParams, empty = false) {
-    const supported = new Set(["q", "city", "industryId", "locationId", "size", "minSize", "maxSize", "page", "pageSize"]);
+    const supported = new Set([
+        "q",
+        "city",
+        "industryId",
+        "locationId",
+        "size",
+        "minSize",
+        "maxSize",
+        "page",
+        "pageSize",
+    ]);
     const parsed = parseCompanySearch(params);
-    if (!parsed.success || [...params.keys()].some((key) => !supported.has(key))) return apiError(422, "VALIDATION_FAILED", "Bộ lọc công ty không hợp lệ.");
-    const { q, city, industryId, locationId, size, minSize, maxSize, page, pageSize } = parsed.data;
-    const matches = empty ? [] : companies.filter((company) => (!q || normalizeLocation(company.name).includes(normalizeLocation(q)))
-        && (!city || normalizeLocation(company.city ?? "") === normalizeLocation(city))
-        && (!industryId || company.industries?.some((item) => item.id === industryId))
-        && (!locationId || findProvinceByCity(company.city)?.code === locationId)
-        && (minSize === undefined || (company.companySize ?? 0) >= minSize)
-        && (maxSize === undefined || (company.companySize ?? Infinity) <= maxSize)
-        && (!size || company.size === size));
-    const body: components["schemas"]["CompanyPage"] = { items: matches.slice((page - 1) * pageSize, page * pageSize), meta: { page, pageSize, totalItems: matches.length, totalPages: Math.ceil(matches.length / pageSize) } };
+    if (
+        !parsed.success ||
+        [...params.keys()].some((key) => !supported.has(key))
+    )
+        return apiError(
+            422,
+            "VALIDATION_FAILED",
+            "Bộ lọc công ty không hợp lệ.",
+        );
+    const {
+        q,
+        city,
+        industryId,
+        locationId,
+        size,
+        minSize,
+        maxSize,
+        page,
+        pageSize,
+    } = parsed.data;
+    const matches = empty
+        ? []
+        : companies.filter(
+              (company) =>
+                  (!q ||
+                      normalizeLocation(company.name).includes(
+                          normalizeLocation(q),
+                      )) &&
+                  (!city ||
+                      normalizeLocation(company.city ?? "") ===
+                          normalizeLocation(city)) &&
+                  (!industryId ||
+                      company.industries?.some(
+                          (item) => item.id === industryId,
+                      )) &&
+                  (!locationId ||
+                      findProvinceByCity(company.city)?.code === locationId) &&
+                  (minSize === undefined ||
+                      (company.companySize ?? 0) >= minSize) &&
+                  (maxSize === undefined ||
+                      (company.companySize ?? Infinity) <= maxSize) &&
+                  (!size || company.size === size),
+          );
+    const body: components["schemas"]["CompanyPage"] = {
+        items: matches.slice((page - 1) * pageSize, page * pageSize),
+        meta: {
+            page,
+            pageSize,
+            totalItems: matches.length,
+            totalPages: Math.ceil(matches.length / pageSize),
+        },
+    };
     return Response.json(body, { headers: { "Cache-Control": "no-store" } });
 }

@@ -113,6 +113,7 @@ export const jobPostingRecordSchema = z.preprocess(
         .partial()
         .extend({
             jobPostId: z.uuid(),
+            isHot: z.boolean().optional(),
             companyId: z.uuid(),
             version: z.number().int().nonnegative(),
             status: z.enum(["DRAFT", "PENDING_REVIEW", "ACTIVE", "REJECTED", "PAUSED", "CLOSED", "EXPIRED", "HIDDEN"]),

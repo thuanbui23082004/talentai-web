@@ -3040,6 +3040,34 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /webhooks/vnpay/return:
+    get:
+      tags: [Recruiter Services]
+      operationId: confirmVnpayReturn
+      summary: Xác thực chữ ký HMAC-SHA512 và đồng bộ trạng thái đơn khi VNPay redirect về returnUrl
+      security: [{ cookieAuth: [] }]
+      x-roles: [recruiter]
+      parameters:
+      - name: vnp_TxnRef
+        in: query
+        required: true
+        schema: { type: string }
+      - name: vnp_SecureHash
+        in: query
+        required: true
+        schema: { type: string }
+      responses:
+        '200':
+          description: Kết quả xác thực returnUrl từ Payment Service
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VnpayReturnResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /subscriptions/me:
     get:
       tags: [Recruiter Services]
@@ -4823,6 +4851,52 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '500':
           $ref: '#/components/responses/InternalError'
+  /recruiter/jobs/{jobId}/hot:
+    parameters:
+    - name: jobId
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    get:
+      operationId: getHotJobRequest
+      summary: Trạng thái yêu cầu gắn tin hot
+      tags: [Recruiter Jobs]
+      security: [{cookieAuth: []}]
+      responses:
+        '200':
+          description: Trạng thái mới nhất hoặc NONE
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/HotPostOperation'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        default:
+          description: Lỗi quyền truy cập hoặc dịch vụ backend
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiError'}
+    post:
+      operationId: requestHotJob
+      summary: Gắn tin hot bằng lượt trong gói dịch vụ
+      description: Chỉ tin đang hoạt động và còn hạn. Theo dõi GET tới GRANTED hoặc REJECTED; không coi HTTP 202 là thành công.
+      tags: [Recruiter Jobs]
+      security: [{cookieAuth: []}]
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema: {type: string, format: uuid}
+      responses:
+        '202':
+          description: Đã nhận yêu cầu
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/HotPostOperation'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        default:
+          description: Tin chưa hoạt động (412), không có quyền (403), xung đột key (409), hoặc dịch vụ gián đoạn (503)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiError'}
   /recruiter/jobs/options:
     get:
       tags:
@@ -7470,7 +7544,7 @@ paths:
         schema: { type: string, format: uuid }
       - name: provider
         in: query
-        schema: { type: string, enum: [MOMO, ZALOPAY, VIETQR] }
+        schema: { type: string, enum: [VNPAY, MOMO, ZALOPAY, VIETQR] }
       responses:
         '200':
           description: Danh sách đơn hàng
@@ -11178,14 +11252,21 @@ components:
     CreateSubscriptionOrder:
       type: object
       additionalProperties: false
-      description: Phạm vi FE mua gói. Bỏ amount để Payment Service quyết định giá; bỏ paymentMethod để dùng VietQR mặc định.
+      description: Phạm vi FE mua gói. Bỏ amount để Payment Service quyết định giá; bỏ paymentMethod để dùng VNPay mặc định.
       required: [itemType, itemId, returnUrl, cancelUrl]
       properties:
         itemType: { type: string, enum: [SUBSCRIPTION] }
         itemId: { type: string, format: uuid }
-        paymentMethod: { type: string, enum: [MOMO, ZALOPAY] }
+        paymentMethod: { type: string, enum: [VNPAY, MOMO, ZALOPAY] }
         returnUrl: { type: string, format: uri }
         cancelUrl: { type: string, format: uri }
+    VnpayReturnResult:
+      type: object
+      required: [processed]
+      properties:
+        processed: { type: boolean }
+        orderId: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/SubscriptionOrderState' }
     PaymentOrderPage:
       type: object
       required: [items, meta]
@@ -13599,9 +13680,21 @@ components:
         - isSalaryNegotiable
         - salaryCurrency
         - skillIds
+    HotPostOperation:
+      type: object
+      required: [jobId, status]
+      properties:
+        jobId: {type: string, format: uuid}
+        requestId: {type: string, format: uuid, nullable: true}
+        status: {type: string, enum: [NONE, PENDING, GRANTED, REJECTED]}
+        errorCode: {type: string, nullable: true}
+        grantId: {type: string, format: uuid, nullable: true}
+        hotUntil: {type: string, format: date-time, nullable: true}
     JobPostingRecord:
       type: object
       properties:
+        isHot:
+          type: boolean
         workplace:
           type: string
         addressLine:

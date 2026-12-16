@@ -1558,6 +1558,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/webhooks/vnpay/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Xác thực chữ ký HMAC-SHA512 và đồng bộ trạng thái đơn khi VNPay redirect về returnUrl */
+        get: operations["confirmVnpayReturn"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/subscriptions/me": {
         parameters: {
             query?: never;
@@ -2318,6 +2335,29 @@ export interface paths {
          *     **Quyền:** Nhà tuyển dụng.
          */
         post: operations["submitCompanyVerification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recruiter/jobs/{jobId}/hot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jobId: string;
+            };
+            cookie?: never;
+        };
+        /** Trạng thái yêu cầu gắn tin hot */
+        get: operations["getHotJobRequest"];
+        put?: never;
+        /**
+         * Gắn tin hot bằng lượt trong gói dịch vụ
+         * @description Chỉ tin đang hoạt động và còn hạn. Theo dõi GET tới GRANTED hoặc REJECTED; không coi HTTP 202 là thành công.
+         */
+        post: operations["requestHotJob"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5232,18 +5272,24 @@ export interface components {
         ReportCategory: "spam" | "fraud" | "inappropriate_content" | "discrimination" | "fake_company" | "harassment" | "other" | "feedback" | "bug";
         /** @enum {string} */
         ReportTargetType: "job" | "company" | "user" | "application" | "system";
-        /** @description Phạm vi FE mua gói. Bỏ amount để Payment Service quyết định giá; bỏ paymentMethod để dùng VietQR mặc định. */
+        /** @description Phạm vi FE mua gói. Bỏ amount để Payment Service quyết định giá; bỏ paymentMethod để dùng VNPay mặc định. */
         CreateSubscriptionOrder: {
             /** @enum {string} */
             itemType: "SUBSCRIPTION";
             /** Format: uuid */
             itemId: string;
             /** @enum {string} */
-            paymentMethod?: "MOMO" | "ZALOPAY";
+            paymentMethod?: "VNPAY" | "MOMO" | "ZALOPAY";
             /** Format: uri */
             returnUrl: string;
             /** Format: uri */
             cancelUrl: string;
+        };
+        VnpayReturnResult: {
+            processed: boolean;
+            /** Format: uuid */
+            orderId?: string;
+            status?: components["schemas"]["SubscriptionOrderState"];
         };
         PaymentOrderPage: {
             items: components["schemas"]["SubscriptionOrder"][];
@@ -6397,7 +6443,21 @@ export interface components {
             /** @description BFF-only detailed street address. */
             addressLine?: string;
         };
+        HotPostOperation: {
+            /** Format: uuid */
+            jobId: string;
+            /** Format: uuid */
+            requestId?: string | null;
+            /** @enum {string} */
+            status: "NONE" | "PENDING" | "GRANTED" | "REJECTED";
+            errorCode?: string | null;
+            /** Format: uuid */
+            grantId?: string | null;
+            /** Format: date-time */
+            hotUntil?: string | null;
+        };
         JobPostingRecord: {
+            isHot?: boolean;
             workplace?: string;
             addressLine?: string;
             /** Format: uuid */
@@ -11732,6 +11792,35 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    confirmVnpayReturn: {
+        parameters: {
+            query: {
+                vnp_TxnRef: string;
+                vnp_SecureHash: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kết quả xác thực returnUrl từ Payment Service */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VnpayReturnResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     getMySubscription: {
         parameters: {
             query?: never;
@@ -13135,6 +13224,72 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+        };
+    };
+    getHotJobRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jobId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Trạng thái mới nhất hoặc NONE */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HotPostOperation"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Lỗi quyền truy cập hoặc dịch vụ backend */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    requestHotJob: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                jobId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Đã nhận yêu cầu */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HotPostOperation"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Tin chưa hoạt động (412), không có quyền (403), xung đột key (409), hoặc dịch vụ gián đoạn (503) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
         };
     };
     getJobPostingOptions: {
@@ -15387,7 +15542,7 @@ export interface operations {
                 sort?: "newest" | "oldest";
                 status?: components["schemas"]["AdminOrderStatus"];
                 userId?: string;
-                provider?: "MOMO" | "ZALOPAY" | "VIETQR";
+                provider?: "VNPAY" | "MOMO" | "ZALOPAY" | "VIETQR";
             };
             header?: never;
             path?: never;

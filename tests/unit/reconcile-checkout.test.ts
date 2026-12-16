@@ -55,23 +55,23 @@ it('keeps an unknown order unresolved without looking up matching history or cre
     expect(() => checkoutAttempt(order.itemId, 'MOMO')).toThrow('CHECKOUT_IN_PROGRESS');
 });
 
-it.each(['BANK', 'MOMO', 'ZALOPAY'] as const)('recovers %s with the original key, then reads fresh status before releasing a cancelled order', async method => {
+it.each(['VNPAY', 'MOMO', 'ZALOPAY'] as const)('recovers %s with the original key, then reads fresh status before releasing a cancelled order', async method => {
     const attempt = checkoutAttempt(order.itemId, method);
-    const create = vi.spyOn(paymentApi, 'create').mockResolvedValue({ ...order, status: 'PENDING' });
+    const create = vi.spyOn(paymentApi, 'create').mockResolvedValue({ ...order, status: 'PENDING', orderCode: 1795737600099 });
     const status = vi.spyOn(paymentApi, 'status').mockImplementation(async id => {
-        expect(readCheckoutAttempt()).toEqual({ ...attempt, orderId: id });
+        expect(readCheckoutAttempt()).toEqual({ ...attempt, orderId: id, orderCode: 1795737600099 });
         return { orderId: id, status: 'CANCELLED' };
     });
 
     expect(await recoverCheckout(attempt, 'https://web.test')).toBeUndefined();
     expect(create).toHaveBeenCalledExactlyOnceWith({
         itemType: 'SUBSCRIPTION', itemId: attempt.planId,
-        ...(method === 'BANK' ? {} : { paymentMethod: method }),
+        paymentMethod: method,
         returnUrl: `https://web.test/recruiter/billing/result?checkout=${attempt.key}&result=return`,
         cancelUrl: `https://web.test/recruiter/billing/result?checkout=${attempt.key}&result=cancel`,
     }, attempt.key);
     expect(status).toHaveBeenCalledExactlyOnceWith(order.orderId, undefined);
-    expect(readCheckoutAttempt()).toMatchObject({ key: attempt.key, orderId: order.orderId, finished: true });
+    expect(readCheckoutAttempt()).toMatchObject({ key: attempt.key, orderId: order.orderId, orderCode: 1795737600099, finished: true });
     expect(checkoutAttempt(order.itemId, 'MOMO').key).not.toBe(attempt.key);
 });
 
@@ -104,7 +104,7 @@ it('retains the recovered ID when status fails and retries only the status read 
 
     await expect(recoverCheckout(attempt, 'https://web.test')).rejects.toThrow('offline');
     const recovered = readCheckoutAttempt()!;
-    expect(recovered).toEqual({ ...attempt, orderId: order.orderId });
+    expect(recovered).toEqual({ ...attempt, orderId: order.orderId, orderCode: order.orderCode });
 
     status.mockResolvedValue({ orderId: order.orderId, status: 'CANCELLED' });
     expect(await recoverCheckout(recovered, 'https://web.test')).toBeUndefined();

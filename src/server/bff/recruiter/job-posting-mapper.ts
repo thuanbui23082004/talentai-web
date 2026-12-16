@@ -7,6 +7,7 @@ type Company = { id: string; name: string; logoUrl?: string | null };
 export function mapRecruiterPosting(posting: Posting, company: Company): components['schemas']['RecruiterJob'] {
   const status = { DRAFT: 'draft', PENDING_REVIEW: 'pending_review', REJECTED: 'rejected', HIDDEN: 'hidden', ACTIVE: 'open', PAUSED: 'paused', CLOSED: 'closed', EXPIRED: 'closed' } as const;
   return {
+    isHot: posting.isHot,
     id: posting.jobPostId, company: { id: company.id, name: company.name, ...(company.logoUrl ? { logoUrl: company.logoUrl } : {}) }, posting, title: posting.title ?? '',
     description: posting.description ?? '', requirements: posting.requirements ?? '', benefits: posting.benefits,
     location: { city: posting.location || 'Chưa cập nhật địa điểm' },

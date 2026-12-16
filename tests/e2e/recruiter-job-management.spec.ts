@@ -49,8 +49,12 @@ test('publish confirms, handles verification errors, then shows the returned rev
   const job = await create(page, 'Tin đăng bản nháp kiểm thử');
   try {
     await page.goto(`/recruiter/jobs/${job.id}`);
+    const hero = page.locator('.detail-hero');
+    const before = await hero.boundingBox();
     await page.getByRole('button', { name: 'Đăng tin', exact: true }).click();
-    await page.locator('.job-management-confirm').getByRole('button', { name: 'Hủy', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Xác nhận đăng tin tuyển dụng' })).toBeVisible();
+    expect((await hero.boundingBox())?.y).toBe(before?.y);
+    await page.getByRole('dialog').getByRole('button', { name: 'Hủy', exact: true }).click();
     expect(recruiterJobSchema.parse(await (await page.request.get(`/api/bff/recruiter/jobs/${job.id}`)).json()).status).toBe('draft');
     await page.route(`**/api/bff/recruiter/jobs/${job.id}/publish`, route => route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ error: { code: 'COMPANY_NOT_VERIFIED' } }) }));
     await page.getByRole('button', { name: 'Đăng tin', exact: true }).click();
@@ -71,8 +75,8 @@ test('delete confirms the exact job, cancellation and errors retain it, then hid
   try {
     await page.goto(`/recruiter/jobs/${job.id}`);
     await page.getByRole('button', { name: 'Xóa tin', exact: true }).click();
-    await expect(page.locator('.job-management-confirm')).toContainText(job.title);
-    await page.locator('.job-management-confirm').getByRole('button', { name: 'Hủy', exact: true }).click();
+    await expect(page.getByRole('dialog')).toContainText(job.title);
+    await page.getByRole('dialog').getByRole('button', { name: 'Hủy', exact: true }).click();
     expect((await page.request.get(`/api/bff/recruiter/jobs/${job.id}`)).status()).toBe(200);
     await page.route(`**/api/bff/recruiter/jobs/${job.id}`, route => route.request().method() === 'DELETE' ? route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: { code: 'INTERNAL_ERROR' } }) }) : route.continue());
     await page.getByRole('button', { name: 'Xóa tin', exact: true }).click();

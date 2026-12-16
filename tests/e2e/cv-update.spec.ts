@@ -66,6 +66,10 @@ for (const width of [1280, 375]) test(`renames and replaces the same CV, refresh
     await original.getByRole("button", { name: "Thay file", exact: true }).click();
     const replace = page.getByRole("dialog", { name: "Thay file", exact: true });
     const file = replace.getByLabel("Chọn file CV mới", { exact: true });
+    const chooser = page.waitForEvent("filechooser");
+    await file.click();
+    await (await chooser).setFiles([]);
+    await replace.screenshot({ path: info.outputPath(`replace-empty-${width}.png`) });
     await replace.getByRole("button", { name: "Xác nhận thay file", exact: true }).click();
     await expect(replace.getByRole("alert")).toContainText("Vui lòng chọn file CV mới.");
     await file.setInputFiles({ name: "bad.exe", mimeType: "application/octet-stream", buffer: Buffer.from("invalid") });

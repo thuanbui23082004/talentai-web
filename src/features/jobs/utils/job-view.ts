@@ -5,6 +5,7 @@ export function toRecruiterJobView(job: RecruiterJob) {
   const money = (value?: number) => value === undefined ? '' : new Intl.NumberFormat('vi', { style: 'currency', currency: job.salary?.currency ?? 'VND', maximumFractionDigits: 0 }).format(value);
   const experienceLabel = job.posting ? JOB_SEARCH_FILTERS.find(filter => filter.key === 'experienceLevel')?.options.find(option => option.value === job.posting?.experienceLevel)?.label : undefined;
   return {
+    isHot: job.isHot ?? job.posting?.isHot ?? false,
     experienceLabel,
     id: job.id, title: job.title, postingStatus: job.posting?.status, company: job.company.name, companyLogoUrl: job.company.logoUrl, initials: job.company.name.split(' ').slice(-2).map(word => word[0]).join(''),
     location: job.location.city, salary: job.salary?.negotiable || (job.salary?.min === undefined && job.salary?.max === undefined) ? 'negotiable' : [money(job.salary.min), money(job.salary.max)].filter(Boolean).join(' – '),

@@ -13,8 +13,9 @@ import { canPublishJob } from '../../utils/job-status';
 import type { RecruiterJobView } from '@/features/jobs/utils/job-view';
 import type { RecruiterJob } from '../../types';
 import './create-job.css';
+import { HotJobAction } from './hot-job-action';
 
-export function JobManagementActions({ job, created = false, onPublished, children }: { job: RecruiterJobView; created?: boolean; onPublished?: (job: RecruiterJob) => void; children?: ReactNode }) {
+export function JobManagementActions({ job, created = false, onPublished, children, hotRequested = false }: { job: RecruiterJobView; created?: boolean; onPublished?: (job: RecruiterJob) => void; children?: ReactNode; hotRequested?: boolean }) {
   const t = useTranslations('JobForm'); const router = useRouter(); const actions = useJobManagement(job.id);
   const [confirmation, setConfirmation] = useState<'delete' | 'publish' | null>(null);
   const { toast } = useToast();
@@ -41,6 +42,8 @@ export function JobManagementActions({ job, created = false, onPublished, childr
         <Link className={buttonVariants({ variant: 'secondary' })} href={`/recruiter/jobs/${job.id}`}><Eye size={16} />{t('createdPreview')}</Link>
       </> : job.status !== 'locked' && !busy && <Link className="job-edit-link" href={`/recruiter/jobs/${job.id}/edit`}><PenLine size={14} />{t('editHeading')}</Link>}
       {canPublishJob(job.status, job.postingStatus) && <Button size={created ? 'default' : 'sm'} disabled={busy} onClick={() => open('publish')}>{created ? <Megaphone size={16} /> : <Send size={13} />}{t(created ? 'createdPublish' : 'publishJob')}</Button>}
+   
+      <HotJobAction key={job.status} job={job} disabled={busy} initialOpen={hotRequested && job.status === 'open'} />
       {children}
       {!created && <Button className="job-delete-button" size="sm" variant="outline" disabled={busy} onClick={() => open('delete')}><Trash2 size={13} />{t('deleteJob')}</Button>}
     </div>
@@ -56,6 +59,16 @@ export function JobManagementActions({ job, created = false, onPublished, childr
       >
       </ModalContent>
     </Modal>}
-    {confirmation === 'publish' && <section className="recruiter-panel job-management-confirm" aria-labelledby="job-management-confirm-title"><h2 id="job-management-confirm-title">{t('publishTitle')}</h2><p>{t('publishDescription', { title: job.title })}</p><div className="job-management-buttons"><Button disabled={busy} onClick={() => void confirm()}>{t(busy ? 'saving' : 'confirmPublish')}</Button><Button variant="outline" disabled={busy} onClick={() => setConfirmation(null)}>{t('cancel')}</Button></div></section>}
+    {confirmation === 'publish' && <Modal open onOpenChange={value => { if (!value && !busy) setConfirmation(null); }}>
+      <ModalContent
+        title={t('publishTitle')}
+        description={t('publishDescription', { title: job.title })}
+        className="max-w-md"
+        footer={<>
+          <Button variant="outline" disabled={busy} onClick={() => setConfirmation(null)}>{t('cancel')}</Button>
+          <Button loading={busy} disabled={busy} onClick={() => void confirm()}><Send size={16} />{t(busy ? 'saving' : 'confirmPublish')}</Button>
+        </>}
+      />
+    </Modal>}
   </section>;
 }

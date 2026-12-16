@@ -12,13 +12,17 @@ export async function createCheckoutOrder(attempt: CheckoutAttempt, origin: stri
     const order = await paymentApi.create({
         itemType: 'SUBSCRIPTION',
         itemId: attempt.planId,
-        ...(attempt.method === 'BANK' ? {} : { paymentMethod: attempt.method }),
+        paymentMethod: attempt.method,
         returnUrl,
         cancelUrl: callback.href,
     }, attempt.key);
 
     // Persist the ID before checking status so a failed read remains recoverable.
-    rememberCheckout({ ...attempt, orderId: order.orderId });
+    rememberCheckout({
+        ...attempt,
+        orderId: order.orderId,
+        ...(order.orderCode !== undefined ? { orderCode: order.orderCode } : {}),
+    });
     return order;
 }
 

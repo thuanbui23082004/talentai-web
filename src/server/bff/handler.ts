@@ -1,4 +1,5 @@
 import { handleBlog } from './blog/service';
+import { handleHotJob } from './recruiter/hot-job-service';
 import { handleCandidateInterviews, isCandidateInterviewRequest } from './candidate/interview-service';
 import { handleRecruiterInterviews, isRecruiterInterviewRequest } from './recruiter/interview-service';
 import { handleAdminNotificationCreate } from './admin/notifications-service';
@@ -64,6 +65,7 @@ import { handleAdminDashboard, isAdminDashboardRequest } from "./admin/dashboard
 import { handleSubscriptionPlans } from "./recruiter/subscription-plans";
 import { AuthServiceError } from './auth/service-error';
 import { handleCurrentSubscription, handleSubscriptionOrder, isSubscriptionOrderRequest } from "./recruiter/subscription-checkout";
+import { handleVnpayReturnWebhook, isVnpayReturnWebhookRequest } from "./recruiter/vnpay-return";
 
 import { handleRecruiterDashboard, isRecruiterDashboardRequest } from './recruiter/dashboard-service';
 
@@ -149,6 +151,8 @@ export async function handleBffRequest(request: Request): Promise<Response> {
         const gatewayApiUrl = getGatewayApiUrl(env.BACKEND_API_URL);
         if (isSubscriptionOrderRequest(request))
             return handleSubscriptionOrder(request, (env.SUBSCRIPTION_DATA_MODE ?? env.DATA_MODE) === 'real' ? env.BACKEND_API_URL : undefined);
+        if (isVnpayReturnWebhookRequest(request))
+            return handleVnpayReturnWebhook(request, (env.SUBSCRIPTION_DATA_MODE ?? env.DATA_MODE) === 'real' ? env.BACKEND_API_URL : undefined);
         if (new URL(request.url).pathname === '/api/bff/subscriptions/me')
             return handleCurrentSubscription(request, (env.SUBSCRIPTION_DATA_MODE ?? env.DATA_MODE) === 'real' ? env.BACKEND_API_URL : undefined);
         if (new URL(request.url).pathname === '/api/bff/plans')
@@ -228,6 +232,8 @@ export async function handleBffRequest(request: Request): Promise<Response> {
                     : undefined,
             );
         }
+        const hotJobMatch = /^\/api\/bff\/recruiter\/jobs\/([^/]+)\/hot$/.exec(new URL(request.url).pathname);
+        if (hotJobMatch) return await handleHotJob(request, hotJobMatch[1], (env.JOB_DATA_MODE ?? env.DATA_MODE) === 'real' ? gatewayApiUrl : undefined);
         if (isRecruiterJobPostingRequest(request)) {
             if ((env.JOB_DATA_MODE ?? env.DATA_MODE) === "real")
                 return await handleRecruiterJobPostings(
