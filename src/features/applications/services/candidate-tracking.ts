@@ -1,4 +1,4 @@
-import { apiClient } from "@/lib/api/client";
+import { apiClient, ensureApiSession } from "@/lib/api";
 import { toApiError } from "@/lib/api/errors";
 import type { components } from "@/lib/api/generated/schema";
 
@@ -6,9 +6,19 @@ export type CandidateTracking = components["schemas"]["CandidateApplicationTrack
 export type CandidateTrackingStatus = CandidateTracking["status"];
 export type CandidateTrackingHistory = components["schemas"]["CandidateApplicationTrackingHistory"];
 
-export async function listCandidateApplications(page: number, status?: CandidateTrackingStatus, signal?: AbortSignal) {
+export async function withdrawApplication({ id, version }: Pick<CandidateTracking, "id" | "version">) {
+    const result = await apiClient.POST("/applications/{applicationId}/withdraw", {
+        params: { path: { applicationId: id } },
+        headers: { "X-CSRF-Token": await ensureApiSession() },
+        body: { version },
+    });
+    if (result.error || !result.data) throw toApiError(result.response.status, result.error);
+    return result.data;
+}
+
+export async function listCandidateApplications(page: number, status?: CandidateTrackingStatus, signal?: AbortSignal, pageSize = 6) {
     const result = await apiClient.GET("/candidate/application-tracking", {
-        params: { query: { page, pageSize: 6, status } }, signal,
+        params: { query: { page, pageSize, status } }, signal,
     });
     if (result.error || !result.data) throw toApiError(result.response.status, result.error);
     return result.data;

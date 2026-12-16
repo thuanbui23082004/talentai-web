@@ -1,11 +1,7 @@
 export const recruiterStatsMessages = { RecruiterStats: {
-  chartMonth: 'Tháng {month}/{year}', chartMonthRange: '{from} – {to}', chartDaily: 'Theo ngày', chartMonthly: 'Theo tháng',
+  chartMonth: 'Tháng {month}/{year}', chartDaily: 'Theo ngày',
   dashboardDescription: 'Theo dõi hồ sơ ứng tuyển và hoạt động tuyển dụng của doanh nghiệp.',
-  summaryScope: 'Số liệu toàn bộ thời gian, gồm hồ sơ đã rút. Các nhóm là trạng thái hiện tại và không bao phủ tất cả hồ sơ.',
-  trendsScope: 'Đếm theo ngày nộp hồ sơ, theo giờ Việt Nam. Khoảng đã chọn gồm tháng hiện tại. Số liệu có thể cập nhật chậm sau khi nộp hoặc đổi trạng thái.',
-  periodLabel: 'Khoảng thống kê', periods: { '1m': 'Tháng này', '2m': '2 tháng', '3m': '3 tháng', '6m': '6 tháng', '1y': '12 tháng', all: 'Toàn bộ thời gian' },
   noActiveJobs: 'Chưa có vị trí đang tuyển.', candidateSourceHint: 'Chọn tin tuyển dụng để xem và xử lý hồ sơ ứng tuyển của doanh nghiệp.',
-  dashboardLimits: 'Nguồn dashboard chưa cung cấp thống kê lịch phỏng vấn, phễu chuyển đổi và xếp hạng tin.',
   manageJob: 'Quản lý tin',
   companyMissing: 'Bạn chưa có doanh nghiệp để xem thống kê tuyển dụng.',
   interviewEvent: 'Phỏng vấn',
@@ -21,7 +17,7 @@ export const recruiterStatsMessages = { RecruiterStats: {
   overview: 'Số liệu tổng quan', funnel: 'Tỷ lệ qua các vòng', stage: 'Giai đoạn', count: 'Số hồ sơ đã đến vòng', conversion: 'Tỷ lệ so với vòng trước', noRate: '—',
   stages: { submitted: 'Đã nộp hồ sơ', reviewing: 'Xem xét hồ sơ', interview: 'Phỏng vấn', hired: 'Đã tuyển dụng' },
   timeseries: 'Xu hướng tuyển dụng', metric: 'Chỉ số thống kê', interval: 'Nhóm thời gian', metrics: { jobs_posted: 'Tin tạo mới', applications: 'Hồ sơ nhận được', interviews: 'Buổi phỏng vấn', hires: 'Tuyển thành công' }, intervals: { day: 'Ngày', week: 'Tuần', month: 'Tháng' },
-  date: 'Thời gian', value: 'Số lượng', dataTable: 'Xem bảng dữ liệu', topJobs: 'Tin nhận nhiều hồ sơ', position: 'Vị trí tuyển dụng', recentCandidates: 'Hồ sơ gần đây', schedule: 'Lịch phỏng vấn sắp tới', viewAll: 'Xem tất cả', compose: 'Đăng tin tuyển dụng',
-  loading: 'Đang tải thống kê', retry: 'Thử lại', empty: 'Chưa có dữ liệu trong bộ lọc đã chọn.', noInterviews: 'Chưa có lịch phỏng vấn sắp tới.', dateOrder: 'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.',
+  date: 'Thời gian', value: 'Số lượng', topJobs: 'Tin nhận nhiều hồ sơ', position: 'Vị trí tuyển dụng', recentCandidates: 'Hồ sơ gần đây', schedule: 'Lịch phỏng vấn sắp tới', viewAll: 'Xem tất cả', compose: 'Đăng tin tuyển dụng',
+  loading: 'Đang tải thống kê', retry: 'Thử lại', empty: 'Tháng này chưa có lượt ứng tuyển nào.', noInterviews: 'Chưa có lịch phỏng vấn sắp tới.', dateOrder: 'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.',
   errors: { request: 'Không thể tải thống kê. Vui lòng thử lại.', session: 'Phiên làm việc không hợp lệ. Vui lòng tải lại trang.', forbidden: 'Bạn không có quyền xem dữ liệu thống kê này.', invalid: 'Bộ lọc thống kê chưa hợp lệ.' },
 } };

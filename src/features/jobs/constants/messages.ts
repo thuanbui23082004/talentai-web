@@ -64,8 +64,9 @@ export const jobFormMessages = {
         deleteDescription:
             "Bạn có chắc muốn xóa tin “{title}”? Hồ sơ ứng tuyển đã nhận vẫn được giữ lại.",
         confirmDelete: "Xác nhận xóa",
+        closePermanent: "Sau khi đóng, tin sẽ ngừng nhận hồ sơ và không thể mở lại. Bạn muốn đóng tin này?",
         publishTitle: "Xác nhận đăng tin tuyển dụng",
-        publishDescription: "Gửi bản nháp “{title}” để đăng tuyển?",
+        publishDescription: "Đăng tuyển vị trí “{title}”?",
         confirmPublish: "Xác nhận đăng tin",
         submittedReview: "Đã gửi tin và đang chờ duyệt.",
         published: "Đã đăng tin tuyển dụng.",

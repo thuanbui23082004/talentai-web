@@ -27,7 +27,6 @@ import {
     recruiterCandidateMessages,
     candidateDetailMessages,
 } from "@/features/applications";
-import { QueryProvider } from "@/providers/query-provider";
 import { settingsMessages } from "@/features/account";
 import { recruiterAnalysisMessages } from "@/features/matching";
 import { interviewResultMessages } from "@/features/interviews";
@@ -340,9 +339,7 @@ export function RecruiterShell({ children }: { children: React.ReactNode }) {
             }}
             timeZone="Asia/Ho_Chi_Minh"
         >
-            <QueryProvider>
-                <ChatConnection><Shell>{children}</Shell></ChatConnection>
-            </QueryProvider>
+            <ChatConnection><Shell>{children}</Shell></ChatConnection>
         </NextIntlClientProvider>
     );
 }

@@ -4232,7 +4232,8 @@ paths:
         **Quyền:** Ứng viên.
 
         **Lỗi nghiệp vụ:**
-        - `409 APPLICATION_NOT_WITHDRAWABLE`: Hồ sơ đã ở trạng thái không thể rút (đã tuyển, đã từ chối hoặc đã rút).
+        - `409 APPLICATION_NOT_WITHDRAWABLE`: Hồ sơ đã được tuyển hoặc bị từ chối. Rút lại hồ sơ đã rút trả về trạng thái hiện tại.
+        - `409 STALE_VERSION`: Hồ sơ đã thay đổi kể từ lần xem gần nhất.
       security:
       - cookieAuth: []
         csrfToken: []
@@ -4256,7 +4257,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Application'
+                $ref: '#/components/schemas/CandidateApplicationTracking'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -14715,10 +14716,14 @@ components:
           type: string
     WithdrawRequest:
       type: object
+      required: [version]
       properties:
+        version:
+          type: integer
+          minimum: 0
         reason:
           type: string
-          maxLength: 500
+          maxLength: 2000
     Evaluation:
       type: object
       properties:

@@ -13,7 +13,14 @@ export function ActionFeedback({
     useEffect(() => {
         if (!title) return;
         persistent.current = variant === 'loading' || !!actions;
-        id.current = toast({ title, description, variant, actions, progress, timeout, onClose, dismissible }, id.current);
+        // Strict Mode replays effects before paint. Only publish controls for the live mount.
+        let cancelled = false;
+        const show = () => {
+            if (!cancelled) id.current = toast({ title, description, variant, actions, progress, timeout, onClose, dismissible }, id.current);
+        };
+        if (persistent.current) queueMicrotask(show);
+        else show();
+        return () => { cancelled = true; };
     }, [title, description, variant, actions, progress, timeout, onClose, dismissible, toast]);
     // Progress and recovery controls belong to the mounted operation.
     useEffect(() => {

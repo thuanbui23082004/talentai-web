@@ -33,6 +33,7 @@ export function mockPostingJob(body: unknown, company: { id: string; name: strin
   const posting: components['schemas']['JobPostingRecord'] = {
     ...value, jobPostId: previous?.id ?? randomUUID(), companyId: company.id,
     status: previous?.posting?.status ?? 'DRAFT', version: (previous?.posting?.version ?? -1) + 1,
+    publishedAt: previous?.posting?.publishedAt, closedAt: previous?.posting?.closedAt,
     createdAt: previous?.createdAt ?? now, updatedAt: now,
     location: [value.addressLine, ward?.name, provinceCity(province.name)].filter(Boolean).join(', '),
     locations: [{ ...ids, addressLine: value.addressLine }],

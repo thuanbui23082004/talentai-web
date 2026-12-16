@@ -66,7 +66,7 @@ describe("real notification BFF", () => {
     it("maps unread count and both read actions", async () => {
         const fetcher = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
             const path = String(input);
-            if (path.endsWith("unread-count")) return Response.json({ success: true, data: { unreadCount: 3 } });
+            if (path.endsWith("/notifications?page=0&size=1")) return Response.json({ success: true, data: { unreadCount: 3 } });
             if (path.endsWith("read-all")) return Response.json({ success: true, data: { markedCount: 3 } });
             return Response.json({ success: true, data: { ...notification, read: true } });
         });

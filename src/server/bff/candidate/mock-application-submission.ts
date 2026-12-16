@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { components } from "@/lib/api/generated/schema";
-import { mockJobs } from "@/mocks/fixtures/jobs";
+import { findMockJob } from "../public/mock-published-jobs";
 import { mockCvsRequest } from "./mock-cvs";
 import { apiError } from "../responses";
 
@@ -18,7 +18,7 @@ export async function submitMockApplication(userId: string, input: Input, scenar
     if (scenario === "error") return apiError(503, "SERVICE_UNAVAILABLE", "Không thể gửi hồ sơ.");
     const items = getSubmittedMockApplications(userId);
     if (items.some(item => item.jobId === input.jobId)) return apiError(409, "ALREADY_APPLIED", "Bạn đã ứng tuyển vị trí này.");
-    const job = mockJobs.find(job => job.id === input.jobId);
+    const job = findMockJob(input.jobId);
     if (!job || job.status !== "open") return apiError(409, "JOB_NOT_OPEN", "Tin không còn nhận hồ sơ.");
     const cvResponse = await mockCvsRequest(userId, "GET", input.resumeId);
     if (!cvResponse.ok) return apiError(422, "VALIDATION_FAILED", "CV không tồn tại hoặc không thuộc tài khoản.");

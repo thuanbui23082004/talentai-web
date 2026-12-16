@@ -2135,7 +2135,8 @@ export interface paths {
          * @description **Quyền:** Ứng viên.
          *
          *     **Lỗi nghiệp vụ:**
-         *     - `409 APPLICATION_NOT_WITHDRAWABLE`: Hồ sơ đã ở trạng thái không thể rút (đã tuyển, đã từ chối hoặc đã rút).
+         *     - `409 APPLICATION_NOT_WITHDRAWABLE`: Hồ sơ đã được tuyển hoặc bị từ chối. Rút lại hồ sơ đã rút trả về trạng thái hiện tại.
+         *     - `409 STALE_VERSION`: Hồ sơ đã thay đổi kể từ lần xem gần nhất.
          */
         post: operations["withdrawApplication"];
         delete?: never;
@@ -6911,6 +6912,7 @@ export interface components {
             note?: string;
         };
         WithdrawRequest: {
+            version: number;
             reason?: string;
         };
         Evaluation: {
@@ -12661,7 +12663,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Application"];
+                    "application/json": components["schemas"]["CandidateApplicationTracking"];
                 };
             };
             401: components["responses"]["Unauthorized"];

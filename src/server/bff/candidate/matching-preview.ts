@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { components } from "@/lib/api/generated/schema";
-import { mockJobs } from "@/mocks/fixtures/jobs";
+import { findMockJob } from "../public/mock-published-jobs";
 import { hasValidCsrf, isTrustedOrigin } from "../auth/cookies";
 import { readRequestIdentity } from "../auth/session";
 import { mockCvsRequest } from "./mock-cvs";
@@ -41,7 +41,7 @@ export async function handleMatchingPreview(request: Request, baseUrl?: string):
       const cvsResponse = await mockCvsRequest(identity.userId, "GET");
       const cvs = await cvsResponse.json() as components["schemas"]["UploadedCv"][];
       if (!cvs.some(cv => cv.cvId === cvId || cv.id === cvId)) return apiError(403, "FORBIDDEN", "CV không thuộc tài khoản của bạn.");
-      if (!mockJobs.some(job => job.id === jobId && job.status === "open")) return apiError(404, "NOT_FOUND", "Tin tuyển dụng không còn mở.");
+      if (findMockJob(jobId)?.status !== "open") return apiError(404, "NOT_FOUND", "Tin tuyển dụng không còn mở.");
       await new Promise(resolve => setTimeout(resolve, 400));
       const failed = request.headers.get("x-mock-scenario") === "error";
       const result: Preview = failed

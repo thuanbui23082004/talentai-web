@@ -68,7 +68,7 @@ export function ScheduleWorkspace() {
     // One date coverage request feeds both calendars. Job/status/search filters
     // are local, so changing them cannot trigger another calendar waterfall.
     const query = useSchedule({ from: [visibleQuery.from, miniRange.from].sort()[0], to: [visibleQuery.to, miniRange.to].sort().at(-1) });
-    const identities = useInterviewIdentities();
+    const identities = useInterviewIdentities(query.data?.flatMap(item => item.jobId ? [item.jobId] : []));
     const jobs = useQuery({ queryKey: scheduleKeys.jobs(user?.id), queryFn: ({ signal }) => readScheduleJobs(signal), enabled: user?.role === 'recruiter', retry: false });
     function change(values: Record<string, string | undefined>) {
         const next = new URLSearchParams(window.location.search);

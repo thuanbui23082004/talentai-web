@@ -1,6 +1,7 @@
 import { parseJobSearchParams } from "@/lib/jobs/validation";
 import type { components } from "@/lib/api/generated/schema";
 import { mockJobs } from "@/mocks/fixtures/jobs";
+import { publishedMockJobs } from "./mock-published-jobs";
 import { apiError } from "../responses";
 
 const supported = new Set([
@@ -87,10 +88,12 @@ export function searchMockJobs(
             .normalize("NFD")
             .replace(/[\u0300-\u036f]/g, "")
             .replace(/đ/g, "d");
+    const published = publishedMockJobs();
+    const jobs: components["schemas"]["JobSummary"][] = [...mockJobs, ...published.map(item => item.summary)];
     const items = empty
         ? []
-        : mockJobs.filter(
-              (job) =>
+        : jobs.filter(
+              (job, index) =>
                   job.status === "open" &&
                   (!hotOnly || job.isHot === true) &&
                   (!q ||
@@ -105,19 +108,19 @@ export function searchMockJobs(
                       normalize(job.location.city).includes(normalize(city))) &&
                   (!companyId || job.company.id === companyId) &&
                   (!categoryId ||
-                      (mockJobs.indexOf(job) % 3) + 1 === categoryId) &&
+                      (index < mockJobs.length ? index % 3 + 1 : published[index - mockJobs.length].categoryId) === categoryId) &&
                   (!experienceLevel ||
-                      job.level.toUpperCase() === experienceLevel) &&
+                      (job.experienceLevel ?? job.level.toUpperCase()) === experienceLevel) &&
                   (!jobType ||
-                      (["remote", "hybrid"].includes(job.workType)
+                      (job.jobType ?? (["remote", "hybrid"].includes(job.workType)
                           ? "FULL_TIME"
-                          : job.workType.toUpperCase()) === jobType) &&
+                          : job.workType.toUpperCase())) === jobType) &&
                   (!workMode ||
-                      (String(job.workType) === "remote"
+                      (job.workMode ?? (String(job.workType) === "remote"
                           ? "REMOTE"
                           : String(job.workType) === "hybrid"
                             ? "HYBRID"
-                            : "ONSITE") === workMode) &&
+                            : "ONSITE")) === workMode) &&
                   (!salaryCurrency ||
                       job.salary?.currency === salaryCurrency) &&
                   (isSalaryNegotiable === undefined ||
@@ -136,9 +139,9 @@ export function searchMockJobs(
                   (salaryMax === undefined ||
                       (job.salary?.min ?? Infinity) <= salaryMax) &&
                   (minExperience === undefined ||
-                      job.minExperienceYears >= minExperience) &&
+                      (job.minExperienceYears ?? 0) >= minExperience) &&
                   (maxExperience === undefined ||
-                      job.minExperienceYears <= maxExperience) &&
+                      (job.minExperienceYears ?? 0) <= maxExperience) &&
                   (!level?.length || level.includes(job.level)) &&
                   (!workType?.length || workType.includes(job.workType)),
           );

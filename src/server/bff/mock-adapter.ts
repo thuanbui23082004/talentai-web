@@ -7,6 +7,7 @@ import { searchMockJobs } from "./public/mock-jobs";
 import { apiError } from "./responses";
 import { handleAuthRequest, isAuthRequest } from "./auth/handler";
 import { createMockJobDetails } from "@/mocks/fixtures/job-details";
+import { publishedMockJobs } from "./public/mock-published-jobs";
 import { mockJobs } from "@/mocks/fixtures/jobs";
 import { jobCategories } from "@/mocks/fixtures/job-categories";
 import { searchMockCompanies, getMockCompany, getMockCompanyJobs, getMockCompanyCatalogs } from "./public/mock-companies";
@@ -54,7 +55,8 @@ export async function handleMockRequest(request: Request, _targetPath?: string):
   if (path === "/api/bff/companies/catalogs") return getMockCompanyCatalogs();
   if (companyPath) return companyPath[2] ? getMockCompanyJobs(companyPath[1], new URL(request.url).searchParams, scenario === "empty") : getMockCompany(companyPath[1], scenario === "empty");
   if (detailId) {
-    const job = scenario === "empty" ? undefined : mockJobDetails.find((item) => item.id === detailId && item.status === "open");
+    const job = scenario === "empty" ? undefined : publishedMockJobs().find(item => item.summary.id === detailId)?.detail
+      ?? mockJobDetails.find((item) => item.id === detailId && item.status === "open");
     return job ? Response.json(job, { headers: { "Cache-Control": "no-store" } }) : apiError(404, "NOT_FOUND", "Tin tuyển dụng không tồn tại hoặc đã ngừng hiển thị.");
   }
   if (path === "/api/bff/health") {

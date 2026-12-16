@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { components } from "@/lib/api/generated/schema";
+import { findMockJob, publishedMockJobs } from "../public/mock-published-jobs";
 import { mockJobs } from "@/mocks/fixtures/jobs";
 import { createMockSavedJobs } from "@/mocks/fixtures/saved-jobs";
 import { readRequestIdentity } from "../auth/session";
@@ -45,7 +46,12 @@ export async function handleMockSavedJobs(request: Request): Promise<Response | 
         const parsed = pageSchema.safeParse(Object.fromEntries(url.searchParams));
         if (!parsed.success) return apiError(422, "VALIDATION_FAILED", "Phân trang không hợp lệ.");
         const { page, pageSize } = parsed.data;
-        const sorted = scenario === "empty" ? [] : items.toSorted((a, b) => b.savedAt.localeCompare(a.savedAt) || a.job.id.localeCompare(b.job.id));
+        const active = new Map(publishedMockJobs().map(({ summary }) => [summary.id, summary]));
+        const current = items.map(item => {
+            if (initial.some(saved => saved.job.id === item.job.id) || mockJobs.some(job => job.id === item.job.id)) return item;
+            return { ...item, job: active.get(item.job.id) ?? { ...item.job, status: "closed" as const } };
+        });
+        const sorted = scenario === "empty" ? [] : current.toSorted((a, b) => b.savedAt.localeCompare(a.savedAt) || a.job.id.localeCompare(b.job.id));
         return json({ items: sorted.slice((page - 1) * pageSize, page * pageSize), meta: { page, pageSize, totalItems: sorted.length, totalPages: Math.ceil(sorted.length / pageSize) } } satisfies components["schemas"]["SavedJobPage"]);
     }
     const index = items.findIndex((item) => item.job.id === id);
@@ -56,7 +62,7 @@ export async function handleMockSavedJobs(request: Request): Promise<Response | 
     }
     const result = { jobPostId: id, saved: true } satisfies components["schemas"]["SavedJobResult"];
     if (index >= 0) return json(result);
-    const job = mockJobs.find((item) => item.id === id) ?? initial.find((item) => item.job.id === id)?.job;
+    const job = findMockJob(id) ?? initial.find((item) => item.job.id === id)?.job;
     if (!job) return apiError(404, "NOT_FOUND", "Không tìm thấy việc làm.");
     const entry: SavedJob = { job, savedAt: new Date().toISOString() };
     items.unshift(entry);

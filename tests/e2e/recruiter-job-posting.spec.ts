@@ -1,4 +1,12 @@
 import { test, expect, type Page } from '@playwright/test';
+import { startSubscriptionAuthServer } from '../support/subscription-auth-server';
+
+let stopAuth: (() => Promise<void>) | undefined;
+test.beforeAll(async () => {
+  if (process.env.SUBSCRIPTION_E2E_AUTH_STUB === '1')
+    stopAuth = await startSubscriptionAuthServer({ role: 'RECRUITER', isolateAccounts: true });
+});
+test.afterAll(async () => { await stopAuth?.(); });
 
 async function setup(page: Page) {
   const registration = await page.request.post('/api/bff/auth/register', { data: {
@@ -63,6 +71,7 @@ test('creates a backend draft, reads it after reload and restores its values for
   const title = `Posting ${crypto.randomUUID().slice(0, 8)}`;
   await fill(page, title);
   await page.locator('#job-applicationDeadline').click();
+  await page.getByRole('button', { name: 'Tháng sau', exact: true }).click();
   await page.getByRole('group', { name: 'Danh sách ngày', exact: true }).getByRole('button').nth(15).click();
   const savedResponse = page.waitForResponse(response => response.url().endsWith('/api/bff/recruiter/jobs') && response.request().method() === 'POST');
   await page.getByRole('button', { name: 'Lưu & tiếp tục', exact: true }).click();
@@ -89,7 +98,7 @@ test('creates a backend draft, reads it after reload and restores its values for
     expect([403, 409]).toContain(denied.status());
     expect((await denied.json()).error.code).toBe('COMPANY_NOT_VERIFIED');
     const confirmation = page.locator('.job-management-confirm');
-    await expect(confirmation.getByRole('alert')).toHaveText('Doanh nghiệp chưa được xác thực. Vui lòng hoàn tất xác thực trước khi đăng tin.');
+    await expect(page.locator('.ui-toast')).toContainText('Doanh nghiệp chưa được xác thực. Vui lòng hoàn tất xác thực trước khi đăng tin.');
     await confirmation.screenshot({ path: info.outputPath('company-not-verified-message.png') });
     await confirmation.getByRole('button', { name: 'Hủy', exact: true }).click();
     const list = await (await page.request.get('/api/bff/recruiter/jobs?pageSize=100')).json();
@@ -113,6 +122,9 @@ test('creates a backend draft, reads it after reload and restores its values for
     const updateResponse = page.waitForResponse(response => response.url().endsWith(`/api/bff/recruiter/jobs/${saved.id}`) && response.request().method() === 'PUT');
     await page.getByRole('button', { name: 'Lưu thay đổi', exact: true }).click();
     expect((await updateResponse).status()).toBe(200);
+    await expect(page.getByRole('heading', { name: `${title} updated`, exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('heading', { name: `${title} updated`, exact: true })).toBeVisible();
   } finally {
     await removeDraft(page, saved.id, csrf);
   }
@@ -120,7 +132,7 @@ test('creates a backend draft, reads it after reload and restores its values for
 
 test('mobile form retains entered data after a failed save and can retry', async ({ page }, info) => {
   test.setTimeout(120000);
-  const csrf = await setup(page);
+  await setup(page);
   await page.setViewportSize({ width: 375, height: 900 });
   await page.goto('/recruiter/jobs/new');
   await expect(page.locator('#job-title')).toBeVisible();
@@ -138,5 +150,12 @@ test('mobile form retains entered data after a failed save and can retry', async
   const response = await savedResponse;
   expect(response.status()).toBe(201);
   const saved = await response.json();
-  await removeDraft(page, saved.id, csrf);
+  await page.goto(`/recruiter/jobs/${saved.id}`);
+  const remove = page.getByRole('button', { name: 'Xóa tin', exact: true });
+  await remove.click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Hủy', exact: true }).click();
+  await remove.click();
+  await page.getByRole('button', { name: 'Xác nhận xóa', exact: true }).click();
+  await expect(page).toHaveURL('/recruiter/jobs');
+  expect((await page.request.get(`/api/bff/recruiter/jobs/${saved.id}`)).status()).toBe(404);
 });

@@ -3,6 +3,20 @@ import type { PostingStatus } from '@/lib/jobs/recruiter-filters';
 
 const legacyStatuses = { draft: 'DRAFT', pending_review: 'PENDING_REVIEW', rejected: 'REJECTED', hidden: 'HIDDEN', open: 'ACTIVE', paused: 'PAUSED', closed: 'CLOSED' } as const;
 
+export function setMockJobStatus(job: components['schemas']['RecruiterJob'], status: keyof typeof legacyStatuses | 'locked', now: string) {
+    job.status = status;
+    job.updatedAt = now;
+    if (!job.posting) return;
+    job.posting.version++;
+    job.posting.updatedAt = now;
+    job.posting.status = status === 'locked' ? 'HIDDEN' : legacyStatuses[status];
+    if (status === 'open') {
+        job.posting.publishedAt ??= now;
+        delete job.posting.closedAt;
+    }
+    if (status === 'closed') job.posting.closedAt = now;
+}
+
 export function recruiterPostingStatus(job: components['schemas']['RecruiterJob']): PostingStatus | undefined {
     return job.posting?.status ?? legacyStatuses[job.status as keyof typeof legacyStatuses];
 }

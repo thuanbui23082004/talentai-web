@@ -46,6 +46,7 @@ import { mockJobPostingOptions } from "./recruiter/job-posting-mock";
 import { handleApplicationSubmission } from "./candidate/application-submission";
 import {
     handleCandidateApplicationTracking,
+    handleApplicationWithdrawal,
     isCandidateApplicationTrackingRequest,
 } from "./candidate/application-tracking";
 import { handleJobApplicants } from "./recruiter/job-applicants-service";
@@ -164,6 +165,9 @@ export async function handleBffRequest(request: Request): Promise<Response> {
             return await handleRecruiterMatching(request, gatewayApiUrl);
         if (isNotificationRequest(request))
             return await handleNotifications(request, gatewayApiUrl);
+        const withdrawal = new URL(request.url).pathname.match(/^\/api\/bff\/applications\/([^/]+)\/withdraw$/);
+        if (withdrawal && (env.APPLICATION_DATA_MODE ?? env.DATA_MODE) === "real")
+            return handleApplicationWithdrawal(request, withdrawal[1], gatewayApiUrl);
         if (isCandidateApplicationTrackingRequest(request)) {
             const baseUrl =
                 (env.APPLICATION_DATA_MODE ?? env.DATA_MODE) === "real"

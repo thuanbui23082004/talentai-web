@@ -1,5 +1,11 @@
 # Trạng thái triển khai
 
+## Ứng tuyển và tuyển dụng trên backend thật (2026-12-16)
+
+- Ứng viên có thể rút hồ sơ từ trang chi tiết. BFF chuyển tiếp `POST /applications/{applicationId}/withdraw` kèm phiên bản khi xác nhận, sau đó làm mới trạng thái và lịch sử. Nút ứng tuyển đối chiếu lịch sử theo tài khoản khi API tin công khai không có `hasApplied`.
+- Liên kết trực tiếp và liên kết từ tin dùng chung `/recruiter/job-applications/{applicationId}`. Tìm ứng viên trên thanh đầu trang dùng danh sách hồ sơ theo từng tin, tối đa ba tin đồng thời. Thời gian tìm tăng theo số tin và số trang hồ sơ vì backend chưa có API tìm chung.
+- Đã kiểm tra với dữ liệu QA trên backend thật, gồm nộp CV, chặn trùng, sàng lọc, lịch phỏng vấn, nhận việc, từ chối và rút hồ sơ. Kiểm tra lại một hồ sơ có sẵn bằng `npm run test:admin-real -- tests/integration/recruitment-live.spec.ts` với `TALENTAI_FRONTEND_URL` trỏ tới frontend chạy real, `QA_RECRUITER_EMAIL`, `QA_CANDIDATE_EMAIL`, `QA_PASSWORD` chung của hai tài khoản QA, `QA_APPLICATION_ID` và `QA_APPLICATION_STATUS`. Bài kiểm tra đọc dữ liệu, không thay đổi trạng thái.
+
 ## Blog và cẩm nang nghề nghiệp (2026-12-16)
 
 - Trang chủ lấy hai bài mới nhất. `/cam-nang-nghe-nghiep` lọc theo chuyên mục và phân trang. Trang `/cam-nang-nghe-nghiep/[slug]` tạo mục lục từ các tiêu đề trong HTML do blog-service kết xuất.

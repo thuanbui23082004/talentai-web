@@ -8,18 +8,17 @@ import { useToast } from "@/components/ui/toast";
 import { useNotificationAttention } from "../attention-store";
 import { NOTIFICATION_MESSAGES } from "../messages";
 import { notificationKeys } from "../query-keys";
+import { listenForReads } from "../read-sync";
 import { watchChanges } from "@/lib/api/watch-changes";
-import { useNotifications } from "./use-notifications";
+import { latestFilters, useNotifications } from "./use-notifications";
 import type { Notification } from "../types";
-
-const LATEST_NOTIFICATION = { page: 1, pageSize: 1 };
 
 export function useNotificationRealtime() {
     const { user } = useSession();
     const queryClient = useQueryClient();
     const userId = user?.id;
     const { toast } = useToast();
-    const latest = useNotifications(LATEST_NOTIFICATION);
+    const latest = useNotifications(latestFilters);
     const previous = useRef<{ userId: string; id?: string; createdAt?: string } | null>(null);
     const showAttention = useNotificationAttention(state => state.show);
     const clearAttention = useNotificationAttention(state => state.clear);
@@ -45,7 +44,12 @@ export function useNotificationRealtime() {
         // Initial load and reconnects with the same latest item must not ring again.
         if (!item || !before || before.userId !== userId || before.id === item.id) return;
         if (before.createdAt && Date.parse(item.createdAt) < Date.parse(before.createdAt)) return;
-        if (item.type.startsWith('interview_')) void queryClient.invalidateQueries({ predicate: query => isInterviewQueryForUser(query.meta, userId) });
+        const previousIndex = latest.data.items.findIndex(entry => entry.id === before.id);
+        const incoming = previousIndex < 0 ? latest.data.items : latest.data.items.slice(0, previousIndex);
+        if (incoming.some(entry => entry.type.startsWith('interview_')))
+            void queryClient.invalidateQueries({ predicate: query => isInterviewQueryForUser(query.meta, userId) });
+        if (incoming.some(entry => entry.type.startsWith('application_') || entry.type.startsWith('interview_')))
+            void queryClient.invalidateQueries({ queryKey: ['candidate-application-tracking', userId] });
         if (item.isRead) return;
         announce(item);
     }, [userId, latest.isSuccess, latest.data, queryClient]);
@@ -66,7 +70,13 @@ export function useNotificationRealtime() {
         }
         // A live socket may miss an event (e.g. another backend instance created it first).
         // Reconcile while visible even when connected, rather than keeping an old badge indefinitely.
-        const catchUp = setInterval(() => { if (!document.hidden) refresh(); }, 30_000);
+        const stopListening = listenForReads(userId, refresh);
+        function catchUp() {
+            if (!document.hidden && navigator.onLine) refresh();
+        }
+        const interval = setInterval(catchUp, 15_000);
+        document.addEventListener("visibilitychange", catchUp);
+        window.addEventListener("online", catchUp);
         void watchChanges("notifications", {
             signal: abort.signal, onChange: refresh,
             onConnectionChange: connected => { if (connected) refresh(); },
@@ -75,7 +85,10 @@ export function useNotificationRealtime() {
         return () => {
             abort.abort();
             clearTimeout(refreshTimer);
-            clearInterval(catchUp);
+            stopListening?.();
+            document.removeEventListener("visibilitychange", catchUp);
+            window.removeEventListener("online", catchUp);
+            clearInterval(interval);
             clearAttention();
         };
     }, [queryClient, userId, clearAttention]);

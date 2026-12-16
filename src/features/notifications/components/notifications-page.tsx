@@ -42,6 +42,8 @@ export function NotificationsPage({ selectedId }: { selectedId?: string }) {
         ...(unreadOnly ? { isRead: false } : {}),
     };
     const query = useNotifications(filters);
+    const lastPage = Math.max(1, query.data?.meta.totalPages ?? page);
+    if (page > lastPage) setPage(lastPage);
     const count = useUnreadCount();
     const { readAll } = useNotificationActions();
     const { toast } = useToast();
