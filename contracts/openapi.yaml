@@ -35,6 +35,10 @@ servers:
     backendUrl:
       default: http://localhost:8000
 tags:
+- name: Blog
+  description: Cẩm nang nghề nghiệp.
+- name: Admin Blog
+  description: Quản lý bài viết và chuyên mục.
 - name: Auth
   description: Đăng ký, đăng nhập, đăng xuất, mật khẩu, CSRF.
 - name: Account
@@ -98,6 +102,244 @@ tags:
 security:
 - cookieAuth: []
 paths:
+  /blog/posts:
+    get:
+      operationId: listPublishedPosts
+      tags: [Blog]
+      security: []
+      summary: List published posts, newest first
+      parameters:
+        - $ref: '#/components/parameters/BlogPage'
+        - $ref: '#/components/parameters/BlogPageSize'
+        - name: category
+          in: query
+          description: Category slug. An unknown category returns an empty page.
+          schema: { type: string, maxLength: 160, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$' }
+      responses:
+        '200':
+          description: A page of published posts
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BlogPublicPostPage' }
+        '400': { $ref: '#/components/responses/BlogInvalid' }
+        '401': { $ref: '#/components/responses/BlogUnauthorized' }
+  /blog/posts/{slug}:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: getPublishedPost
+      tags: [Blog]
+      security: []
+      summary: Read a published post by its slug
+      responses:
+        '200':
+          description: Published post with rendered content
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BlogPublicPostDetail' }
+        '401': { $ref: '#/components/responses/BlogUnauthorized' }
+        '404': { $ref: '#/components/responses/BlogNotFound' }
+  /blog/categories:
+    get:
+      operationId: listBlogCategories
+      tags: [Blog]
+      security: []
+      summary: List category filters
+      responses:
+        '200':
+          description: Categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/BlogCategory' }
+        '401': { $ref: '#/components/responses/BlogUnauthorized' }
+  /admin/blog/posts:
+    get:
+      operationId: listAdminBlogPosts
+      tags: [Admin Blog]
+      summary: List posts across all publication states
+      security: &blog_adminSecurity
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/BlogPage'
+        - $ref: '#/components/parameters/BlogPageSize'
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/BlogPostStatus' }
+      responses:
+        '200':
+          description: A page of posts for admins
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BlogAdminPostPage' }
+        '400': { $ref: '#/components/responses/BlogInvalid' }
+        '401': { $ref: '#/components/responses/BlogUnauthorized' }
+        '403': { $ref: '#/components/responses/BlogForbidden' }
+    post:
+      operationId: createBlogPost
+      tags: [Admin Blog]
+      summary: Create a draft
+      security: *blog_adminSecurity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BlogCreatePost' }
+      responses:
+        '201':
+          description: Draft created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BlogAdminPostDetail' }
+        '400': { $ref: '#/components/responses/BlogInvalid' }
+        '401': { $ref: '#/components/responses/BlogUnauthorized' }
+        '403': { $ref: '#/components/responses/BlogForbidden' }
+        '409': { $ref: '#/components/responses/BlogConflict' }
+  /admin/blog/posts/{id}:
+    parameters: &blog_idParameter
+      - $ref: '#/components/parameters/BlogId'
+    get:
+      operationId: getAdminBlogPost
+      tags: [Admin Blog]
+      summary: Read an editable post and its action history
+      security: *blog_adminSecurity
+      responses:
+        '200': { $ref: '#/components/responses/BlogAdminPost' }
+        '401': { $ref: '#/components/responses/BlogUnauthorized' }
+        '403': { $ref: '#/components/responses/BlogForbidden' }
+        '404': { $ref: '#/components/responses/BlogNotFound' }
+    patch:
+      operationId: updateBlogPost
+      tags: [Admin Blog]
+      summary: Edit a post, including content already published
+      description: Omitted fields are preserved. Send null for categoryId or coverImageId to clear the reference.
+      security: *blog_adminSecurity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BlogUpdatePost' }
+      responses: &blog_postWriteResponses
+        '200': { $ref: '#/components/responses/BlogAdminPost' }
+        '400': { $ref: '#/components/responses/BlogInvalid' }
+        '401': { $ref: '#/components/responses/BlogUnauthorized' }
+        '403': { $ref: '#/components/responses/BlogForbidden' }
+        '404': { $ref: '#/components/responses/BlogNotFound' }
+        '409': { $ref: '#/components/responses/BlogConflict' }
+  /admin/blog/posts/{id}/publish:
+    parameters: *blog_idParameter
+    post:
+      operationId: publishBlogPost
+      tags: [Admin Blog]
+      summary: Publish a draft or republish a hidden post
+      security: *blog_adminSecurity
+      requestBody: &blog_versionBody
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BlogVersion' }
+      responses: *blog_postWriteResponses
+  /admin/blog/posts/{id}/hide:
+    parameters: *blog_idParameter
+    post:
+      operationId: hideBlogPost
+      tags: [Admin Blog]
+      summary: Remove a published post from public view
+      security: *blog_adminSecurity
+      requestBody: *blog_versionBody
+      responses: *blog_postWriteResponses
+  /admin/blog/categories:
+    get:
+      operationId: listAdminBlogCategories
+      tags: [Admin Blog]
+      summary: List categories with versions and actor details
+      security: *blog_adminSecurity
+      responses:
+        '200':
+          description: Categories for admins
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/BlogAdminCategory' }
+        '401': { $ref: '#/components/responses/BlogUnauthorized' }
+        '403': { $ref: '#/components/responses/BlogForbidden' }
+    post:
+      operationId: createBlogCategory
+      tags: [Admin Blog]
+      summary: Create a category
+      security: *blog_adminSecurity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BlogCreateCategory' }
+      responses:
+        '201':
+          description: Category created
+          content: &blog_adminCategory
+            application/json:
+              schema: { $ref: '#/components/schemas/BlogAdminCategory' }
+        '400': { $ref: '#/components/responses/BlogInvalid' }
+        '401': { $ref: '#/components/responses/BlogUnauthorized' }
+        '403': { $ref: '#/components/responses/BlogForbidden' }
+  /admin/blog/categories/{id}:
+    parameters: *blog_idParameter
+    patch:
+      operationId: updateBlogCategory
+      tags: [Admin Blog]
+      summary: Rename a category while retaining its slug
+      security: *blog_adminSecurity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BlogUpdateCategory' }
+      responses:
+        '200':
+          description: Category updated
+          content: *blog_adminCategory
+        '400': { $ref: '#/components/responses/BlogInvalid' }
+        '401': { $ref: '#/components/responses/BlogUnauthorized' }
+        '403': { $ref: '#/components/responses/BlogForbidden' }
+        '404': { $ref: '#/components/responses/BlogNotFound' }
+        '409': { $ref: '#/components/responses/BlogConflict' }
+  /admin/blog/media:
+    post:
+      operationId: uploadBlogCover
+      tags: [Admin Blog]
+      summary: Upload a JPEG, PNG, or WebP cover
+      security: *blog_adminSecurity
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '201':
+          description: Uploaded image. Set coverImageId to the returned id when saving a post.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BlogCoverImage' }
+        '400': { $ref: '#/components/responses/BlogInvalid' }
+        '401': { $ref: '#/components/responses/BlogUnauthorized' }
+        '403': { $ref: '#/components/responses/BlogForbidden' }
+        '413':
+          description: Upload exceeds the size limit
+          content: &blog_errorContent
+            application/json:
+              schema: { $ref: '#/components/schemas/BlogError' }
+        '502':
+          description: Cloudinary upload failed or Cloudinary is not configured
+          content: *blog_errorContent
   /cv-templates:
     $ref: './cv-editor.json#/paths/~1cv-templates'
   /cv-documents:
@@ -9960,6 +10202,19 @@ components:
       name: refresh_token
       description: Cookie làm mới phiên.
   parameters:
+    BlogId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    BlogPage:
+      name: page
+      in: query
+      schema: { type: integer, default: 1, minimum: 1, maximum: 10000 }
+    BlogPageSize:
+      name: pageSize
+      in: query
+      schema: { type: integer, default: 20, minimum: 1, maximum: 100 }
     ConversationId:
       name: id
       in: path
@@ -9990,6 +10245,26 @@ components:
         type: string
         maxLength: 128
   responses:
+    BlogInvalid:
+      description: Invalid request or missing publication requirements
+      content: *blog_errorContent
+    BlogUnauthorized:
+      description: Missing, invalid, expired, or revoked access token
+      content: *blog_errorContent
+    BlogForbidden:
+      description: Admin role required
+      content: *blog_errorContent
+    BlogNotFound:
+      description: Resource not found
+      content: *blog_errorContent
+    BlogConflict:
+      description: VERSION_CONFLICT, SLUG_ALREADY_EXISTS, SLUG_LOCKED, or INVALID_POST_STATUS
+      content: *blog_errorContent
+    BlogAdminPost:
+      description: Post and action history for admins
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/BlogAdminPostDetail' }
     BadRequest:
       description: Yêu cầu không hợp lệ.
       content:
@@ -10078,6 +10353,177 @@ components:
           schema:
             type: integer
   schemas:
+    BlogPostStatus:
+      type: string
+      enum: [DRAFT, PUBLISHED, HIDDEN]
+      example: PUBLISHED
+    BlogVersion:
+      type: object
+      required: [version]
+      properties:
+        version: &blog_version { type: integer, format: int64, minimum: 0 }
+    BlogCreatePost:
+      type: object
+      required: [title]
+      properties:
+        title: &blog_title { type: string, minLength: 1, maxLength: 200 }
+        slug: &blog_slug { type: string, maxLength: 160, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$' }
+        excerpt: &blog_excerpt { type: string, maxLength: 500 }
+        contentMarkdown: &blog_markdown { type: string, maxLength: 100000 }
+        categoryId: &blog_nullableId { type: string, format: uuid, nullable: true }
+        coverImageId: *blog_nullableId
+    BlogUpdatePost:
+      type: object
+      required: [version]
+      properties:
+        version: *blog_version
+        title: *blog_title
+        slug: *blog_slug
+        excerpt: *blog_excerpt
+        contentMarkdown: *blog_markdown
+        categoryId: *blog_nullableId
+        coverImageId: *blog_nullableId
+    BlogCreateCategory:
+      type: object
+      required: [name]
+      properties:
+        name: &blog_categoryName { type: string, minLength: 1, maxLength: 100 }
+    BlogUpdateCategory:
+      type: object
+      required: [version, name]
+      properties:
+        version: *blog_version
+        name: *blog_categoryName
+    BlogCoverImage:
+      type: object
+      nullable: true
+      required: [id, url, width, height]
+      properties:
+        id: &blog_uuid { type: string, format: uuid }
+        url: { type: string, format: uri }
+        width: { type: integer, minimum: 1 }
+        height: { type: integer, minimum: 1 }
+    BlogCategory:
+      type: object
+      nullable: true
+      required: [id, name, slug]
+      properties:
+        id: *blog_uuid
+        name: *blog_categoryName
+        slug: *blog_slug
+    BlogAdminCategory:
+      type: object
+      required: [id, name, slug, version, createdBy, updatedBy, createdAt, updatedAt]
+      properties:
+        id: *blog_uuid
+        name: *blog_categoryName
+        slug: *blog_slug
+        version: *blog_version
+        createdBy: *blog_uuid
+        updatedBy: *blog_uuid
+        createdAt: &blog_dateTime { type: string, format: date-time }
+        updatedAt: *blog_dateTime
+    BlogPublicPost:
+      type: object
+      required: [id, title, slug, excerpt, coverImage, category, firstPublishedAt]
+      properties:
+        id: *blog_uuid
+        title: *blog_title
+        slug: *blog_slug
+        excerpt: { type: string, nullable: true }
+        coverImage: { $ref: '#/components/schemas/BlogCoverImage' }
+        category: { $ref: '#/components/schemas/BlogCategory' }
+        firstPublishedAt: *blog_dateTime
+    BlogPublicPostDetail:
+      allOf:
+        - $ref: '#/components/schemas/BlogPublicPost'
+        - type: object
+          required: [contentHtml]
+          properties:
+            contentHtml: &blog_html { type: string }
+    BlogAdminPost:
+      type: object
+      required: [id, title, slug, excerpt, coverImage, category, status, version, firstPublishedAt, updatedAt]
+      properties:
+        id: *blog_uuid
+        title: *blog_title
+        slug: *blog_slug
+        excerpt: { type: string, nullable: true }
+        coverImage: { $ref: '#/components/schemas/BlogCoverImage' }
+        category: { $ref: '#/components/schemas/BlogCategory' }
+        firstPublishedAt: { type: string, format: date-time, nullable: true }
+        status: { $ref: '#/components/schemas/BlogPostStatus' }
+        version: *blog_version
+        updatedAt: *blog_dateTime
+    BlogAdminPostDetail:
+      allOf:
+        - $ref: '#/components/schemas/BlogAdminPost'
+        - type: object
+          required: [contentMarkdown, contentHtml, coverImageId, categoryId, createdBy, createdAt, updatedBy, history]
+          properties:
+            contentMarkdown: *blog_markdown
+            contentHtml: *blog_html
+            coverImageId: *blog_nullableId
+            categoryId: *blog_nullableId
+            createdBy: *blog_uuid
+            createdAt: *blog_dateTime
+            updatedBy: *blog_uuid
+            history:
+              type: array
+              items:
+                type: object
+                required: [action, actorId, occurredAt, version, fromStatus, toStatus]
+                properties:
+                  action: { type: string, enum: [CREATED, UPDATED, PUBLISHED, HIDDEN] }
+                  actorId: *blog_uuid
+                  occurredAt: *blog_dateTime
+                  version: *blog_version
+                  fromStatus: { type: string, nullable: true, enum: [DRAFT, PUBLISHED, HIDDEN, null] }
+                  toStatus: { $ref: '#/components/schemas/BlogPostStatus' }
+    BlogPagination:
+      type: object
+      required: [page, pageSize, totalItems, totalPages]
+      properties:
+        page: { type: integer }
+        pageSize: { type: integer }
+        totalItems: { type: integer, format: int64 }
+        totalPages: { type: integer }
+    BlogPublicPostPage:
+      type: object
+      required: [items, meta]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/BlogPublicPost' }
+        meta: { $ref: '#/components/schemas/BlogPagination' }
+    BlogAdminPostPage:
+      type: object
+      required: [items, meta]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/BlogAdminPost' }
+        meta: { $ref: '#/components/schemas/BlogPagination' }
+    BlogError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, timestamp]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            timestamp: *blog_dateTime
+            fieldErrors:
+              type: array
+              items:
+                type: object
+                required: [field, code, message]
+                properties:
+                  field: { type: string }
+                  code: { type: string }
+                  message: { type: string }
     ConversationStatus:
       type: string
       enum:

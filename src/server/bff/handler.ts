@@ -1,3 +1,4 @@
+import { handleBlog } from './blog/service';
 import { handleCandidateInterviews, isCandidateInterviewRequest } from './candidate/interview-service';
 import { handleRecruiterInterviews, isRecruiterInterviewRequest } from './recruiter/interview-service';
 import { handleAdminNotificationCreate } from './admin/notifications-service';
@@ -67,6 +68,11 @@ import { handleRecruiterDashboard, isRecruiterDashboardRequest } from './recruit
 
 export async function handleBffRequest(request: Request): Promise<Response> {
     try {
+        if (/^\/api\/bff\/(?:admin\/)?blog(?:\/|$)/.test(new URL(request.url).pathname)) {
+            const env = getServerEnv();
+            const mode = env.BLOG_DATA_MODE ?? env.ADMIN_DATA_MODE ?? env.DATA_MODE;
+            return await handleBlog(request, mode === 'real' ? getGatewayApiUrl(env.BACKEND_API_URL) : undefined);
+        }
         if (/^\/api\/bff\/conversations(?:\/|$)/.test(new URL(request.url).pathname)) {
             const env = getServerEnv();
             return await handleChat(request, (env.APPLICATION_DATA_MODE ?? env.DATA_MODE) === "real"

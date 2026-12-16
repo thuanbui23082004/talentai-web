@@ -85,7 +85,7 @@ export function CandidateHeader({ user }: { user: AuthUser }) {
                         Công ty
                     </Link>
                     <Link prefetch={false}
-                        href="/#news"
+                        href="/cam-nang-nghe-nghiep"
                         className="flex min-h-11 items-center hover:text-white/80"
                     >
                         Cẩm nang nghề nghiệp

@@ -1,5 +1,13 @@
 # Trạng thái triển khai
 
+## Blog và cẩm nang nghề nghiệp (2026-12-16)
+
+- Trang chủ lấy hai bài mới nhất. `/cam-nang-nghe-nghiep` lọc theo chuyên mục và phân trang. Trang `/cam-nang-nghe-nghiep/[slug]` tạo mục lục từ các tiêu đề trong HTML do blog-service kết xuất.
+- Admin vào Nội dung → Quản lý blog tại `/admin/blog` để quản lý chuyên mục, tạo bản nháp Markdown, tải ảnh bìa, sửa bài, xem lịch sử, đăng hoặc ẩn bài. Backend cố định slug sau lần đăng đầu và kiểm tra version khi ghi.
+- BFF chuyển `/blog/*` và `/admin/blog/*` tới gateway. Cấu hình `BLOG_DATA_MODE` dùng chung cho trang công khai và admin, mặc định theo `ADMIN_DATA_MODE` rồi `DATA_MODE`. Không thay bằng bài mẫu khi API thật lỗi hoặc rỗng.
+- Mock lưu trong bộ nhớ của tiến trình, hỗ trợ đoạn văn, chữ đậm và tiêu đề Markdown. Ảnh mock dùng data URL. Tải ảnh thật cần Cloudinary ở backend.
+- Kiểm thử trình duyệt bằng `npm run build` rồi `npm run test:e2e -- --config playwright.blog.config.ts`. Cấu hình riêng dùng blog mock và máy chủ xác thực thử nghiệm.
+
 ## Admin đối chiếu MST và xác minh doanh nghiệp (2026-12-16)
 
 - Trang `/admin/companies` gửi từ khóa tên hoặc MST, trạng thái và trang tới BFF. BFF chuyển trang bắt đầu từ 1 sang trang bắt đầu từ 0 của Company Service, tách trạng thái đình chỉ khỏi trạng thái xác minh.

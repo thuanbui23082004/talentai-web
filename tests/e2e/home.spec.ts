@@ -68,9 +68,9 @@ test("home dialogs explain unavailable actions and display article content", asy
     await expect(page.getByRole("dialog", { name: "Ứng tuyển", exact: true })).toBeVisible();
     await page.keyboard.press("Escape");
     await page.goBack();
-    await page.getByRole("button", { name: "Đọc thêm", exact: true }).first().click();
-    await expect(page.getByRole("dialog")).toContainText("Một bản CV tốt giúp nhà tuyển dụng");
-    await page.keyboard.press("Escape");
+    await page.getByRole("link", { name: "Đọc thêm", exact: true }).first().click();
+    await expect(page.locator("main article")).toContainText("Một bản CV tốt giúp nhà tuyển dụng");
+    await page.goBack();
     await page.getByRole("button", { name: "Tạo CV ngay", exact: false }).click();
     await expect(page.getByRole("dialog", { name: "TalentAI WowCV" })).toBeVisible();
 });

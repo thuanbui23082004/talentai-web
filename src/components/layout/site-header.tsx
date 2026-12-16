@@ -79,7 +79,7 @@ export function SiteHeader() {
                                 Công ty
                             </Link>
                             <Link
-                                href="/#news"
+                                href="/cam-nang-nghe-nghiep"
                                 className="py-3 hover:text-white/80"
                             >
                                 Cẩm nang nghề nghiệp
@@ -125,7 +125,7 @@ export function SiteHeader() {
                                 >
                                     Công ty
                                 </Link>
-                                <Link href="/#news" className="block px-3 py-3">
+                                <Link href="/cam-nang-nghe-nghiep" className="block px-3 py-3">
                                     Cẩm nang nghề nghiệp
                                 </Link>
                                 <Link
