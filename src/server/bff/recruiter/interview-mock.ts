@@ -1,14 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
 import type { components } from '@/lib/api/generated/schema';
-import { mockRecruiterInterviews } from '@/mocks/fixtures/recruiter-interviews';
+import { publishMockInterview } from '../chat/mock';
 import { recruiterInterviewCreateSchema, recruiterInterviewUpdateSchema, recruiterInterviewCancelSchema, recruiterInterviewResultSchema, recruiterInterviewVersionSchema, type recruiterInterviewQuerySchema } from '@/lib/api/recruiter-interview-schemas';
 import { apiError } from '../responses';
 import { getRecruiterApplicationStore } from './application-store';
 import { getRecruiterMockStore } from './mock-store';
 import { getMockAccounts } from './account-store';
 import { mockJobApplicants, mockJobApplicationDetail, updateMockJobApplicantStatus } from './mock-job-applicants';
-import { getInterviewWorkspaces, mockInterviewNow } from '../interviews/mock-store';
+import { mockInterviewWorkspace, mockInterviewNow } from '../interviews/mock-store';
 export { getInterviewWorkspaces } from '../interviews/mock-store';
 
 type Interview = components['schemas']['RecruiterInterview'];
@@ -21,13 +21,7 @@ export async function handleInterviewMock(request: Request, user: components['sc
 }) {
     const companyId = getRecruiterMockStore().workspaces.get(user.id)?.companyId ?? user.companyId ?? getMockAccounts().get(user.id)?.user.companyId;
     if (!companyId) return apiError(404, 'NOT_FOUND', 'Chưa có doanh nghiệp.');
-    const stores = getInterviewWorkspaces();
-    let store = stores.get(companyId);
-    if (!store) {
-        const items = structuredClone(mockRecruiterInterviews.filter(item => item.company?.id === companyId));
-        store = { items, keys: new Map(), history: items.map((item, i) => ({ id: `92000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`, interviewId: item.id, actorId: user.id, action: 'created', after: structuredClone(item), createdAt: item.createdAt })) };
-        stores.set(companyId, store);
-    }
+    const store = mockInterviewWorkspace(companyId, user.id);
     const { id, action, applicationId, query, body } = context;
     const now = mockInterviewNow();
     if (applicationId && !getRecruiterApplicationStore().some(app => app.id === applicationId && getRecruiterMockStore().jobs.some(job => job.id === app.jobId && job.company.id === companyId))) return apiError(404, 'NOT_FOUND', 'Không tìm thấy hồ sơ thuộc doanh nghiệp.');
@@ -107,6 +101,9 @@ export async function handleInterviewMock(request: Request, user: components['sc
         }
     }
     if (item) Object.assign(item, next); else store.items.push(next);
+    if (historyAction === 'created' || historyAction === 'invitation_sent') publishMockInterview(next, 'interview.invited', user.id);
+    if (historyAction === 'rescheduled') publishMockInterview(next, 'interview.rescheduled', user.id);
+    if (historyAction === 'cancelled') publishMockInterview(next, 'interview.cancelled', user.id);
     store.history.push({ id: randomUUID(), interviewId: next.id, actorId: user.id, action: historyAction, before, after: structuredClone(next), createdAt: now });
     if (key) store.keys.set(key, { fingerprint, item: structuredClone(next) });
     return reply(next, id ? 200 : 201);

@@ -1,0 +1,23 @@
+{
+  "id": "chat-3-005",
+  "conversationId": "chat-3",
+  "senderId": "system",
+  "clientMessageId": "iv:91000000-0000-4000-8000-000000000001:0",
+  "type": "system",
+  "content": "Lời mời phỏng vấn · 12/12/2026 10:30 – 12/12/2026 11:30 (Asia/Ho_Chi_Minh) · Trực tuyến",
+  "createdAt": "2026-12-12T02:04:00Z",
+  "interview": {
+    "interviewId": "91000000-0000-4000-8000-000000000001",
+    "version": 0,
+    "invitationRevision": 1,
+    "eventType": "interview.invited",
+    "status": "pending",
+    "startTime": "2026-12-12T03:30:00Z",
+    "endTime": "2026-12-12T04:30:00Z",
+    "timezone": "Asia/Ho_Chi_Minh",
+    "mode": "online",
+    "location": null,
+    "meetingUrl": "https://meet.google.com/example-room",
+    "round": "Trao đổi chuyên môn & định hướng"
+  }
+}

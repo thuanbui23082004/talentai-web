@@ -21,6 +21,7 @@ export const NOTIFICATION_LABELS: Record<Notification["type"], string> = {
     account_locked: "Tài khoản bị khóa",
     report_update: "Cập nhật báo cáo",
     ai_task_completed: "Hoàn tất phân tích CV",
+    chat_message: "Tin nhắn mới",
     system: "Thông báo hệ thống",
     subscription_activated: "Gói dịch vụ đã kích hoạt",
     subscription_expired: "Gói dịch vụ đã hết hạn",

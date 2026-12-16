@@ -2825,6 +2825,119 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the authenticated user's chat inbox (cursor-paginated by updatedAt DESC) */
+        get: operations["listConversations"];
+        put?: never;
+        /** Recruiter opens (or retrieves idempotently) a conversation for an application and sends the initial message */
+        post: operations["startConversation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/unread-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Return total unread conversations and messages for Web/Mobile navigation badges */
+        get: operations["getChatUnreadCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ConversationId"];
+            };
+            cookie?: never;
+        };
+        /** Get conversation metadata and partner online/read state for a participant */
+        get: operations["getConversation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ConversationId"];
+            };
+            cookie?: never;
+        };
+        /** Load message history (`before`) or reconnect gap-fill delta (`after`) */
+        get: operations["listMessages"];
+        put?: never;
+        /** Send a text message in an existing conversation (idempotent by clientMessageId) */
+        post: operations["sendMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ConversationId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Advance the participant's read watermark (`lastReadMessageId`) and clear unread count */
+        patch: operations["markConversationRead"];
+        trace?: never;
+    };
+    "/conversations/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Nhận tín hiệu đồng bộ hội thoại qua SSE từ BFF
+         * @description BFF đăng ký /user/queue/chat tại /ws/chat. Tải lại dữ liệu qua REST sau khi kết nối và khi nhận tín hiệu.
+         */
+        get: operations["streamChatChanges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notifications": {
         parameters: {
             query?: never;
@@ -4348,6 +4461,123 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        ConversationStatus: "PENDING_REPLY" | "ACTIVE" | "CLOSED";
+        /** @enum {string} */
+        MessageType: "text" | "system";
+        ConversationSnapshot: {
+            jobTitle: string;
+            companyName: string;
+            companyLogo?: string | null;
+            candidateName: string;
+            candidateAvatar?: string | null;
+        };
+        LastMessagePreview: {
+            id: string;
+            senderId: string;
+            preview: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ConversationResponse: {
+            id: string;
+            /** Format: uuid */
+            applicationId: string;
+            /** Format: uuid */
+            jobId: string;
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            recruiterId: string;
+            /** Format: uuid */
+            candidateId: string;
+            snapshot: components["schemas"]["ConversationSnapshot"];
+            status: components["schemas"]["ConversationStatus"];
+            blockedByCandidate: boolean;
+            partnerOnline: boolean;
+            unreadCount: number;
+            myLastReadMessageId?: string | null;
+            partnerLastReadMessageId?: string | null;
+            pendingReplyRemaining: number;
+            lastMessage?: components["schemas"]["LastMessagePreview"] | null;
+            /** Format: date-time */
+            closedAt?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: date-time */
+            expireAt: string;
+        };
+        ConversationPageResponse: {
+            items: components["schemas"]["ConversationResponse"][];
+            nextCursor?: string | null;
+            hasMore: boolean;
+        };
+        /** @description Snapshot of a published interview. Use the highest version per interviewId for current status. */
+        ChatInterviewUpdate: {
+            /** Format: uuid */
+            interviewId: string;
+            /** Format: int64 */
+            version: number;
+            /** Format: int64 */
+            invitationRevision: number;
+            /** @enum {string} */
+            eventType: "interview.invited" | "interview.rescheduled" | "interview.responded" | "interview.cancelled";
+            /** @enum {string} */
+            status: "pending" | "accepted" | "declined" | "cancelled";
+            /** Format: date-time */
+            startTime: string;
+            /** Format: date-time */
+            endTime: string;
+            timezone: string;
+            /** @enum {string} */
+            mode: "online" | "offline";
+            location?: string | null;
+            meetingUrl?: string | null;
+            round?: string | null;
+        };
+        ChatMessageResponse: {
+            id: string;
+            conversationId: string;
+            senderId: string;
+            clientMessageId: string;
+            type: components["schemas"]["MessageType"];
+            content: string;
+            /** Format: date-time */
+            createdAt: string;
+            interview?: components["schemas"]["ChatInterviewUpdate"];
+        };
+        MessagePageResponse: {
+            items: components["schemas"]["ChatMessageResponse"][];
+            nextCursor?: string | null;
+            hasMore: boolean;
+        };
+        StartConversationRequest: {
+            /** Format: uuid */
+            applicationId: string;
+            clientMessageId: string;
+            content: string;
+        };
+        StartConversationResponse: {
+            conversation: components["schemas"]["ConversationResponse"];
+            message: components["schemas"]["ChatMessageResponse"];
+        };
+        SendMessageRequest: {
+            clientMessageId: string;
+            content: string;
+        };
+        MarkReadRequest: {
+            lastReadMessageId: string;
+        };
+        UnreadCountResponse: {
+            unreadConversations: number;
+            totalUnreadMessages: number;
+        };
+        ChatChangeEvent: {
+            /** @enum {string} */
+            type: "chat.changed";
+        };
         RecruiterDashboardSummary: {
             /** Format: int64 */
             totalApplications: number;
@@ -4743,7 +4973,7 @@ export interface components {
             };
         };
         /** @enum {string} */
-        NotificationType: "recruiter_new_application" | "payment_completed" | "payment_failed" | "subscription_activated" | "subscription_expired" | "subscription_expiring" | "auth_otp_requested" | "password_changed" | "application_submitted" | "application_status_changed" | "application_withdrawn" | "interview_invited" | "interview_updated" | "interview_cancelled" | "interview_response" | "interview_result" | "job_recommended" | "job_moderated" | "company_verification" | "account_locked" | "report_update" | "ai_task_completed" | "system";
+        NotificationType: "recruiter_new_application" | "payment_completed" | "payment_failed" | "subscription_activated" | "subscription_expired" | "subscription_expiring" | "auth_otp_requested" | "password_changed" | "application_submitted" | "application_status_changed" | "application_withdrawn" | "interview_invited" | "interview_updated" | "interview_cancelled" | "interview_response" | "interview_result" | "job_recommended" | "job_moderated" | "company_verification" | "account_locked" | "report_update" | "ai_task_completed" | "chat_message" | "system";
         /** @enum {string} */
         Gender: "male" | "female" | "other";
         /**
@@ -4760,7 +4990,7 @@ export interface components {
          *     | Danh mục | CATALOG_ITEM_IN_USE |
          * @enum {string}
          */
-        ErrorCode: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "RATE_LIMITED" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "CSRF_TOKEN_INVALID" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR" | "PAYMENT_GATEWAY_ERROR" | "EMAIL_ALREADY_EXISTS" | "INVALID_CREDENTIALS" | "AUTH_ROLE_MISMATCH" | "ACCOUNT_LOCKED" | "SELF_ACTION_FORBIDDEN" | "LAST_ADMIN_FORBIDDEN" | "ACCOUNT_ALREADY_DELETED" | "SESSION_EXPIRED" | "INVALID_RESET_TOKEN" | "CURRENT_PASSWORD_INCORRECT" | "CV_INVALID_FORMAT" | "CV_FILE_TOO_LARGE" | "CV_UNREADABLE" | "CV_IN_USE" | "CV_NOT_FOUND" | "CV_DOCUMENT_NOT_FOUND" | "CV_VERSION_CONFLICT" | "CV_REQUEST_KEY_REUSED" | "CV_SCHEMA_UNSUPPORTED" | "CV_TEMPLATE_UNSUPPORTED" | "CV_TEMPLATE_IMMUTABLE" | "CV_LOCALE_UNSUPPORTED" | "CV_ASSET_INVALID" | "CV_PDF_UNAVAILABLE" | "PROFILE_INCOMPLETE" | "JOB_NOT_FOUND" | "JD_INSUFFICIENT" | "AI_ANALYSIS_FAILED" | "AI_TASK_NOT_READY" | "JOB_CLOSED" | "JOB_NOT_OPEN" | "ALREADY_APPLIED" | "APPLICATION_NOT_WITHDRAWABLE" | "INVALID_STATUS_TRANSITION" | "COMPANY_REQUIRED" | "COMPANY_NOT_VERIFIED" | "INTERVIEW_TIME_CONFLICT" | "STALE_VERSION" | "STALE_INVITATION" | "INTERVIEW_RESPONSE_CLOSED" | "INVALID_INTERVIEW_STATE" | "INTERVIEW_NOT_FINISHED" | "CANDIDATE_EMAIL_MISSING" | "INVALID_APPLICATION_STATUS" | "IDEMPOTENCY_KEY_REUSED" | "INTERVIEW_ALREADY_RESPONDED" | "CATALOG_ITEM_IN_USE" | "CASSO_LOOKUP_FAILED" | "CASSO_INDUSTRY_LOOKUP_FAILED" | "CASSO_HOUSEHOLD_LOOKUP_FAILED";
+        ErrorCode: "VALIDATION_FAILED" | "CHAT_AWAITING_CANDIDATE_REPLY" | "CHAT_BLOCKED" | "CHAT_RATE_LIMITED" | "CONVERSATION_CLOSED" | "APPLICATION_CLOSED" | "MESSAGE_TOO_LONG" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "RATE_LIMITED" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "CSRF_TOKEN_INVALID" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR" | "PAYMENT_GATEWAY_ERROR" | "EMAIL_ALREADY_EXISTS" | "INVALID_CREDENTIALS" | "AUTH_ROLE_MISMATCH" | "ACCOUNT_LOCKED" | "SELF_ACTION_FORBIDDEN" | "LAST_ADMIN_FORBIDDEN" | "ACCOUNT_ALREADY_DELETED" | "SESSION_EXPIRED" | "INVALID_RESET_TOKEN" | "CURRENT_PASSWORD_INCORRECT" | "CV_INVALID_FORMAT" | "CV_FILE_TOO_LARGE" | "CV_UNREADABLE" | "CV_IN_USE" | "CV_NOT_FOUND" | "CV_DOCUMENT_NOT_FOUND" | "CV_VERSION_CONFLICT" | "CV_REQUEST_KEY_REUSED" | "CV_SCHEMA_UNSUPPORTED" | "CV_TEMPLATE_UNSUPPORTED" | "CV_TEMPLATE_IMMUTABLE" | "CV_LOCALE_UNSUPPORTED" | "CV_ASSET_INVALID" | "CV_PDF_UNAVAILABLE" | "PROFILE_INCOMPLETE" | "JOB_NOT_FOUND" | "JD_INSUFFICIENT" | "AI_ANALYSIS_FAILED" | "AI_TASK_NOT_READY" | "JOB_CLOSED" | "JOB_NOT_OPEN" | "ALREADY_APPLIED" | "APPLICATION_NOT_WITHDRAWABLE" | "INVALID_STATUS_TRANSITION" | "COMPANY_REQUIRED" | "COMPANY_NOT_VERIFIED" | "INTERVIEW_TIME_CONFLICT" | "STALE_VERSION" | "STALE_INVITATION" | "INTERVIEW_RESPONSE_CLOSED" | "INVALID_INTERVIEW_STATE" | "INTERVIEW_NOT_FINISHED" | "CANDIDATE_EMAIL_MISSING" | "INVALID_APPLICATION_STATUS" | "IDEMPOTENCY_KEY_REUSED" | "INTERVIEW_ALREADY_RESPONDED" | "CATALOG_ITEM_IN_USE" | "CASSO_LOOKUP_FAILED" | "CASSO_INDUSTRY_LOOKUP_FAILED" | "CASSO_HOUSEHOLD_LOOKUP_FAILED";
         /** Format: uuid */
         Id: string;
         FieldError: {
@@ -7423,6 +7653,7 @@ export interface components {
         };
     };
     parameters: {
+        ConversationId: string;
         /** @description Trang (từ 1). */
         Page: number;
         /** @description Số phần tử mỗi trang. */
@@ -13731,6 +13962,232 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
+        };
+    };
+    listConversations: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor returned by the previous page (`nextCursor`). */
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cursor page of conversations */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationPageResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    startConversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartConversationRequest"];
+            };
+        };
+        responses: {
+            /** @description Conversation started (or message appended idempotently) */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StartConversationResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getChatUnreadCount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Unread summary */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnreadCountResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getConversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ConversationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Conversation detail */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listMessages: {
+        parameters: {
+            query?: {
+                /** @description Return messages older than this message ID (reverse chronological for upward scroll). */
+                before?: string;
+                /** @description Return messages newer than this message ID (chronological gap-fill after Mobile/Web reconnect). Mutually exclusive with `before`. */
+                after?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["ConversationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cursor page of messages */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessagePageResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    sendMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ConversationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description Message persisted and dispatched */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatMessageResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    markConversationRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ConversationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkReadRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated conversation read state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    streamChatChanges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Mỗi sự kiện JSON chỉ báo thay đổi, không chứa nội dung tin nhắn. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ChatChangeEvent"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     listNotifications: {

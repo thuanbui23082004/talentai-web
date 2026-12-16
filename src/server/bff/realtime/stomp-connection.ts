@@ -6,17 +6,25 @@ const envelopeSchema = z.object({
     notification: z.object({ id: z.string().min(1) }),
 });
 
-export function notificationSocketUrl(apiUrl: string) {
+export type Channel = "notifications" | "chat";
+
+const chatEvent = z.object({
+    eventType: z.enum(["MESSAGE_CREATED", "READ_RECEIPT", "CONVERSATION_CLOSED", "BLOCK_STATE_CHANGED"]),
+    conversationId: z.string().min(1).max(64),
+});
+
+export function socketUrl(apiUrl: string, channel: Channel) {
     const url = new URL(apiUrl);
     if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.search || url.hash)
-        throw new Error("Invalid notification gateway URL");
+        throw new Error("Invalid gateway URL");
     url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
-    url.pathname = "/ws/notifications";
+    url.pathname = `/ws/${channel}`;
     return url.href;
 }
 
 /** One authenticated upstream connection. HTTP reconnects own token renewal; STOMP never reuses an old token. */
-export function connectNotificationSocket(options: {
+export function connectSocket(options: {
+    channel: Channel;
     apiUrl: string;
     accessToken: string;
     userId: string;
@@ -24,8 +32,8 @@ export function connectNotificationSocket(options: {
     onChange: () => void;
     onClose: () => void;
 }) {
-    const socketUrl = notificationSocketUrl(options.apiUrl);
-    if (typeof WebSocket === "undefined") throw new Error("Notification realtime requires Node.js 22 or newer");
+    const url = socketUrl(options.apiUrl, options.channel);
+    if (typeof WebSocket === "undefined") throw new Error("Realtime requires Node.js 22 or newer");
     let settled = false;
     let closed = false;
     let resolveReady: () => void;
@@ -36,7 +44,7 @@ export function connectNotificationSocket(options: {
     });
 
     const client = new Client({
-        webSocketFactory: () => new WebSocket(socketUrl, ["v12.stomp"]),
+        webSocketFactory: () => new WebSocket(url, ["v12.stomp"]),
         connectHeaders: { Authorization: `Bearer ${options.accessToken}` },
         connectionTimeout: 10_000,
         reconnectDelay: 0,
@@ -47,10 +55,15 @@ export function connectNotificationSocket(options: {
         debug: () => {},
         onConnect: () => {
             if (closed) return;
-            client.subscribe("/user/queue/notifications", message => {
+            client.subscribe(`/user/queue/${options.channel}`, message => {
                 if (closed || options.signal.aborted || message.body.length > 65_536) return;
                 try {
-                    const event = envelopeSchema.safeParse(JSON.parse(message.body));
+                    const data: unknown = JSON.parse(message.body);
+                    if (options.channel === "chat") {
+                        if (chatEvent.safeParse(data).success) options.onChange();
+                        return;
+                    }
+                    const event = envelopeSchema.safeParse(data);
                     if (event.success && event.data.recipientId === options.userId) options.onChange();
                 } catch {
                     // Invalid upstream messages never reach the browser or mutate its cache.
@@ -71,7 +84,7 @@ export function connectNotificationSocket(options: {
         options.signal.removeEventListener("abort", close);
         if (!settled) {
             settled = true;
-            rejectReady(new Error("Notification socket unavailable"));
+            rejectReady(new Error("Realtime socket unavailable"));
         }
         void client.deactivate({ force: true }).catch(() => {});
         options.onClose();

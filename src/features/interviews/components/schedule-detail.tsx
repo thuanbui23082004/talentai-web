@@ -28,7 +28,8 @@ import './schedule-detail-page.css';
 
 function ScheduleDetailContent({ id, onNextRound }: { id: string; onNextRound: (item: RecruiterInterview) => void }) {
     const query = useScheduleDetail(id); const actions = useScheduleMutations(); const { toast } = useToast(); const { user } = useSession(); const now = useScheduleClock();
-    const [tab, setTab] = useState('information');
+    const params = useSearchParams();
+    const [tab, setTab] = useState(params.get('tab') === 'result' ? 'result' : 'information');
     const [dialog, setDialog] = useState<'edit' | 'send' | 'cancel' | null>(null); const [cv, setCv] = useState(false);
     const [result, setResult] = useState<keyof typeof resultLabels>(); const [note, setNote] = useState<string | undefined>();
     const [resultVersion, setResultVersion] = useState<number>();

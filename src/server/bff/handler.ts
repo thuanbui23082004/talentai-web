@@ -51,6 +51,7 @@ import { handleJobApplicants } from "./recruiter/job-applicants-service";
 import { handleJobApplicationDetail } from "./recruiter/job-application-detail-service";
 import { handleJobApplicantStatus } from "./recruiter/job-applicant-status-service";
 import { handleNotifications, isNotificationRequest } from "./notifications/service";
+import { handleChat } from "./chat/service";
 import { handleMatchingPreview } from "./candidate/matching-preview";
 import { handleRecruiterMatching, isRecruiterMatchingRequest } from "./recruiter/matching-results";
 import { handleViolationReports, isViolationReportRequest } from "./reports/service";
@@ -66,6 +67,11 @@ import { handleRecruiterDashboard, isRecruiterDashboardRequest } from './recruit
 
 export async function handleBffRequest(request: Request): Promise<Response> {
     try {
+        if (/^\/api\/bff\/conversations(?:\/|$)/.test(new URL(request.url).pathname)) {
+            const env = getServerEnv();
+            return await handleChat(request, (env.APPLICATION_DATA_MODE ?? env.DATA_MODE) === "real"
+                ? getGatewayApiUrl(env.BACKEND_API_URL) : undefined);
+        }
         if (isCandidateInterviewRequest(request)) {
             const env = getServerEnv();
             return await handleCandidateInterviews(request, (env.APPLICATION_DATA_MODE ?? env.DATA_MODE) === 'real' ? getGatewayApiUrl(env.BACKEND_API_URL) : undefined);

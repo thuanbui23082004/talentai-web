@@ -13,6 +13,10 @@ type Applicant = components['schemas']['JobApplicant'];
 const mockState = globalThis as typeof globalThis & { jobApplicantUpdates?: Map<string, Pick<Applicant, 'status' | 'version'>> };
 const updates = mockState.jobApplicantUpdates ??= new Map();
 
+export function mockApplicationStatus(id: string) {
+    return updates.get(id)?.status ?? getRecruiterApplicationStore().find(item => item.id === id)?.status;
+}
+
 export function mockJobApplicants(user: components['schemas']['User'], jobId: string, query: z.infer<typeof jobApplicantQuerySchema>, scenario?: string | null) {
     const store = getRecruiterMockStore();
     const companyId = store.workspaces.get(user.id)?.companyId ?? user.companyId ?? getMockAccounts().get(user.id)?.user.companyId;

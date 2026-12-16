@@ -34,6 +34,7 @@ import { CandidateRequestError } from "@/features/applications/errors";
 import "./candidate-detail.css";
 import { MatchingPanel } from "@/features/matching";
 import { ApplicantInterviewAccess, InterviewResults } from "@/features/interviews";
+import { ApplicantChat } from "@/features/chat";
 
 const date = (value?: string) =>
     value
@@ -199,6 +200,7 @@ function DetailContent({ application }: { application: CandidateDetail }) {
                                 {t("schedule")}
                             </Button>
                         </div>
+                        <ApplicantChat applicationId={application.id} name={name} job={application.jobTitle ?? ""} status={application.status} />
                         <ApplicantInterviewAccess applicationId={application.id} />
                     </div>
                     <DetailSection title={t("personal")}>

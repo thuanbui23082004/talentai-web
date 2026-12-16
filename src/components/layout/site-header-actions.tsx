@@ -1,6 +1,7 @@
 "use client";
 
-import { BellRing, MessagesSquare } from "lucide-react";
+import { BellRing } from "lucide-react";
+import { ChatLink } from "@/features/chat";
 import { useSession } from "@/features/auth";
 import { NotificationPopover } from "@/features/notifications";
 import { AvailabilityButton } from "@/components/shared/availability-button";
@@ -23,18 +24,10 @@ export function SiteHeaderActions() {
             className="flex shrink-0 items-center gap-1 rounded-full border border-white/15 bg-white/10 p-1"
             aria-label="Tin nhắn và thông báo"
         >
-            <AvailabilityButton
-                title="Tin nhắn"
-                description="Khu vực tin nhắn đang được hoàn thiện."
-                className={actionClass}
-            >
-                <MessagesSquare
-                    className="size-[18px] stroke-[1.8]"
-                    aria-hidden="true"
-                />
-                <span className="sr-only">Tin nhắn</span>
-            </AvailabilityButton>
-            <span className="h-5 w-px bg-white/15" aria-hidden="true" />
+            {user.role !== "admin" && <>
+                <ChatLink className={actionClass} />
+                <span className="h-5 w-px bg-white/15" aria-hidden="true" />
+            </>}
             {user.role === "candidate" ? (
                 <NotificationPopover />
             ) : (

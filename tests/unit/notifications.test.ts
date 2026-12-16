@@ -35,6 +35,17 @@ afterEach(() => {
 });
 
 describe("real notification BFF", () => {
+    it("opens offline chat alerts from the service action URL without accepting arbitrary links", async () => {
+        const items = ["/chat/chat-1", "https://example.test/chat/chat-1"].map(actionUrl => ({
+            ...notification, type: "chat_message", metadata: null, actionUrl,
+        }));
+        vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({
+            success: true, data: { items, totalItems: 2, totalPages: 1, currentPage: 0, unreadCount: 2 },
+        }));
+        const result = await (await handleNotifications(request(), backendUrl)).json();
+        expect(result.items[0].data).toEqual({ conversationId: "chat-1" });
+        expect(result.items[1].data).toBeUndefined();
+    });
     it("maps backend pagination, notification fields and bearer token", async () => {
         const fetcher = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({
             success: true,

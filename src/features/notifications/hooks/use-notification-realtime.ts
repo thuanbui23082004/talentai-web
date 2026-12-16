@@ -8,7 +8,7 @@ import { useToast } from "@/components/ui/toast";
 import { useNotificationAttention } from "../attention-store";
 import { NOTIFICATION_MESSAGES } from "../messages";
 import { notificationKeys } from "../query-keys";
-import { watchNotificationChanges } from "../services/notification-stream";
+import { watchChanges } from "@/lib/api/watch-changes";
 import { useNotifications } from "./use-notifications";
 import type { Notification } from "../types";
 
@@ -67,7 +67,7 @@ export function useNotificationRealtime() {
         // A live socket may miss an event (e.g. another backend instance created it first).
         // Reconcile while visible even when connected, rather than keeping an old badge indefinitely.
         const catchUp = setInterval(() => { if (!document.hidden) refresh(); }, 30_000);
-        void watchNotificationChanges({
+        void watchChanges("notifications", {
             signal: abort.signal, onChange: refresh,
             onConnectionChange: connected => { if (connected) refresh(); },
         });

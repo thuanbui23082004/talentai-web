@@ -13,7 +13,6 @@ import {
     ContactRound,
     LayoutDashboard,
     Menu,
-    MessageCircle,
     ShoppingBasket,
     UsersRound,
 } from "lucide-react";
@@ -36,6 +35,7 @@ import { interviewManagementMessages } from "@/features/interviews";
 import { recruiterStatsMessages } from "@/features/recruiter-stats";
 import { recruiterServiceMessages } from "@/features/recruiter-services";
 import { recruiterHelpMessages } from "@/features/recruiter-help";
+import { ChatConnection, ChatLink } from "@/features/chat";
 import { inboxMessages } from "@/features/inbox";
 import { RecruiterNotificationButton } from "@/features/notifications";
 import "./recruiter.css";
@@ -231,17 +231,7 @@ function Shell({ children }: { children: React.ReactNode }) {
                     <RecruiterHeaderSearch />
                     <div className="recruiter-header-actions">
                         <div className="recruiter-header-utilities" aria-label="Tin nhắn và thông báo">
-                            <Link
-                                prefetch={false}
-                                className="header-message-icon"
-                                href="/recruiter/inbox"
-                                aria-label={t("messages")}
-                                aria-current={
-                                    pathname === "/recruiter/inbox" ? "page" : undefined
-                                }
-                            >
-                                <MessageCircle size={18} aria-hidden="true" />
-                            </Link>
+                            <ChatLink className="header-message-icon" />
                             <RecruiterNotificationButton />
                         </div>
                         <RecruiterAccountMenu />
@@ -351,7 +341,7 @@ export function RecruiterShell({ children }: { children: React.ReactNode }) {
             timeZone="Asia/Ho_Chi_Minh"
         >
             <QueryProvider>
-                <Shell>{children}</Shell>
+                <ChatConnection><Shell>{children}</Shell></ChatConnection>
             </QueryProvider>
         </NextIntlClientProvider>
     );

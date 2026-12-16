@@ -1,5 +1,14 @@
 # Trạng thái triển khai
 
+## Tin nhắn theo hồ sơ ứng tuyển (2026-12-16)
+
+- Từ chi tiết ứng viên, nhà tuyển dụng chọn **Nhắn tin** để mở lại hội thoại hoặc gửi lời nhắn đầu tiên. Chat Service xác minh chủ doanh nghiệp và hồ sơ. Tối đa 3 tin trước khi ứng viên trả lời. Hội thoại đã đóng hoặc bị chặn chỉ cho xem lại. Hộp thư cũ vẫn mở được từ danh sách tin nhắn của nhà tuyển dụng.
+- `/candidate/messages` và `/recruiter/messages` dùng chung giao diện. Tham số `id` mở đúng hội thoại. Có bộ lọc chưa đọc, số tin trên thanh điều hướng, phân trang, trạng thái đã xem, tải lại khi lỗi và gửi lại bằng cùng `clientMessageId`. Chỉ đánh dấu đọc khi tab hiển thị và người xem đã đến tin cuối.
+- BFF dùng `APPLICATION_DATA_MODE` hoặc `DATA_MODE` nếu chưa đặt. REST theo `contracts/chat.openapi.yaml` của backend, qua gateway `BACKEND_API_URL` với các route `/conversations`, `/unread-count`, `/{id}`, `/{id}/messages` và `/{id}/read` trong nhóm hội thoại. BFF kết nối STOMP `/ws/chat`, đăng ký `/user/queue/chat`, chỉ gửi tín hiệu thay đổi về trình duyệt qua `/api/bff/conversations/stream`. Client dùng `before` để tải tin cũ và `after` để đồng bộ sau khi kết nối lại. Thông báo ngoại tuyến `chat_message` dẫn về trang tin nhắn theo vai trò.
+- Chat Service tự đưa lời mời, thay đổi lịch, phản hồi và hủy lịch vào hội thoại đã tồn tại, còn hạn, chưa đóng và không bị chặn. Web đọc `interview` từ tin hệ thống, dùng `version` cao nhất của từng `interviewId` và giữ một thẻ thao tác cho mỗi lịch. Tin thiếu dữ liệu lịch vẫn hiện nội dung chữ. Web không gửi thêm tin chat khi thay đổi lịch.
+- Ứng viên có thể xác nhận hoặc từ chối lời mời còn hiệu lực. Nhà tuyển dụng có thể đổi giờ, sửa địa điểm, hủy lịch và mở phần đánh giá sau khi buổi phỏng vấn đã xác nhận kết thúc. Hộp thoại kiểm tra lại hồ sơ và phiên bản lời mời trước khi thao tác. Dữ liệu mẫu ở `contracts/examples/chat-interview.json`, hội thoại `chat-3`.
+- Chạy `npm run build` rồi `npm run test:e2e -- --config playwright.chat.config.ts` để kiểm tra hai vai trò trên Chromium. Bộ test dùng tài khoản và dữ liệu giả lập, có kiểm tra giao diện 360px và 375px. Kiểm thử trực tiếp với Chat Service cần hai tài khoản thử nghiệm có chung hồ sơ ứng tuyển. Chưa xác nhận luồng gửi nhận trên backend thật.
+
 ## Xem lịch phỏng vấn từ chi tiết ứng viên (2026-12-13)
 
 - Thêm nút Xem lịch phỏng vấn ở cả chi tiết hồ sơ theo tin và màn chi tiết cũ. Một buổi mở trực tiếp, nhiều vòng mở danh sách chọn có giờ/hình thức/trạng thái/kết quả và ưu tiên buổi sắp diễn ra. Hiển thị theo lịch thực tế, không chỉ theo trạng thái hồ sơ, nên vẫn xem được sau tuyển/từ chối/rút hồ sơ.

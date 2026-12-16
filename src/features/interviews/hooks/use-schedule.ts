@@ -29,9 +29,9 @@ export function useSchedule(query: InterviewQuery) {
         return [...items.values()];
     }, enabled: user?.role === 'recruiter', retry: false, structuralSharing: (previous, next) => mergeInterviewSnapshots(previous, next as RecruiterInterview[]) });
 }
-export function useScheduleDetail(id: string) {
+export function useScheduleDetail(id: string, refetchOnMount: boolean | 'always' = true) {
     const { user } = useSession();
-    return useQuery({ queryKey: scheduleKeys.detail(user?.id, id), meta: interviewQueryMetadata(user?.id), queryFn: ({ signal }) => readRecruiterInterview(id, signal), enabled: !!id && user?.role === 'recruiter', retry: false,
+    return useQuery({ refetchOnMount, queryKey: scheduleKeys.detail(user?.id, id), meta: interviewQueryMetadata(user?.id), queryFn: ({ signal }) => readRecruiterInterview(id, signal), enabled: !!id && user?.role === 'recruiter', retry: false,
         structuralSharing: (previous, next) => {
             const old = previous as RecruiterInterview | undefined; const item = next as RecruiterInterview;
             return old && old.version > item.version ? old : item;

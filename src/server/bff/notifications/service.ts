@@ -8,7 +8,7 @@ import { apiError } from "../responses";
 type Notification = components["schemas"]["Notification"];
 
 const route = "/api/bff/notifications";
-const notificationType = backendNotificationTypeSchema.or(z.literal("ai_task_completed"));
+const notificationType = backendNotificationTypeSchema.or(z.enum(["ai_task_completed", "chat_message"]));
 const upstreamNotification = z.object({
     id: z.string().min(1),
     recipientId: z.string().optional(),
@@ -16,6 +16,7 @@ const upstreamNotification = z.object({
     subject: z.string(),
     body: z.string().nullish(),
     metadata: z.record(z.string(), z.unknown()).nullish(),
+    actionUrl: z.string().nullish(),
     read: z.boolean(),
     createdAt: z.iso.datetime({ offset: true }),
 });
@@ -42,12 +43,13 @@ const filters = z.object({
 }).strict();
 
 function mapNotification(item: z.infer<typeof upstreamNotification>): Notification {
+    const conversationId = item.type === "chat_message" && item.actionUrl?.match(/^\/chat\/([\w-]{1,64})$/)?.[1];
     return {
         id: item.id,
         type: item.type,
         title: item.subject,
         body: item.body ?? undefined,
-        data: item.metadata ?? undefined,
+        data: conversationId ? { conversationId } : item.metadata ?? undefined,
         isRead: item.read,
         createdAt: item.createdAt,
     };
