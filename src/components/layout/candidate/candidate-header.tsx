@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronDown, Menu, MessagesSquare } from "lucide-react";
+import { ChevronDown, Menu } from "lucide-react";
 import { ModalTrigger } from "@/components/ui";
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { NavigationDetails } from "@/components/shared/navigation-details";
-import { AvailabilityButton } from "@/components/shared/availability-button";
+import { ChatLink } from "@/features/chat";
 import { CandidateAccountMenu } from "./candidate-account-menu";
 import type { AuthUser } from "@/features/auth";
 import { NotificationPopover } from "@/features/notifications";
@@ -13,7 +13,7 @@ import { NotificationPopover } from "@/features/notifications";
 export function CandidateHeader({ user }: { user: AuthUser }) {
     return (
         <header className="sticky top-0 z-[45] h-16 bg-brand-deep text-white shadow-card">
-            <div className="mx-auto flex h-full w-full items-center gap-3 px-4 sm:gap-5 sm:px-6 lg:px-8">
+            <div className="mx-auto flex h-full w-full items-center gap-2 px-3 min-[390px]:gap-3 min-[390px]:px-4 sm:gap-5 sm:px-6 lg:px-8">
                 <ModalTrigger
                     type="button"
                     aria-label="Mở menu ứng viên"
@@ -24,6 +24,7 @@ export function CandidateHeader({ user }: { user: AuthUser }) {
                 <Link prefetch={false}
                     href="/"
                     aria-label="TalentAI — Trang chủ"
+                    className="max-[350px]:w-9 max-[350px]:overflow-hidden min-[350px]:max-[390px]:[zoom:0.8]"
                 >
                     <BrandLogo light />
                 </Link>
@@ -84,7 +85,7 @@ export function CandidateHeader({ user }: { user: AuthUser }) {
                         Công ty
                     </Link>
                     <Link prefetch={false}
-                        href="/#news"
+                        href="/cam-nang-nghe-nghiep"
                         className="flex min-h-11 items-center hover:text-white/80"
                     >
                         Cẩm nang nghề nghiệp
@@ -98,27 +99,14 @@ export function CandidateHeader({ user }: { user: AuthUser }) {
                 </nav>
                 <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
                     <div className="hidden items-center gap-1.5 rounded-full border border-white/15 bg-white/10 p-1 shadow-[inset_0_1px_0_rgb(255_255_255/0.12)] backdrop-blur-sm sm:flex">
-                        <AvailabilityButton
-                            title="Tin nhắn"
-                            description="Khu vực tin nhắn đang được hoàn thiện."
-                            className="group relative flex size-9 items-center justify-center rounded-full text-white/85 transition-[background-color,color,transform,box-shadow] hover:scale-105 hover:bg-white hover:text-primary hover:shadow-lg active:scale-95"
-                        >
-                            <MessagesSquare
-                                aria-hidden="true"
-                                className="size-[18px] stroke-[1.8] transition-transform group-hover:-rotate-3"
-                            />
-                            <span className="sr-only">Tin nhắn</span>
-                            <span
-                                aria-hidden="true"
-                                className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-warning ring-2 ring-brand-deep group-hover:ring-white"
-                            />
-                        </AvailabilityButton>
+                        <ChatLink className="flex size-9 items-center justify-center rounded-full text-white/85 transition-colors hover:bg-white hover:text-primary" />
                         <span
                             aria-hidden="true"
                             className="h-5 w-px bg-white/15"
                         />
                         <NotificationPopover />
                     </div>
+                    <ChatLink className="grid size-10 place-items-center rounded-full text-white sm:hidden" />
                     <NotificationPopover mobile />
                     <CandidateAccountMenu user={user} />
                 </div>

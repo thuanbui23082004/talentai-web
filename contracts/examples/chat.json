@@ -1,0 +1,27 @@
+{
+  "id": "chat-1",
+  "applicationId": "00000000-0000-4000-9000-000000000001",
+  "jobId": "00000000-0000-4000-8000-000000000201",
+  "companyId": "00000000-0000-4000-8000-000000000100",
+  "recruiterId": "00000000-0000-4000-8000-000000000101",
+  "candidateId": "00000000-0000-4000-a000-000000000001",
+  "snapshot": {
+    "candidateName": "Mai An",
+    "companyName": "TechViet Software",
+    "jobTitle": "Senior Software"
+  },
+  "status": "ACTIVE",
+  "blockedByCandidate": false,
+  "partnerOnline": false,
+  "unreadCount": 1,
+  "pendingReplyRemaining": 3,
+  "createdAt": "2026-12-12T02:00:00Z",
+  "updatedAt": "2026-12-12T02:35:00Z",
+  "expireAt": "2027-03-12T02:35:00Z",
+  "lastMessage": {
+    "id": "chat-1-036",
+    "senderId": "00000000-0000-4000-a000-000000000001",
+    "preview": "Em đã nhận được lịch. Hẹn gặp anh chị vào thứ Hai ạ!",
+    "createdAt": "2026-12-12T02:35:00Z"
+  }
+}

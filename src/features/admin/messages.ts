@@ -2,7 +2,7 @@ export const adminMessages = { Admin: {
   accountsGroup: 'Tài khoản', contentGroup: 'Nội dung', financeGroup: 'Tài chính', systemGroup: 'Hệ thống',
   sections: 'Các mục quản lý', comingTitle: 'Chức năng đang được hoàn thiện', comingDescription: 'Mục quản lý này sẽ được bổ sung trong bước tiếp theo.',
   brand: 'TalentAI', role: 'Quản trị viên', workspace: 'Không gian quản trị', navigation: 'Điều hướng quản trị', menu: 'Mở menu', close: 'Đóng menu', soon: 'Sắp có',
-  dashboard: 'Tổng quan', users: 'Người dùng', companies: 'Doanh nghiệp', jobs: 'Tin tuyển dụng', catalog: 'Danh mục', payments: 'Thanh toán', reports: 'Báo cáo người dùng', logs: 'Nhật ký quản trị', monitoring: 'Giám sát hệ thống', statistics: 'Thống kê và báo cáo',
+  dashboard: 'Tổng quan', users: 'Người dùng', companies: 'Doanh nghiệp', jobs: 'Tin tuyển dụng', blog: 'Quản lý blog', catalog: 'Danh mục', payments: 'Thanh toán', reports: 'Báo cáo người dùng', logs: 'Nhật ký quản trị', monitoring: 'Giám sát hệ thống', statistics: 'Thống kê và báo cáo',
   logout: 'Đăng xuất', login: 'Đăng nhập', loggingIn: 'Đang đăng nhập…', loginTitle: 'Đăng nhập quản trị', loginSubtitle: 'Đăng nhập để truy cập không gian quản trị TalentAI.',
   email: 'Email', emailPlaceholder: 'Nhập email quản trị viên', password: 'Mật khẩu', passwordPlaceholder: 'Nhập mật khẩu', showPassword: 'Hiện mật khẩu', hidePassword: 'Ẩn mật khẩu',
   restricted: 'Dành riêng cho quản trị viên', loginIntro: 'Quản lý và vận hành nền tảng tuyển dụng', loginDescription: 'Theo dõi hoạt động, kiểm duyệt nội dung và quản lý hệ thống trong một không gian tập trung.',

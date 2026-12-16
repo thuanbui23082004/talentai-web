@@ -1,3 +1,4 @@
+import { startSubscriptionAuthServer } from "../support/subscription-auth-server";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 async function expectAnchoredPreview(page: Page, card: Locator) {
@@ -20,7 +21,11 @@ async function expectAnchoredPreview(page: Page, card: Locator) {
     return preview;
 }
 
-test("job preview waits two seconds and cancels when the pointer leaves early", async ({ page }) => {
+
+let stopAuth: (() => Promise<void>) | undefined;
+test.afterAll(async () => { await stopAuth?.(); });
+
+test("job preview waits for the hover delay and cancels when the pointer leaves early", async ({ page }) => {
     await page.goto("/");
     const card = page.getByLabel(/^Xem nhanh:/).first();
     await card.scrollIntoViewIfNeeded();
@@ -28,13 +33,13 @@ test("job preview waits two seconds and cancels when the pointer leaves early", 
     await page.clock.pauseAt(await page.evaluate(() => new Date(Date.now() + 100)));
     const preview = page.getByRole("region", { name: "Xem nhanh công việc" });
     await card.hover();
-    await page.clock.runFor(1999);
+    await page.clock.runFor(1699);
     await expect(preview).toBeHidden();
     await page.mouse.move(0, 0);
     await page.clock.runFor(2500);
     await expect(preview).toBeHidden();
     await card.hover();
-    await page.clock.runFor(1999);
+    await page.clock.runFor(1699);
     await expect(preview).toBeHidden();
     await page.clock.runFor(101);
     await expect(preview).toBeVisible();
@@ -106,6 +111,7 @@ test("preview centers beside the hovered card, flips at the right edge and follo
 
 test("saved job previews use the same centered positioning and fit after resizing", async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 1440, height: 1000 });
+    if (process.env.SUBSCRIPTION_E2E_AUTH_STUB === "1") stopAuth = await startSubscriptionAuthServer({ role: "CANDIDATE" });
     expect((await page.request.post("/api/bff/auth/login", { data: { email: "candidate@example.com", password: "TalentAI123!", role: "candidate" } })).status()).toBe(200);
     await page.goto("/candidate/saved-jobs");
     const cards = page.locator("main article");

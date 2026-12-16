@@ -1,8 +1,9 @@
-import { expect, test } from './recruiter-fixture';
-import { vietnamDay } from '@/features/interviews/calendar';
+import { ensureDashboardCompany } from '../support/dashboard-company';
+import { expect, test } from './interview-fixture';
 
 test('schedule shows chronological events, selected weekday, empty state and retries on mobile and desktop', async ({ page }, info) => {
-  const month = vietnamDay(new Date().toISOString()).slice(0, 7);
+  await ensureDashboardCompany(page, '0123456788');
+  const month = '2026-12';
   const selectedDate = `${month}-12`;
   const dateLabel = (day: number) => `${day}/${month.slice(-2)}/${month.slice(0, 4)}`;
   const titles = ['Phỏng vấn Sản phẩm', 'Trao đổi Tài chính', 'Phỏng vấn Thiết kế', 'Trao đổi Nhân sự'];
@@ -13,6 +14,7 @@ test('schedule shows chronological events, selected weekday, empty state and ret
     round: titles[index], jobTitle: ['Chăm sóc khách hàng', 'Tài chính', 'Tiếp thị', 'Nhân sự'][index],
     startTime: `${selectedDate}T${time}:00Z`,
     endTime: new Date(Date.parse(`${selectedDate}T${time}:00Z`) + 3_600_000).toISOString(),
+    timezone: 'Asia/Ho_Chi_Minh', version: 1, invitationRevision: 1,
     mode: 'online', invitationStatus: 'pending', status: 'scheduled',
   }));
   const endpoint = '**/api/bff/recruiter/interviews?*';
@@ -22,13 +24,7 @@ test('schedule shows chronological events, selected weekday, empty state and ret
     : route.fulfill({ json: { items: [...items].reverse(), meta: { page: 1, pageSize: 100, totalItems: 4, totalPages: 1 } } }));
   await page.goto('/recruiter/dashboard');
   const calendar = page.getByRole('region', { name: 'Lịch trình', exact: true });
-  // Select through the date strip so server and browser keep the same real clock.
   const targetDay = calendar.getByRole('button', { name: dateLabel(12), exact: true });
-  for (let attempt = 0; attempt < 12 && await targetDay.count() === 0; attempt++) {
-    const buttons = calendar.locator('.dashboard-calendar-days button');
-    const firstDay = Number(await buttons.first().textContent());
-    await (firstDay > 12 ? buttons.first() : buttons.last()).click();
-  }
   await targetDay.click();
   const events = calendar.locator('.dashboard-calendar-events');
   await expect(events.locator('li')).toHaveCount(4);

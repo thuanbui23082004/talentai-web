@@ -1,20 +1,11 @@
 import { Suspense } from "react";
-import {
-    CandidateDetailPage,
-    JobApplicantDetail,
-} from "@/features/applications";
+import { JobApplicantDetail } from "@/features/applications";
 type Props = {
     params: Promise<{ applicationId: string }>;
-    searchParams: Promise<{ from?: string }>;
 };
-async function CandidateContent({ params, searchParams }: Props) {
+async function CandidateContent({ params }: Props) {
     const { applicationId } = await params;
-    const { from } = await searchParams;
-    return from === "job" ? (
-        <JobApplicantDetail id={applicationId} />
-    ) : (
-        <CandidateDetailPage id={applicationId} />
-    );
+    return <JobApplicantDetail id={applicationId} />;
 }
 export default function RecruiterCandidateDetailPage(props: Props) {
     return (

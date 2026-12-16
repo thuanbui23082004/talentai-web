@@ -1,4 +1,6 @@
 import { createMockCompanies } from "@/mocks/fixtures/companies";
+import { getMockCompanies } from "../recruiter/mock-store";
+import { publishedMockJobs } from "./mock-published-jobs";
 import { mockJobs } from "@/mocks/fixtures/jobs";
 import { parseCompanySearch } from "@/lib/companies/search";
 import { normalizeLocation } from "@/lib/locations/vietnam";
@@ -27,10 +29,17 @@ export function getMockCompanyCatalogs() {
 }
 
 const companies = createMockCompanies(mockJobs);
+function verifiedCompany(id: string): components["schemas"]["CompanyPublic"] | undefined {
+    const company = getMockCompanies().get(id);
+    if (company?.verificationStatus !== "verified") return;
+    const { name, logoUrl, description, website, address, city, size } = company;
+    return { id, name, logoUrl, description, website, address, city, size, isVerified: true };
+}
+
 export function getMockCompany(id: string, empty = false) {
-    const company = empty
-        ? undefined
-        : companies.find((item) => item.id === id);
+    const profile = !empty && verifiedCompany(id);
+    if (profile) return Response.json(profile, { headers: { "Cache-Control": "no-store" } });
+    const company = empty ? undefined : companies.find((item) => item.id === id);
     if (!company) return apiError(404, "NOT_FOUND", "Không tìm thấy công ty.");
     const body: components["schemas"]["CompanyPublic"] = {
         ...company,
@@ -46,39 +55,13 @@ export function getMockCompany(id: string, empty = false) {
     return Response.json(body, { headers: { "Cache-Control": "no-store" } });
 }
 
-export function getMockCompanyJobs(
-    id: string,
-    params: URLSearchParams,
-    empty = false,
-) {
-    if (!companies.some((company) => company.id === id))
-        return apiError(404, "NOT_FOUND", "Không tìm thấy công ty.");
-    const parsed = z
-        .object({
-            page: z.coerce.number().int().min(1).default(1),
-            pageSize: z.coerce.number().int().min(1).max(100).default(6),
-        })
-        .safeParse(Object.fromEntries(params));
-    if (
-        !parsed.success ||
-        [...params.keys()].some((key) => !["page", "pageSize"].includes(key))
-    )
-        return apiError(422, "VALIDATION_FAILED", "Phân trang không hợp lệ.");
+export function getMockCompanyJobs(id: string, params: URLSearchParams, empty = false) {
+    if (!verifiedCompany(id) && !companies.some((company) => company.id === id)) return apiError(404, "NOT_FOUND", "Không tìm thấy công ty.");
+    const parsed = z.object({ page: z.coerce.number().int().min(1).default(1), pageSize: z.coerce.number().int().min(1).max(100).default(6) }).safeParse(Object.fromEntries(params));
+    if (!parsed.success || [...params.keys()].some((key) => !["page", "pageSize"].includes(key))) return apiError(422, "VALIDATION_FAILED", "Phân trang không hợp lệ.");
     const { page, pageSize } = parsed.data;
-    const items = empty
-        ? []
-        : mockJobs.filter(
-              (job) => job.company.id === id && job.status === "open",
-          );
-    const body: components["schemas"]["JobSummaryPage"] = {
-        items: items.slice((page - 1) * pageSize, page * pageSize),
-        meta: {
-            page,
-            pageSize,
-            totalItems: items.length,
-            totalPages: Math.ceil(items.length / pageSize),
-        },
-    };
+    const items = empty ? [] : [...publishedMockJobs().map(item => item.summary), ...mockJobs].filter((job) => job.company.id === id && job.status === "open");
+    const body: components["schemas"]["JobSummaryPage"] = { items: items.slice((page - 1) * pageSize, page * pageSize), meta: { page, pageSize, totalItems: items.length, totalPages: Math.ceil(items.length / pageSize) } };
     return Response.json(body, { headers: { "Cache-Control": "no-store" } });
 }
 export function searchMockCompanies(params: URLSearchParams, empty = false) {

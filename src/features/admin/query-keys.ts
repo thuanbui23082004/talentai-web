@@ -28,6 +28,7 @@ export const adminKeys = {
   jobs: ['admin', 'jobs'] as const,
   job: (id: string) => ['admin', 'job', id] as const,
   companies: ['admin', 'companies'] as const,
+  companyPage: (filters: object) => ['admin', 'companies', 'page', filters] as const,
   company: (id: string) => ['admin', 'company', id] as const,
   companyDocument: (companyId: string, documentId: string) => ['admin', 'company-document', companyId, documentId] as const,
   companyTax: (companyId: string, taxCode?: string) => ['admin', 'company-tax', companyId, taxCode] as const,

@@ -41,5 +41,6 @@ test('recruiter search and message link remain usable in the new header', async 
     await input.press('Escape');
     await expect(results).toBeHidden();
     await header.getByRole('link', { name: 'Tin nhắn', exact: true }).click();
-    await expect(page).toHaveURL(/\/recruiter\/inbox$/);
+    await expect(page).toHaveURL(/\/recruiter\/messages$/);
+    await expect(page.getByRole('link', { name: 'Hộp thư', exact: true })).toHaveAttribute('href', '/recruiter/inbox');
 });

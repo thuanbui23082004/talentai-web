@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ReactElement } from "react";
+import { useRef, useState, useSyncExternalStore, type ReactElement } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { PreviewCard } from "@base-ui/react/preview-card";
@@ -11,13 +11,20 @@ import {
     MapPin,
 } from "lucide-react";
 import { Badge, Button } from "@/components/ui";
-import { ApplicationDialog } from "@/features/applications";
+import { ApplicationDialog, useHasApplied } from "@/features/applications";
 import { CandidateAction } from "@/features/auth";
 import { formatDate, formatDeadline, formatSalaryRange } from "@/lib/utils";
 import { JOB_LEVEL_LABELS, WORK_TYPE_LABELS, experienceLabel } from "../constants/labels";
 import type { Job } from "../types";
 import { getJobDetail } from "../services/jobs";
 import { TextList } from "./job-text-list";
+
+const narrowViewport = "(max-width: 640px)";
+function subscribeToViewport(notify: () => void) {
+    const media = window.matchMedia(narrowViewport);
+    media.addEventListener("change", notify);
+    return () => media.removeEventListener("change", notify);
+}
 
 export function JobHoverPreview({
     job,
@@ -28,8 +35,10 @@ export function JobHoverPreview({
     children: ReactElement;
     inModal?: boolean;
 }) {
+    const narrow = useSyncExternalStore(subscribeToViewport, () => window.matchMedia(narrowViewport).matches, () => false);
     const [applying, setApplying] = useState(false);
     const [previewOpen, setPreviewOpen] = useState(false);
+    const applied = useHasApplied(previewOpen ? job.id : undefined) || job.hasApplied;
     const detail = useQuery({ queryKey: ["jobs", "detail", job.id], queryFn: ({ signal }) => getJobDetail(job.id, signal), enabled: previewOpen, staleTime: 60_000 });
     const triggerRef = useRef<HTMLAnchorElement>(null);
     return (
@@ -53,7 +62,7 @@ export function JobHoverPreview({
                         className="pointer-events-none fixed inset-0 z-30 bg-foreground/35"
                     />
                     <PreviewCard.Positioner
-                        side="right"
+                        side={narrow ? "bottom" : "right"}
                         align="center"
                         sideOffset={8}
                         positionMethod="fixed"
@@ -67,7 +76,7 @@ export function JobHoverPreview({
                         collisionAvoidance={{
                             side: "flip",
                             align: "shift",
-                            fallbackAxisSide: "end",
+                            fallbackAxisSide: narrow ? "none" : "end",
                         }}
                         className={`${inModal ? "z-[60]" : "z-40"} max-w-[calc(100vw-2rem)]`}
                     >
@@ -138,14 +147,14 @@ export function JobHoverPreview({
                                 <CandidateAction><Button
                                     variant="outline"
                                     disabled={
-                                        job.status !== "open" || job.hasApplied
+                                        job.status !== "open" || applied
                                     }
                                     onClick={() => {
                                         setPreviewOpen(false);
                                         setApplying(true);
                                     }}
                                 >
-                                    {job.hasApplied
+                                    {applied
                                         ? "Đã ứng tuyển"
                                         : job.status !== "open"
                                           ? "Đã ngừng tuyển"

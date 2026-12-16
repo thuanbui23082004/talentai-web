@@ -9,6 +9,7 @@ import { Modal, ModalContent } from '@/components/ui/modal';
 import { useToast } from '@/components/ui/toast';
 import { useJobManagement } from '@/features/jobs/hooks/use-create-job';
 import { JobRequestError } from '@/features/jobs/services/errors';
+import { canPublishJob } from '../../utils/job-status';
 import type { RecruiterJobView } from '@/features/jobs/utils/job-view';
 import type { RecruiterJob } from '../../types';
 import './create-job.css';
@@ -40,7 +41,8 @@ export function JobManagementActions({ job, created = false, onPublished, childr
         <Link className={buttonVariants({ variant: 'secondary' })} href="/recruiter/jobs"><List size={16} />{t('createdList')}</Link>
         <Link className={buttonVariants({ variant: 'secondary' })} href={`/recruiter/jobs/${job.id}`}><Eye size={16} />{t('createdPreview')}</Link>
       </> : job.status !== 'locked' && !busy && <Link className="job-edit-link" href={`/recruiter/jobs/${job.id}/edit`}><PenLine size={14} />{t('editHeading')}</Link>}
-      {job.status === 'draft' && <Button size={created ? 'default' : 'sm'} disabled={busy} onClick={() => open('publish')}>{created ? <Megaphone size={16} /> : <Send size={13} />}{t(created ? 'createdPublish' : 'publishJob')}</Button>}
+      {canPublishJob(job.status, job.postingStatus) && <Button size={created ? 'default' : 'sm'} disabled={busy} onClick={() => open('publish')}>{created ? <Megaphone size={16} /> : <Send size={13} />}{t(created ? 'createdPublish' : 'publishJob')}</Button>}
+   
       <HotJobAction key={job.status} job={job} disabled={busy} initialOpen={hotRequested && job.status === 'open'} />
       {children}
       {!created && <Button className="job-delete-button" size="sm" variant="outline" disabled={busy} onClick={() => open('delete')}><Trash2 size={13} />{t('deleteJob')}</Button>}

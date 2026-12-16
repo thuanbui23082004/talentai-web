@@ -3,7 +3,7 @@ import { Bell, BriefcaseBusiness, CalendarDays, ChevronRight, FileCheck2 } from 
 import { formatDate } from "@/lib/utils";
 import { getNotificationLabel } from "../labels";
 import type { Notification } from "../types";
-import { candidateNotificationDestination } from '../destination';
+import { candidateNotificationDestination, chatDestination, interviewDestination } from '../destination';
 
 export function NotificationItem({ item, compact = false, selected = false, onOpen, onSelect, audience = "candidate" }: { item: Notification; compact?: boolean; selected?: boolean; onOpen?: () => void; onSelect?: () => void; audience?: "candidate" | "recruiter" }) {
     const Icon = item.type.startsWith("interview_") ? CalendarDays : item.type.startsWith("application_") ? FileCheck2 : item.type.startsWith("job_") ? BriefcaseBusiness : Bell;
@@ -17,6 +17,10 @@ export function NotificationItem({ item, compact = false, selected = false, onOp
         </div>
         {!compact && <ChevronRight className="mt-1 hidden size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1 sm:block" aria-hidden="true" />}
     </>;
+    if (item.type === "chat_message" && !onSelect)
+        return <Link href={chatDestination(item, audience)} onClick={onOpen} className={className}>{content}</Link>;
+    if (audience === "recruiter" && item.type.startsWith("interview_"))
+        return <Link href={interviewDestination(item, audience)} onClick={onOpen} className={className}>{content}</Link>;
     return audience === "recruiter" || onSelect
         ? <button id={`notification-${item.id}`} type="button" onClick={() => { onSelect?.(); onOpen?.(); }} aria-label={onSelect ? `Xem chi tiết thông báo: ${item.title}` : undefined} aria-expanded={onSelect ? selected : undefined} aria-controls={onSelect ? 'notification-detail' : undefined} className={className}>{content}</button>
         : <Link id={`notification-${item.id}`} href={candidateNotificationDestination(item)} onClick={onOpen} aria-current={selected ? "true" : undefined} className={className}>{content}</Link>;

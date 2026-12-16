@@ -1,3 +1,4 @@
+import { setMockJobStatus } from '../recruiter/job-counts';
 import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -41,8 +42,8 @@ export async function handleAdminJobs(request: NextRequest, path: string, sessio
   history.unshift({ action, reason, at: now, actorName: mockAdmin.fullName }); jobHistories().set(job.id, history);
   if (deleting) getDeletedJobIds().add(job.id);
   else {
-    job.status = action === 'approve' ? 'open' : action === 'reject' ? 'rejected' : action === 'unhide' ? 'paused' : action === 'hide' ? 'hidden' : 'locked';
-    job.updatedAt = now; job.moderation = { status: action === 'approve' ? 'approved' : action === 'reject' ? 'rejected' : job.moderation?.status ?? 'none', reason, reviewedAt: now };
+    setMockJobStatus(job, action === 'approve' ? 'open' : action === 'reject' ? 'rejected' : action === 'unhide' ? 'paused' : action === 'hide' ? 'hidden' : 'locked', now);
+    job.moderation = { status: action === 'approve' ? 'approved' : action === 'reject' ? 'rejected' : job.moderation?.status ?? 'none', reason, reviewedAt: now };
   }
   getAdminActivity().unshift({ id: randomUUID(), actorId: session.userId ?? mockAdmin.id, actorName: mockAdmin.fullName, actorRole: 'admin', action: `job.${action}`, targetType: 'job', targetId: job.id, occurredAt: now, result: 'success', metadata: { reason } });
   return deleting ? new NextResponse(null, { status: 204 }) : response(adminJobDetail(job.id));

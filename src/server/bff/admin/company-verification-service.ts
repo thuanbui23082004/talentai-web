@@ -1,3 +1,7 @@
+import {
+  businessTaxCodeSchema, companyApprovalSchema, companyDocumentDecisionSchema, companyRejectionSchema,
+  companyStatuses, companyTaxLookupSchema, documentsReady, sameTaxCode,
+} from '@/lib/api/admin-company-schemas';
 import { getBackendTimeoutMs } from '@/lib/env';
 import { z } from 'zod';
 import { hasValidCsrf, isTrustedOrigin } from '@/server/bff/auth/cookies';
@@ -21,7 +25,7 @@ const document = z.object({
 });
 const documents = z.object({ data: z.array(document) });
 const taxInfo = z.object({ data: z.object({ taxCode: z.string(), name: z.string(), address: z.string().nullish(), status: z.string().nullish(), isActive: z.boolean().nullish(), representative: z.string().nullish(), foundedDate: z.string().nullish(), taxDepartment: z.string().nullish() }) });
-const uuidPath = /^\/api\/bff\/admin\/companies(?:\/([\w-]+)(?:\/(verify|reject|suspend|restore|tax-lookup|documents)(?:\/([\w-]+)(?:\/verification)?)?)?)?$/;
+const uuidPath = /^\/api\/bff\/admin\/companies(?:\/([\w-]+)(?:\/(?:(verify|reject|suspend|restore|tax-lookup)|documents\/([\w-]+)(\/verification)?))?)?$/;
 const reply = (value: unknown, status = 200) => Response.json(value, { status, headers: { 'Cache-Control': 'private, no-store' } });
 const error = (status: number) => apiError(status === 400 ? 422 : [401, 403, 404, 409, 422].includes(status) ? status : 503,
   status === 401 ? 'UNAUTHENTICATED' : status === 403 ? 'FORBIDDEN' : status === 404 ? 'NOT_FOUND' : status === 409 ? 'CONFLICT' : [400, 422].includes(status) ? 'VALIDATION_FAILED' : 'SERVICE_UNAVAILABLE',
@@ -48,8 +52,9 @@ export function isAdminCompanyVerificationRequest(request: Request) { return uui
 export async function handleAdminCompanyVerification(request: Request, baseUrl: string): Promise<Response> {
   const source = new URL(request.url), match = uuidPath.exec(source.pathname);
   if (!match) return error(404);
-  const [, companyId, action, documentId] = match;
+  const [, companyId, action, documentId, decision] = match;
   if (companyId && !id.safeParse(companyId).success || documentId && !id.safeParse(documentId).success) return error(404);
+  if (companyId && source.search) return error(422);
   if (request.method !== 'GET' && (!isTrustedOrigin(request) || !hasValidCsrf(request))) return apiError(403, 'CSRF_TOKEN_INVALID', 'Phiên thao tác không hợp lệ.');
   try {
     const identity = await readRequestIdentity(request);
@@ -59,29 +64,53 @@ export async function handleAdminCompanyVerification(request: Request, baseUrl: 
       method, headers: { Accept: 'application/json', Authorization: `Bearer ${identity.access}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }), cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(getBackendTimeoutMs(8000)),
     });
-    async function list(pageNumber: number, size: number) {
-      const upstream = await call(`admin/companies?page=${pageNumber}&size=${size}`);
-      if (!upstream.ok) throw error(upstream.status);
-      return page.parse(await upstream.json()).data;
-    }
     async function findCompany(target: string) {
-      for (let index = 0; index < 100; index++) {
-        const result = await list(index, 100);
-        const found = result.content.find(item => item.id === target);
-        if (found) return found;
-        if (index + 1 >= result.totalPages) break;
-      }
-      throw error(404);
+      const upstream = await call('admin/companies/' + target);
+      if (!upstream.ok) throw error(upstream.status);
+      const found = z.object({ data: company }).parse(await upstream.json()).data;
+      if (found.id !== target) throw error(503);
+      return found;
+    }
+    async function lookupTax(raw: string | null | undefined) {
+      const code = businessTaxCodeSchema.safeParse(raw);
+      if (!code.success) throw error(422);
+      const upstream = await call('tax-lookup/' + code.data);
+      if (!upstream.ok) throw error(upstream.status);
+      const data = taxInfo.parse(await upstream.json()).data;
+      const fields = Object.fromEntries(Object.entries(data).filter(([, value]) => value != null));
+      const tax = companyTaxLookupSchema.parse(fields);
+      if (!sameTaxCode(tax.taxCode, code.data) || !tax.name.trim()) throw error(422);
+      // Company Service currently sends these synthetic names with isActive=true
+      // when credentials or provider data are missing. Never use these for approval.
+      if ([
+        'DOANH NGHIỆP ' + tax.taxCode,
+        'CHI NHÁNH CÔNG TY CỔ PHẦN CÔNG NGHỆ TALENT AI - MST ' + tax.taxCode,
+        'CÔNG TY TNHH PHÁT TRIỂN CÔNG NGHỆ VÀ TRUYỀN THÔNG ' + tax.taxCode,
+      ].includes(tax.name.trim())) throw error(503);
+      return tax;
     }
     async function getDocuments(target: string) {
       const upstream = await call(`admin/companies/${target}/documents`);
       if (!upstream.ok) throw error(upstream.status);
-      return documents.parse(await upstream.json()).data.filter(file => file.companyId === target);
+      const files = documents.parse(await upstream.json()).data;
+      if (files.some(file => file.companyId !== target)) throw error(503);
+      return files;
     }
     if (request.method === 'GET' && !companyId) {
       const requested = Number(source.searchParams.get('page') ?? 1), size = Number(source.searchParams.get('pageSize') ?? 20);
       if (!Number.isInteger(requested) || requested < 1 || !Number.isInteger(size) || size < 1 || size > 100) return error(422);
-      const result = await list(requested - 1, size);
+      const params = new URLSearchParams({ page: String(requested - 1), size: String(size) });
+      const query = source.searchParams.get('q')?.trim();
+      if (query) params.set('q', query);
+      const status = source.searchParams.get('verificationStatus');
+      if (status) {
+        if (!z.enum(companyStatuses).safeParse(status).success) return error(422);
+        params.set('status', status === 'suspended' ? 'SUSPENDED' : 'ACTIVE');
+        if (status !== 'suspended') params.set('verificationStatus', status.toUpperCase());
+      }
+      const upstream = await call('admin/companies?' + params);
+      if (!upstream.ok) return error(upstream.status);
+      const result = page.parse(await upstream.json()).data;
       return reply({ items: result.content.map(item => mapCompany(item)), meta: { page: result.page + 1, pageSize: result.size, totalItems: result.totalElements, totalPages: result.totalPages } });
     }
     if (!companyId) return error(404);
@@ -109,15 +138,12 @@ export async function handleAdminCompanyVerification(request: Request, baseUrl: 
       ]);
       return {...mapCompany(record,files), jobCount: count, jobCountAvailable: count !== undefined, history, historyAvailable: history !== undefined};
     }
-    if (request.method === 'GET' && !action) return reply(await details(companyId));
+    if (request.method === 'GET' && !action && !documentId) return reply(await details(companyId));
     if (request.method === 'GET' && action === 'tax-lookup') {
       const found = await findCompany(companyId);
-      if (!found.taxCode || !/^\d{10}(?:-?\d{3})?$/.test(found.taxCode)) return error(422);
-      const upstream = await call(`tax-lookup/${encodeURIComponent(found.taxCode)}`);
-      if (!upstream.ok) return error(upstream.status);
-      return reply(taxInfo.parse(await upstream.json()).data);
+      return reply(await lookupTax(found.taxCode));
     }
-    if (request.method === 'GET' && action === 'documents' && documentId) {
+    if (request.method === 'GET' && documentId && !decision) {
       const file = (await getDocuments(companyId)).find(item => item.id === documentId);
       if (!file?.fileUrl) return error(404);
       const url = new URL(file.fileUrl);
@@ -130,17 +156,22 @@ export async function handleAdminCompanyVerification(request: Request, baseUrl: 
       if (bytes.byteLength > 10 * 1024 * 1024) return error(503);
       return new Response(bytes, { headers: { 'Content-Type': contentType!, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' } });
     }
-    if (request.method === 'PATCH' && action === 'documents' && documentId && source.pathname.endsWith('/verification')) {
+    if (request.method === 'PATCH' && documentId && decision) {
       const file = (await getDocuments(companyId)).find(item => item.id === documentId);
       if (!file) return error(404);
-      const parsed = z.object({ status: z.enum(['verified', 'rejected']), rejectionReason: z.string().trim().max(1000).optional() }).safeParse(await request.json().catch(() => null));
+      if (file.status !== 'PENDING') return error(409);
+      const parsed = companyDocumentDecisionSchema.safeParse(await request.json().catch(() => null));
       if (!parsed.success || parsed.data.status === 'rejected' && !parsed.data.rejectionReason) return error(422);
-      const upstream = await call(`admin/documents/${documentId}/verification`, 'PATCH', { status: parsed.data.status.toUpperCase(), rejectionReason: parsed.data.rejectionReason });
+      const status = parsed.data.status.toUpperCase();
+      const upstream = await call(`admin/documents/${documentId}/verification`, 'PATCH', {
+        status, rejectionReason: status === 'REJECTED' ? parsed.data.rejectionReason : undefined,
+      });
       if (!upstream.ok) return error(upstream.status);
+      const saved = z.object({ data: document }).parse(await upstream.json()).data;
+      if (saved.id !== documentId || saved.companyId !== companyId || saved.status !== status) return error(503);
       return reply(await details(companyId));
     }
     if (request.method === 'POST' && (action === 'suspend' || action === 'restore')) {
-      if (source.search) return error(422);
       const schema = action === 'suspend' ? z.object({reason:z.string().trim().min(5).max(500)}).strict() : z.object({note:z.string().trim().min(5).max(500)}).strict();
       const input = schema.safeParse(await request.json().catch(()=>null));
       if (!input.success) return error(422);
@@ -152,20 +183,22 @@ export async function handleAdminCompanyVerification(request: Request, baseUrl: 
       return reply(await details(companyId, result));
     }
     if (request.method === 'POST' && (action === 'verify' || action === 'reject')) {
+      const body: unknown = await request.json().catch(() => null);
       const found = await findCompany(companyId);
-      if (found.verificationStatus !== 'PENDING') return error(422);
-      const files = await getDocuments(companyId);
-      if (action === 'verify' && (!files.some(file => file.status === 'VERIFIED') || files.some(file => file.status === 'PENDING'))) return error(422);
+      if (found.status === 'SUSPENDED' || found.verificationStatus !== 'PENDING') return error(422);
       if (action === 'verify') {
-        if (!found.taxCode) return error(422);
-        const lookup = await call(`tax-lookup/${encodeURIComponent(found.taxCode)}`);
-        if (!lookup.ok) return error(lookup.status);
-        const tax = taxInfo.parse(await lookup.json()).data;
-        if (tax.taxCode.replace(/\D/g, '') !== found.taxCode.replace(/\D/g, '') || tax.isActive !== true) return error(422);
-      }
+        const input = companyApprovalSchema.safeParse(body);
+        if (!input.success || input.data.taxCode && !sameTaxCode(input.data.taxCode, found.taxCode)) return error(422);
+        const files = await getDocuments(companyId);
+        if (!documentsReady(files.map(file => ({ status: file.status.toLowerCase() })))) return error(422);
+        const tax = await lookupTax(found.taxCode);
+        if (tax.isActive !== true) return error(422);
+      } else if (!companyRejectionSchema.safeParse(body).success) return error(422);
       const upstream = await call(`admin/companies/${companyId}/verification`, 'PATCH', { status: action === 'verify' ? 'VERIFIED' : 'REJECTED' });
       if (!upstream.ok) return error(upstream.status);
-      return reply(mapCompany(company.parse(z.object({ data: company }).parse(await upstream.json()).data), await getDocuments(companyId)));
+      const result = z.object({ data: company }).parse(await upstream.json()).data;
+      if (result.id !== companyId || result.verificationStatus !== (action === 'verify' ? 'VERIFIED' : 'REJECTED')) return error(503);
+      return reply(await details(companyId, result));
     }
     return apiError(405, 'BAD_REQUEST', 'Thao tác không được hỗ trợ.');
   } catch (failure) {

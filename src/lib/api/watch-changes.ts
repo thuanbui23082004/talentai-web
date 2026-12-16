@@ -2,7 +2,7 @@ import { apiClient } from "@/lib/api/client";
 import { readEventStream } from "@/lib/api/event-stream";
 import type { components } from "@/lib/api/generated/schema";
 
-const CHANGE_EVENT_TYPE: components["schemas"]["NotificationChangeEvent"]["type"] = "notifications.changed";
+type ChangeEvent = components["schemas"]["NotificationChangeEvent" | "ChatChangeEvent"];
 
 function pause(milliseconds: number, signal: AbortSignal) {
     return new Promise<void>(resolve => {
@@ -18,18 +18,20 @@ function pause(milliseconds: number, signal: AbortSignal) {
 }
 
 /** One loop per signed-in tab. API client owns cookie refresh; only this loop owns reconnects. */
-export async function watchNotificationChanges(options: {
+export async function watchChanges(channel: "notifications" | "chat", options: {
     signal: AbortSignal;
     onChange: () => void;
     onConnectionChange: (connected: boolean) => void;
 }) {
     const { signal } = options;
+    const eventType: ChangeEvent["type"] = `${channel}.changed`;
+    const path = channel === "chat" ? "/conversations/stream" : "/notifications/stream";
     let retryDelay = 1_000;
     while (!signal.aborted) {
         const opening = new AbortController();
         const timeout = setTimeout(() => opening.abort(), 20_000);
         try {
-            const result = await apiClient.GET("/notifications/stream", {
+            const result = await apiClient.GET(path, {
                 parseAs: "stream", signal: AbortSignal.any([signal, opening.signal]),
                 headers: { Accept: "text/event-stream" }, cache: "no-store",
             });
@@ -42,7 +44,7 @@ export async function watchNotificationChanges(options: {
                 await result.response.body?.cancel().catch(() => {});
                 options.onConnectionChange(false);
                 if (result.response.status === 401 || result.response.status === 403) return;
-                throw new Error("Notification stream unavailable");
+                throw new Error("Event stream unavailable");
             }
             options.onConnectionChange(true);
             const connectedAt = Date.now();
@@ -51,10 +53,10 @@ export async function watchNotificationChanges(options: {
                 try {
                     const event: unknown = JSON.parse(data);
                     if (typeof event === "object" && event !== null && "type" in event
-                        && event.type === CHANGE_EVENT_TYPE)
+                        && event.type === eventType)
                         options.onChange();
                 } catch {
-                    // Ignore malformed events; REST remains the source of notification content.
+                    // Ignore malformed events; REST remains the source of content.
                 }
             }
             if (Date.now() - connectedAt >= 30_000) retryDelay = 1_000;

@@ -19,9 +19,9 @@ export function useCandidateInterviews(query: CandidateInterviewQuery = {}) {
         return [...merged.values()];
     }, structuralSharing: (previous, next) => mergeInterviewSnapshots(previous, next as CandidateInterview[]) });
 }
-export function useCandidateInterview(id: string) {
+export function useCandidateInterview(id: string, refetchOnMount: boolean | 'always' = true) {
     const { user } = useSession();
-    return useQuery({ queryKey: candidateInterviewKeys.detail(user?.id, id), meta: interviewQueryMetadata(user?.id), enabled: !!id && user?.role === 'candidate', retry: false, queryFn: ({ signal }) => readCandidateInterview(id, signal), structuralSharing: (previous, next) => { const old = previous as CandidateInterview | undefined; const item = next as CandidateInterview; return old && old.version > item.version ? old : item; } });
+    return useQuery({ refetchOnMount, queryKey: candidateInterviewKeys.detail(user?.id, id), meta: interviewQueryMetadata(user?.id), enabled: !!id && user?.role === 'candidate', retry: false, queryFn: ({ signal }) => readCandidateInterview(id, signal), structuralSharing: (previous, next) => { const old = previous as CandidateInterview | undefined; const item = next as CandidateInterview; return old && old.version > item.version ? old : item; } });
 }
 export function useCandidateInterviewResponse() {
     const { user } = useSession(); const client = useQueryClient();

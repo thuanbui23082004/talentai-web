@@ -29,18 +29,34 @@ export function useSchedule(query: InterviewQuery) {
         return [...items.values()];
     }, enabled: user?.role === 'recruiter', retry: false, structuralSharing: (previous, next) => mergeInterviewSnapshots(previous, next as RecruiterInterview[]) });
 }
-export function useScheduleDetail(id: string) {
+export function useScheduleDetail(id: string, refetchOnMount: boolean | 'always' = true) {
     const { user } = useSession();
-    return useQuery({ queryKey: scheduleKeys.detail(user?.id, id), meta: interviewQueryMetadata(user?.id), queryFn: ({ signal }) => readRecruiterInterview(id, signal), enabled: !!id && user?.role === 'recruiter', retry: false,
+    return useQuery({ refetchOnMount, queryKey: scheduleKeys.detail(user?.id, id), meta: interviewQueryMetadata(user?.id), queryFn: ({ signal }) => readRecruiterInterview(id, signal), enabled: !!id && user?.role === 'recruiter', retry: false,
         structuralSharing: (previous, next) => {
             const old = previous as RecruiterInterview | undefined; const item = next as RecruiterInterview;
             return old && old.version > item.version ? old : item;
         },
     });
 }
-export function useScheduleHistory(id: string) {
+export function useScheduleHistory(id: string, version: number) {
     const { user } = useSession();
-    return useQuery({ queryKey: scheduleKeys.history(user?.id, id), meta: interviewQueryMetadata(user?.id), queryFn: ({ signal }) => readInterviewHistory(id, signal), enabled: !!id && user?.role === 'recruiter', retry: false });
+    return useQuery({
+        queryKey: [...scheduleKeys.history(user?.id, id), version],
+        meta: interviewQueryMetadata(user?.id),
+        queryFn: async ({ signal }) => {
+            // The history projection can lag a successful calendar write.
+            let history = await readInterviewHistory(id, signal);
+            for (const delay of [500, 1500, 3000]) {
+                if (history.items.some(entry => entry.interviewId === id && entry.after && entry.after.version >= version)) break;
+                await new Promise(resolve => setTimeout(resolve, delay));
+                signal.throwIfAborted();
+                history = await readInterviewHistory(id, signal);
+            }
+            return history;
+        },
+        enabled: !!id && user?.role === 'recruiter',
+        retry: false,
+    });
 }
 export function useApplicationInterviews(applicationId: string) {
     const { user } = useSession(); const client = useQueryClient();
@@ -82,7 +98,6 @@ export function useScheduleMutations() {
         void Promise.all([
             client.invalidateQueries({ queryKey: scheduleKeys.collections(user?.id) }),
             client.invalidateQueries({ queryKey: scheduleKeys.detail(user?.id, item.id) }),
-            client.invalidateQueries({ queryKey: scheduleKeys.history(user?.id, item.id) }),
             client.invalidateQueries({ queryKey: scheduleKeys.application(user?.id, item.applicationId) }),
             client.invalidateQueries({ queryKey: ['recruiter-stats'] }),
             ...(refreshApplicant ? [refreshApplications(item)] : []),

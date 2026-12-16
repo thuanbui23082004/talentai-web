@@ -200,11 +200,8 @@
 }
 @media(prefers-reduced-motion:reduce) { .dashboard-job-card { transition:none; } }
 
-.dashboard-data-note { margin:12px 0; color:var(--recruiter-muted); font-size:12px; line-height:1.75; }
-.dashboard-period-select { display:grid; gap:6px; margin-left:auto; color:var(--recruiter-muted); font-size:12px; }
-.dashboard-period-select select { min-height:44px; min-width:140px; border:1px solid var(--recruiter-border); border-radius:8px; padding:8px 12px; background:var(--recruiter-surface); color:var(--recruiter-text); }
 .dashboard-hiring > p { margin-block:12px; line-height:1.75; }
-@media(max-width:640px) { .dashboard-section-title { flex-wrap:wrap; } .dashboard-period-select { margin-left:0; width:100%; } }
+@media(max-width:640px) { .dashboard-section-title { flex-wrap:wrap; } }
 
 .dashboard-chart-title { min-width:0; }
 .dashboard-chart-heading-row { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }

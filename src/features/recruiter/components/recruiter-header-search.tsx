@@ -6,10 +6,8 @@ import { useTranslations } from "next-intl";
 import { Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useRecruiterJobs } from "@/features/jobs";
-import { useRecruiterApplications } from "@/features/applications";
+import { useApplicantSearch } from "@/features/applications";
 import { candidateSearchSchema } from "@/features/applications";
-import { CandidateRequestError } from "@/features/applications";
 
 function SearchResults({
     query,
@@ -20,16 +18,10 @@ function SearchResults({
 }) {
     const t = useTranslations("Recruiter");
     const candidatesText = useTranslations("Candidates");
-    const jobs = useRecruiterJobs();
-    const applications = useRecruiterApplications({
-        q: query,
-        page: 1,
-        pageSize: 5,
-        sort: "applied_desc",
-    });
+    const { jobs, applications } = useApplicantSearch(query);
     const matchingJobs =
-        jobs.data?.items
-            .filter((job) =>
+        jobs.data
+            ?.filter((job) =>
                 job.title
                     .toLocaleLowerCase("vi")
                     .includes(query.toLocaleLowerCase("vi")),
@@ -53,19 +45,16 @@ function SearchResults({
                 </Button>
             </div>
             <h2>{t("candidates")}</h2>
-            {applications.isPending ? (
+            {!jobs.isError && applications.isPending && !applications.data.length ? (
                 <div
                     className="header-search-skeleton"
                     role="status"
                     aria-label={t("searchLoading")}
                 />
-            ) : applications.isError ? (
+            ) : null}
+            {applications.isError && !applications.isPending && (
                 <div role="alert">
-                    <p>
-                        {candidatesText(
-                            `errors.${applications.error instanceof CandidateRequestError ? applications.error.messageKey : "requestFailed"}`,
-                        )}
-                    </p>
+                    <p>{candidatesText("errors.requestFailed")}</p>
                     <Button
                         type="button"
                         variant="ghost"
@@ -75,16 +64,17 @@ function SearchResults({
                         {t("searchRetry")}
                     </Button>
                 </div>
-            ) : applications.data?.items.length ? (
+            )}
+            {applications.data.length ? (
                 <ul>
-                    {applications.data.items.map((application) => (
+                    {applications.data.map((application) => (
                         <li key={application.id}>
                             <Link
                                 href={`/recruiter/candidates/${application.id}`}
                                 onClick={onClose}
                             >
                                 <strong>
-                                    {application.candidate.fullName}
+                                    {application.fullName || application.email || application.id}
                                 </strong>
                                 <small>{application.jobTitle}</small>
                             </Link>
@@ -92,7 +82,7 @@ function SearchResults({
                     ))}
                 </ul>
             ) : (
-                <p>{t("noCandidateResults")}</p>
+                !jobs.isError && !applications.isPending && !applications.isError && <p>{t("noCandidateResults")}</p>
             )}
             <h2>{t("jobs")}</h2>
             {jobs.isPending ? (

@@ -1,3 +1,4 @@
+import { handleBlog } from './blog/service';
 import { handleHotJob } from './recruiter/hot-job-service';
 import { handleCandidateInterviews, isCandidateInterviewRequest } from './candidate/interview-service';
 import { handleRecruiterInterviews, isRecruiterInterviewRequest } from './recruiter/interview-service';
@@ -46,12 +47,14 @@ import { mockJobPostingOptions } from "./recruiter/job-posting-mock";
 import { handleApplicationSubmission } from "./candidate/application-submission";
 import {
     handleCandidateApplicationTracking,
+    handleApplicationWithdrawal,
     isCandidateApplicationTrackingRequest,
 } from "./candidate/application-tracking";
 import { handleJobApplicants } from "./recruiter/job-applicants-service";
 import { handleJobApplicationDetail } from "./recruiter/job-application-detail-service";
 import { handleJobApplicantStatus } from "./recruiter/job-applicant-status-service";
 import { handleNotifications, isNotificationRequest } from "./notifications/service";
+import { handleChat } from "./chat/service";
 import { handleMatchingPreview } from "./candidate/matching-preview";
 import { handleRecruiterMatching, isRecruiterMatchingRequest } from "./recruiter/matching-results";
 import { handleViolationReports, isViolationReportRequest } from "./reports/service";
@@ -68,6 +71,16 @@ import { handleRecruiterDashboard, isRecruiterDashboardRequest } from './recruit
 
 export async function handleBffRequest(request: Request): Promise<Response> {
     try {
+        if (/^\/api\/bff\/(?:admin\/)?blog(?:\/|$)/.test(new URL(request.url).pathname)) {
+            const env = getServerEnv();
+            const mode = env.BLOG_DATA_MODE ?? env.ADMIN_DATA_MODE ?? env.DATA_MODE;
+            return await handleBlog(request, mode === 'real' ? getGatewayApiUrl(env.BACKEND_API_URL) : undefined);
+        }
+        if (/^\/api\/bff\/conversations(?:\/|$)/.test(new URL(request.url).pathname)) {
+            const env = getServerEnv();
+            return await handleChat(request, (env.APPLICATION_DATA_MODE ?? env.DATA_MODE) === "real"
+                ? getGatewayApiUrl(env.BACKEND_API_URL) : undefined);
+        }
         if (isCandidateInterviewRequest(request)) {
             const env = getServerEnv();
             return await handleCandidateInterviews(request, (env.APPLICATION_DATA_MODE ?? env.DATA_MODE) === 'real' ? getGatewayApiUrl(env.BACKEND_API_URL) : undefined);
@@ -156,6 +169,9 @@ export async function handleBffRequest(request: Request): Promise<Response> {
             return await handleRecruiterMatching(request, gatewayApiUrl);
         if (isNotificationRequest(request))
             return await handleNotifications(request, gatewayApiUrl);
+        const withdrawal = new URL(request.url).pathname.match(/^\/api\/bff\/applications\/([^/]+)\/withdraw$/);
+        if (withdrawal && (env.APPLICATION_DATA_MODE ?? env.DATA_MODE) === "real")
+            return handleApplicationWithdrawal(request, withdrawal[1], gatewayApiUrl);
         if (isCandidateApplicationTrackingRequest(request)) {
             const baseUrl =
                 (env.APPLICATION_DATA_MODE ?? env.DATA_MODE) === "real"

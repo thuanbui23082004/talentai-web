@@ -1,5 +1,37 @@
 # Trạng thái triển khai
 
+## Ứng tuyển và tuyển dụng trên backend thật (2026-12-16)
+
+- Ứng viên có thể rút hồ sơ từ trang chi tiết. BFF chuyển tiếp `POST /applications/{applicationId}/withdraw` kèm phiên bản khi xác nhận, sau đó làm mới trạng thái và lịch sử. Nút ứng tuyển đối chiếu lịch sử theo tài khoản khi API tin công khai không có `hasApplied`.
+- Liên kết trực tiếp và liên kết từ tin dùng chung `/recruiter/job-applications/{applicationId}`. Tìm ứng viên trên thanh đầu trang dùng danh sách hồ sơ theo từng tin, tối đa ba tin đồng thời. Thời gian tìm tăng theo số tin và số trang hồ sơ vì backend chưa có API tìm chung.
+- Đã kiểm tra với dữ liệu QA trên backend thật, gồm nộp CV, chặn trùng, sàng lọc, lịch phỏng vấn, nhận việc, từ chối và rút hồ sơ. Kiểm tra lại một hồ sơ có sẵn bằng `npm run test:admin-real -- tests/integration/recruitment-live.spec.ts` với `TALENTAI_FRONTEND_URL` trỏ tới frontend chạy real, `QA_RECRUITER_EMAIL`, `QA_CANDIDATE_EMAIL`, `QA_PASSWORD` chung của hai tài khoản QA, `QA_APPLICATION_ID` và `QA_APPLICATION_STATUS`. Bài kiểm tra đọc dữ liệu, không thay đổi trạng thái.
+
+## Blog và cẩm nang nghề nghiệp (2026-12-16)
+
+- Trang chủ lấy hai bài mới nhất. `/cam-nang-nghe-nghiep` lọc theo chuyên mục và phân trang. Trang `/cam-nang-nghe-nghiep/[slug]` tạo mục lục từ các tiêu đề trong HTML do blog-service kết xuất.
+- Admin vào Nội dung → Quản lý blog tại `/admin/blog` để quản lý chuyên mục, tạo bản nháp Markdown, tải ảnh bìa, sửa bài, xem lịch sử, đăng hoặc ẩn bài. Backend cố định slug sau lần đăng đầu và kiểm tra version khi ghi.
+- BFF chuyển `/blog/*` và `/admin/blog/*` tới gateway. Cấu hình `BLOG_DATA_MODE` dùng chung cho trang công khai và admin, mặc định theo `ADMIN_DATA_MODE` rồi `DATA_MODE`. Không thay bằng bài mẫu khi API thật lỗi hoặc rỗng.
+- Mock lưu trong bộ nhớ của tiến trình, hỗ trợ đoạn văn, chữ đậm và tiêu đề Markdown. Ảnh mock dùng data URL. Tải ảnh thật cần Cloudinary ở backend.
+- Kiểm thử trình duyệt bằng `npm run build` rồi `npm run test:e2e -- --config playwright.blog.config.ts`. Cấu hình riêng dùng blog mock và máy chủ xác thực thử nghiệm.
+
+## Admin đối chiếu MST và xác minh doanh nghiệp (2026-12-16)
+
+- Trang `/admin/companies` gửi từ khóa tên hoặc MST, trạng thái và trang tới BFF. BFF chuyển trang bắt đầu từ 1 sang trang bắt đầu từ 0 của Company Service, tách trạng thái đình chỉ khỏi trạng thái xác minh.
+- Admin mở hồ sơ và chủ động tra cứu MST. BFF đọc `GET /admin/companies/{id}`, dùng mã của hồ sơ để gọi `GET /tax-lookup/{taxCode}`. Hỗ trợ MST 10 số và chi nhánh 13 số có hoặc không có dấu gạch nối. Tra cứu ngành nghề và hộ kinh doanh chỉ phục vụ tham khảo.
+- Để duyệt, cần hồ sơ chờ xác minh, MST khớp đang hoạt động, ít nhất một giấy tờ đã duyệt và không còn tài liệu chờ xử lý. Khi xác nhận, web gửi MST đã xem. BFF kiểm tra lại hồ sơ, chứng từ và MST trước khi gọi `PATCH /admin/companies/{id}/verification`. Có thể từ chối khi không tra được MST.
+- Company Service nhận trạng thái ở cấp công ty. Lý do từ chối tài liệu được lưu bằng `PATCH /admin/documents/{id}/verification`. Ghi chú cấp công ty chỉ áp dụng cho hồ sơ hỗ trợ chức năng này.
+- DTO tra cứu chưa có cờ nguồn dữ liệu. BFF chặn các mẫu tên tự sinh đã biết trong `CassoTaxLookupService`. Việc này chưa chứng minh nguồn của các kết quả khác. Admin vẫn cần đối chiếu giấy tờ. Không tự động duyệt khi tra cứu thành công.
+- Chạy E2E với tài khoản giả lập bằng PowerShell `$env:SUBSCRIPTION_E2E_AUTH_STUB='1'; npm.cmd run test:e2e -- tests/e2e/admin-companies.spec.ts tests/e2e/admin-tax-lookups.spec.ts`. Chưa nghiệm thu với tài khoản admin và nguồn Casso thật.
+
+## Tin nhắn theo hồ sơ ứng tuyển (2026-12-16)
+
+- Từ chi tiết ứng viên, nhà tuyển dụng chọn **Nhắn tin** để mở lại hội thoại hoặc gửi lời nhắn đầu tiên. Chat Service xác minh chủ doanh nghiệp và hồ sơ. Tối đa 3 tin trước khi ứng viên trả lời. Hội thoại đã đóng hoặc bị chặn chỉ cho xem lại. Hộp thư cũ vẫn mở được từ danh sách tin nhắn của nhà tuyển dụng.
+- `/candidate/messages` và `/recruiter/messages` dùng chung giao diện. Tham số `id` mở đúng hội thoại. Có bộ lọc chưa đọc, số tin trên thanh điều hướng, phân trang, trạng thái đã xem, tải lại khi lỗi và gửi lại bằng cùng `clientMessageId`. Chỉ đánh dấu đọc khi tab hiển thị và người xem đã đến tin cuối.
+- BFF dùng `APPLICATION_DATA_MODE` hoặc `DATA_MODE` nếu chưa đặt. REST theo `contracts/chat.openapi.yaml` của backend, qua gateway `BACKEND_API_URL` với các route `/conversations`, `/unread-count`, `/{id}`, `/{id}/messages` và `/{id}/read` trong nhóm hội thoại. BFF kết nối STOMP `/ws/chat`, đăng ký `/user/queue/chat`, chỉ gửi tín hiệu thay đổi về trình duyệt qua `/api/bff/conversations/stream`. Client dùng `before` để tải tin cũ và `after` để đồng bộ sau khi kết nối lại. Thông báo ngoại tuyến `chat_message` dẫn về trang tin nhắn theo vai trò.
+- Chat Service tự đưa lời mời, thay đổi lịch, phản hồi và hủy lịch vào hội thoại đã tồn tại, còn hạn, chưa đóng và không bị chặn. Web đọc `interview` từ tin hệ thống, dùng `version` cao nhất của từng `interviewId` và giữ một thẻ thao tác cho mỗi lịch. Tin thiếu dữ liệu lịch vẫn hiện nội dung chữ. Web không gửi thêm tin chat khi thay đổi lịch.
+- Ứng viên có thể xác nhận hoặc từ chối lời mời còn hiệu lực. Nhà tuyển dụng có thể đổi giờ, sửa địa điểm, hủy lịch và mở phần đánh giá sau khi buổi phỏng vấn đã xác nhận kết thúc. Hộp thoại kiểm tra lại hồ sơ và phiên bản lời mời trước khi thao tác. Dữ liệu mẫu ở `contracts/examples/chat-interview.json`, hội thoại `chat-3`.
+- Chạy `npm run build` rồi `npm run test:e2e -- --config playwright.chat.config.ts` để kiểm tra hai vai trò trên Chromium. Bộ test dùng tài khoản và dữ liệu giả lập, có kiểm tra giao diện 360px và 375px. Kiểm thử trực tiếp với Chat Service cần hai tài khoản thử nghiệm có chung hồ sơ ứng tuyển. Chưa xác nhận luồng gửi nhận trên backend thật.
+
 ## Xem lịch phỏng vấn từ chi tiết ứng viên (2026-12-13)
 
 - Thêm nút Xem lịch phỏng vấn ở cả chi tiết hồ sơ theo tin và màn chi tiết cũ. Một buổi mở trực tiếp, nhiều vòng mở danh sách chọn có giờ/hình thức/trạng thái/kết quả và ưu tiên buổi sắp diễn ra. Hiển thị theo lịch thực tế, không chỉ theo trạng thái hồ sơ, nên vẫn xem được sau tuyển/từ chối/rút hồ sơ.
@@ -1006,12 +1038,12 @@ BFF tải tài liệu qua `POST /recruiter/company/documents`, sau đó gọi
 `POST /recruiter/company/verification` để chuyển công ty sang `PENDING`.
 Trang hồ sơ recruiter hiển thị trạng thái từng tài liệu và cho phép gửi bổ sung.
 Admin `/admin/companies` dùng danh sách công ty thật khi `COMPANY_DATA_MODE=real`;
-chi tiết ghép danh sách với `GET /admin/companies/{companyId}/documents` vì backend
-chưa có endpoint chi tiết admin. Admin có thể tra cứu MST, xem tài liệu, duyệt/từ chối
+chi tiết dùng `GET /admin/companies/{companyId}` và `GET /admin/companies/{companyId}/documents`.
+Admin có thể tra cứu MST, xem tài liệu, duyệt/từ chối
 từng tài liệu, rồi xác minh hoặc từ chối công ty. BFF chỉ cho xác minh khi có tài liệu
 đã duyệt, không còn tài liệu chờ và kết quả tra cứu MST khớp, đang hoạt động.
-Backend chỉ hỗ trợ quyết định công ty `VERIFIED`/`REJECTED`; thao tác đình chỉ và
-khôi phục của mock không hiển thị ở chế độ real. Backend chưa lưu lý do từ chối
+Backend hỗ trợ quyết định công ty `VERIFIED`/`REJECTED`. Đình chỉ và khôi phục
+dùng API riêng theo trạng thái hoạt động. Backend chưa lưu lý do từ chối
 ở cấp công ty; lý do từ chối từng tài liệu được lưu qua API tài liệu.
 
 Đã kiểm thử BFF bằng phản hồi theo Swagger. Chưa nghiệm thu toàn bộ luồng với tài khoản

@@ -15,6 +15,8 @@ export { CandidateInterviewWorkspace } from './components/candidate-interview-wo
 export { CandidateInterviewDetail } from './components/candidate-interview-detail';
 export { CandidateUpcomingInterviews } from './components/candidate-upcoming-interviews';
 export { useCandidateInterviews } from './hooks/use-candidate-interviews';
-export { useScheduleClock as useInterviewClock } from './hooks/use-schedule';
+export { useSchedule, useScheduleClock as useInterviewClock } from './hooks/use-schedule';
+export { interviewDuration, interviewStatusLabels, localDay, timeLabel } from './scheduling';
+export { InterviewActionDialog, type InterviewAction } from './components/interview-action-dialog';
 export { ScheduleFormDialog } from './components/schedule-form';
 export { ApplicantInterviewAccess } from './components/applicant-interview-access';

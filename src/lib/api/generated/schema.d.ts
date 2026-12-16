@@ -4,6 +4,192 @@
  */
 
 export interface paths {
+    "/blog/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List published posts, newest first */
+        get: operations["listPublishedPosts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/blog/posts/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        /** Read a published post by its slug */
+        get: operations["getPublishedPost"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/blog/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List category filters */
+        get: operations["listBlogCategories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/blog/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List posts across all publication states */
+        get: operations["listAdminBlogPosts"];
+        put?: never;
+        /** Create a draft */
+        post: operations["createBlogPost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/blog/posts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["BlogId"];
+            };
+            cookie?: never;
+        };
+        /** Read an editable post and its action history */
+        get: operations["getAdminBlogPost"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit a post, including content already published
+         * @description Omitted fields are preserved. Send null for categoryId or coverImageId to clear the reference.
+         */
+        patch: operations["updateBlogPost"];
+        trace?: never;
+    };
+    "/admin/blog/posts/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["BlogId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish a draft or republish a hidden post */
+        post: operations["publishBlogPost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/blog/posts/{id}/hide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["BlogId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove a published post from public view */
+        post: operations["hideBlogPost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/blog/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List categories with versions and actor details */
+        get: operations["listAdminBlogCategories"];
+        put?: never;
+        /** Create a category */
+        post: operations["createBlogCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/blog/categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["BlogId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename a category while retaining its slug */
+        patch: operations["updateBlogCategory"];
+        trace?: never;
+    };
+    "/admin/blog/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload a JPEG, PNG, or WebP cover */
+        post: operations["uploadBlogCover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cv-templates": {
         parameters: {
             query?: never;
@@ -1966,7 +2152,8 @@ export interface paths {
          * @description **Quyền:** Ứng viên.
          *
          *     **Lỗi nghiệp vụ:**
-         *     - `409 APPLICATION_NOT_WITHDRAWABLE`: Hồ sơ đã ở trạng thái không thể rút (đã tuyển, đã từ chối hoặc đã rút).
+         *     - `409 APPLICATION_NOT_WITHDRAWABLE`: Hồ sơ đã được tuyển hoặc bị từ chối. Rút lại hồ sơ đã rút trả về trạng thái hiện tại.
+         *     - `409 STALE_VERSION`: Hồ sơ đã thay đổi kể từ lần xem gần nhất.
          */
         post: operations["withdrawApplication"];
         delete?: never;
@@ -2857,6 +3044,119 @@ export interface paths {
          * @description **Quyền:** Nhà tuyển dụng.
          */
         get: operations["getRecruiterTimeseries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the authenticated user's chat inbox (cursor-paginated by updatedAt DESC) */
+        get: operations["listConversations"];
+        put?: never;
+        /** Recruiter opens (or retrieves idempotently) a conversation for an application and sends the initial message */
+        post: operations["startConversation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/unread-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Return total unread conversations and messages for Web/Mobile navigation badges */
+        get: operations["getChatUnreadCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ConversationId"];
+            };
+            cookie?: never;
+        };
+        /** Get conversation metadata and partner online/read state for a participant */
+        get: operations["getConversation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ConversationId"];
+            };
+            cookie?: never;
+        };
+        /** Load message history (`before`) or reconnect gap-fill delta (`after`) */
+        get: operations["listMessages"];
+        put?: never;
+        /** Send a text message in an existing conversation (idempotent by clientMessageId) */
+        post: operations["sendMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ConversationId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Advance the participant's read watermark (`lastReadMessageId`) and clear unread count */
+        patch: operations["markConversationRead"];
+        trace?: never;
+    };
+    "/conversations/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Nhận tín hiệu đồng bộ hội thoại qua SSE từ BFF
+         * @description BFF đăng ký /user/queue/chat tại /ws/chat. Tải lại dữ liệu qua REST sau khi kết nối và khi nhận tín hiệu.
+         */
+        get: operations["streamChatChanges"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4388,6 +4688,277 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * @example PUBLISHED
+         * @enum {string}
+         */
+        BlogPostStatus: "DRAFT" | "PUBLISHED" | "HIDDEN";
+        BlogVersion: {
+            /** Format: int64 */
+            version: number;
+        };
+        BlogCreatePost: {
+            title: string;
+            slug?: string;
+            excerpt?: string;
+            contentMarkdown?: string;
+            /** Format: uuid */
+            categoryId?: string | null;
+            /** Format: uuid */
+            coverImageId?: string | null;
+        };
+        BlogUpdatePost: {
+            /** Format: int64 */
+            version: number;
+            title?: string;
+            slug?: string;
+            excerpt?: string;
+            contentMarkdown?: string;
+            /** Format: uuid */
+            categoryId?: string | null;
+            /** Format: uuid */
+            coverImageId?: string | null;
+        };
+        BlogCreateCategory: {
+            name: string;
+        };
+        BlogUpdateCategory: {
+            /** Format: int64 */
+            version: number;
+            name: string;
+        };
+        BlogCoverImage: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uri */
+            url: string;
+            width: number;
+            height: number;
+        } | null;
+        BlogCategory: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            slug: string;
+        } | null;
+        BlogAdminCategory: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            slug: string;
+            /** Format: int64 */
+            version: number;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: uuid */
+            updatedBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        BlogPublicPost: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            slug: string;
+            excerpt: string | null;
+            coverImage: components["schemas"]["BlogCoverImage"];
+            category: components["schemas"]["BlogCategory"];
+            /** Format: date-time */
+            firstPublishedAt: string;
+        };
+        BlogPublicPostDetail: components["schemas"]["BlogPublicPost"] & {
+            contentHtml: string;
+        };
+        BlogAdminPost: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            slug: string;
+            excerpt: string | null;
+            coverImage: components["schemas"]["BlogCoverImage"];
+            category: components["schemas"]["BlogCategory"];
+            /** Format: date-time */
+            firstPublishedAt: string | null;
+            status: components["schemas"]["BlogPostStatus"];
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        BlogAdminPostDetail: components["schemas"]["BlogAdminPost"] & {
+            contentMarkdown: string;
+            contentHtml: string;
+            /** Format: uuid */
+            coverImageId: string | null;
+            /** Format: uuid */
+            categoryId: string | null;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            updatedBy: string;
+            history: {
+                /** @enum {string} */
+                action: "CREATED" | "UPDATED" | "PUBLISHED" | "HIDDEN";
+                /** Format: uuid */
+                actorId: string;
+                /** Format: date-time */
+                occurredAt: string;
+                /** Format: int64 */
+                version: number;
+                /** @enum {string|null} */
+                fromStatus: "DRAFT" | "PUBLISHED" | "HIDDEN" | null;
+                toStatus: components["schemas"]["BlogPostStatus"];
+            }[];
+        };
+        BlogPagination: {
+            page: number;
+            pageSize: number;
+            /** Format: int64 */
+            totalItems: number;
+            totalPages: number;
+        };
+        BlogPublicPostPage: {
+            items: components["schemas"]["BlogPublicPost"][];
+            meta: components["schemas"]["BlogPagination"];
+        };
+        BlogAdminPostPage: {
+            items: components["schemas"]["BlogAdminPost"][];
+            meta: components["schemas"]["BlogPagination"];
+        };
+        BlogError: {
+            error: {
+                code: string;
+                message: string;
+                /** Format: date-time */
+                timestamp: string;
+                fieldErrors?: {
+                    field: string;
+                    code: string;
+                    message: string;
+                }[];
+            };
+        };
+        /** @enum {string} */
+        ConversationStatus: "PENDING_REPLY" | "ACTIVE" | "CLOSED";
+        /** @enum {string} */
+        MessageType: "text" | "system";
+        ConversationSnapshot: {
+            jobTitle: string;
+            companyName: string;
+            companyLogo?: string | null;
+            candidateName: string;
+            candidateAvatar?: string | null;
+        };
+        LastMessagePreview: {
+            id: string;
+            senderId: string;
+            preview: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ConversationResponse: {
+            id: string;
+            /** Format: uuid */
+            applicationId: string;
+            /** Format: uuid */
+            jobId: string;
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            recruiterId: string;
+            /** Format: uuid */
+            candidateId: string;
+            snapshot: components["schemas"]["ConversationSnapshot"];
+            status: components["schemas"]["ConversationStatus"];
+            blockedByCandidate: boolean;
+            partnerOnline: boolean;
+            unreadCount: number;
+            myLastReadMessageId?: string | null;
+            partnerLastReadMessageId?: string | null;
+            pendingReplyRemaining: number;
+            lastMessage?: components["schemas"]["LastMessagePreview"] | null;
+            /** Format: date-time */
+            closedAt?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: date-time */
+            expireAt: string;
+        };
+        ConversationPageResponse: {
+            items: components["schemas"]["ConversationResponse"][];
+            nextCursor?: string | null;
+            hasMore: boolean;
+        };
+        /** @description Snapshot of a published interview. Use the highest version per interviewId for current status. */
+        ChatInterviewUpdate: {
+            /** Format: uuid */
+            interviewId: string;
+            /** Format: int64 */
+            version: number;
+            /** Format: int64 */
+            invitationRevision: number;
+            /** @enum {string} */
+            eventType: "interview.invited" | "interview.rescheduled" | "interview.responded" | "interview.cancelled";
+            /** @enum {string} */
+            status: "pending" | "accepted" | "declined" | "cancelled";
+            /** Format: date-time */
+            startTime: string;
+            /** Format: date-time */
+            endTime: string;
+            timezone: string;
+            /** @enum {string} */
+            mode: "online" | "offline";
+            location?: string | null;
+            meetingUrl?: string | null;
+            round?: string | null;
+        };
+        ChatMessageResponse: {
+            id: string;
+            conversationId: string;
+            senderId: string;
+            clientMessageId: string;
+            type: components["schemas"]["MessageType"];
+            content: string;
+            /** Format: date-time */
+            createdAt: string;
+            interview?: components["schemas"]["ChatInterviewUpdate"];
+        };
+        MessagePageResponse: {
+            items: components["schemas"]["ChatMessageResponse"][];
+            nextCursor?: string | null;
+            hasMore: boolean;
+        };
+        StartConversationRequest: {
+            /** Format: uuid */
+            applicationId: string;
+            clientMessageId: string;
+            content: string;
+        };
+        StartConversationResponse: {
+            conversation: components["schemas"]["ConversationResponse"];
+            message: components["schemas"]["ChatMessageResponse"];
+        };
+        SendMessageRequest: {
+            clientMessageId: string;
+            content: string;
+        };
+        MarkReadRequest: {
+            lastReadMessageId: string;
+        };
+        UnreadCountResponse: {
+            unreadConversations: number;
+            totalUnreadMessages: number;
+        };
+        ChatChangeEvent: {
+            /** @enum {string} */
+            type: "chat.changed";
+        };
         RecruiterDashboardSummary: {
             /** Format: int64 */
             totalApplications: number;
@@ -4789,7 +5360,7 @@ export interface components {
             };
         };
         /** @enum {string} */
-        NotificationType: "recruiter_new_application" | "payment_completed" | "payment_failed" | "subscription_activated" | "subscription_expired" | "subscription_expiring" | "auth_otp_requested" | "password_changed" | "application_submitted" | "application_status_changed" | "application_withdrawn" | "interview_invited" | "interview_updated" | "interview_cancelled" | "interview_response" | "interview_result" | "job_recommended" | "job_moderated" | "company_verification" | "account_locked" | "report_update" | "ai_task_completed" | "system";
+        NotificationType: "recruiter_new_application" | "payment_completed" | "payment_failed" | "subscription_activated" | "subscription_expired" | "subscription_expiring" | "auth_otp_requested" | "password_changed" | "application_submitted" | "application_status_changed" | "application_withdrawn" | "interview_invited" | "interview_updated" | "interview_cancelled" | "interview_response" | "interview_result" | "job_recommended" | "job_moderated" | "company_verification" | "account_locked" | "report_update" | "ai_task_completed" | "chat_message" | "system";
         /** @enum {string} */
         Gender: "male" | "female" | "other";
         /**
@@ -4806,7 +5377,7 @@ export interface components {
          *     | Danh mục | CATALOG_ITEM_IN_USE |
          * @enum {string}
          */
-        ErrorCode: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "RATE_LIMITED" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "CSRF_TOKEN_INVALID" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR" | "PAYMENT_GATEWAY_ERROR" | "EMAIL_ALREADY_EXISTS" | "INVALID_CREDENTIALS" | "AUTH_ROLE_MISMATCH" | "ACCOUNT_LOCKED" | "SELF_ACTION_FORBIDDEN" | "LAST_ADMIN_FORBIDDEN" | "ACCOUNT_ALREADY_DELETED" | "SESSION_EXPIRED" | "INVALID_RESET_TOKEN" | "CURRENT_PASSWORD_INCORRECT" | "CV_INVALID_FORMAT" | "CV_FILE_TOO_LARGE" | "CV_UNREADABLE" | "CV_IN_USE" | "CV_NOT_FOUND" | "CV_DOCUMENT_NOT_FOUND" | "CV_VERSION_CONFLICT" | "CV_REQUEST_KEY_REUSED" | "CV_SCHEMA_UNSUPPORTED" | "CV_TEMPLATE_UNSUPPORTED" | "CV_TEMPLATE_IMMUTABLE" | "CV_LOCALE_UNSUPPORTED" | "CV_ASSET_INVALID" | "CV_PDF_UNAVAILABLE" | "PROFILE_INCOMPLETE" | "JOB_NOT_FOUND" | "JD_INSUFFICIENT" | "AI_ANALYSIS_FAILED" | "AI_TASK_NOT_READY" | "JOB_CLOSED" | "JOB_NOT_OPEN" | "ALREADY_APPLIED" | "APPLICATION_NOT_WITHDRAWABLE" | "INVALID_STATUS_TRANSITION" | "COMPANY_REQUIRED" | "COMPANY_NOT_VERIFIED" | "INTERVIEW_TIME_CONFLICT" | "STALE_VERSION" | "STALE_INVITATION" | "INTERVIEW_RESPONSE_CLOSED" | "INVALID_INTERVIEW_STATE" | "INTERVIEW_NOT_FINISHED" | "CANDIDATE_EMAIL_MISSING" | "INVALID_APPLICATION_STATUS" | "IDEMPOTENCY_KEY_REUSED" | "INTERVIEW_ALREADY_RESPONDED" | "CATALOG_ITEM_IN_USE" | "CASSO_LOOKUP_FAILED" | "CASSO_INDUSTRY_LOOKUP_FAILED" | "CASSO_HOUSEHOLD_LOOKUP_FAILED";
+        ErrorCode: "VALIDATION_FAILED" | "CHAT_AWAITING_CANDIDATE_REPLY" | "CHAT_BLOCKED" | "CHAT_RATE_LIMITED" | "CONVERSATION_CLOSED" | "APPLICATION_CLOSED" | "MESSAGE_TOO_LONG" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "RATE_LIMITED" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "CSRF_TOKEN_INVALID" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR" | "PAYMENT_GATEWAY_ERROR" | "EMAIL_ALREADY_EXISTS" | "INVALID_CREDENTIALS" | "AUTH_ROLE_MISMATCH" | "ACCOUNT_LOCKED" | "SELF_ACTION_FORBIDDEN" | "LAST_ADMIN_FORBIDDEN" | "ACCOUNT_ALREADY_DELETED" | "SESSION_EXPIRED" | "INVALID_RESET_TOKEN" | "CURRENT_PASSWORD_INCORRECT" | "CV_INVALID_FORMAT" | "CV_FILE_TOO_LARGE" | "CV_UNREADABLE" | "CV_IN_USE" | "CV_NOT_FOUND" | "CV_DOCUMENT_NOT_FOUND" | "CV_VERSION_CONFLICT" | "CV_REQUEST_KEY_REUSED" | "CV_SCHEMA_UNSUPPORTED" | "CV_TEMPLATE_UNSUPPORTED" | "CV_TEMPLATE_IMMUTABLE" | "CV_LOCALE_UNSUPPORTED" | "CV_ASSET_INVALID" | "CV_PDF_UNAVAILABLE" | "PROFILE_INCOMPLETE" | "JOB_NOT_FOUND" | "JD_INSUFFICIENT" | "AI_ANALYSIS_FAILED" | "AI_TASK_NOT_READY" | "JOB_CLOSED" | "JOB_NOT_OPEN" | "ALREADY_APPLIED" | "APPLICATION_NOT_WITHDRAWABLE" | "INVALID_STATUS_TRANSITION" | "COMPANY_REQUIRED" | "COMPANY_NOT_VERIFIED" | "INTERVIEW_TIME_CONFLICT" | "STALE_VERSION" | "STALE_INVITATION" | "INTERVIEW_RESPONSE_CLOSED" | "INVALID_INTERVIEW_STATE" | "INTERVIEW_NOT_FINISHED" | "CANDIDATE_EMAIL_MISSING" | "INVALID_APPLICATION_STATUS" | "IDEMPOTENCY_KEY_REUSED" | "INTERVIEW_ALREADY_RESPONDED" | "CATALOG_ITEM_IN_USE" | "CASSO_LOOKUP_FAILED" | "CASSO_INDUSTRY_LOOKUP_FAILED" | "CASSO_HOUSEHOLD_LOOKUP_FAILED";
         /** Format: uuid */
         Id: string;
         FieldError: {
@@ -6401,6 +6972,7 @@ export interface components {
             note?: string;
         };
         WithdrawRequest: {
+            version: number;
             reason?: string;
         };
         Evaluation: {
@@ -6986,12 +7558,6 @@ export interface components {
         LockUserRequest: {
             reason: string;
         };
-        NoteRequest: {
-            note?: string;
-        };
-        ReasonRequest: {
-            reason: string;
-        };
         UpdateRoleRequest: {
             roles: components["schemas"]["Role"][];
             reason: string;
@@ -7030,6 +7596,16 @@ export interface components {
             taxDepartment?: string;
             status?: string;
             isActive: boolean;
+        };
+        AdminCompanyApproval: {
+            /** @description MST đã đối chiếu trên giao diện. BFF kiểm tra lại với hồ sơ hiện tại trước khi duyệt. */
+            taxCode?: string;
+            /** @description Chỉ dùng khi hồ sơ hỗ trợ lưu ghi chú. */
+            note?: string;
+        };
+        AdminCompanyRejection: {
+            /** @description Bắt buộc khi hồ sơ hỗ trợ lưu lý do. Company Service chỉ nhận trạng thái. */
+            reason?: string;
         };
         CompanyTaxLookup: {
             taxCode: string;
@@ -7367,6 +7943,60 @@ export interface components {
         };
     };
     responses: {
+        /** @description Invalid request or missing publication requirements */
+        BlogInvalid: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["BlogError"];
+            };
+        };
+        /** @description Missing, invalid, expired, or revoked access token */
+        BlogUnauthorized: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["BlogError"];
+            };
+        };
+        /** @description Admin role required */
+        BlogForbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["BlogError"];
+            };
+        };
+        /** @description Resource not found */
+        BlogNotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["BlogError"];
+            };
+        };
+        /** @description VERSION_CONFLICT, SLUG_ALREADY_EXISTS, SLUG_LOCKED, or INVALID_POST_STATUS */
+        BlogConflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["BlogError"];
+            };
+        };
+        /** @description Post and action history for admins */
+        BlogAdminPost: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["BlogAdminPostDetail"];
+            };
+        };
         /** @description Yêu cầu không hợp lệ. */
         BadRequest: {
             headers: {
@@ -7483,6 +8113,10 @@ export interface components {
         };
     };
     parameters: {
+        BlogId: string;
+        BlogPage: number;
+        BlogPageSize: number;
+        ConversationId: string;
         /** @description Trang (từ 1). */
         Page: number;
         /** @description Số phần tử mỗi trang. */
@@ -7496,6 +8130,347 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    listPublishedPosts: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["BlogPage"];
+                pageSize?: components["parameters"]["BlogPageSize"];
+                /** @description Category slug. An unknown category returns an empty page. */
+                category?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of published posts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlogPublicPostPage"];
+                };
+            };
+            400: components["responses"]["BlogInvalid"];
+            401: components["responses"]["BlogUnauthorized"];
+        };
+    };
+    getPublishedPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Published post with rendered content */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlogPublicPostDetail"];
+                };
+            };
+            401: components["responses"]["BlogUnauthorized"];
+            404: components["responses"]["BlogNotFound"];
+        };
+    };
+    listBlogCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Categories */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlogCategory"][];
+                };
+            };
+            401: components["responses"]["BlogUnauthorized"];
+        };
+    };
+    listAdminBlogPosts: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["BlogPage"];
+                pageSize?: components["parameters"]["BlogPageSize"];
+                status?: components["schemas"]["BlogPostStatus"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of posts for admins */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlogAdminPostPage"];
+                };
+            };
+            400: components["responses"]["BlogInvalid"];
+            401: components["responses"]["BlogUnauthorized"];
+            403: components["responses"]["BlogForbidden"];
+        };
+    };
+    createBlogPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlogCreatePost"];
+            };
+        };
+        responses: {
+            /** @description Draft created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlogAdminPostDetail"];
+                };
+            };
+            400: components["responses"]["BlogInvalid"];
+            401: components["responses"]["BlogUnauthorized"];
+            403: components["responses"]["BlogForbidden"];
+            409: components["responses"]["BlogConflict"];
+        };
+    };
+    getAdminBlogPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["BlogId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["BlogAdminPost"];
+            401: components["responses"]["BlogUnauthorized"];
+            403: components["responses"]["BlogForbidden"];
+            404: components["responses"]["BlogNotFound"];
+        };
+    };
+    updateBlogPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["BlogId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlogUpdatePost"];
+            };
+        };
+        responses: {
+            200: components["responses"]["BlogAdminPost"];
+            400: components["responses"]["BlogInvalid"];
+            401: components["responses"]["BlogUnauthorized"];
+            403: components["responses"]["BlogForbidden"];
+            404: components["responses"]["BlogNotFound"];
+            409: components["responses"]["BlogConflict"];
+        };
+    };
+    publishBlogPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["BlogId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlogVersion"];
+            };
+        };
+        responses: {
+            200: components["responses"]["BlogAdminPost"];
+            400: components["responses"]["BlogInvalid"];
+            401: components["responses"]["BlogUnauthorized"];
+            403: components["responses"]["BlogForbidden"];
+            404: components["responses"]["BlogNotFound"];
+            409: components["responses"]["BlogConflict"];
+        };
+    };
+    hideBlogPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["BlogId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlogVersion"];
+            };
+        };
+        responses: {
+            200: components["responses"]["BlogAdminPost"];
+            400: components["responses"]["BlogInvalid"];
+            401: components["responses"]["BlogUnauthorized"];
+            403: components["responses"]["BlogForbidden"];
+            404: components["responses"]["BlogNotFound"];
+            409: components["responses"]["BlogConflict"];
+        };
+    };
+    listAdminBlogCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Categories for admins */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlogAdminCategory"][];
+                };
+            };
+            401: components["responses"]["BlogUnauthorized"];
+            403: components["responses"]["BlogForbidden"];
+        };
+    };
+    createBlogCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlogCreateCategory"];
+            };
+        };
+        responses: {
+            /** @description Category created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlogAdminCategory"];
+                };
+            };
+            400: components["responses"]["BlogInvalid"];
+            401: components["responses"]["BlogUnauthorized"];
+            403: components["responses"]["BlogForbidden"];
+        };
+    };
+    updateBlogCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["BlogId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlogUpdateCategory"];
+            };
+        };
+        responses: {
+            /** @description Category updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlogAdminCategory"];
+                };
+            };
+            400: components["responses"]["BlogInvalid"];
+            401: components["responses"]["BlogUnauthorized"];
+            403: components["responses"]["BlogForbidden"];
+            404: components["responses"]["BlogNotFound"];
+            409: components["responses"]["BlogConflict"];
+        };
+    };
+    uploadBlogCover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Uploaded image. Set coverImageId to the returned id when saving a post. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlogCoverImage"];
+                };
+            };
+            400: components["responses"]["BlogInvalid"];
+            401: components["responses"]["BlogUnauthorized"];
+            403: components["responses"]["BlogForbidden"];
+            /** @description Upload exceeds the size limit */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlogError"];
+                };
+            };
+            /** @description Cloudinary upload failed or Cloudinary is not configured */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlogError"];
+                };
+            };
+        };
+    };
     listCvEditorTemplates: {
         parameters: {
             query?: never;
@@ -11777,7 +12752,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Application"];
+                    "application/json": components["schemas"]["CandidateApplicationTracking"];
                 };
             };
             401: components["responses"]["Unauthorized"];
@@ -13888,6 +14863,232 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    listConversations: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor returned by the previous page (`nextCursor`). */
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cursor page of conversations */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationPageResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    startConversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartConversationRequest"];
+            };
+        };
+        responses: {
+            /** @description Conversation started (or message appended idempotently) */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StartConversationResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getChatUnreadCount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Unread summary */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnreadCountResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getConversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ConversationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Conversation detail */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listMessages: {
+        parameters: {
+            query?: {
+                /** @description Return messages older than this message ID (reverse chronological for upward scroll). */
+                before?: string;
+                /** @description Return messages newer than this message ID (chronological gap-fill after Mobile/Web reconnect). Mutually exclusive with `before`. */
+                after?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["ConversationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cursor page of messages */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessagePageResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    sendMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ConversationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description Message persisted and dispatched */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatMessageResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    markConversationRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ConversationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkReadRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated conversation read state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    streamChatChanges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Mỗi sự kiện JSON chỉ báo thay đổi, không chứa nội dung tin nhắn. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ChatChangeEvent"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     listNotifications: {
         parameters: {
             query?: {
@@ -15044,7 +16245,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["NoteRequest"];
+                "application/json": components["schemas"]["AdminCompanyApproval"];
             };
         };
         responses: {
@@ -15076,7 +16277,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReasonRequest"];
+                "application/json": components["schemas"]["AdminCompanyRejection"];
             };
         };
         responses: {

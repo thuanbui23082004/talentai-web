@@ -14,7 +14,7 @@ import { logoutAdmin } from '@/features/admin/services';
 const groups = [
   { key: 'dashboard', Icon: LayoutDashboard, tabs: [] },
   { key: 'accountsGroup', Icon: UsersRound, tabs: ['users', 'companies'] },
-  { key: 'contentGroup', Icon: Layers3, tabs: ['jobs', 'catalog', 'reports'] },
+  { key: 'contentGroup', Icon: Layers3, tabs: ['jobs', 'blog', 'catalog', 'reports'] },
   { key: 'financeGroup', Icon: Wallet, tabs: ['payments'] },
   { key: 'systemGroup', Icon: Settings2, tabs: ['logs', 'monitoring', 'statistics'] },
 ] as const;
@@ -32,7 +32,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     : area === 'payments' && integration.data?.orders === 'real'
     ? <AdminOrders /> : unavailable ? <div className="admin-state" role="status">Chức năng hiện chưa khả dụng.</div> : children;
   const accountRoute = pathname.startsWith('/admin/users') || pathname.startsWith('/admin/companies');
-  const contentTab = ['jobs', 'catalog', 'reports'].find(key => pathname.startsWith(`/admin/${key}`));
+  const contentTab = ['jobs', 'blog', 'catalog', 'reports'].find(key => pathname.startsWith(`/admin/${key}`));
   const jobsRoute = Boolean(contentTab);
   const paymentRoute = pathname.startsWith('/admin/payments');
   const logsRoute = pathname === '/admin/activity-logs';

@@ -35,6 +35,10 @@ servers:
     backendUrl:
       default: http://localhost:8000
 tags:
+- name: Blog
+  description: Cẩm nang nghề nghiệp.
+- name: Admin Blog
+  description: Quản lý bài viết và chuyên mục.
 - name: Auth
   description: Đăng ký, đăng nhập, đăng xuất, mật khẩu, CSRF.
 - name: Account
@@ -71,6 +75,8 @@ tags:
   description: Thống kê tuyển dụng.
 - name: Recruiter Services
   description: Danh mục gói dịch vụ dành cho nhà tuyển dụng.
+- name: Chat
+  description: Hội thoại giữa nhà tuyển dụng và ứng viên theo hồ sơ ứng tuyển.
 - name: Notifications
   description: Thông báo trong ứng dụng và tùy chọn nhận thông báo.
 - name: Reports
@@ -96,6 +102,244 @@ tags:
 security:
 - cookieAuth: []
 paths:
+  /blog/posts:
+    get:
+      operationId: listPublishedPosts
+      tags: [Blog]
+      security: []
+      summary: List published posts, newest first
+      parameters:
+        - $ref: '#/components/parameters/BlogPage'
+        - $ref: '#/components/parameters/BlogPageSize'
+        - name: category
+          in: query
+          description: Category slug. An unknown category returns an empty page.
+          schema: { type: string, maxLength: 160, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$' }
+      responses:
+        '200':
+          description: A page of published posts
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BlogPublicPostPage' }
+        '400': { $ref: '#/components/responses/BlogInvalid' }
+        '401': { $ref: '#/components/responses/BlogUnauthorized' }
+  /blog/posts/{slug}:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: getPublishedPost
+      tags: [Blog]
+      security: []
+      summary: Read a published post by its slug
+      responses:
+        '200':
+          description: Published post with rendered content
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BlogPublicPostDetail' }
+        '401': { $ref: '#/components/responses/BlogUnauthorized' }
+        '404': { $ref: '#/components/responses/BlogNotFound' }
+  /blog/categories:
+    get:
+      operationId: listBlogCategories
+      tags: [Blog]
+      security: []
+      summary: List category filters
+      responses:
+        '200':
+          description: Categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/BlogCategory' }
+        '401': { $ref: '#/components/responses/BlogUnauthorized' }
+  /admin/blog/posts:
+    get:
+      operationId: listAdminBlogPosts
+      tags: [Admin Blog]
+      summary: List posts across all publication states
+      security: &blog_adminSecurity
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/BlogPage'
+        - $ref: '#/components/parameters/BlogPageSize'
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/BlogPostStatus' }
+      responses:
+        '200':
+          description: A page of posts for admins
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BlogAdminPostPage' }
+        '400': { $ref: '#/components/responses/BlogInvalid' }
+        '401': { $ref: '#/components/responses/BlogUnauthorized' }
+        '403': { $ref: '#/components/responses/BlogForbidden' }
+    post:
+      operationId: createBlogPost
+      tags: [Admin Blog]
+      summary: Create a draft
+      security: *blog_adminSecurity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BlogCreatePost' }
+      responses:
+        '201':
+          description: Draft created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BlogAdminPostDetail' }
+        '400': { $ref: '#/components/responses/BlogInvalid' }
+        '401': { $ref: '#/components/responses/BlogUnauthorized' }
+        '403': { $ref: '#/components/responses/BlogForbidden' }
+        '409': { $ref: '#/components/responses/BlogConflict' }
+  /admin/blog/posts/{id}:
+    parameters: &blog_idParameter
+      - $ref: '#/components/parameters/BlogId'
+    get:
+      operationId: getAdminBlogPost
+      tags: [Admin Blog]
+      summary: Read an editable post and its action history
+      security: *blog_adminSecurity
+      responses:
+        '200': { $ref: '#/components/responses/BlogAdminPost' }
+        '401': { $ref: '#/components/responses/BlogUnauthorized' }
+        '403': { $ref: '#/components/responses/BlogForbidden' }
+        '404': { $ref: '#/components/responses/BlogNotFound' }
+    patch:
+      operationId: updateBlogPost
+      tags: [Admin Blog]
+      summary: Edit a post, including content already published
+      description: Omitted fields are preserved. Send null for categoryId or coverImageId to clear the reference.
+      security: *blog_adminSecurity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BlogUpdatePost' }
+      responses: &blog_postWriteResponses
+        '200': { $ref: '#/components/responses/BlogAdminPost' }
+        '400': { $ref: '#/components/responses/BlogInvalid' }
+        '401': { $ref: '#/components/responses/BlogUnauthorized' }
+        '403': { $ref: '#/components/responses/BlogForbidden' }
+        '404': { $ref: '#/components/responses/BlogNotFound' }
+        '409': { $ref: '#/components/responses/BlogConflict' }
+  /admin/blog/posts/{id}/publish:
+    parameters: *blog_idParameter
+    post:
+      operationId: publishBlogPost
+      tags: [Admin Blog]
+      summary: Publish a draft or republish a hidden post
+      security: *blog_adminSecurity
+      requestBody: &blog_versionBody
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BlogVersion' }
+      responses: *blog_postWriteResponses
+  /admin/blog/posts/{id}/hide:
+    parameters: *blog_idParameter
+    post:
+      operationId: hideBlogPost
+      tags: [Admin Blog]
+      summary: Remove a published post from public view
+      security: *blog_adminSecurity
+      requestBody: *blog_versionBody
+      responses: *blog_postWriteResponses
+  /admin/blog/categories:
+    get:
+      operationId: listAdminBlogCategories
+      tags: [Admin Blog]
+      summary: List categories with versions and actor details
+      security: *blog_adminSecurity
+      responses:
+        '200':
+          description: Categories for admins
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/BlogAdminCategory' }
+        '401': { $ref: '#/components/responses/BlogUnauthorized' }
+        '403': { $ref: '#/components/responses/BlogForbidden' }
+    post:
+      operationId: createBlogCategory
+      tags: [Admin Blog]
+      summary: Create a category
+      security: *blog_adminSecurity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BlogCreateCategory' }
+      responses:
+        '201':
+          description: Category created
+          content: &blog_adminCategory
+            application/json:
+              schema: { $ref: '#/components/schemas/BlogAdminCategory' }
+        '400': { $ref: '#/components/responses/BlogInvalid' }
+        '401': { $ref: '#/components/responses/BlogUnauthorized' }
+        '403': { $ref: '#/components/responses/BlogForbidden' }
+  /admin/blog/categories/{id}:
+    parameters: *blog_idParameter
+    patch:
+      operationId: updateBlogCategory
+      tags: [Admin Blog]
+      summary: Rename a category while retaining its slug
+      security: *blog_adminSecurity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BlogUpdateCategory' }
+      responses:
+        '200':
+          description: Category updated
+          content: *blog_adminCategory
+        '400': { $ref: '#/components/responses/BlogInvalid' }
+        '401': { $ref: '#/components/responses/BlogUnauthorized' }
+        '403': { $ref: '#/components/responses/BlogForbidden' }
+        '404': { $ref: '#/components/responses/BlogNotFound' }
+        '409': { $ref: '#/components/responses/BlogConflict' }
+  /admin/blog/media:
+    post:
+      operationId: uploadBlogCover
+      tags: [Admin Blog]
+      summary: Upload a JPEG, PNG, or WebP cover
+      security: *blog_adminSecurity
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '201':
+          description: Uploaded image. Set coverImageId to the returned id when saving a post.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BlogCoverImage' }
+        '400': { $ref: '#/components/responses/BlogInvalid' }
+        '401': { $ref: '#/components/responses/BlogUnauthorized' }
+        '403': { $ref: '#/components/responses/BlogForbidden' }
+        '413':
+          description: Upload exceeds the size limit
+          content: &blog_errorContent
+            application/json:
+              schema: { $ref: '#/components/schemas/BlogError' }
+        '502':
+          description: Cloudinary upload failed or Cloudinary is not configured
+          content: *blog_errorContent
   /cv-templates:
     $ref: './cv-editor.json#/paths/~1cv-templates'
   /cv-documents:
@@ -4016,7 +4260,8 @@ paths:
         **Quyền:** Ứng viên.
 
         **Lỗi nghiệp vụ:**
-        - `409 APPLICATION_NOT_WITHDRAWABLE`: Hồ sơ đã ở trạng thái không thể rút (đã tuyển, đã từ chối hoặc đã rút).
+        - `409 APPLICATION_NOT_WITHDRAWABLE`: Hồ sơ đã được tuyển hoặc bị từ chối. Rút lại hồ sơ đã rút trả về trạng thái hiện tại.
+        - `409 STALE_VERSION`: Hồ sơ đã thay đổi kể từ lần xem gần nhất.
       security:
       - cookieAuth: []
         csrfToken: []
@@ -4040,7 +4285,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Application'
+                $ref: '#/components/schemas/CandidateApplicationTracking'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -6539,6 +6784,252 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '500':
           $ref: '#/components/responses/InternalError'
+  /conversations:
+    get:
+      operationId: listConversations
+      summary: List the authenticated user's chat inbox (cursor-paginated by updatedAt DESC)
+      tags: [Chat]
+      security: [{cookieAuth: []}]
+      x-roles: [candidate, recruiter]
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          description: Opaque cursor returned by the previous page (`nextCursor`).
+          schema:
+            type: string
+            maxLength: 128
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        '200':
+          description: Cursor page of conversations
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationPageResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    post:
+      operationId: startConversation
+      summary: Recruiter opens (or retrieves idempotently) a conversation for an application and sends the initial message
+      tags: [Chat]
+      security: [{cookieAuth: []}]
+      x-roles: [recruiter]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartConversationRequest'
+      responses:
+        '201':
+          description: Conversation started (or message appended idempotently)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StartConversationResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /conversations/unread-count:
+    get:
+      operationId: getChatUnreadCount
+      summary: Return total unread conversations and messages for Web/Mobile navigation badges
+      tags: [Chat]
+      security: [{cookieAuth: []}]
+      x-roles: [candidate, recruiter]
+      responses:
+        '200':
+          description: Unread summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnreadCountResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /conversations/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+    get:
+      operationId: getConversation
+      summary: Get conversation metadata and partner online/read state for a participant
+      tags: [Chat]
+      security: [{cookieAuth: []}]
+      x-roles: [candidate, recruiter]
+      responses:
+        '200':
+          description: Conversation detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /conversations/{id}/messages:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+    get:
+      operationId: listMessages
+      summary: Load message history (`before`) or reconnect gap-fill delta (`after`)
+      tags: [Chat]
+      security: [{cookieAuth: []}]
+      x-roles: [candidate, recruiter]
+      parameters:
+        - name: before
+          in: query
+          required: false
+          description: Return messages older than this message ID (reverse chronological for upward scroll).
+          schema:
+            type: string
+            maxLength: 64
+        - name: after
+          in: query
+          required: false
+          description: Return messages newer than this message ID (chronological gap-fill after Mobile/Web reconnect). Mutually exclusive with `before`.
+          schema:
+            type: string
+            maxLength: 64
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 30
+      responses:
+        '200':
+          description: Cursor page of messages
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessagePageResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    post:
+      operationId: sendMessage
+      summary: Send a text message in an existing conversation (idempotent by clientMessageId)
+      tags: [Chat]
+      security: [{cookieAuth: []}]
+      x-roles: [candidate, recruiter]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendMessageRequest'
+      responses:
+        '201':
+          description: Message persisted and dispatched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatMessageResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /conversations/{id}/read:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+    patch:
+      operationId: markConversationRead
+      summary: Advance the participant's read watermark (`lastReadMessageId`) and clear unread count
+      tags: [Chat]
+      security: [{cookieAuth: []}]
+      x-roles: [candidate, recruiter]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarkReadRequest'
+      responses:
+        '200':
+          description: Updated conversation read state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /conversations/stream:
+    get:
+      tags: [Chat]
+      operationId: streamChatChanges
+      summary: Nhận tín hiệu đồng bộ hội thoại qua SSE từ BFF
+      description: BFF đăng ký /user/queue/chat tại /ws/chat. Tải lại dữ liệu qua REST sau khi kết nối và khi nhận tín hiệu.
+      security: [{cookieAuth: []}]
+      x-roles: [candidate, recruiter]
+      responses:
+        '200':
+          description: Mỗi sự kiện JSON chỉ báo thay đổi, không chứa nội dung tin nhắn.
+          content:
+            text/event-stream:
+              schema:
+                $ref: '#/components/schemas/ChatChangeEvent'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /notifications:
     get:
       tags:
@@ -7978,7 +8469,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/NoteRequest'
+              $ref: '#/components/schemas/AdminCompanyApproval'
       responses:
         '200':
           description: Thành công
@@ -8020,7 +8511,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ReasonRequest'
+              $ref: '#/components/schemas/AdminCompanyRejection'
       responses:
         '200':
           description: Thành công
@@ -9786,6 +10277,24 @@ components:
       name: refresh_token
       description: Cookie làm mới phiên.
   parameters:
+    BlogId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    BlogPage:
+      name: page
+      in: query
+      schema: { type: integer, default: 1, minimum: 1, maximum: 10000 }
+    BlogPageSize:
+      name: pageSize
+      in: query
+      schema: { type: integer, default: 20, minimum: 1, maximum: 100 }
+    ConversationId:
+      name: id
+      in: path
+      required: true
+      schema: {type: string, maxLength: 64}
     Page:
       name: page
       in: query
@@ -9811,6 +10320,26 @@ components:
         type: string
         maxLength: 128
   responses:
+    BlogInvalid:
+      description: Invalid request or missing publication requirements
+      content: *blog_errorContent
+    BlogUnauthorized:
+      description: Missing, invalid, expired, or revoked access token
+      content: *blog_errorContent
+    BlogForbidden:
+      description: Admin role required
+      content: *blog_errorContent
+    BlogNotFound:
+      description: Resource not found
+      content: *blog_errorContent
+    BlogConflict:
+      description: VERSION_CONFLICT, SLUG_ALREADY_EXISTS, SLUG_LOCKED, or INVALID_POST_STATUS
+      content: *blog_errorContent
+    BlogAdminPost:
+      description: Post and action history for admins
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/BlogAdminPostDetail' }
     BadRequest:
       description: Yêu cầu không hợp lệ.
       content:
@@ -9899,6 +10428,444 @@ components:
           schema:
             type: integer
   schemas:
+    BlogPostStatus:
+      type: string
+      enum: [DRAFT, PUBLISHED, HIDDEN]
+      example: PUBLISHED
+    BlogVersion:
+      type: object
+      required: [version]
+      properties:
+        version: &blog_version { type: integer, format: int64, minimum: 0 }
+    BlogCreatePost:
+      type: object
+      required: [title]
+      properties:
+        title: &blog_title { type: string, minLength: 1, maxLength: 200 }
+        slug: &blog_slug { type: string, maxLength: 160, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$' }
+        excerpt: &blog_excerpt { type: string, maxLength: 500 }
+        contentMarkdown: &blog_markdown { type: string, maxLength: 100000 }
+        categoryId: &blog_nullableId { type: string, format: uuid, nullable: true }
+        coverImageId: *blog_nullableId
+    BlogUpdatePost:
+      type: object
+      required: [version]
+      properties:
+        version: *blog_version
+        title: *blog_title
+        slug: *blog_slug
+        excerpt: *blog_excerpt
+        contentMarkdown: *blog_markdown
+        categoryId: *blog_nullableId
+        coverImageId: *blog_nullableId
+    BlogCreateCategory:
+      type: object
+      required: [name]
+      properties:
+        name: &blog_categoryName { type: string, minLength: 1, maxLength: 100 }
+    BlogUpdateCategory:
+      type: object
+      required: [version, name]
+      properties:
+        version: *blog_version
+        name: *blog_categoryName
+    BlogCoverImage:
+      type: object
+      nullable: true
+      required: [id, url, width, height]
+      properties:
+        id: &blog_uuid { type: string, format: uuid }
+        url: { type: string, format: uri }
+        width: { type: integer, minimum: 1 }
+        height: { type: integer, minimum: 1 }
+    BlogCategory:
+      type: object
+      nullable: true
+      required: [id, name, slug]
+      properties:
+        id: *blog_uuid
+        name: *blog_categoryName
+        slug: *blog_slug
+    BlogAdminCategory:
+      type: object
+      required: [id, name, slug, version, createdBy, updatedBy, createdAt, updatedAt]
+      properties:
+        id: *blog_uuid
+        name: *blog_categoryName
+        slug: *blog_slug
+        version: *blog_version
+        createdBy: *blog_uuid
+        updatedBy: *blog_uuid
+        createdAt: &blog_dateTime { type: string, format: date-time }
+        updatedAt: *blog_dateTime
+    BlogPublicPost:
+      type: object
+      required: [id, title, slug, excerpt, coverImage, category, firstPublishedAt]
+      properties:
+        id: *blog_uuid
+        title: *blog_title
+        slug: *blog_slug
+        excerpt: { type: string, nullable: true }
+        coverImage: { $ref: '#/components/schemas/BlogCoverImage' }
+        category: { $ref: '#/components/schemas/BlogCategory' }
+        firstPublishedAt: *blog_dateTime
+    BlogPublicPostDetail:
+      allOf:
+        - $ref: '#/components/schemas/BlogPublicPost'
+        - type: object
+          required: [contentHtml]
+          properties:
+            contentHtml: &blog_html { type: string }
+    BlogAdminPost:
+      type: object
+      required: [id, title, slug, excerpt, coverImage, category, status, version, firstPublishedAt, updatedAt]
+      properties:
+        id: *blog_uuid
+        title: *blog_title
+        slug: *blog_slug
+        excerpt: { type: string, nullable: true }
+        coverImage: { $ref: '#/components/schemas/BlogCoverImage' }
+        category: { $ref: '#/components/schemas/BlogCategory' }
+        firstPublishedAt: { type: string, format: date-time, nullable: true }
+        status: { $ref: '#/components/schemas/BlogPostStatus' }
+        version: *blog_version
+        updatedAt: *blog_dateTime
+    BlogAdminPostDetail:
+      allOf:
+        - $ref: '#/components/schemas/BlogAdminPost'
+        - type: object
+          required: [contentMarkdown, contentHtml, coverImageId, categoryId, createdBy, createdAt, updatedBy, history]
+          properties:
+            contentMarkdown: *blog_markdown
+            contentHtml: *blog_html
+            coverImageId: *blog_nullableId
+            categoryId: *blog_nullableId
+            createdBy: *blog_uuid
+            createdAt: *blog_dateTime
+            updatedBy: *blog_uuid
+            history:
+              type: array
+              items:
+                type: object
+                required: [action, actorId, occurredAt, version, fromStatus, toStatus]
+                properties:
+                  action: { type: string, enum: [CREATED, UPDATED, PUBLISHED, HIDDEN] }
+                  actorId: *blog_uuid
+                  occurredAt: *blog_dateTime
+                  version: *blog_version
+                  fromStatus: { type: string, nullable: true, enum: [DRAFT, PUBLISHED, HIDDEN, null] }
+                  toStatus: { $ref: '#/components/schemas/BlogPostStatus' }
+    BlogPagination:
+      type: object
+      required: [page, pageSize, totalItems, totalPages]
+      properties:
+        page: { type: integer }
+        pageSize: { type: integer }
+        totalItems: { type: integer, format: int64 }
+        totalPages: { type: integer }
+    BlogPublicPostPage:
+      type: object
+      required: [items, meta]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/BlogPublicPost' }
+        meta: { $ref: '#/components/schemas/BlogPagination' }
+    BlogAdminPostPage:
+      type: object
+      required: [items, meta]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/BlogAdminPost' }
+        meta: { $ref: '#/components/schemas/BlogPagination' }
+    BlogError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, timestamp]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            timestamp: *blog_dateTime
+            fieldErrors:
+              type: array
+              items:
+                type: object
+                required: [field, code, message]
+                properties:
+                  field: { type: string }
+                  code: { type: string }
+                  message: { type: string }
+    ConversationStatus:
+      type: string
+      enum:
+        - PENDING_REPLY
+        - ACTIVE
+        - CLOSED
+    MessageType:
+      type: string
+      enum:
+        - text
+        - system
+    ConversationSnapshot:
+      type: object
+      required:
+        - jobTitle
+        - companyName
+        - candidateName
+      properties:
+        jobTitle:
+          type: string
+        companyName:
+          type: string
+        companyLogo:
+          type: string
+          nullable: true
+        candidateName:
+          type: string
+        candidateAvatar:
+          type: string
+          nullable: true
+    LastMessagePreview:
+      type: object
+      required:
+        - id
+        - senderId
+        - preview
+        - createdAt
+      properties:
+        id:
+          type: string
+        senderId:
+          type: string
+        preview:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    ConversationResponse:
+      type: object
+      required:
+        - id
+        - applicationId
+        - jobId
+        - companyId
+        - recruiterId
+        - candidateId
+        - snapshot
+        - status
+        - blockedByCandidate
+        - partnerOnline
+        - unreadCount
+        - pendingReplyRemaining
+        - createdAt
+        - updatedAt
+        - expireAt
+      properties:
+        id:
+          type: string
+        applicationId:
+          type: string
+          format: uuid
+        jobId:
+          type: string
+          format: uuid
+        companyId:
+          type: string
+          format: uuid
+        recruiterId:
+          type: string
+          format: uuid
+        candidateId:
+          type: string
+          format: uuid
+        snapshot:
+          $ref: '#/components/schemas/ConversationSnapshot'
+        status:
+          $ref: '#/components/schemas/ConversationStatus'
+        blockedByCandidate:
+          type: boolean
+        partnerOnline:
+          type: boolean
+        unreadCount:
+          type: integer
+          minimum: 0
+        myLastReadMessageId:
+          type: string
+          nullable: true
+        partnerLastReadMessageId:
+          type: string
+          nullable: true
+        pendingReplyRemaining:
+          type: integer
+          minimum: 0
+          maximum: 3
+        lastMessage:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/LastMessagePreview'
+        closedAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        expireAt:
+          type: string
+          format: date-time
+    ConversationPageResponse:
+      type: object
+      required:
+        - items
+        - hasMore
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConversationResponse'
+        nextCursor:
+          type: string
+          nullable: true
+        hasMore:
+          type: boolean
+    ChatInterviewUpdate:
+      type: object
+      description: Snapshot of a published interview. Use the highest version per interviewId for current status.
+      required: [interviewId, version, invitationRevision, eventType, status, startTime, endTime, timezone, mode]
+      properties:
+        interviewId: { type: string, format: uuid }
+        version: { type: integer, format: int64 }
+        invitationRevision: { type: integer, format: int64 }
+        eventType: { type: string, enum: [interview.invited, interview.rescheduled, interview.responded, interview.cancelled] }
+        status: { type: string, enum: [pending, accepted, declined, cancelled] }
+        startTime: { type: string, format: date-time }
+        endTime: { type: string, format: date-time }
+        timezone: { type: string }
+        mode: { type: string, enum: [online, offline] }
+        location: { type: string, nullable: true }
+        meetingUrl: { type: string, nullable: true }
+        round: { type: string, nullable: true }
+    ChatMessageResponse:
+      type: object
+      required:
+        - id
+        - conversationId
+        - senderId
+        - clientMessageId
+        - type
+        - content
+        - createdAt
+      properties:
+        id:
+          type: string
+        conversationId:
+          type: string
+        senderId:
+          type: string
+        clientMessageId:
+          type: string
+        type:
+          $ref: '#/components/schemas/MessageType'
+        content:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        interview:
+          $ref: '#/components/schemas/ChatInterviewUpdate'
+    MessagePageResponse:
+      type: object
+      required:
+        - items
+        - hasMore
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatMessageResponse'
+        nextCursor:
+          type: string
+          nullable: true
+        hasMore:
+          type: boolean
+    StartConversationRequest:
+      type: object
+      required:
+        - applicationId
+        - clientMessageId
+        - content
+      properties:
+        applicationId:
+          type: string
+          format: uuid
+        clientMessageId:
+          type: string
+          minLength: 1
+          maxLength: 64
+        content:
+          type: string
+          minLength: 1
+          maxLength: 2000
+    StartConversationResponse:
+      type: object
+      required:
+        - conversation
+        - message
+      properties:
+        conversation:
+          $ref: '#/components/schemas/ConversationResponse'
+        message:
+          $ref: '#/components/schemas/ChatMessageResponse'
+    SendMessageRequest:
+      type: object
+      required:
+        - clientMessageId
+        - content
+      properties:
+        clientMessageId:
+          type: string
+          minLength: 1
+          maxLength: 64
+        content:
+          type: string
+          minLength: 1
+          maxLength: 2000
+    MarkReadRequest:
+      type: object
+      required:
+        - lastReadMessageId
+      properties:
+        lastReadMessageId:
+          type: string
+          minLength: 1
+          maxLength: 64
+    UnreadCountResponse:
+      type: object
+      required:
+        - unreadConversations
+        - totalUnreadMessages
+      properties:
+        unreadConversations:
+          type: integer
+          minimum: 0
+        totalUnreadMessages:
+          type: integer
+          minimum: 0
+    ChatChangeEvent:
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+          enum: [chat.changed]
     RecruiterDashboardSummary:
       type: object
       properties:
@@ -10402,6 +11369,7 @@ components:
       - account_locked
       - report_update
       - ai_task_completed
+      - chat_message
       - system
     Gender:
       type: string
@@ -10425,6 +11393,12 @@ components:
         | Danh mục | CATALOG_ITEM_IN_USE |
       enum:
       - VALIDATION_FAILED
+      - CHAT_AWAITING_CANDIDATE_REPLY
+      - CHAT_BLOCKED
+      - CHAT_RATE_LIMITED
+      - CONVERSATION_CLOSED
+      - APPLICATION_CLOSED
+      - MESSAGE_TOO_LONG
       - BAD_REQUEST
       - UNAUTHENTICATED
       - FORBIDDEN
@@ -13835,10 +14809,14 @@ components:
           type: string
     WithdrawRequest:
       type: object
+      required: [version]
       properties:
+        version:
+          type: integer
+          minimum: 0
         reason:
           type: string
-          maxLength: 500
+          maxLength: 2000
     Evaluation:
       type: object
       properties:
@@ -15218,20 +16196,6 @@ components:
           type: string
           minLength: 5
           maxLength: 500
-    NoteRequest:
-      type: object
-      properties:
-        note:
-          type: string
-          maxLength: 1000
-    ReasonRequest:
-      type: object
-      required:
-      - reason
-      properties:
-        reason:
-          type: string
-          maxLength: 1000
     UpdateRoleRequest:
       type: object
       additionalProperties: false
@@ -15307,6 +16271,27 @@ components:
         taxDepartment: { type: string }
         status: { type: string }
         isActive: { type: boolean }
+    AdminCompanyApproval:
+      type: object
+      additionalProperties: false
+      properties:
+        taxCode:
+          type: string
+          description: MST đã đối chiếu trên giao diện. BFF kiểm tra lại với hồ sơ hiện tại trước khi duyệt.
+          pattern: '^[0-9]{10}(-?[0-9]{3})?$'
+        note:
+          type: string
+          maxLength: 1000
+          description: Chỉ dùng khi hồ sơ hỗ trợ lưu ghi chú.
+    AdminCompanyRejection:
+      type: object
+      additionalProperties: false
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          description: Bắt buộc khi hồ sơ hỗ trợ lưu lý do. Company Service chỉ nhận trạng thái.
     CompanyTaxLookup:
       type: object
       required: [taxCode, name]

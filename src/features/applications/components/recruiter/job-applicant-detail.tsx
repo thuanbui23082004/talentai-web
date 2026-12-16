@@ -19,6 +19,7 @@ import { ApplicationMatchPanel } from "@/features/matching";
 import { ApplicantTimelineEntry } from "./applicant-timeline-entry";
 import { ApplicantInterviewDialog } from './applicant-interview-dialog';
 import { ApplicantInterviewAccess } from '@/features/interviews';
+import { ApplicantChat } from '@/features/chat';
 import "./candidate-detail.css";
 import "./job-applicant-detail.css";
 
@@ -100,6 +101,7 @@ function ApplicantContent({ id }: { id: string }) {
                 <div className="job-applicant-intro-meta"><CalendarDays size={14} aria-hidden="true" />Đã ứng tuyển ngày <strong>{formatDate(item.appliedAt)}</strong></div>
                 <div className="job-applicant-quick-actions"><Button onClick={() => setViewCv(true)}><FileText size={16} aria-hidden="true" />Xem CV</Button><Button variant="outline" size="icon" aria-label="Tải CV" loading={download.isFetching} onClick={() => void downloadCv()}><Download size={16} aria-hidden="true" /></Button></div>
                 {['shortlisted', 'interview_scheduled'].includes(item.status) && <Button variant="outline" className="mt-3 w-full" onClick={() => setBooking(true)}><CalendarDays size={16} aria-hidden="true" />Đặt lịch phỏng vấn</Button>}
+                <ApplicantChat applicationId={item.id} name={name} job={item.jobTitle ?? ""} status={item.status} />
                 <ApplicantInterviewAccess applicationId={item.id} />
                 <section className="candidate-resume-section"><h2>Thông tin cá nhân</h2><dl className="job-applicant-personal-fields">
                     <ContactField icon={<UserRound size={16} aria-hidden="true" />} label="Giới tính" />

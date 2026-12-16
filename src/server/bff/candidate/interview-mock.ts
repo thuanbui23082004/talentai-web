@@ -2,6 +2,7 @@ import type { z } from 'zod';
 import type { components } from '@/lib/api/generated/schema';
 import { candidateInterviewQuerySchema, candidateInterviewResponseSchema } from '@/lib/api/candidate-interview-schemas';
 import { mockCandidateInterviews } from '@/mocks/fixtures/candidate-interviews';
+import { publishMockInterview } from '../chat/mock';
 import { apiError } from '../responses';
 import { randomUUID } from 'node:crypto';
 import { findCandidateInterviewWorkspace, listOwnedMockInterviews, mockInterviewNow } from '../interviews/mock-store';
@@ -39,6 +40,7 @@ export async function handleCandidateInterviewMock(request: Request, userId: str
     const before = structuredClone(item);
     item.invitationStatus = body.response; item.version++; item.updatedAt = now;
     if (body.response === 'declined') item.declineReason = body.reason;
+    if (workspace) publishMockInterview(item, 'interview.responded', userId);
     workspace?.history.push({ id: randomUUID(), interviewId: item.id, actorId: userId, action: 'responded', before, after: structuredClone(item), createdAt: now });
     if (key) store.keys.set(key, { fingerprint, item: structuredClone(item) });
     return reply(item);

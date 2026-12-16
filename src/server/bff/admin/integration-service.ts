@@ -8,6 +8,7 @@ import { apiError } from '@/server/bff/responses';
 export function adminIntegration(): components['schemas']['AdminIntegration'] {
   const env = getServerEnv();
   const admin = (env.ADMIN_DATA_MODE ?? env.DATA_MODE) === 'real';
+  const blog = (env.BLOG_DATA_MODE ?? env.ADMIN_DATA_MODE ?? env.DATA_MODE) === 'real';
   const company = (env.COMPANY_DATA_MODE ?? env.DATA_MODE) === 'real';
   const catalog = (env.ADMIN_CATALOG_DATA_MODE ?? env.DATA_MODE) === 'real';
   const state = (real: boolean) => real ? 'real' as const : 'mock' as const;
@@ -15,6 +16,7 @@ export function adminIntegration(): components['schemas']['AdminIntegration'] {
   return {
     orders: state(admin),
     areas: [
+      { area: 'blog', state: state(blog), message: blog ? 'Bài viết và chuyên mục cẩm nang nghề nghiệp.' : demo },
       { area: 'dashboard', state: state(company), message: company ? 'Số liệu thật từ API Admin người dùng, doanh nghiệp, tin, báo cáo và doanh thu. Các chỉ số chưa có API hiển thị —.' : demo },
       { area: 'companies', state: state(company), message: company ? 'Hồ sơ doanh nghiệp thật. Xác minh giữ luồng hiện có; đình chỉ/khôi phục khả dụng khi Backend trả trạng thái hoạt động.' : demo },
       { area: 'reports', state: state(company), message: company ? 'Báo cáo vi phạm thật. Cập nhật trạng thái và ghi chú không tự động khóa người dùng hoặc tin tuyển dụng.' : demo },

@@ -29,7 +29,7 @@ function normalizeSearch(value: string) {
     return value.toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
 }
 
-export function filterJobPipeline(items: JobApplicant[], search: string) {
+export function filterJobPipeline<T extends Pick<JobApplicant, "fullName" | "email">>(items: T[], search: string) {
     const query = normalizeSearch(search.trim());
     if (!query) return items;
     return items.filter(item => normalizeSearch(`${item.fullName ?? ''} ${item.email ?? ''}`).includes(query));

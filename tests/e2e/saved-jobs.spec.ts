@@ -4,7 +4,7 @@ import { startSubscriptionAuthServer } from "../support/subscription-auth-server
 
 let closeAuthServer: (() => Promise<void>) | undefined;
 test.beforeAll(async () => {
-    if (process.env.SUBSCRIPTION_E2E_AUTH_STUB === "1") closeAuthServer = await startSubscriptionAuthServer({ role: "CANDIDATE", displayName: "Ứng viên việc làm đã lưu" });
+    if (process.env.SUBSCRIPTION_E2E_AUTH_STUB === "1") closeAuthServer = await startSubscriptionAuthServer({ role: "CANDIDATE", isolateAccounts: true, displayName: "Ứng viên việc làm đã lưu" });
 });
 test.afterAll(async () => { await closeAuthServer?.(); });
 
@@ -15,6 +15,8 @@ async function login(page: Page) {
 }
 
 test("saved jobs reuse cards, filter, paginate and persist remove/undo", async ({ page }, testInfo) => {
+    // The fixture deadlines start on December 15. Keep the open/expiring tabs deterministic.
+    await page.clock.setFixedTime(new Date("2026-12-01T03:00:00Z"));
     await login(page); await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto("/candidate/dashboard");
     const savedStat = page.getByRole("group", { name: "Việc làm đã lưu", exact: true });
@@ -78,7 +80,7 @@ test("saved button works from search cards and failed removals keep the item", a
     await expect(page.locator("main article")).toHaveCount(6);
     await page.route("**/api/bff/candidate/saved-jobs/*", (route) => route.request().method() === "DELETE" ? route.fulfill({ status: 500, json: { error: { code: "INTERNAL_ERROR" } } }) : route.continue());
     await page.getByRole("button", { name: "Bỏ lưu Lập trình viên Frontend React", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Chưa thể cập nhật việc làm đã lưu", exact: true })).toBeVisible();
+    await expect(page.locator(".ui-toast").getByText("Chưa thể cập nhật việc làm đã lưu", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Bỏ lưu Lập trình viên Frontend React", exact: true })).toBeVisible();
     await page.unroute("**/api/bff/candidate/saved-jobs/*");
     await page.getByRole("button", { name: "Bỏ lưu Lập trình viên Frontend React", exact: true }).click();

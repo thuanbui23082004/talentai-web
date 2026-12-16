@@ -34,6 +34,7 @@ test('mobile inbox fits 360px and opens from the header', async ({ page }, info)
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/recruiter/help');
   await page.getByRole('link', { name: 'Tin nhắn', exact: true }).click();
+  await page.getByRole('link', { name: 'Hộp thư', exact: true }).click();
   await expect(page).toHaveURL('/recruiter/inbox');
   await expect(page.locator('.mail-row')).toHaveCount(6);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

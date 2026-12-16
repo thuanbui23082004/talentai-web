@@ -7,7 +7,7 @@ import {
     HomeOpportunityBanner,
 } from "@/components/home/home-discovery";
 import { HomeCompanyList } from "@/features/companies";
-import { HomeNews } from "@/components/home/home-news";
+import { HomeNews } from "@/features/blog";
 import { HomeJobCollections } from "@/features/jobs";
 import { loadHomePage } from "@/server/bff/public/home";
 import { RegistrationNotice } from "@/features/auth";
@@ -42,7 +42,7 @@ export default async function PublicPage() {
                         <HomeCompanyList initialData={initialCompanies} />
                     </div>
                     <HomeAiMatching />
-                    <HomeNews articles={content.articles} />
+                    <HomeNews />
                     <HomeCvBanner />
                 </div>
             </div>

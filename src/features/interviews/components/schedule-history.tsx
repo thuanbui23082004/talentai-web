@@ -9,7 +9,7 @@ import { ScheduleError, ScheduleLoading, ScheduleStatus } from './schedule-share
 function moment(value: string) { return `${timeLabel(value)}, ${dateLabel(value)}`; }
 
 export function InterviewHistory({ item, compact = false, showAll }: { item: RecruiterInterview; compact?: boolean; showAll?: () => void }) {
-    const history = useScheduleHistory(item.id); const { user } = useSession();
+    const history = useScheduleHistory(item.id, item.version); const { user } = useSession();
     const sorted = [...(history.data?.items ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     const entries = compact ? sorted.slice(0, 4) : sorted;
     const dates = [...new Set(entries.map(entry => localDay(entry.createdAt)))];

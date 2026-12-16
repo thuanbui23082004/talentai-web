@@ -1,3 +1,4 @@
+import { getBackendTimeoutMs } from '@/lib/env';
 import { z } from 'zod';
 import type { components } from '@/lib/api/generated/schema';
 import { jobApplicantQuerySchema, upstreamJobApplicantPageSchema } from '@/lib/api/job-applicant-schemas';
@@ -18,7 +19,7 @@ export async function handleJobApplicants(request: Request, jobId: string, baseU
         const params = new URLSearchParams({ page: String(query.data.page - 1), size: String(query.data.pageSize) });
         if (query.data.status) params.set('status', query.data.status);
         const response = await fetch(`${baseUrl.replace(/\/$/, '')}/recruiter/jobs/${jobId}/applications?${params}`, {
-            headers: { Accept: 'application/json', Authorization: `Bearer ${identity.access}` }, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(10000),
+            headers: { Accept: 'application/json', Authorization: `Bearer ${identity.access}` }, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(getBackendTimeoutMs(10000)),
         });
         if (response.status === 401) return apiError(401, 'SESSION_EXPIRED', 'Phiên đăng nhập đã hết hạn.');
         if (response.status === 403) return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem ứng viên của tin này.');

@@ -246,7 +246,9 @@
 .admin-company-document-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
 .admin-company-review { display: grid; gap: 12px; margin-top: 16px; padding: 18px; border: 1px solid var(--admin-border); border-radius: 10px; background: var(--admin-surface); }
 .admin-company-review label { font-weight: 600; }
-.admin-company-tax .admin-section-heading { align-items: center; }
+.admin-company-tax .admin-section-heading { align-items: center; flex-wrap: wrap; }
+.admin-company-tax .admin-user-notice, .admin-company-tax .admin-error { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+.admin-company-tax svg { flex-shrink: 0; }
 .admin-company-tax .admin-user-fields { margin-top: 16px; }
 .admin-company-document-list li { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--admin-border); border-radius: 8px; }
 .admin-company-document-list li>svg { color: var(--admin-accent); flex-shrink: 0; }
