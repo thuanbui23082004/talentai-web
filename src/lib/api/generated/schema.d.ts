@@ -7156,12 +7156,6 @@ export interface components {
         LockUserRequest: {
             reason: string;
         };
-        NoteRequest: {
-            note?: string;
-        };
-        ReasonRequest: {
-            reason: string;
-        };
         UpdateRoleRequest: {
             roles: components["schemas"]["Role"][];
             reason: string;
@@ -7200,6 +7194,16 @@ export interface components {
             taxDepartment?: string;
             status?: string;
             isActive: boolean;
+        };
+        AdminCompanyApproval: {
+            /** @description MST đã đối chiếu trên giao diện. BFF kiểm tra lại với hồ sơ hiện tại trước khi duyệt. */
+            taxCode?: string;
+            /** @description Chỉ dùng khi hồ sơ hỗ trợ lưu ghi chú. */
+            note?: string;
+        };
+        AdminCompanyRejection: {
+            /** @description Bắt buộc khi hồ sơ hỗ trợ lưu lý do. Company Service chỉ nhận trạng thái. */
+            reason?: string;
         };
         CompanyTaxLookup: {
             taxCode: string;
@@ -15346,7 +15350,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["NoteRequest"];
+                "application/json": components["schemas"]["AdminCompanyApproval"];
             };
         };
         responses: {
@@ -15378,7 +15382,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReasonRequest"];
+                "application/json": components["schemas"]["AdminCompanyRejection"];
             };
         };
         responses: {

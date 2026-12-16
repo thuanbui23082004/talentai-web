@@ -1,13 +1,21 @@
 import { z } from 'zod';
+import type { paths } from '@/lib/api/generated/schema';
 import { apiClient, ApiError } from '@/lib/api';
 import { adminWorkspaceHeaders } from '@/lib/api/workspace';
 import { managedCompanySchema, companyPageSchema, companyReasonSchema, companyDocumentDecisionSchema, companyTaxLookupSchema, businessTaxCodeSchema, householdBusinessCodeSchema, taxIndustrySchema, householdBusinessSchema, type CompanyAction } from '@/features/admin/schemas/companies';
+type CompanyFilters = NonNullable<paths['/admin/companies']['get']['parameters']['query']>;
+export async function getCompanyPage(query: CompanyFilters, signal?: AbortSignal) {
+  const result = await apiClient.GET('/admin/companies', { params: { query }, signal });
+  if (result.error) throw new ApiError('ADMIN_COMPANIES_FAILED', result.response.status, result.error);
+  return companyPageSchema.parse(result.data);
+}
+
+// The job filter still needs the full set of company options.
 export async function getManagedCompanies(signal?: AbortSignal) {
   const companies = []; let page = 1, pages = 1;
   do {
-    const result = await apiClient.GET('/admin/companies', { params: { query: { page, pageSize: 100 } }, signal });
-    if (result.error) throw new ApiError('ADMIN_COMPANIES_FAILED', result.response.status, result.error);
-    const data = companyPageSchema.parse(result.data); companies.push(...data.items); pages = data.meta.totalPages; page++;
+    const data = await getCompanyPage({ page, pageSize: 100 }, signal);
+    companies.push(...data.items); pages = data.meta.totalPages; page++;
   } while (page <= pages);
   return companies;
 }
@@ -16,16 +24,16 @@ export async function getManagedCompany(companyId: string, signal?: AbortSignal)
   if (result.error) throw new ApiError('ADMIN_COMPANY_FAILED', result.response.status, result.error);
   return managedCompanySchema.parse(result.data);
 }
-export async function moderateCompany(companyId: string, action: CompanyAction, reason: string) {
-  companyReasonSchema.parse({ reason });
+export async function moderateCompany(companyId: string, action: CompanyAction, content?: string, taxCode?: string) {
+  const reason = content === undefined ? undefined : companyReasonSchema.parse({ reason: content }).reason;
   const csrf = await apiClient.GET('/auth/csrf', { headers: adminWorkspaceHeaders });
   if (csrf.error) throw new ApiError('ADMIN_COMPANY_SESSION_FAILED', csrf.response.status, csrf.error);
   const token = z.object({ csrfToken: z.string() }).parse(csrf.data).csrfToken;
   const options = { params: { path: { companyId } }, headers: { ...adminWorkspaceHeaders, 'X-CSRF-Token': token } };
-  const result = action === 'verify' ? await apiClient.POST('/admin/companies/{companyId}/verify', { ...options, body: { note: reason } })
+  const result = action === 'verify' ? await apiClient.POST('/admin/companies/{companyId}/verify', { ...options, body: { note: reason, taxCode: businessTaxCodeSchema.parse(taxCode) } })
     : action === 'reject' ? await apiClient.POST('/admin/companies/{companyId}/reject', { ...options, body: { reason } })
-    : action === 'suspend' ? await apiClient.POST('/admin/companies/{companyId}/suspend', { ...options, body: { reason } })
-    : await apiClient.POST('/admin/companies/{companyId}/restore', { ...options, body: { note: reason } });
+    : action === 'suspend' ? await apiClient.POST('/admin/companies/{companyId}/suspend', { ...options, body: { reason: companyReasonSchema.shape.reason.parse(reason) } })
+    : await apiClient.POST('/admin/companies/{companyId}/restore', { ...options, body: { note: companyReasonSchema.shape.reason.parse(reason) } });
   if (result.error) throw new ApiError('ADMIN_COMPANY_UPDATE_FAILED', result.response.status, result.error);
   return managedCompanySchema.parse(result.data);
 }

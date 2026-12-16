@@ -11,6 +11,8 @@
     "status": "rejected",
     "rejectionReason": "Mã số thuế trên giấy tờ không khớp hồ sơ công ty."
   },
+  "companyApproval": { "taxCode": "0101234567" },
+  "companyRejection": {},
   "taxLookup": {
     "taxCode": "0101234567",
     "name": "CÔNG TY CỔ PHẦN TALENT AI",

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { getBackendTimeoutMs } from '@/lib/env';
 import { readRequestIdentity } from '@/server/bff/auth/session';
 import { apiError } from '@/server/bff/responses';
-import { businessTaxCodeSchema, householdBusinessCodeSchema, taxIndustrySchema, householdBusinessSchema } from '@/features/admin/schemas/companies';
+import { businessTaxCodeSchema, householdBusinessCodeSchema, taxIndustrySchema, householdBusinessSchema } from '@/lib/api/admin-company-schemas';
 
 const route = /^\/api\/bff\/admin\/tax-lookup\/(industries|household-business)\/([^/]+)$/;
 const upstreamHousehold = householdBusinessSchema.extend({

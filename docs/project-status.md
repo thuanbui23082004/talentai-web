@@ -1,5 +1,14 @@
 # Trạng thái triển khai
 
+## Admin đối chiếu MST và xác minh doanh nghiệp (2026-12-16)
+
+- Trang `/admin/companies` gửi từ khóa tên hoặc MST, trạng thái và trang tới BFF. BFF chuyển trang bắt đầu từ 1 sang trang bắt đầu từ 0 của Company Service, tách trạng thái đình chỉ khỏi trạng thái xác minh.
+- Admin mở hồ sơ và chủ động tra cứu MST. BFF đọc `GET /admin/companies/{id}`, dùng mã của hồ sơ để gọi `GET /tax-lookup/{taxCode}`. Hỗ trợ MST 10 số và chi nhánh 13 số có hoặc không có dấu gạch nối. Tra cứu ngành nghề và hộ kinh doanh chỉ phục vụ tham khảo.
+- Để duyệt, cần hồ sơ chờ xác minh, MST khớp đang hoạt động, ít nhất một giấy tờ đã duyệt và không còn tài liệu chờ xử lý. Khi xác nhận, web gửi MST đã xem. BFF kiểm tra lại hồ sơ, chứng từ và MST trước khi gọi `PATCH /admin/companies/{id}/verification`. Có thể từ chối khi không tra được MST.
+- Company Service nhận trạng thái ở cấp công ty. Lý do từ chối tài liệu được lưu bằng `PATCH /admin/documents/{id}/verification`. Ghi chú cấp công ty chỉ áp dụng cho hồ sơ hỗ trợ chức năng này.
+- DTO tra cứu chưa có cờ nguồn dữ liệu. BFF chặn các mẫu tên tự sinh đã biết trong `CassoTaxLookupService`. Việc này chưa chứng minh nguồn của các kết quả khác. Admin vẫn cần đối chiếu giấy tờ. Không tự động duyệt khi tra cứu thành công.
+- Chạy E2E với tài khoản giả lập bằng PowerShell `$env:SUBSCRIPTION_E2E_AUTH_STUB='1'; npm.cmd run test:e2e -- tests/e2e/admin-companies.spec.ts tests/e2e/admin-tax-lookups.spec.ts`. Chưa nghiệm thu với tài khoản admin và nguồn Casso thật.
+
 ## Tin nhắn theo hồ sơ ứng tuyển (2026-12-16)
 
 - Từ chi tiết ứng viên, nhà tuyển dụng chọn **Nhắn tin** để mở lại hội thoại hoặc gửi lời nhắn đầu tiên. Chat Service xác minh chủ doanh nghiệp và hồ sơ. Tối đa 3 tin trước khi ứng viên trả lời. Hội thoại đã đóng hoặc bị chặn chỉ cho xem lại. Hộp thư cũ vẫn mở được từ danh sách tin nhắn của nhà tuyển dụng.
@@ -990,12 +999,12 @@ BFF tải tài liệu qua `POST /recruiter/company/documents`, sau đó gọi
 `POST /recruiter/company/verification` để chuyển công ty sang `PENDING`.
 Trang hồ sơ recruiter hiển thị trạng thái từng tài liệu và cho phép gửi bổ sung.
 Admin `/admin/companies` dùng danh sách công ty thật khi `COMPANY_DATA_MODE=real`;
-chi tiết ghép danh sách với `GET /admin/companies/{companyId}/documents` vì backend
-chưa có endpoint chi tiết admin. Admin có thể tra cứu MST, xem tài liệu, duyệt/từ chối
+chi tiết dùng `GET /admin/companies/{companyId}` và `GET /admin/companies/{companyId}/documents`.
+Admin có thể tra cứu MST, xem tài liệu, duyệt/từ chối
 từng tài liệu, rồi xác minh hoặc từ chối công ty. BFF chỉ cho xác minh khi có tài liệu
 đã duyệt, không còn tài liệu chờ và kết quả tra cứu MST khớp, đang hoạt động.
-Backend chỉ hỗ trợ quyết định công ty `VERIFIED`/`REJECTED`; thao tác đình chỉ và
-khôi phục của mock không hiển thị ở chế độ real. Backend chưa lưu lý do từ chối
+Backend hỗ trợ quyết định công ty `VERIFIED`/`REJECTED`. Đình chỉ và khôi phục
+dùng API riêng theo trạng thái hoạt động. Backend chưa lưu lý do từ chối
 ở cấp công ty; lý do từ chối từng tài liệu được lưu qua API tài liệu.
 
 Đã kiểm thử BFF bằng phản hồi theo Swagger. Chưa nghiệm thu toàn bộ luồng với tài khoản
