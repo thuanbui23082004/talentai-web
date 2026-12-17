@@ -19,7 +19,7 @@
   - Kiểm tra phiên & quyền `ADMIN` qua `moderationContext` (chỉ bật khi `ADMIN_DATA_MODE ?? DATA_MODE === 'real'`).
   - Kiểm tra chặt query params (chặn tham số trùng lặp, kiểm tra `from <= to`, `statusCode 100..599`, enum hợp lệ) trước khi gọi upstream.
   - Ánh xạ phân trang `1`-based (`page`, `pageSize`) sang `0`-based (`page = page - 1`, `size = pageSize`) của API Gateway.
-  - Unwrap `ServiceEnvelope { code: 200, message, data }`, chuẩn hóa các trường nullable (`actorId`, `actorRole`, `correlationId`) và mặc định `0` cho các bucket tổng hợp còn trống.
+  - Unwrap `{ success: true, data }` (định dạng runtime thực tế của API Gateway, đồng thời tương thích `{ code: 200, message, data }`), làm tròn `durationMs` nếu là số thực, chuẩn hóa các trường nullable (`actorId`, `actorRole`, `correlationId`) và mặc định `0` cho các bucket tổng hợp còn trống.
   - Ánh xạ lỗi upstream an toàn (`400 -> 422`, `404/503 -> 503 SERVICE_UNAVAILABLE`), không làm lộ thông điệp lỗi thô.
 - **Mock Adapter (`admin-monitoring-handler.ts`) & Fixtures (`admin-monitoring.ts`):**
   - Hỗ trợ đủ 3 endpoint `GET`, lọc & phân trang giống hệt backend, tính `summary.byLevel`, `summary.bySeverity`, `byType`, hỗ trợ `x-mock-scenario: empty`.

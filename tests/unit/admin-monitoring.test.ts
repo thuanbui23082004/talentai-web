@@ -226,7 +226,7 @@ describe('Admin monitoring real BFF adapter', () => {
     vi.stubEnv('ADMIN_DATA_MODE', 'real');
   });
 
-  it('translates 1-based paging and query params to Gateway 0-based API and unwraps ServiceEnvelope', async () => {
+  it('translates 1-based paging and query params to Gateway 0-based API and unwraps { success: true, data }', async () => {
     const fetchSpy = stubRealGateway('ADMIN', (url) => {
       if (url.pathname.endsWith('/admin/system-logs')) {
         expect(url.searchParams.get('page')).toBe('1');
@@ -237,12 +237,12 @@ describe('Admin monitoring real BFF adapter', () => {
         expect(url.searchParams.get('statusCode')).toBe('502');
         expect(url.searchParams.get('keyword')).toBe('orders');
         return Response.json({
-          code: 200,
-          message: 'Success',
+          success: true,
           data: {
             content: [
               {
                 ...mockSystemLogs[0],
+                durationMs: 12.6,
                 actorId: null,
                 actorRole: null,
                 correlationId: null,
@@ -262,8 +262,7 @@ describe('Admin monitoring real BFF adapter', () => {
         expect(url.searchParams.get('severity')).toBe('HIGH');
         expect(url.searchParams.get('type')).toBe('WEBHOOK_ANOMALY');
         return Response.json({
-          code: 200,
-          message: 'Success',
+          success: true,
           data: {
             content: [{ ...mockAnomalies[3], actorId: null, correlationId: null }],
             totalElements: 1,
@@ -277,8 +276,7 @@ describe('Admin monitoring real BFF adapter', () => {
       if (url.pathname.endsWith('/admin/anomalies/summary')) {
         expect(url.searchParams.get('service')).toBe('auth-service');
         return Response.json({
-          code: 200,
-          message: 'Success',
+          success: true,
           data: {
             total: 3,
             bySeverity: { HIGH: 2, MEDIUM: 1, LOW: 0 },
@@ -298,6 +296,7 @@ describe('Admin monitoring real BFF adapter', () => {
     expect(logsRes.status).toBe(200);
     const logsData = systemLogPageSchema.parse(await logsRes.json());
     expect(logsData.meta).toEqual({ page: 2, pageSize: 10, totalItems: 11, totalPages: 2 });
+    expect(logsData.items[0].durationMs).toBe(13);
     expect(logsData.items[0].actorId).toBeUndefined();
     expect(logsData.summary.byLevel.ERROR).toBe(4);
 

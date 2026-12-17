@@ -26,7 +26,7 @@ const pageMetaSchema = z.object({
 });
 
 export const systemLogSchema = z.object({
-  id: z.guid(),
+  id: z.string().min(1),
   timestamp: instant,
   level: z.enum(logLevels),
   service: z.string(),
@@ -58,7 +58,7 @@ export const systemLogPageSchema = z.object({
 });
 
 export const anomalyAlertSchema = z.object({
-  id: z.guid(),
+  id: z.string().min(1),
   detectedAt: instant,
   severity: z.enum(anomalySeverities),
   type: z.enum(anomalyTypes),
