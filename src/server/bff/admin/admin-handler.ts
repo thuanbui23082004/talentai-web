@@ -101,11 +101,7 @@ export async function handleAdminRequest(
     if (session.role !== "admin") return problem(403, "FORBIDDEN");
     const statisticsResponse = handleAdminStatistics(request, path);
     if (statisticsResponse) return statisticsResponse;
-    const monitoringResponse = await handleAdminMonitoring(
-        request,
-        path,
-        session,
-    );
+    const monitoringResponse = await handleAdminMonitoring(request, path);
     if (monitoringResponse) return monitoringResponse;
     const catalogResponse = await handleAdminCatalog(request, path, session);
     if (catalogResponse) return catalogResponse;

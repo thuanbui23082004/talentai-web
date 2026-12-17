@@ -1,0 +1,45 @@
+{
+  "items": [
+    {
+      "id": "00000000-0000-4000-8000-000000016000",
+      "detectedAt": "2026-12-16T08:20:00Z",
+      "severity": "HIGH",
+      "type": "AUTH_BRUTE_FORCE",
+      "service": "auth-service",
+      "sourceIp": "203.0.113.15",
+      "path": "/api/v1/auth/login",
+      "occurrenceCount": 7,
+      "windowSeconds": 60,
+      "summary": "Phát hiện 7 lần lỗi 401/403 trên /api/v1/auth/login từ cùng IP trong 60 giây.",
+      "correlationId": "ALR-GW-0001"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000016001",
+      "detectedAt": "2026-12-16T08:12:00Z",
+      "severity": "MEDIUM",
+      "type": "RATE_LIMIT_ABUSE",
+      "service": "job-posting-service",
+      "sourceIp": "198.51.100.42",
+      "actorId": "00000000-0000-4000-8000-000000002008",
+      "path": "/api/v1/jobs",
+      "occurrenceCount": 5,
+      "windowSeconds": 60,
+      "summary": "IP vượt giới hạn tần suất (429) 5 lần trong 60 giây.",
+      "correlationId": "ALR-GW-0002"
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "pageSize": 20,
+    "totalItems": 2,
+    "totalPages": 1
+  },
+  "summary": {
+    "total": 2,
+    "bySeverity": {
+      "HIGH": 1,
+      "MEDIUM": 1,
+      "LOW": 0
+    }
+  }
+}

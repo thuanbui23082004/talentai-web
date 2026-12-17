@@ -1,34 +1,18 @@
 # Giám sát hệ thống — phạm vi API
 
-Đối chiếu ngày 07/12/2026 với wiring BFF và contract hiện tại.
+Cập nhật ngày 17/12/2026 theo triển khai API Gateway + Elasticsearch mới (`gateway/src/openapi/admin-api.yaml`).
 
-| Phần giao diện | API frontend gọi | Nguồn ở chế độ thật | Tình trạng |
+| Phần giao diện | API frontend gọi (BFF) | Nguồn ở chế độ thật (Gateway) | Tình trạng |
 | --- | --- | --- | --- |
 | Kết nối Gateway | `GET /api/bff/admin/monitoring/health` | Gateway `GET /health` | Đã nối |
 | Kết nối Redis | Cùng snapshot health | Gateway `GET /health/ready`, trường `redis` | Đã nối, không có phép đo độ trễ Redis riêng |
-| Nhật ký hệ thống | `GET /api/bff/admin/system-logs` | Chưa có adapter/backend tương ứng | Chỉ mock; real trả 503 |
-| Cảnh báo bất thường | `GET /api/bff/admin/anomalies` | Chưa có adapter/backend tương ứng | Chỉ mock; real trả 503 |
-| Xem xét cảnh báo | `PATCH /api/bff/admin/anomalies/{id}` | Chưa có adapter/backend tương ứng | Chỉ mock; real trả 503 |
+| Nhật ký hệ thống | `GET /api/bff/admin/system-logs` | Gateway `GET /api/v1/admin/system-logs` | Đã nối (real + mock), lọc & phân trang server-side kèm `summary.byLevel` |
+| Cảnh báo bất thường | `GET /api/bff/admin/anomalies` | Gateway `GET /api/v1/admin/anomalies` | Đã nối (real + mock), chỉ đọc, lọc & phân trang server-side kèm `summary.bySeverity` |
+| Thống kê cảnh báo bất thường | `GET /api/bff/admin/anomalies/summary` | Gateway `GET /api/v1/admin/anomalies/summary` | Đã nối (real + mock), tổng hợp `bySeverity` và `byType` |
 
-Kiểm tra HTTP trực tiếp Gateway được cấu hình trong phiên này: `/health` trả 200,
-`status=ok`; `/health/ready` trả 200, `status=ready`, `redis=up`. Đây là kiểm tra
-hai nguồn trên; không phải nghiệm thu health của toàn bộ microservice hoặc nguồn
-nhật ký/cảnh báo. Chưa thực hiện thao tác ghi với backend thật trong phiên này.
+## Ghi chú kiến trúc & hành vi
 
-Giao diện hiển thị từng nguồn độc lập. Khi nguồn nhật ký/cảnh báo trả 503, hiển thị
-thông báo chưa sẵn sàng, không dựng bộ lọc hoặc các ô số liệu thiếu dữ liệu. Bản
-ghi rỗng khi tải thành công vẫn là trạng thái rỗng hợp lệ. Nút Làm mới kiểm tra lại
-cả health, nhật ký và cảnh báo. Khi nguồn phục hồi, bộ lọc và số liệu xuất hiện lại.
-
-Nguồn đối chiếu: `src/server/bff/handler.ts`,
-`src/server/bff/admin/observability-service.ts`,
-`src/server/bff/admin/integration-service.ts`,
-`src/server/bff/admin/admin-monitoring-handler.ts` và các paths Admin Monitoring
-trong `contracts/openapi.yaml`. Chưa bổ sung endpoint hoặc thay đổi contract.
-
-Kiểm thử frontend: typecheck, lint, production build và 935 unit test pass. Ba
-kịch bản Playwright chạy trên production build với auth stub và dữ liệu mock
-pass: lọc/xem nhật ký và phục hồi sau lỗi; xem xét cảnh báo và kiểm tra nhật ký
-quản trị; nguồn 503, làm mới health, ẩn số liệu/bộ lọc thiếu dữ liệu và phục hồi.
-Đã kiểm tra ảnh desktop/mobile và không tràn ngang ở 360–375px. Các kịch bản
-Playwright này không được tính là nghiệm thu nguồn nhật ký/cảnh báo thật.
+- **Bỏ luồng xem xét/bỏ qua (`PATCH /admin/anomalies/{id}`):** Đồng bộ hoàn toàn theo backend chỉ đọc hiện tại (6 luật cửa sổ trượt: `AUTH_BRUTE_FORCE`, `UNAUTHORIZED_ADMIN_ACCESS`, `SERVER_ERROR_SPIKE`, `WEBHOOK_ANOMALY`, `RATE_LIMIT_ABUSE`, `SUSPICIOUS_4XX_BURST`).
+- **Lọc & phân trang server-side:** FE truyền trực tiếp `level`, `service`, `category`, `statusCode`, `keyword`, `from`, `to`, `severity`, `type`, `page`, `pageSize`; BFF chuyển `page` (1-based) sang `page - 1` (0-based) và `pageSize` sang `size`, đồng thời unwrap `ServiceEnvelope { code, message, data }`.
+- **An toàn lỗi & độc lập nguồn:** Khi nguồn nhật ký/cảnh báo trả `503` (Elasticsearch tạm gián đoạn) hoặc `404` (Gateway phiên bản cũ), BFF trả `503 SERVICE_UNAVAILABLE` không lộ thông điệp backend thô; UI hiển thị trạng thái chưa sẵn sàng độc lập với `GatewayHealthPanel` và cho phép kiểm tra lại từng nguồn.
+- **Phân quyền:** Mọi request real đều xác thực phiên `ADMIN` qua `moderationContext` trước khi gọi Gateway; mock kiểm tra session admin qua `handleAdminRequest`.
