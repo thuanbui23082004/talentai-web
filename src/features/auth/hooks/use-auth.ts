@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { login, logout, register, socialLogin } from "../services/auth";
 import { authKeys } from "../query-keys";
+import { redirectAfterLogin } from "@/lib/auth/login-destination";
 
 export function useLogin() {
     const client = useQueryClient();
@@ -13,7 +14,7 @@ export function useLogin() {
             client.clear();
             client.setQueryData(authKeys.me, session.user);
             // A full navigation discards prior identity's RSC/browser query caches.
-            window.location.replace(`/${session.user.role}/dashboard`);
+            redirectAfterLogin(session.user.role);
         },
     });
 }
@@ -40,7 +41,7 @@ export function useSocialLogin() {
             await client.cancelQueries();
             client.clear();
             client.setQueryData(authKeys.me, session.user);
-            window.location.replace(`/${session.user.role}/dashboard`);
+            redirectAfterLogin(session.user.role);
         },
     });
 }

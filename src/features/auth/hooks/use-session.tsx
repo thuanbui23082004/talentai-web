@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, type ReactNode } from "react";
+import { redirectAfterLogin } from "@/lib/auth/login-destination";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AuthUser } from "../types";
 import { getCurrentUser } from "../services/auth";
@@ -44,7 +45,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
         } else if (query.data && window.location.pathname === "/login") {
             // After an expired access cookie caused a server guard redirect, /me
             // refreshes through Java and restores navigation with the new cookies.
-            window.location.replace(`/${query.data.role}/dashboard`);
+            redirectAfterLogin(query.data.role);
         }
     }, [query.data, query.isSuccess, queryClient]);
 

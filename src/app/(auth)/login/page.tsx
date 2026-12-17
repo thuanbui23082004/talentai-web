@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/features/auth/components/login-form";
 import { getSession } from "@/lib/auth/session";
+import { loginDestination } from "@/lib/auth/login-destination";
 
 export const metadata: Metadata = {
     title: "Đăng nhập | TalentAI",
@@ -14,8 +15,8 @@ export default async function LoginPage({
     searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
     const session = await getSession();
-    if (session) redirect(`/${session.role}/dashboard`);
     const query = await searchParams;
+    if (session) redirect(loginDestination(session.role, query.next));
     const reason =
         query.reason === "expired" ||
         query.reason === "logged-out" ||

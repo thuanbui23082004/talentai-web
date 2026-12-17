@@ -71,8 +71,14 @@ test("home dialogs explain unavailable actions and display article content", asy
     await page.getByRole("link", { name: "Đọc thêm", exact: true }).first().click();
     await expect(page.locator("main article")).toContainText("Một bản CV tốt giúp nhà tuyển dụng");
     await page.goBack();
-    await page.getByRole("button", { name: "Tạo CV ngay", exact: false }).click();
-    await expect(page.getByRole("dialog", { name: "TalentAI WowCV" })).toBeVisible();
+});
+
+test("home CV link asks guests to sign in and keeps the template destination", async ({ page }) => {
+    await page.goto("/");
+    const link = page.getByRole("link", { name: "Tạo CV ngay" });
+    await expect(link).toHaveAttribute("href", "/candidate/cv/templates");
+    await link.click();
+    await expect(page).toHaveURL(url => url.pathname === "/login" && url.searchParams.get("next") === "/candidate/cv/templates");
 });
 
 test("home fits mobile, tablet and desktop with a usable mobile menu", async ({ page }, testInfo) => {

@@ -11,7 +11,7 @@ import {
     UsersRound,
 } from "lucide-react";
 import type { HomeContent } from "@/lib/home-content";
-import { AvailabilityButton } from "@/components/shared/availability-button";
+import { CV_TEMPLATES_PATH } from "@/lib/auth/login-destination";
 import { CompanyCard } from "@/components/shared/company-card";
 import { IndustryIllustration } from "./industry-illustration";
 
@@ -190,14 +190,14 @@ export function HomeCvBanner() {
                     Kể câu chuyện nghề nghiệp của bạn qua một bản CV rõ ràng,
                     chuyên nghiệp và mang dấu ấn riêng.
                 </p>
-                <AvailabilityButton
-                    title="TalentAI WowCV"
-                    description="Công cụ tạo CV đang được hoàn thiện. Bạn có thể tạo tài khoản và khám phá việc làm trước khi tính năng được mở."
+                <Link
+                    href={CV_TEMPLATES_PATH}
+                    prefetch={false}
                     className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-lg bg-warning px-6 text-sm font-semibold text-white shadow-button "
                 >
                     Tạo CV ngay
                     <ArrowRight className="size-4" />
-                </AvailabilityButton>
+                </Link>
                 <p className="mt-3 flex items-center gap-1.5 text-[11px] text-white/70">
                     <ShieldCheck className="size-3.5" />
                     Chủ động lựa chọn cơ hội của bạn
