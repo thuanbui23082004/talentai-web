@@ -1,0 +1,23 @@
+{
+  "items": [
+    {
+      "id": "80000000-0000-4000-8000-000000000000",
+      "slug": "cv-ro-rang",
+      "title": "Một chiếc CV rõ ràng giúp bạn kể câu chuyện nghề nghiệp như thế nào?",
+      "excerpt": "Cách trình bày kinh nghiệm và kết quả công việc trong CV.",
+      "coverImage": null,
+      "category": {
+        "id": "70000000-0000-4000-8000-000000000000",
+        "slug": "bi-kip-tim-viec",
+        "name": "Bí kíp tìm việc"
+      },
+      "firstPublishedAt": "2026-10-20T08:00:00Z"
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "pageSize": 20,
+    "totalItems": 1,
+    "totalPages": 1
+  }
+}

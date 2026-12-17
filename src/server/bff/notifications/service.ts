@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { getBackendTimeoutMs } from "@/lib/env";
 import { backendNotificationTypeSchema } from "@/features/admin/schemas/notifications";
 import type { components } from "@/lib/api/generated/schema";
 import { hasValidCsrf, isTrustedOrigin } from "../auth/cookies";
@@ -8,7 +9,7 @@ import { apiError } from "../responses";
 type Notification = components["schemas"]["Notification"];
 
 const route = "/api/bff/notifications";
-const notificationType = backendNotificationTypeSchema.or(z.literal("ai_task_completed"));
+const notificationType = backendNotificationTypeSchema.or(z.enum(["ai_task_completed", "chat_message"]));
 const upstreamNotification = z.object({
     id: z.string().min(1),
     recipientId: z.string().optional(),
@@ -16,6 +17,7 @@ const upstreamNotification = z.object({
     subject: z.string(),
     body: z.string().nullish(),
     metadata: z.record(z.string(), z.unknown()).nullish(),
+    actionUrl: z.string().nullish(),
     read: z.boolean(),
     createdAt: z.iso.datetime({ offset: true }),
 });
@@ -42,12 +44,13 @@ const filters = z.object({
 }).strict();
 
 function mapNotification(item: z.infer<typeof upstreamNotification>): Notification {
+    const conversationId = item.type === "chat_message" && item.actionUrl?.match(/^\/chat\/([\w-]{1,64})$/)?.[1];
     return {
         id: item.id,
         type: item.type,
         title: item.subject,
         body: item.body ?? undefined,
-        data: item.metadata ?? undefined,
+        data: conversationId ? { conversationId } : item.metadata ?? undefined,
         isRead: item.read,
         createdAt: item.createdAt,
     };
@@ -96,7 +99,10 @@ export async function handleNotifications(request: Request, baseUrl: string): Pr
         if (identity.user.role !== "candidate" && identity.user.role !== "recruiter" && identity.user.role !== "admin")
             return apiError(403, "FORBIDDEN", "Bạn không có quyền xem thông báo.");
 
-        const target = new URL(`${baseUrl.replace(/\/$/, "")}/notifications${path.slice(route.length)}`);
+        // The dedicated upstream count is cached and can lag a delivered event.
+        // The list includes a fresh database count even for a one-item page.
+        const suffix = isCount ? "?page=0&size=1" : path.slice(route.length);
+        const target = new URL(`${baseUrl.replace(/\/$/, "")}/notifications${suffix}`);
         if (query?.success) {
             target.searchParams.set("page", String(query.data.page - 1));
             target.searchParams.set("size", String(query.data.pageSize));
@@ -106,7 +112,7 @@ export async function handleNotifications(request: Request, baseUrl: string): Pr
         const response = await fetch(target, {
             method,
             headers: { Accept: "application/json", Authorization: `Bearer ${identity.access}` },
-            cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10000),
+            cache: "no-store", redirect: "error", signal: AbortSignal.timeout(getBackendTimeoutMs(10000)),
         });
         if (!response.ok) return upstreamError(response.status);
         const body: unknown = await response.json();
@@ -122,12 +128,12 @@ export async function handleNotifications(request: Request, baseUrl: string): Pr
         }
         if (isRead) {
             const item = upstreamItem.parse(body).data;
-            if (identity.user.role === "admin" && item.recipientId !== identity.user.id) throw new Error("Notification ownership mismatch");
-            if (item.id !== readId) throw new Error("Unexpected notification ID");
+            if ((identity.user.role === "admin" || item.recipientId !== undefined) && item.recipientId !== identity.user.id) throw new Error("Notification ownership mismatch");
+            if (item.id !== readId || !item.read) throw new Error("Unexpected notification read response");
             return Response.json(mapNotification(item), { headers });
         }
         const page = upstreamList.parse(body).data;
-        if (identity.user.role === "admin" && page.items.some(item => item.recipientId !== identity.user.id)) throw new Error("Notification ownership mismatch");
+        if (page.items.some(item => (identity.user.role === "admin" || item.recipientId !== undefined) && item.recipientId !== identity.user.id)) throw new Error("Notification ownership mismatch");
         if (!query?.success || page.currentPage !== query.data.page - 1)
             throw new Error("Unexpected notification page");
         return Response.json({

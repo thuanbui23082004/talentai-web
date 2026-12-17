@@ -43,6 +43,7 @@ import {
     applicationPreviewSchema,
 } from "../schemas/application-preview";
 import { useSubmitApplication } from "../hooks/use-submit-application";
+import { useHasApplied } from "../hooks/use-candidate-tracking";
 
 type Job = Pick<
     Application["job"],
@@ -75,7 +76,8 @@ export function ApplicationButton({
     variant?: ComponentProps<typeof Button>["variant"];
 }) {
     const [open, setOpen] = useState(false);
-    const [applied, setApplied] = useState(false);
+    const [submittedId, setSubmittedId] = useState<string>();
+    const applied = useHasApplied(job.id) || (!!job.id && submittedId === job.id);
     const triggerRef = useRef<HTMLButtonElement>(null);
     return (
         <CandidateAction>
@@ -104,7 +106,7 @@ export function ApplicationButton({
                 open={open}
                 onOpenChange={setOpen}
                 finalFocus={triggerRef}
-                onApplied={() => setApplied(true)}
+                onApplied={() => setSubmittedId(job.id)}
             />
         </CandidateAction>
     );

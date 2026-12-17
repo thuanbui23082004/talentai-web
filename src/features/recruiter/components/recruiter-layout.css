@@ -419,7 +419,7 @@
         display: none;
     }
     .recruiter-app .header-message-icon {
-        display: none;
+        display: grid;
     }
     .recruiter-app .recruiter-footer {
         padding: 20px 16px;

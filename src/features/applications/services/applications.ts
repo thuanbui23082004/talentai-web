@@ -1,6 +1,7 @@
 import { apiClient, ensureApiSession } from "@/lib/api";
 import { toApiError } from "@/lib/api/errors";
 import type { ApplicationFilters, ApplicationSubmitInput } from "../types";
+import type { components } from '@/lib/api/generated/schema';
 
 export async function submitApplication(body: ApplicationSubmitInput) {
     const { data, error, response } = await apiClient.POST("/applications", { body, headers: { "X-CSRF-Token": await ensureApiSession() } });
@@ -25,11 +26,11 @@ export async function getInterviews(signal?: AbortSignal) {
     }
 }
 
-export async function acceptInterview(interviewId: string) {
+export async function acceptInterview(command: { interviewId: string; invitation: Pick<components['schemas']['InterviewRespondRequest'], 'version' | 'invitationRevision'>; key: string }) {
     const csrf = await apiClient.GET("/auth/csrf");
     if (!csrf.data || csrf.error) throw toApiError(csrf.response.status, csrf.error);
     const { data, error, response } = await apiClient.POST("/candidate/interviews/{interviewId}/respond", {
-        params: { path: { interviewId } }, headers: { "X-CSRF-Token": csrf.data.csrfToken }, body: { response: "accepted" },
+        params: { path: { interviewId: command.interviewId } }, headers: { "X-CSRF-Token": csrf.data.csrfToken, 'Idempotency-Key': command.key }, body: { response: "accepted", ...command.invitation },
     });
     if (!data || error) throw toApiError(response.status, error);
     return data;

@@ -4,6 +4,7 @@ import { jobApplicantStatuses } from "@/lib/api/job-applicant-schemas";
 import { createMockApplications } from "@/mocks/fixtures/applications";
 import { mockJobs } from "@/mocks/fixtures/jobs";
 import { readRequestIdentity } from "../auth/session";
+import { hasValidCsrf, isTrustedOrigin } from "../auth/cookies";
 import { apiError } from "../responses";
 import { loadPublicCompanies } from "../public/company-lookup";
 import { getSubmittedMockApplications } from "./mock-application-submission";
@@ -62,14 +63,14 @@ function mapApplication(item: z.infer<typeof upstreamApplication>): Tracking {
     };
 }
 
-async function mapApplicationsWithCompanies(items: z.infer<typeof upstreamApplication>[], companyBaseUrl?: string): Promise<Tracking[]> {
+async function mapApplicationsWithCompanies(items: z.infer<typeof upstreamApplication>[], companyBaseUrl?: string, mode: 'list' | 'detail' = 'list'): Promise<Tracking[]> {
     const mapped = items.map(mapApplication);
     if (!companyBaseUrl) return mapped;
     const companyIdFor = (item: z.infer<typeof upstreamApplication>) => item.companyId ?? item.jobSnapshot?.companyId;
     const companies = await loadPublicCompanies(items.flatMap(item => {
         const companyId = companyIdFor(item);
         return companyId ? [companyId] : [];
-    }), companyBaseUrl);
+    }), companyBaseUrl, mode);
     return mapped.map((item, index) => {
         const companyId = companyIdFor(items[index]);
         const company = companyId ? companies.get(companyId) : undefined;
@@ -129,6 +130,41 @@ function mockResponse(userId: string, kind: "list" | "detail" | "history", id: s
     } satisfies components["schemas"]["CandidateApplicationTrackingPage"], { headers: { "Cache-Control": "private, no-store" } });
 }
 
+const withdrawalSchema = z.object({
+    version: z.number().int().nonnegative(),
+    reason: z.string().trim().max(2000).optional(),
+}).strict();
+
+export async function handleApplicationWithdrawal(request: Request, id: string, baseUrl: string): Promise<Response> {
+    if (request.method !== "POST") return apiError(405, "BAD_REQUEST", "Phương thức không được hỗ trợ.");
+    if (!isTrustedOrigin(request) || !hasValidCsrf(request)) return apiError(403, "CSRF_TOKEN_INVALID", "Phiên thao tác không hợp lệ.");
+    if (!z.uuid().safeParse(id).success) return errorResponse(404);
+    try {
+        const identity = await readRequestIdentity(request);
+        if (!identity) return apiError(401, "UNAUTHENTICATED", "Vui lòng đăng nhập.");
+        if (identity.user.role !== "candidate") return errorResponse(403);
+        const input = withdrawalSchema.safeParse(await request.json().catch(() => null));
+        if (!input.success) return apiError(422, "VALIDATION_FAILED", "Thông tin rút hồ sơ không hợp lệ.");
+        const response = await fetch(`${baseUrl.replace(/\/$/, "")}/applications/${id}/withdraw`, {
+            method: "POST", body: JSON.stringify(input.data), redirect: "error", cache: "no-store",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${identity.access}` },
+            signal: AbortSignal.timeout(15000),
+        });
+        if (response.status === 409) {
+            const failure = z.object({ error: z.object({ code: z.string() }) }).safeParse(await response.json().catch(() => null));
+            return failure.success && failure.data.error.code === "STALE_VERSION"
+                ? apiError(409, "STALE_VERSION", "Hồ sơ đã thay đổi. Vui lòng kiểm tra lại trạng thái.")
+                : apiError(409, "APPLICATION_NOT_WITHDRAWABLE", "Không thể rút hồ sơ ở trạng thái hiện tại.");
+        }
+        if (!response.ok) return errorResponse(response.status);
+        const item = upstreamDetail.parse(await response.json()).data;
+        if (item.id !== id || item.status !== "withdrawn") return errorResponse(503);
+        return Response.json(mapApplication(item), { headers: { "Cache-Control": "private, no-store" } });
+    } catch {
+        return apiError(503, "SERVICE_UNAVAILABLE", "Chưa xác nhận được kết quả rút hồ sơ. Vui lòng kiểm tra lại trạng thái.");
+    }
+}
+
 export function isCandidateApplicationTrackingRequest(request: Request): boolean {
     const path = new URL(request.url).pathname;
     return path === route || path.startsWith(`${route}/`);
@@ -182,7 +218,7 @@ export async function handleCandidateApplicationTracking(request: Request, baseU
         if (kind === "detail") {
             const item = upstreamDetail.parse(body).data;
             if (item.id !== match?.[1]) return errorResponse(503);
-            const [tracking] = await mapApplicationsWithCompanies([item], companyBaseUrl);
+            const [tracking] = await mapApplicationsWithCompanies([item], companyBaseUrl, 'detail');
             return Response.json(tracking, { headers });
         }
         if (kind === "history") {

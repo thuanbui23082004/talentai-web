@@ -2,8 +2,28 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { readPublicResource } from '@/server/bff/public/public-read';
 import { handleJobService } from '@/server/bff/public/job-service';
 import { handleCompanyService } from '@/server/bff/public/company-service';
+import { loadPublicCompanies } from '@/server/bff/public/company-lookup';
 
 afterEach(() => vi.restoreAllMocks());
+
+it('shares successful company labels across lists, scoped by backend and expiring after a minute', async () => {
+    const id = 'e93536b9-c8b3-468b-a7bb-b5723aaed139';
+    const now = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now);
+    const network = vi.spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(new Response(null, { status: 404 }))
+        .mockImplementation(async () => Response.json({ data: { id, name: 'Company' } }));
+    const read = (base = 'https://gateway.test') => loadPublicCompanies([id, id], base);
+    expect((await read()).size).toBe(0);
+    expect((await read()).get(id)?.name).toBe('Company');
+    await read();
+    expect(network).toHaveBeenCalledTimes(2);
+    await read('https://another.test');
+    expect(network).toHaveBeenCalledTimes(3);
+    clock.mockReturnValue(now + 60000);
+    await read();
+    expect(network).toHaveBeenCalledTimes(4);
+});
 
 it('coalesces simultaneous public reads and gives each caller a readable body', async () => {
     let resolve!: (response: Response) => void;

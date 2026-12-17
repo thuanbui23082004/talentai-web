@@ -1,0 +1,196 @@
+.recruiter-app .jobs-management-page .job-card-grid {
+  align-items: start;
+  gap: 14px;
+}
+
+.recruiter-app .jobs-management-page .recruiter-job-card-link {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+  height: auto;
+  min-height: 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: none;
+  text-decoration: none;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.recruiter-app .jobs-management-page .recruiter-job-card-link:hover {
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+  background: color-mix(in srgb, var(--background) 35%, var(--card));
+  box-shadow: none;
+}
+
+.recruiter-app .jobs-management-page .recruiter-job-card-link:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+.recruiter-job-card-logo {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+}
+
+.recruiter-job-card-logo img {
+  width: 100%;
+  height: 100%;
+  padding: 4px;
+  object-fit: contain;
+}
+
+.recruiter-job-card-logo > span {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.recruiter-job-card-content {
+  min-width: 0;
+}
+
+.recruiter-job-card-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+}
+
+.recruiter-app .recruiter-job-card-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+
+.recruiter-job-card-status {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.recruiter-job-card-status:is([data-status="ACTIVE"], [data-status="open"]) {
+  background: var(--secondary);
+  color: var(--primary);
+}
+
+.recruiter-app .recruiter-job-card-company {
+  margin: 4px 0 0;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.recruiter-app .recruiter-job-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.recruiter-job-card-meta > li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.recruiter-job-card-salary {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+.recruiter-job-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  color: var(--muted-foreground);
+}
+
+.recruiter-job-card-footer small {
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.recruiter-job-card-footer > svg {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.recruiter-job-card-link:hover .recruiter-job-card-title {
+  color: var(--primary);
+}
+
+@media (max-width: 640px) {
+  .recruiter-app .jobs-management-page .recruiter-job-card-link {
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 6px 12px;
+    padding: 14px;
+  }
+
+  .recruiter-job-card-logo {
+    grid-column: 1;
+    grid-row: 1;
+    width: 48px;
+    height: 48px;
+    margin-bottom: 4px;
+  }
+
+  .recruiter-job-card-content,
+  .recruiter-job-card-heading {
+    display: contents;
+  }
+
+  .recruiter-job-card-status {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+
+  .recruiter-job-card-title,
+  .recruiter-job-card-company,
+  .recruiter-job-card-meta,
+  .recruiter-job-card-footer {
+    grid-column: 1 / -1;
+  }
+
+  .recruiter-app .recruiter-job-card-company {
+    margin-top: 0;
+  }
+
+  .recruiter-app .recruiter-job-card-meta {
+    margin-top: 2px;
+  }
+
+  .recruiter-job-card-footer {
+    margin-top: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recruiter-app .jobs-management-page .recruiter-job-card-link {
+    transition: none;
+  }
+}

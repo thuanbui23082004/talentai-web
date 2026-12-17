@@ -35,6 +35,17 @@ afterEach(() => {
 });
 
 describe("real notification BFF", () => {
+    it("opens offline chat alerts from the service action URL without accepting arbitrary links", async () => {
+        const items = ["/chat/chat-1", "https://example.test/chat/chat-1"].map(actionUrl => ({
+            ...notification, type: "chat_message", metadata: null, actionUrl,
+        }));
+        vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({
+            success: true, data: { items, totalItems: 2, totalPages: 1, currentPage: 0, unreadCount: 2 },
+        }));
+        const result = await (await handleNotifications(request(), backendUrl)).json();
+        expect(result.items[0].data).toEqual({ conversationId: "chat-1" });
+        expect(result.items[1].data).toBeUndefined();
+    });
     it("maps backend pagination, notification fields and bearer token", async () => {
         const fetcher = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({
             success: true,
@@ -55,7 +66,7 @@ describe("real notification BFF", () => {
     it("maps unread count and both read actions", async () => {
         const fetcher = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
             const path = String(input);
-            if (path.endsWith("unread-count")) return Response.json({ success: true, data: { unreadCount: 3 } });
+            if (path.endsWith("/notifications?page=0&size=1")) return Response.json({ success: true, data: { unreadCount: 3 } });
             if (path.endsWith("read-all")) return Response.json({ success: true, data: { markedCount: 3 } });
             return Response.json({ success: true, data: { ...notification, read: true } });
         });

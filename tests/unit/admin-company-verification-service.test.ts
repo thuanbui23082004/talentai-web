@@ -12,15 +12,16 @@ const profile = (role: string) => ({ success: true, data: { profile: { id: '1000
 function request(path = '', method = 'GET', body?: unknown, csrf = true) {
   return new Request(`http://localhost/api/bff/admin/companies${path}`, { method, headers: { cookie: `access_token=${token}`, ...(csrf ? { 'X-CSRF-Token': csrfTokenFor({ access: token }) } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
 }
-function network(role = 'ADMIN') {
+function network(role = 'ADMIN', tax: Record<string, unknown> = {}, taxCode = record.taxCode) {
   let documentStatus = file.status, companyStatus = record.verificationStatus;
   const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
     const path = String(url);
     if (path.endsWith('/auth/me')) return Response.json(profile(role));
     expect(new Headers(init?.headers).get('Authorization')).toBe(`Bearer ${token}`);
+    if (path.endsWith('/admin/companies/' + companyId)) return Response.json({ data: { ...record, taxCode, verificationStatus: companyStatus } });
     if (path.includes('/admin/companies?page=')) return Response.json({ data: { content: [{ ...record, verificationStatus: companyStatus }], page: 0, size: 100, totalElements: 1, totalPages: 1 } });
     if (path.endsWith(`/admin/companies/${companyId}/documents`)) return Response.json({ data: [{ ...file, status: documentStatus }] });
-    if (path.endsWith(`/tax-lookup/${record.taxCode}`)) return Response.json({ data: { taxCode: record.taxCode, name: record.name, address: record.address, isActive: true } });
+    if (path.endsWith(`/tax-lookup/${taxCode}`)) return Response.json({ data: { taxCode, name: record.name, address: record.address, representative: null, foundedDate: null, isActive: true, ...tax } });
     if (path.endsWith(`/admin/documents/${documentId}/verification`)) { documentStatus = JSON.parse(String(init?.body)).status; return Response.json({ data: { ...file, status: documentStatus } }); }
     if (path.endsWith(`/admin/companies/${companyId}/verification`)) { companyStatus = JSON.parse(String(init?.body)).status; return Response.json({ data: { ...record, verificationStatus: companyStatus } }); }
     throw new Error(`Unexpected request: ${path}`);
@@ -39,6 +40,63 @@ describe('real company verification BFF', () => {
     expect((await detail.json()).verificationDocuments[0]).toMatchObject({ id: documentId, status: 'pending' });
     const lookup = await handleAdminCompanyVerification(request(`/${companyId}/tax-lookup`), baseUrl);
     expect(await lookup.json()).toMatchObject({ taxCode: record.taxCode, isActive: true });
+  });
+
+  it('forwards search and status filters and uses the direct admin detail endpoint', async () => {
+    const fetch = network();
+    await handleAdminCompanyVerification(request('?q=0101234567&verificationStatus=pending'), baseUrl);
+    const lookup = await handleAdminCompanyVerification(request('/' + companyId + '/tax-lookup'), baseUrl);
+    expect(await lookup.json()).not.toHaveProperty('representative');
+    const urls = fetch.mock.calls.map(([url]) => String(url));
+    expect(urls).toContain(baseUrl + '/admin/companies?page=0&size=20&q=0101234567&status=ACTIVE&verificationStatus=PENDING');
+    expect(urls).toContain(baseUrl + '/admin/companies/' + companyId);
+    expect(urls.filter(url => url.includes('companies?'))).toHaveLength(1);
+  });
+
+  it.each([{ isActive: false }, { isActive: null }, { taxCode: '0109998888' }])('blocks an unconfirmed tax lookup %o', async tax => {
+    const fetch = network('ADMIN', tax);
+    await handleAdminCompanyVerification(request('/' + companyId + '/documents/' + documentId + '/verification', 'PATCH', { status: 'verified' }), baseUrl);
+    const result = await handleAdminCompanyVerification(request('/' + companyId + '/verify', 'POST', { note: 'checked' }), baseUrl);
+    expect(result.status).toBe(422);
+    expect(fetch.mock.calls.some(([url]) => String(url).endsWith('/tax-lookup/' + record.taxCode))).toBe(true);
+    expect(fetch.mock.calls.some(([url]) => String(url).endsWith('/companies/' + companyId + '/verification'))).toBe(false);
+  });
+
+  it('matches branch tax codes with and without a hyphen and refuses client overrides', async () => {
+    const lookup = '/' + companyId + '/tax-lookup';
+    const fetch = network('ADMIN', { taxCode: '0101234567001' }, '0101234567-001');
+    expect((await handleAdminCompanyVerification(request(lookup), baseUrl)).status).toBe(200);
+    expect((await handleAdminCompanyVerification(request(lookup + '?taxCode=0109998888'), baseUrl)).status).toBe(422);
+    expect(fetch.mock.calls.filter(([url]) => String(url).includes('/tax-lookup/'))).toHaveLength(1);
+  });
+
+  it('rejects synthetic provider data even with an active status', async () => {
+    const fetch = network('ADMIN', { name: 'CÔNG TY TNHH PHÁT TRIỂN CÔNG NGHỆ VÀ TRUYỀN THÔNG ' + record.taxCode });
+    await handleAdminCompanyVerification(request(`/${companyId}/documents/${documentId}/verification`, 'PATCH', { status: 'verified' }), baseUrl);
+    const result = await handleAdminCompanyVerification(request(`/${companyId}/verify`, 'POST', { taxCode: record.taxCode }), baseUrl);
+    expect(result.status).toBe(503);
+    expect(fetch.mock.calls.some(([url]) => String(url).endsWith(`/companies/${companyId}/verification`))).toBe(false);
+  });
+
+  it('does not approve a changed tax code or overwrite an already reviewed file', async () => {
+    const fetch = network();
+    const review = (status: string) => request(`/${companyId}/documents/${documentId}/verification`, 'PATCH', { status, rejectionReason: 'Cần kiểm tra' });
+    expect((await handleAdminCompanyVerification(review('verified'), baseUrl)).status).toBe(200);
+    expect((await handleAdminCompanyVerification(review('rejected'), baseUrl)).status).toBe(409);
+    const changed = await handleAdminCompanyVerification(request(`/${companyId}/verify`, 'POST', { taxCode: '0109998888' }), baseUrl);
+    expect(changed.status).toBe(422);
+    const writes = fetch.mock.calls.filter(([, init]) => init?.method === 'PATCH');
+    expect(writes).toHaveLength(1);
+    expect(JSON.parse(String(writes[0][1]?.body))).toEqual({ status: 'VERIFIED' });
+  });
+
+  it('can reject a pending company without valid tax data or invented notes', async () => {
+    const fetch = network('ADMIN', {}, 'invalid');
+    const result = await handleAdminCompanyVerification(request(`/${companyId}/reject`, 'POST', {}), baseUrl);
+    expect(await result.json()).toMatchObject({ verificationStatus: 'rejected' });
+    expect(fetch.mock.calls.some(([url]) => String(url).includes('/tax-lookup/'))).toBe(false);
+    const patch = fetch.mock.calls.find(([, init]) => init?.method === 'PATCH');
+    expect(JSON.parse(String(patch?.[1]?.body))).toEqual({ status: 'REJECTED' });
   });
 
   it('reviews a document before allowing company verification', async () => {

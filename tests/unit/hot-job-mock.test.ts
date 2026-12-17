@@ -1,0 +1,44 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { mockHotJob } from '@/server/bff/recruiter/hot-job-mock';
+import { getRecruiterMockStore } from '@/server/bff/recruiter/mock-store';
+import * as subscriptions from '@/server/bff/recruiter/subscription-checkout-mock';
+
+afterEach(() => vi.restoreAllMocks());
+const request = (method = 'GET') => new Request('http://localhost/api/bff/recruiter/jobs', { method });
+
+it('checks ownership, rejects drafts, and grants once within the current quota', async () => {
+  const store = getRecruiterMockStore();
+  const job = structuredClone(store.jobs[0]);
+  job.id = '22222222-2222-4222-8222-222222222222';
+  job.status = 'draft'; job.applicationDeadline = '2099-01-01T00:00:00Z';
+  store.jobs.push(job);
+  store.workspaces.set('hot-test', { role: 'recruiter', csrf: '', companyId: job.company.id });
+  const subscription = subscriptions.readMockSubscription('hot-test');
+  subscription.quotas = { HOT_POSTS: { limit: 2, remaining: 2, used: 0 } };
+  subscription.expiresAt = '2099-01-01T00:00:00Z';
+  vi.spyOn(subscriptions, 'readMockSubscription').mockReturnValue(subscription);
+  expect(mockHotJob(request('POST'), 'another-company', job.id, 'key').status).toBe(404);
+  expect(mockHotJob(request('POST'), 'hot-test', job.id, 'key').status).toBe(412);
+  job.status = 'open';
+  expect((await mockHotJob(request('POST'), 'hot-test', job.id, 'key').json()).status).toBe('PENDING');
+  const granted = await mockHotJob(request(), 'hot-test', job.id, null).json();
+  expect(granted.status).toBe('GRANTED');
+  expect(job.isHot).toBe(true);
+  expect(await mockHotJob(request('POST'), 'hot-test', job.id, 'key').json()).toEqual(granted);
+  job.isHot = false;
+  expect(await mockHotJob(request('POST'), 'hot-test', job.id, 'new-key').json()).toEqual(granted);
+  expect(job.isHot).toBe(true);
+  const other = { ...job, id: '33333333-3333-4333-8333-333333333333', isHot: false };
+  store.jobs.push(other);
+  expect(mockHotJob(request('POST'), 'hot-test', other.id, 'key').status).toBe(409);
+  mockHotJob(request('POST'), 'hot-test', other.id, 'second-job');
+  expect(await mockHotJob(request(), 'hot-test', other.id, null).json()).toMatchObject({ status: 'GRANTED' });
+  expect(job.isHot).toBe(true);
+  expect(other.isHot).toBe(true);
+  const third = { ...job, id: '44444444-4444-4444-8444-444444444444', isHot: false };
+  store.jobs.push(third);
+  mockHotJob(request('POST'), 'hot-test', third.id, 'third-job');
+  expect(await mockHotJob(request(), 'hot-test', third.id, null).json()).toMatchObject({ status: 'REJECTED', errorCode: 'HOT_POST_QUOTA_EXCEEDED' });
+  expect(job.isHot).toBe(true);
+  expect(other.isHot).toBe(true);
+});

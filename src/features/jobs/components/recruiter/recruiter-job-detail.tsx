@@ -12,6 +12,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
 import { Modal, ModalContent } from '@/components/ui/modal';
+import { canChangeJobStatus } from '../../utils/job-status';
 import type { RecruiterJobView } from '../../utils/job-view';
 import { JobManagementActions } from './job-management-actions';
 import { TextList } from '../job-text-list';
@@ -92,7 +93,7 @@ export function RecruiterJobDetail({ job }: { job: RecruiterJobView }) {
               <Pause size={14} />{t('pauseJob')}
             </Button>
           )}
-          {(status === 'paused' || status === 'closed') && (
+          {canChangeJobStatus(status, 'reopen', job.postingStatus) && (
             <Button variant="outline" disabled={mutation.isPending} onClick={() => openConfirmation('reopen')}>
               <Play size={14} />{t('reopenJob')}
             </Button>
@@ -121,7 +122,7 @@ export function RecruiterJobDetail({ job }: { job: RecruiterJobView }) {
         <Modal open onOpenChange={open => { if (!open && !mutation.isPending) setConfirmation(null); }}>
           <ModalContent
             title={t('detailConfirmTitle')}
-            description={t('detailConfirmDescription')}
+            description={confirmation === 'close' && job.postingStatus ? formText('closePermanent') : t('detailConfirmDescription')}
             className="max-w-md"
             footer={<>
               <Button variant="outline" disabled={mutation.isPending} onClick={() => setConfirmation(null)}>{t('cancel')}</Button>

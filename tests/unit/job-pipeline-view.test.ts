@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterJobPipeline, jobPipelineCounts, reconcileJobPipeline } from '@/features/applications/job-pipeline-view';
+import { filterJobPipeline, jobPipelineCounts, reconcileJobApplicant, reconcileJobPipeline } from '@/features/applications/job-pipeline-view';
 import type { JobApplicant } from '@/features/applications/types';
 
 const base: JobApplicant = { id: '1', applicantId: '1', jobId: '1', resumeId: '1', appliedAt: '2026-11-29T08:00:00Z', version: 0, status: 'submitted' };
@@ -25,6 +25,11 @@ describe('job pipeline overview and search', () => {
 });
 
 describe('job pipeline search projection consistency', () => {
+    it('retains a confirmed detail version while a refetch returns an older projection', () => {
+        const latest: JobApplicant = { ...items[0], status: 'shortlisted', version: 2 };
+        expect(reconcileJobApplicant(latest, { ...latest, status: 'reviewing', version: 1 })).toBe(latest);
+        expect(reconcileJobApplicant(latest, { ...latest, status: 'interview_scheduled', version: 3 }).version).toBe(3);
+    });
     it('preserves a confirmed status and version when the list still returns an older version', () => {
         const saved: JobApplicant = { ...items[0], status: 'reviewing', version: 1 };
         const result = reconcileJobPipeline([saved, items[1]], items.slice(0, 2));

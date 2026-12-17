@@ -1,4 +1,15 @@
 import type { components } from "@/lib/api/generated/schema";
+import { ApiError } from '@/lib/api/errors';
+
+export function jobApplicantStatusError(error: unknown) {
+    if (error instanceof ApiError) {
+        if (error.code === 'STALE_VERSION') return 'Hồ sơ đã có phiên bản mới. Dữ liệu vừa được làm mới; hãy kiểm tra trạng thái trước khi thao tác lại.';
+        if (error.status === 409) return 'Trạng thái hiện tại không cho phép chuyển sang bước này. Hãy kiểm tra lại hồ sơ.';
+        if (error.status === 403) return 'Bạn không có quyền cập nhật hồ sơ này.';
+        if (error.status === 401) return 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
+    }
+    return 'Chưa xác nhận được cập nhật. Hãy làm mới và kiểm tra trạng thái trước khi thử lại.';
+}
 
 export const JOB_PIPELINE_COPY = {
     heading: 'Bảng theo dõi ứng viên',

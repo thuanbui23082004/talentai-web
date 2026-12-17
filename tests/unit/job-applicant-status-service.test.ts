@@ -56,3 +56,12 @@ it('preserves conflicts and ownership errors without retrying writes', async () 
     expect(JOB_APPLICANT_TRANSITIONS.submitted).toEqual(['reviewing', 'rejected']);
     for (const status of ['hired', 'withdrawn', 'rejected'] as const) expect(JOB_APPLICANT_TRANSITIONS[status]).toEqual([]);
 });
+
+it('preserves a stale-version error so the UI can explain projection lag without exposing upstream details', async () => {
+    network(409);
+    const response = await handleJobApplicantStatus(request(), item.id, base);
+    expect(response.status).toBe(409);
+    const body = await response.json();
+    expect(body.error.code).toBe('STALE_VERSION');
+    expect(JSON.stringify(body)).not.toContain('private backend details');
+});

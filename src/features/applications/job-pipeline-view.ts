@@ -11,8 +11,12 @@ export function reconcileJobPipeline(previous: JobApplicant[] | undefined, incom
     const known = new Map(previous?.map(item => [item.id, item]));
     return incoming.map(item => {
         const current = known.get(item.id);
-        return current && current.version > item.version ? current : item;
+        return reconcileJobApplicant(current, item);
     });
+}
+
+export function reconcileJobApplicant(previous: JobApplicant | undefined, incoming: JobApplicant) {
+    return previous && previous.version > incoming.version ? previous : incoming;
 }
 
 export function jobPipelineCounts(items: JobApplicant[]) {
@@ -25,7 +29,7 @@ function normalizeSearch(value: string) {
     return value.toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
 }
 
-export function filterJobPipeline(items: JobApplicant[], search: string) {
+export function filterJobPipeline<T extends Pick<JobApplicant, "fullName" | "email">>(items: T[], search: string) {
     const query = normalizeSearch(search.trim());
     if (!query) return items;
     return items.filter(item => normalizeSearch(`${item.fullName ?? ''} ${item.email ?? ''}`).includes(query));

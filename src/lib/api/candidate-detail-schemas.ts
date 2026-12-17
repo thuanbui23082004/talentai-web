@@ -141,6 +141,9 @@ export const interviewResultInputSchema = z
     })
     .strict();
 export const interviewSchema = z.object({
+    version: z.number().int().nonnegative().optional(),
+    timezone: z.string().optional(),
+    invitationRevision: z.number().int().nonnegative().optional(),
     id: z.uuid(),
     applicationId: z.uuid(),
     jobId: z.uuid().optional(),

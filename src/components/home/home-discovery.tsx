@@ -3,13 +3,7 @@ import { HomeBannerCarousel } from "./home-banner-carousel";
 import Link from "next/link";
 import {
     ArrowRight,
-    Banknote,
-    BriefcaseBusiness,
-    ChartNoAxesCombined,
-    Code2,
     Megaphone,
-    Monitor,
-    PencilRuler,
     ShieldCheck,
     Sparkles,
     Store,
@@ -19,17 +13,7 @@ import {
 import type { HomeContent } from "@/lib/home-content";
 import { AvailabilityButton } from "@/components/shared/availability-button";
 import { CompanyCard } from "@/components/shared/company-card";
-
-const categoryIcons = {
-    design: PencilRuler,
-    sales: ChartNoAxesCombined,
-    marketing: Megaphone,
-    finance: Banknote,
-    technology: Monitor,
-    engineering: Code2,
-    business: BriefcaseBusiness,
-    people: UsersRound,
-};
+import { IndustryIllustration } from "./industry-illustration";
 
 export function HomeOpportunityBanner() {
     return (
@@ -120,17 +104,13 @@ export function HomeIndustries({
             </div>
             <div className="mt-7 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
                 {categories.map((category) => {
-                    const Icon = categoryIcons[category.icon];
                     return (
                         <Link
                             key={category.name}
                             href={`/jobs?q=${encodeURIComponent(category.query)}`}
                             className="group border border-border bg-card p-5 transition hover:border-primary hover:bg-primary hover:text-white sm:p-6"
                         >
-                            <Icon
-                                className="size-8 text-brand-bright group-hover:text-white"
-                                strokeWidth={1.7}
-                            />
+                            <IndustryIllustration category={category.icon} />
                             <h3 className="mt-7 text-base font-semibold sm:text-lg">
                                 {category.name}
                             </h3>

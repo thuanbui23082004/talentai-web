@@ -1,6 +1,6 @@
 // Public API của feature
 export { ApplicationsPage } from "./components/applications-page";
-export { useCandidateTracking } from "./hooks/use-candidate-tracking";
+export { useCandidateTracking, useHasApplied } from "./hooks/use-candidate-tracking";
 export { useInterviews } from "./hooks/use-applications";
 export { CandidateApplicationDetail } from "./components/candidate-application-detail";
 export { ApplicationButton, ApplicationDialog } from "./components/application-dialog";
@@ -18,6 +18,8 @@ export { CandidateRequestError } from './errors';
 export { recruiterApplicationKeys } from './query-keys';
 export { candidateError } from './errors';
 export { useRecruiterApplications } from './hooks/use-recruiter-applications';
+export { useApplicantSearch } from './hooks/use-applicant-search';
+export { useJobApplicant } from './hooks/use-recruiter-applications';
 export { useApplicantCv } from './hooks/use-recruiter-applications';
 export { CandidateCvViewer } from './components/recruiter/candidate-cv-viewer';
 export { candidateSearchSchema } from './schemas/recruiter-applications';

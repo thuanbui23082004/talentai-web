@@ -1,58 +1,13 @@
-import { expect, test } from './recruiter-fixture';
-import { z } from 'zod';
-import { interviewSchema } from '@/lib/api/candidate-detail-schemas';
-
-test('record, reload and edit interview results inside the recruitment timeline', async ({ page }, info) => {
-  const applicationId = '00000000-0000-4000-9000-000000000003';
-  const csrf = await page.request.get('/api/bff/auth/csrf');
-  const token = z.object({ csrfToken: z.string() }).parse(await csrf.json()).csrfToken;
-  const created = await page.request.post('/api/bff/recruiter/interviews', { headers: { 'X-CSRF-Token': token }, data: { applicationId, startTime: '2038-05-01T03:00:00Z', endTime: '2038-05-01T04:00:00Z', mode: 'offline', location: 'Văn phòng kiểm thử', sendInvitation: false } });
-  expect(created.status()).toBe(201);
-  const interview = interviewSchema.parse(await created.json());
-  await page.goto(`/recruiter/candidates/${applicationId}`);
-  const panel = page.getByRole('region', { name: 'Kết quả phỏng vấn', exact: true });
-  const pipeline = page.locator('.candidate-pipeline');
-  const before = await pipeline.innerText();
-  // Select the created interview even when other tests add later appointments.
-  const first = panel.locator(`[data-interview-id="${interview.id}"]`);
-  await first.getByRole('button', { name: 'Ghi kết quả', exact: true }).click();
-  await first.getByRole('button', { name: 'Lưu kết quả', exact: true }).click();
-  await expect(first.getByRole('alert')).toContainText('Vui lòng chọn kết quả');
-  await first.getByRole('combobox', { name: 'Kết quả', exact: true }).click();
-  await page.getByRole('option', { name: 'Cần phỏng vấn thêm', exact: true }).click();
-  await first.getByRole('textbox', { name: 'Nhận xét phỏng vấn' }).fill('Cần thêm vòng trao đổi về dự án.');
-  await first.getByRole('button', { name: 'Lưu kết quả', exact: true }).click();
-  await expect(panel.getByRole('status')).toHaveText('Đã lưu kết quả phỏng vấn.');
-  expect(await pipeline.innerText()).toBe(before);
-  await page.reload();
-  await expect(first).toContainText('Cần phỏng vấn thêm');
-  await expect(first).toContainText('Cần thêm vòng trao đổi về dự án.');
-  await first.getByRole('button', { name: 'Chỉnh sửa kết quả', exact: true }).click();
-  await expect(first.getByRole('textbox', { name: 'Nhận xét phỏng vấn' })).toHaveValue('Cần thêm vòng trao đổi về dự án.');
-  await first.getByRole('combobox', { name: 'Kết quả', exact: true }).click();
-  await page.getByRole('option', { name: 'Đạt', exact: true }).click();
-  await first.getByRole('button', { name: 'Lưu kết quả', exact: true }).click();
-  await expect(first.locator('.interview-result-badge')).toHaveText('Đạt');
-  const result = await page.request.get(`/api/bff/recruiter/applications/${applicationId}/interviews`);
-  const list = z.object({ items: z.array(interviewSchema) }).parse(await result.json());
-  expect(list.items.find(value => value.id === interview.id)).toMatchObject({ status: 'completed', result: 'passed' });
-  await panel.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: info.outputPath('interview-results-desktop.png') });
-  await page.setViewportSize({ width: 360, height: 800 });
-  await panel.scrollIntoViewIfNeeded();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await page.screenshot({ path: info.outputPath('interview-results-mobile.png') });
+import { test, expect } from './interview-fixture';
+test('records internal results, persists changes and displays the audit', async ({ page }, info) => {
+    const id = '91000000-0000-4000-8000-000000000006'; await page.goto(`/recruiter/interviews/${id}`); await page.getByRole('tab', { name: 'Đánh giá & ghi chú' }).click();
+    await expect(page.getByText('Chỉ nhà tuyển dụng có quyền mới xem được', { exact: true })).toBeVisible(); await page.getByRole('radio', { name: 'Cần đánh giá thêm' }).click(); await page.getByLabel('Ghi chú nội bộ').fill('Cần thêm một vòng trao đổi về dự án.');
+    const saved = page.waitForResponse(response => response.url().endsWith('/result') && response.request().method() === 'PUT'); await page.getByRole('button', { name: 'Lưu kết quả', exact: true }).click(); const response = await saved; expect(response.status()).toBe(200); expect(await response.json()).toMatchObject({ status: 'completed', result: 'need_more' });
+    await page.reload(); await page.getByRole('tab', { name: 'Đánh giá & ghi chú' }).click(); await expect(page.getByRole('radio', { name: 'Cần đánh giá thêm' })).toHaveAttribute('aria-checked', 'true'); await expect(page.getByLabel('Ghi chú nội bộ')).toHaveValue('Cần thêm một vòng trao đổi về dự án.');
+    await page.screenshot({ path: info.outputPath('interview-result-desktop.png'), fullPage: true }); await page.getByRole('tab', { name: 'Lịch sử', exact: true }).click(); await expect(page.locator('.iw-history')).toContainText('Ghi kết quả phỏng vấn');
 });
-
-test('interview timeline offers retry and handles an empty list', async ({ page }) => {
-  const id = '00000000-0000-4000-9000-000000000004';
-  const url = `**/api/bff/recruiter/applications/${id}/interviews`;
-  await page.route(url, route => route.fulfill({ status: 500, json: { error: { code: 'INTERNAL_ERROR' } } }));
-  await page.goto(`/recruiter/candidates/${id}`);
-  const panel = page.getByRole('region', { name: 'Kết quả phỏng vấn', exact: true });
-  await expect(panel.getByRole('alert')).toContainText('Không thể tải hoặc lưu kết quả');
-  await page.unroute(url);
-  await page.route(url, route => route.fulfill({ status: 200, json: { items: [] } }));
-  await panel.getByRole('button', { name: 'Thử lại', exact: true }).click();
-  await expect(panel).toContainText('Chưa có lịch phỏng vấn.');
+test('blocks premature results and preserves notes on stale-version conflicts', async ({ page }) => {
+    await page.goto('/recruiter/interviews/91000000-0000-4000-8000-000000000002'); await page.getByRole('tab', { name: 'Đánh giá & ghi chú' }).click(); await expect(page.getByRole('button', { name: 'Lưu kết quả', exact: true })).toBeDisabled();
+    const id = '91000000-0000-4000-8000-000000000006'; await page.goto(`/recruiter/interviews/${id}`); await page.getByRole('tab', { name: 'Đánh giá & ghi chú' }).click(); await page.getByRole('radio', { name: 'Đạt yêu cầu' }).click(); await page.getByLabel('Ghi chú nội bộ').fill('Ghi chú đang chỉnh sửa vẫn được giữ.');
+    await page.route(`**/recruiter/interviews/${id}/result`, route => route.fulfill({ status: 409, json: { error: { code: 'CONFLICT' } } })); await page.getByRole('button', { name: 'Lưu kết quả', exact: true }).click(); await expect(page.getByRole('tabpanel').getByRole('alert')).toContainText('Lịch vừa thay đổi'); await expect(page.getByLabel('Ghi chú nội bộ')).toHaveValue('Ghi chú đang chỉnh sửa vẫn được giữ.');
 });

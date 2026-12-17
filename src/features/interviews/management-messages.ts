@@ -9,6 +9,7 @@ export const interviewManagementMessages = { Interviews: {
   loading: 'Đang tải lịch phỏng vấn', retry: 'Thử lại', previous: 'Trước', next: 'Sau', today: 'Tháng này', page: 'Trang {page}/{total}', total: '{count} buổi phỏng vấn',
   candidate: 'Ứng viên', job: 'Vị trí tuyển dụng', time: 'Thời gian', view: 'Xem chi tiết', back: 'Quay lại lịch phỏng vấn', profile: 'Xem hồ sơ ứng viên',
   round: 'Vòng phỏng vấn', unnamed: 'Buổi phỏng vấn', unknown: 'Chưa cung cấp',
+  futureTimeRequired: 'Vui lòng chọn thời gian trong tương lai để đặt lịch phỏng vấn.',
   online: 'Trực tuyến', offline: 'Trực tiếp', mode: 'Hình thức', location: 'Địa điểm', meetingUrl: 'Liên kết cuộc họp', join: 'Mở liên kết cuộc họp',
   interviewers: 'Người phỏng vấn', message: 'Nội dung lời mời', start: 'Bắt đầu (giờ Việt Nam)', end: 'Kết thúc (giờ Việt Nam)',
   edit: 'Sửa lịch', save: 'Lưu thay đổi', saving: 'Đang xử lý…', cancelEdit: 'Hủy thay đổi',

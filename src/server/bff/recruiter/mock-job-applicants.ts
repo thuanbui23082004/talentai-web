@@ -13,6 +13,10 @@ type Applicant = components['schemas']['JobApplicant'];
 const mockState = globalThis as typeof globalThis & { jobApplicantUpdates?: Map<string, Pick<Applicant, 'status' | 'version'>> };
 const updates = mockState.jobApplicantUpdates ??= new Map();
 
+export function mockApplicationStatus(id: string) {
+    return updates.get(id)?.status ?? getRecruiterApplicationStore().find(item => item.id === id)?.status;
+}
+
 export function mockJobApplicants(user: components['schemas']['User'], jobId: string, query: z.infer<typeof jobApplicantQuerySchema>, scenario?: string | null) {
     const store = getRecruiterMockStore();
     const companyId = store.workspaces.get(user.id)?.companyId ?? user.companyId ?? getMockAccounts().get(user.id)?.user.companyId;
@@ -43,7 +47,8 @@ export async function updateMockJobApplicantStatus(user: components['schemas']['
     const response = await mockJobApplicationDetail(user, id, 'detail');
     if (!response.ok) return response;
     const item: Applicant = await response.json();
-    if (item.version !== values.version || !JOB_APPLICANT_TRANSITIONS[item.status].includes(values.status)) return apiError(409, 'CONFLICT', 'Hồ sơ đã thay đổi hoặc chuyển trạng thái không hợp lệ.');
+    if (item.version !== values.version) return apiError(409, 'STALE_VERSION', 'Hồ sơ đã được cập nhật ở phiên bản mới hơn.');
+    if (!JOB_APPLICANT_TRANSITIONS[item.status].includes(values.status)) return apiError(409, 'CONFLICT', 'Chuyển trạng thái không hợp lệ.');
     const update = { status: values.status, version: item.version + 1 };
     updates.set(id, update);
     return Response.json({ ...item, ...update }, { headers: { 'Cache-Control': 'private, no-store' } });

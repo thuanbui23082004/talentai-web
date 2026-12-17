@@ -38,30 +38,30 @@ describe("candidate applications", () => {
         for (const path of ["?status=bad", "?sort=bad", "?page=0", "?pageSize=101", "?unsupported=true"]) expect((await call(`/applications${path}`)).status).toBe(422);
     });
     it("serves interview examples and protects candidate data", async () => {
-        expect(await (await call("/candidate/interviews?pageSize=1")).json()).toEqual(interviewExample);
+        expect(await (await call("/candidate/interviews?pageSize=1&from=2026-12-14&to=2026-12-14")).json()).toEqual(interviewExample);
         expect((await call("/applications", { headers: { cookie: "" } })).status).toBe(401);
         const recruiter = issueSession(getAuthStore().accounts.get("recruiter@example.com")!.user);
         expect((await call("/candidate/interviews", {}, recruiter)).status).toBe(403);
         expect((await call("/applications", {}, recruiter)).status).toBe(403);
         expect((await (await call("/applications", { headers: { "x-mock-scenario": "empty" } })).json()).items).toEqual([]);
-        expect((await call("/candidate/interviews", { headers: { "x-mock-scenario": "error" } })).status).toBe(500);
+        expect((await call("/candidate/interviews", { headers: { "x-mock-scenario": "error" } })).status).toBe(503);
     });
     it("confirms invitations with CSRF, rejects duplicates and isolates accounts", async () => {
         const path = `/candidate/interviews/${mockApplicationInterviews[0].id}/respond`;
-        const body = { response: "accepted" };
+        const body = { response: "accepted", version: 0, invitationRevision: 1 };
         expect((await call(path, { method: "POST", body })).status).toBe(403);
-        const headers = { "x-csrf-token": session.csrf };
+        const headers = { "x-csrf-token": session.csrf, 'Content-Type': 'application/json' };
         expect((await call(path, { method: "POST", body, headers: { ...headers, origin: "https://evil.example" } })).status).toBe(403);
         expect((await call(path, { method: "POST", body, headers: { ...headers, "sec-fetch-site": "cross-site" } })).status).toBe(403);
         expect((await call(path, { method: "POST", body: { response: "bad" }, headers })).status).toBe(422);
         expect((await (await call(path, { method: "POST", body, headers })).json()).invitationStatus).toBe("accepted");
         expect((await call(path, { method: "POST", body, headers })).status).toBe(409);
-        expect((await (await call("/candidate/interviews?invitationStatus=pending")).json()).items).toEqual([]);
-        const first = await (await call("/candidate/interviews")).json(); expect(first.items[0].invitationStatus).toBe("accepted");
+        expect((await (await call("/candidate/interviews?invitationStatus=pending")).json()).items.some((item: { id: string }) => item.id === mockApplicationInterviews[0].id)).toBe(false);
+        const first = await (await call(`/candidate/interviews/${mockApplicationInterviews[0].id}`)).json(); expect(first.invitationStatus).toBe("accepted");
         const original = getAuthStore().accounts.get("candidate@example.com")!;
         const user = { ...original.user, id: "30000000-0000-4000-8000-000000000099", email: "second@example.com" };
         getAuthStore().accounts.set(user.email, { ...original, user });
         const other = issueSession(user);
-        expect((await (await call("/candidate/interviews", {}, other)).json()).items[0].invitationStatus).toBe("pending");
+        expect((await (await call(`/candidate/interviews/${mockApplicationInterviews[0].id}`, {}, other)).json()).invitationStatus).toBe("pending");
     });
 });

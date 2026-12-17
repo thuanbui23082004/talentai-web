@@ -1,4 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
+import { startSubscriptionAuthServer } from '../support/subscription-auth-server';
+
+let closeAuth: (() => Promise<void>) | undefined;
+test.beforeAll(async () => {
+  if (process.env.SUBSCRIPTION_E2E_AUTH_STUB === '1') closeAuth = await startSubscriptionAuthServer({ role: 'ADMIN' });
+});
+test.afterAll(async () => { await closeAuth?.(); });
 test.setTimeout(90000);
 async function login(page: Page) {
   await page.goto('/admin/login');
@@ -13,7 +20,7 @@ async function confirmAction(page: Page, name: string, reason: string) {
   await page.getByLabel('Ghi chú / lý do xử lý', { exact: true }).fill(reason);
   await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
   await page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Đã cập nhật trạng thái doanh nghiệp' })).toBeVisible();
+  await expect(page.locator('.ui-toast').filter({ hasText: 'Đã cập nhật trạng thái doanh nghiệp' }).first()).toBeVisible();
 }
 test('company list, document preview/download, verification, suspension and restoration', async ({ page }, info) => {
   await page.goto('/admin/companies'); await expect(page).toHaveURL(/\/admin\/login$/, { timeout: 30000 });
@@ -27,6 +34,7 @@ test('company list, document preview/download, verification, suspension and rest
   await expect(page.getByText('Trang 2 / 2', { exact: true })).toBeVisible();
   await page.getByLabel('Tìm kiếm doanh nghiệp', { exact: true }).fill('0000000001');
   await page.getByLabel('Trạng thái xác minh', { exact: true }).selectOption('pending');
+  await expect(page).toHaveURL(url => url.searchParams.get('q') === '0000000001' && url.searchParams.get('verificationStatus') === 'pending');
   await expect(page.locator('.admin-companies-table tbody tr')).toHaveCount(1);
   await page.screenshot({ path: info.outputPath('companies-desktop.png'), fullPage: true });
   await page.getByRole('link', { name: 'Xem chi tiết', exact: true }).click();
@@ -36,13 +44,26 @@ test('company list, document preview/download, verification, suspension and rest
   const download = page.waitForEvent('download'); await page.getByRole('link', { name: 'Tải giấy tờ', exact: true }).click();
   expect((await download).suggestedFilename()).toMatch(/\.pdf$/);
   await page.getByRole('button', { name: 'Đóng giấy tờ', exact: true }).click();
-  await page.getByRole('button', { name: 'Duyệt xác minh', exact: true }).click();
+  const verify = page.getByRole('button', { name: 'Duyệt xác minh', exact: true });
+  const lookup = page.getByRole('button', { name: 'Tra cứu mã số thuế' });
+  await expect(verify).toBeDisabled();
+  await lookup.click();
+  await expect(verify).toBeEnabled();
+  await page.route('**/api/bff/admin/companies/*/tax-lookup', route => route.fulfill({ status: 503, json: { error: { code: 'SERVICE_UNAVAILABLE' } } }), { times: 1 });
+  await lookup.click();
+  await expect(page.locator('.admin-company-tax [role=alert]')).toBeVisible();
+  await expect(verify).toBeDisabled();
+  await expect(page.locator('.admin-company-tax dl')).toHaveCount(0);
+  await lookup.click();
+  await verify.click();
   await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
   await expect(page.getByText('Vui lòng nhập ghi chú hoặc lý do.', { exact: true })).toBeVisible();
   await page.getByLabel('Ghi chú / lý do xử lý', { exact: true }).fill('Đã đối chiếu hồ sơ giả lập');
   await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
   await page.screenshot({ path: info.outputPath('company-confirm-desktop.png'), fullPage: true });
+  const approval = page.waitForRequest(request => request.url().endsWith('/verify'));
   await page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
+  expect((await approval).postDataJSON()).toMatchObject({ taxCode: '0000000001' });
   await expect(page.locator('.admin-users-heading .admin-badge')).toHaveText('Đã xác minh');
   await confirmAction(page, 'Đình chỉ doanh nghiệp', 'Kiểm tra vi phạm mẫu');
   await expect(page.locator('.admin-users-heading .admin-badge')).toHaveText('Đang đình chỉ');
@@ -62,6 +83,30 @@ test('company list, document preview/download, verification, suspension and rest
   await page.goto('/admin/dashboard');
   await expect(page.locator('.admin-tasks .admin-task').filter({ hasText: 'Doanh nghiệp chờ xác minh' }).locator('strong')).toHaveText(String(before - 1));
   await expect(page.locator('.admin-activity tbody tr').first()).toContainText('Khôi phục doanh nghiệp');
+});
+
+test('requires a matching active tax code and a reviewed document before approval on mobile', async ({ page }, info) => {
+  await login(page);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/admin/companies/00000000-0000-4000-8000-000000004010');
+  const verify = page.getByRole('button', { name: 'Duyệt xác minh', exact: true });
+  const lookup = page.getByRole('button', { name: 'Tra cứu mã số thuế' });
+  const path = '**/api/bff/admin/companies/*/tax-lookup';
+  for (const tax of [{ taxCode: '0000000011', isActive: false }, { taxCode: '0000000012', isActive: true }]) {
+    await page.route(path, route => route.fulfill({ json: { ...tax, name: 'Công ty mẫu' } }), { times: 1 });
+    await lookup.click();
+    await expect(page.locator('.admin-company-tax [role=status]')).toContainText(tax.isActive ? 'không khớp' : 'không hoạt động');
+    await expect(verify).toBeDisabled();
+  }
+  await lookup.click();
+  await expect(page.locator('.admin-company-tax [role=status]')).toContainText('Mã số thuế khớp');
+  await expect(verify).toBeDisabled();
+  await page.getByRole('button', { name: /^Xem giấy tờ/ }).click();
+  await expect(page.getByTitle('Nội dung giấy tờ xác minh')).toHaveAttribute('src', /^blob:/);
+  await page.getByRole('button', { name: 'Duyệt tài liệu' }).click();
+  await expect(verify).toBeEnabled();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.locator('.admin-company-tax').screenshot({ path: info.outputPath('tax-mobile.png') });
 });
 test('empty search, API retry, document failure and rejection with preserved reason', async ({ page }) => {
   await login(page); await page.goto('/admin/companies');
@@ -85,7 +130,7 @@ test('empty search, API retry, document failure and rejection with preserved rea
   await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
   await page.route('**/api/bff/admin/companies/*/reject', route => route.fulfill({ status: 500, json: { error: { code: 'INTERNAL_ERROR' } } }));
   await page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
-  await expect(page.locator('.admin-access-panel [role=alert]')).toContainText('Không thể cập nhật doanh nghiệp');
+  await expect(page.locator('.ui-toast').filter({ hasText: 'Không thể cập nhật doanh nghiệp' })).toBeVisible();
   await page.getByRole('button', { name: 'Sửa nội dung', exact: true }).click();
   await expect(page.getByLabel('Ghi chú / lý do xử lý', { exact: true })).toHaveValue('Hồ sơ mẫu cần bổ sung');
   await page.unroute('**/api/bff/admin/companies/*/reject');

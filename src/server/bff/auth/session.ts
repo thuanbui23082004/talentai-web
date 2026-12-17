@@ -8,8 +8,8 @@ import { AuthServiceError, authRetryAfter } from './service-error';
 // Server Components can read cookies but must not rotate/write them.
 // React memoizes only within one Server Component render. Independent route
 // handlers still verify with Java; no identity survives into a new request.
-const readVerifiedProfile = cache(async (backend: string, access: string) => {
-    const upstream = await callAuth(backend, "me", undefined, access);
+const readVerifiedProfile = cache(async (backend: string, access: string, batchProfileRead = false) => {
+    const upstream = await callAuth(backend, "me", undefined, access, { batchProfileRead });
     if ([401, 403].includes(upstream.status)) return null;
     if (!upstream.ok) throw new AuthServiceError(upstream.status === 429 ? 429 : 503, authRetryAfter(upstream.headers.get('Retry-After'), upstream.status === 429 ? 60 : 5));
     const result = profileSchema.parse(await upstream.json());
@@ -24,14 +24,14 @@ export async function readServerSession(cookieHeader: string | null) {
 
 // Request context for business adapters. No identity cache spans requests.
 export async function readRequestIdentity(request: Request) {
-    const cookieHeader = request.headers.get("cookie");
-    const user = await readServerSession(cookieHeader);
+    const cookies = readAuthCookies(request.headers.get("cookie"));
+    if (!cookies.access) return null;
+    const user = await readVerifiedProfile(getAuthApiUrl(), cookies.access, request.method === "GET");
     if (!user) return null;
-    const cookies = readAuthCookies(cookieHeader);
     return {
         user,
         userId: user.id,
-        access: cookies.access!,
+        access: cookies.access,
         csrf: csrfTokenFor(cookies),
     };
 }

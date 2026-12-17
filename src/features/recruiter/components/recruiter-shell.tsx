@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { NextIntlClientProvider, useTranslations } from "next-intl";
 import { useState } from "react";
@@ -14,11 +13,11 @@ import {
     ContactRound,
     LayoutDashboard,
     Menu,
-    MessageCircle,
     ShoppingBasket,
     UsersRound,
 } from "lucide-react";
 import { RecruiterAccountMenu } from "./recruiter-account-menu";
+import { BrandLogo } from "@/components/shared/brand-logo";
 import { RecruiterHeaderSearch } from "@/features/recruiter/components/recruiter-header-search";
 import { Button } from "@/components/ui/button";
 import { Modal, ModalContent } from "@/components/ui/modal";
@@ -28,7 +27,6 @@ import {
     recruiterCandidateMessages,
     candidateDetailMessages,
 } from "@/features/applications";
-import { QueryProvider } from "@/providers/query-provider";
 import { settingsMessages } from "@/features/account";
 import { recruiterAnalysisMessages } from "@/features/matching";
 import { interviewResultMessages } from "@/features/interviews";
@@ -36,11 +34,13 @@ import { interviewManagementMessages } from "@/features/interviews";
 import { recruiterStatsMessages } from "@/features/recruiter-stats";
 import { recruiterServiceMessages } from "@/features/recruiter-services";
 import { recruiterHelpMessages } from "@/features/recruiter-help";
+import { ChatConnection, ChatLink } from "@/features/chat";
 import { inboxMessages } from "@/features/inbox";
 import { RecruiterNotificationButton } from "@/features/notifications";
 import "./recruiter.css";
 import "./recruiter-layout.css";
 import "./recruiter-theme.css";
+import "./recruiter-header.css";
 
 function RecruiterNavigation({ onNavigate }: { onNavigate?: () => void }) {
     const t = useTranslations("Recruiter");
@@ -182,13 +182,7 @@ function Shell({ children }: { children: React.ReactNode }) {
                         className="recruiter-brand"
                         aria-label={t("brand")}
                     >
-                        <Image
-                            src="/logo/image%201.png"
-                            alt={t("brand")}
-                            width={180}
-                            height={181}
-                            priority
-                        />
+                        <BrandLogo light />
                     </Link>
                     <nav
                         className="recruiter-header-nav"
@@ -234,19 +228,13 @@ function Shell({ children }: { children: React.ReactNode }) {
                     </nav>
                     <div className="header-spacer" />
                     <RecruiterHeaderSearch />
-                    <Link
-                        prefetch={false}
-                        className="header-message-icon"
-                        href="/recruiter/inbox"
-                        aria-label={t("messages")}
-                        aria-current={
-                            pathname === "/recruiter/inbox" ? "page" : undefined
-                        }
-                    >
-                        <MessageCircle size={15} />
-                    </Link>
-                    <RecruiterNotificationButton />
-                    <RecruiterAccountMenu />
+                    <div className="recruiter-header-actions">
+                        <div className="recruiter-header-utilities" aria-label="Tin nhắn và thông báo">
+                            <ChatLink className="header-message-icon" />
+                            <RecruiterNotificationButton />
+                        </div>
+                        <RecruiterAccountMenu />
+                    </div>
                 </header>
                 <div className="recruiter-body">
                     <aside
@@ -351,9 +339,7 @@ export function RecruiterShell({ children }: { children: React.ReactNode }) {
             }}
             timeZone="Asia/Ho_Chi_Minh"
         >
-            <QueryProvider>
-                <Shell>{children}</Shell>
-            </QueryProvider>
+            <ChatConnection><Shell>{children}</Shell></ChatConnection>
         </NextIntlClientProvider>
     );
 }

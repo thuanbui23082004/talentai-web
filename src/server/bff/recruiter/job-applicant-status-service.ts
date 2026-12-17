@@ -24,7 +24,12 @@ export async function handleJobApplicantStatus(request: Request, id: string, bas
         if (response.status === 401) return apiError(401, 'SESSION_EXPIRED', 'Phiên đăng nhập đã hết hạn.');
         if (response.status === 403) return apiError(403, 'FORBIDDEN', 'Bạn không có quyền cập nhật hồ sơ này.');
         if (response.status === 404) return apiError(404, 'NOT_FOUND', 'Hồ sơ không tồn tại hoặc không thuộc công ty của bạn.');
-        if (response.status === 409) return apiError(409, 'CONFLICT', 'Hồ sơ đã thay đổi hoặc không thể chuyển sang bước này. Vui lòng tải lại.');
+        if (response.status === 409) {
+            const failure = z.object({ error: z.object({ code: z.string() }) }).safeParse(await response.json().catch(() => null));
+            return failure.success && failure.data.error.code === 'STALE_VERSION'
+                ? apiError(409, 'STALE_VERSION', 'Hồ sơ đã được cập nhật ở phiên bản mới hơn. Hãy tải và kiểm tra lại trạng thái.')
+                : apiError(409, 'CONFLICT', 'Trạng thái hiện tại không cho phép chuyển sang bước này. Hãy kiểm tra lại hồ sơ.');
+        }
         if ([400, 422].includes(response.status)) return apiError(422, 'VALIDATION_FAILED', 'Trạng thái hoặc phiên bản hồ sơ không hợp lệ.');
         if (!response.ok) throw new Error('Application service unavailable');
         const { data } = z.object({ success: z.literal(true), data: upstreamJobApplicantSchema }).parse(await response.json());

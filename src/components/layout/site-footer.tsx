@@ -49,7 +49,7 @@ export function SiteFooter() {
                             </li>
                             <li>
                                 <Link
-                                    href="/#news"
+                                    href="/cam-nang-nghe-nghiep"
                                     className="hover:text-white hover:underline"
                                 >
                                     Cẩm nang nghề nghiệp

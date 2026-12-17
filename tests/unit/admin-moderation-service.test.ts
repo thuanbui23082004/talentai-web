@@ -40,6 +40,7 @@ beforeEach(()=>{
     if(url.pathname.endsWith(`/admin/jobs/${jobId}`))return service(job);
     if(url.pathname.endsWith('/history')&&url.pathname.includes('/jobs/'))return service(page([{id:logId,jobPostId:jobId,actorId:adminId,action:'UNHIDE',reason:'Test reason',createdAt:when}]));
     if(url.pathname.endsWith('/admin/companies'))return service({content:[company],page:0,size:100,totalElements:1,totalPages:1});
+    if(url.pathname.endsWith(`/admin/companies/${companyId}`))return service(company);
     if(url.pathname.endsWith('/skills'))return service([{skillId:42,skillName:'TypeScript'}]);
     if(url.pathname.endsWith('/documents'))return service([]);
     return new Response(null,{status:404});

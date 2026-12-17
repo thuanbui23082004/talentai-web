@@ -3,6 +3,8 @@ import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { recruiterApplicationKeys } from '@/features/applications/query-keys';
 import { getApplicantCv, listRecruiterApplications, listJobApplicants, getJobApplicant, getJobApplicantResume, getJobApplicantCv, type JobApplicantFilters } from '@/features/applications/services/recruiter-applications';
 import { useSession } from '@/features/auth';
+import { reconcileJobApplicant } from '../job-pipeline-view';
+import type { JobApplicant } from '../types';
 import type { RecruiterApplicationQuery } from '@/features/applications/schemas/recruiter-applications';
 export function useRecruiterApplications(query: RecruiterApplicationQuery, enabled = true) {
   return useQuery({ queryKey: recruiterApplicationKeys.list(query), queryFn: () => listRecruiterApplications(query), enabled, retry: false, placeholderData: keepPreviousData });
@@ -14,7 +16,7 @@ export function useJobApplicants(jobId: string, query: JobApplicantFilters, enab
 }
 export function useJobApplicant(id: string) {
   const { user } = useSession();
-  return useQuery({ queryKey: recruiterApplicationKeys.jobApplicant(user?.id, id), queryFn: ({ signal }) => getJobApplicant(id, signal), enabled: user?.role === 'recruiter', retry: false });
+  return useQuery({ queryKey: recruiterApplicationKeys.jobApplicant(user?.id, id), queryFn: ({ signal }) => getJobApplicant(id, signal), enabled: !!id && user?.role === 'recruiter', retry: false, structuralSharing: (previous, incoming) => reconcileJobApplicant(previous as JobApplicant | undefined, incoming as JobApplicant) });
 }
 export function useJobApplicantResume(id: string, enabled = true) {
   const { user } = useSession();

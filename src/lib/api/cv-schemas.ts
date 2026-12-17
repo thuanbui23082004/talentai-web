@@ -1,4 +1,9 @@
 import { z } from "zod";
+import type { components } from "./generated/schema";
+
+export const cvRenameSchema = z.object({
+    title: z.string().trim().min(1, "Vui lòng nhập tên CV.").max(200, "Tên CV không được vượt quá 200 ký tự."),
+}).strict() satisfies z.ZodType<components["schemas"]["CvRenameRequest"]>;
 
 export const CV_FILE_ACCEPT = ".pdf,.docx";
 export const CV_MAX_SIZE = 5 * 1024 * 1024;

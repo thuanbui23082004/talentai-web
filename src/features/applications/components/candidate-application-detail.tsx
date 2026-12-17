@@ -5,17 +5,23 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowLeft, ArrowUpRight, BriefcaseBusiness, CalendarDays, Check, Clock3, FileText, RefreshCw } from "lucide-react";
-import { Button } from "@/components/ui";
+import { Button, useToast } from "@/components/ui";
+import { Modal, ModalContent } from "@/components/ui/modal";
+import { ApiError } from "@/lib/api";
 import { FeedbackState } from "@/components/shared/feedback-state";
 import { LoadingState } from "@/components/shared/loading-state";
 import { formatDate, formatTime } from "@/lib/utils";
 import { trackingStages, trackingStatusDescriptions, trackingStatusLabels } from "../candidate-tracking-status";
-import { useCandidateTrackingDetail, useCandidateTrackingHistory } from "../hooks/use-candidate-tracking";
+import { useCandidateTrackingDetail, useCandidateTrackingHistory, useWithdrawApplication } from "../hooks/use-candidate-tracking";
+import { CandidateUpcomingInterviews } from '@/features/interviews';
 
 export function CandidateApplicationDetail({ id }: { id: string }) {
     const [failedLogoUrl, setFailedLogoUrl] = useState<string | null>(null);
     const detail = useCandidateTrackingDetail(id);
     const history = useCandidateTrackingHistory(id);
+    const withdrawal = useWithdrawApplication();
+    const [confirmedVersion, setConfirmedVersion] = useState<number | null>(null);
+    const { toast } = useToast();
     const application = detail.data;
     const isClosed = application?.status === "rejected" || application?.status === "withdrawn";
     const observedStatuses = new Set(history.data?.map(entry => entry.status) ?? []);
@@ -30,8 +36,24 @@ export function CandidateApplicationDetail({ id }: { id: string }) {
     return <div className="candidate-page space-y-6 pb-10">
         <nav aria-label="Điều hướng hồ sơ ứng tuyển" className="flex flex-wrap items-center justify-between gap-3">
             <Link href="/candidate/applications" className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary hover:underline"><ArrowLeft className="size-4" />Danh sách ứng tuyển</Link>
+            {!isClosed && application.status !== "hired" && <Button variant="outline" onClick={() => setConfirmedVersion(application.version)}>Rút hồ sơ</Button>}
             <Button variant="outline" disabled={detail.isFetching || history.isFetching} onClick={() => { void detail.refetch(); void history.refetch(); }}><RefreshCw className="size-4" />Làm mới</Button>
         </nav>
+        {confirmedVersion !== null && <Modal open onOpenChange={open => { if (!open && !withdrawal.isPending) setConfirmedVersion(null); }}>
+            <ModalContent title="Rút hồ sơ ứng tuyển?" description={`Bạn sẽ ngừng ứng tuyển vị trí ${application.jobTitle || "này"}. Bạn không thể hoàn tác sau khi rút.`}
+                footer={<>
+                    <Button variant="outline" disabled={withdrawal.isPending} onClick={() => setConfirmedVersion(null)}>Hủy</Button>
+                    <Button variant="destructive" loading={withdrawal.isPending} onClick={() => {
+                        withdrawal.mutate({ id, version: confirmedVersion }, {
+                            onSuccess: () => toast({ title: "Đã rút hồ sơ ứng tuyển" }),
+                            onError: error => toast({ variant: "error", title: error instanceof ApiError && error.status === 409
+                                ? "Trạng thái hồ sơ đã thay đổi. Vui lòng kiểm tra lại."
+                                : "Chưa xác nhận được kết quả rút hồ sơ. Vui lòng kiểm tra lại trạng thái." }),
+                            onSettled: () => setConfirmedVersion(null),
+                        });
+                    }}>Xác nhận rút</Button>
+                </>} />
+        </Modal>}
 
         <header className="relative overflow-hidden rounded-2xl bg-[linear-gradient(110deg,var(--brand-deep),var(--primary)_65%,var(--brand-bright))] px-5 py-6 text-white shadow-card sm:px-8">
             <div className="pointer-events-none absolute -top-28 right-16 size-64 rounded-full border-[36px] border-white/5" aria-hidden="true" />
@@ -101,6 +123,7 @@ export function CandidateApplicationDetail({ id }: { id: string }) {
             </section>
 
             <aside className="space-y-5">
+                <CandidateUpcomingInterviews applicationId={application.id} />
                 <section aria-labelledby="file-heading" className="rounded-2xl border border-border bg-card p-5 shadow-card sm:p-6">
                     <h2 id="file-heading" className="text-base font-semibold">Hồ sơ đã gửi</h2>
                     <div className="mt-4 flex items-start gap-3 rounded-xl border border-border bg-muted/20 p-4"><span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-600"><FileText className="size-5" /></span><div className="min-w-0"><p className="break-all text-sm font-medium">{application.resumeFileName ?? "CV đã nộp"}</p><p className="mt-1 text-xs text-muted-foreground">Nộp ngày {formatDate(application.appliedAt)}</p></div></div>
