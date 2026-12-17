@@ -4,8 +4,8 @@ Ngày nghiệm thu: 07/12/2026. Frontend gọi BFF; BFF gọi gateway `http://lo
 
 ## Thứ tự review frontend
 
-1. `src/server/bff/candidate/cv-editor.ts`: giữ kiểm tra session candidate, CSRF và mock; nhánh real chuyển sang adapter mới.
-2. `src/server/bff/candidate/cv-editor-service.ts`: chuyển request/response theo contract hiện có. Giữ nguyên cây content, bỏ envelope `{success,data}`, ánh xạ URL ảnh về BFF và giữ code/details xung đột version. Chỉ retry GET; POST/PUT/DELETE không retry. Không chuyển về dữ liệu mock khi backend lỗi.
+1. `src/server/bff/candidate/cv-editor.ts`: giữ kiểm tra phiên ứng viên và CSRF trước khi gọi adapter.
+2. `src/server/bff/candidate/cv-editor-service.ts`: chuyển request/response theo contract hiện có. Giữ nguyên cây content, bỏ envelope `{success,data}`, ánh xạ URL ảnh về BFF và giữ code/details xung đột version. Chỉ retry GET; POST/PUT/DELETE không retry.
 3. `tests/unit/cv-editor-service.test.ts`: kiểm tra payload giữ nguyên, phân trang, replay, version conflict, CSRF, lỗi backend, URL ảnh và snapshot PDF.
 4. `tests/unit/cv-template-seed-parity.test.ts`: so sánh cả sáu seed bàn giao với template FE hiện tại, bỏ qua UUID node; metadata, content, layout và design phải bằng nhau.
 5. `tests/e2e/cv-editor-real.spec.ts`: nghiệm thu backend/MongoDB thật bằng tài khoản test riêng; CV tạo trong test được xóa sau khi kiểm tra. Chỉ chạy khi `CV_EDITOR_REAL_SMOKE=1`.
@@ -36,7 +36,7 @@ PDF tiếp tục do renderer hiện tại của FE tạo. BFF đọc document đ
 
 ## Chạy và kiểm tra
 
-Môi trường local bật riêng `CV_EDITOR_DATA_MODE=real` trong `.env.local`; `BACKEND_API_URL` vẫn là gateway. `.env.example` giữ mặc định mock cho dev/test. Production luôn dùng adapter backend thật để tránh dữ liệu CV/ảnh chỉ nằm trong RAM của một instance; nếu thiếu `BACKEND_API_URL`, BFF trả 503 thay vì giả lập dữ liệu. Playwright mặc định ép CV về mock, chỉ bật real tường minh khi nghiệm thu.
+Đặt `CV_EDITOR_DATA_MODE=real` trong `.env.local` và trỏ `BACKEND_API_URL` tới gateway. Nếu thiếu `BACKEND_API_URL`, BFF trả 503.
 
 ```powershell
 npm.cmd run typecheck
@@ -44,7 +44,6 @@ npm.cmd run lint
 npm.cmd run test -- --configLoader runner --maxWorkers=2
 npm.cmd run build
 
-# Bộ E2E cũ: CV_EDITOR_DATA_MODE=mock, auth stub của bộ test.
 # Live: gateway/profile/MongoDB thật, không bật auth stub.
 $env:CV_EDITOR_DATA_MODE="real"
 $env:CV_EDITOR_REAL_SMOKE="1"
@@ -53,6 +52,6 @@ npm.cmd run test:e2e -- tests/e2e/cv-editor-real.spec.ts
 
 Đã đạt: 66 test CV backend; 917 unit test FE và 7 test đối chiếu seed chạy bổ sung; toàn bộ 19 E2E editor/template cũ. E2E thật tạo đủ sáu mẫu, replay, lưu/mở lại, xung đột version, avatar, nhân bản có ảnh, PDF, editor desktop/mobile và chặn anonymous. Typecheck/lint và build production đã pass.
 
-Đã chạy lại live E2E trực tiếp trên frontend 5173 sau khi bật real. Ảnh nghiệm thu local ở `tmp/cv-api-live-test-results/`, tách khỏi ảnh bộ E2E mock.
+Đã chạy lại live E2E trực tiếp trên frontend 5173 sau khi bật real. Ảnh nghiệm thu local ở `tmp/cv-api-live-test-results/`.
 
-CV từng tạo trong mock không được tự động nhập vào database thật; bản nháp trình duyệt không bị xóa bởi tích hợp này. Không ghi đè CV hoặc template sẵn có khi chuyển mode.
+Tích hợp giữ lại bản nháp trình duyệt và không ghi đè CV hoặc mẫu CV hiện có.

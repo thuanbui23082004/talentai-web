@@ -85,10 +85,10 @@ updatedAt là thời điểm chuyển tiền. Người thực hiện hiển th�
 - PASS: contract:lint, 0 lỗi, 4 warning có sẵn ngoài phần mới; gen:api sinh types bằng script.
 - PASS: typecheck; lint 0 lỗi, 10 warning có sẵn; production build Next.js.
 - PASS: 76 file / 499 unit test, trước đợt này 74 file / 430 test. Ba file đơn hàng có 73 test
-  cho schema, quyền, CSRF/Origin, DTO, mapping, enum lạ, lỗi backend, không fallback mock,
+  cho schema, quyền, CSRF/Origin, DTO, mapping, enum lạ, lỗi backend,
   chống gửi đồng thời và không retry ghi.
 - Lượt hồi quy đầu chạy HTTP và Playwright đồng thời gây 429 theo rate limit 100 request/phút. Đã dừng lượt đó, giữ nguyên limiter và thêm nhịp gọi chỉ trong test, rồi chạy lại tuần tự.
-- Unit chạy một worker thread vì máy ít RAM. Các biến mock chỉ nằm trong tiến trình test;
+- Unit chạy một worker thread vì máy ít RAM. Quá trình kiểm thử
   không sửa `.env.local`. Lượt mặc định bị dừng do thiếu tài nguyên, sau đó chạy đủ và PASS.
 - PASS: 31 kiểm tra HTTP local thật, 0 FAIL; có 1 nhóm BLOCKED là hoàn tiền thành công.
   Candidate/recruiter bị từ chối ở BFF và backend admin APIs. Thiếu CSRF/DTO sai bị từ chối.

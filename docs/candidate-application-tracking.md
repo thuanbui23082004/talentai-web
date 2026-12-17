@@ -25,11 +25,9 @@ không trả dữ liệu, giữ tên và logo trong snapshot.
 Nếu snapshot thiếu, UI không tự lấy tin hiện tại để thay thế dữ liệu lúc nộp.
 
 Application-service hiện không công bố endpoint lịch phỏng vấn candidate. Vì vậy phần lịch,
-xác nhận lời mời và tải `.ics` minh họa không còn nằm trên trang tracking real. Mock cũ
-của các luồng này vẫn ở BFF cho các tác vụ chưa tích hợp.
+xác nhận lời mời và tải `.ics` minh họa không còn nằm trên trang tracking real.
 
-Kiểm tra: unit `tests/unit/candidate-application-tracking.test.ts`; E2E mock
-`tests/e2e/applications.spec.ts`; E2E real nằm trong
+Kiểm tra bằng `tests/unit/candidate-application-tracking.test.ts`. Kiểm thử E2E nằm trong
 `tests/e2e/application-submit.spec.ts` khi bật `APPLICATION_REAL_E2E=1` và backend nộp hồ sơ
 hoạt động. E2E real tạo hồ sơ thử rồi kiểm tra list/detail/history trước khi dọn dữ liệu.
 

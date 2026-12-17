@@ -14,7 +14,7 @@ Lưu thành công trả `{ jobPostId, saved: true }`; bỏ lưu trả 204 không
 
 Danh sách backend chỉ hỗ trợ phân trang. Service frontend tải các trang trước khi tìm kiếm, lọc và phân trang giao diện. Giữ nguyên thời gian `savedAt` backend; không tạo thời gian lưu giả. Job dùng cùng mapper với danh sách/chi tiết công khai. Backend chưa trả tên/logo công ty hay trạng thái tuyển dụng; UI dùng nhãn tên chưa cập nhật, nhận biết quá hạn từ deadline, không suy đoán trạng thái paused/closed.
 
-Đặt `JOB_DATA_MODE=real` và `JOB_API_URL=http://localhost:3004/api/v1` để dùng backend thật cho cả jobs và saved-jobs. Chế độ mock giữ contract giống real.
+Đặt `JOB_DATA_MODE=real` và `JOB_API_URL=http://localhost:3004/api/v1` để dùng backend thật cho cả jobs và saved-jobs.
 
 Nút trái tim trên thẻ và nút Lưu tin ở trang chi tiết dùng chung service. Chưa đăng nhập chuyển tới đăng nhập; tài khoản khác candidate không được lưu.
 

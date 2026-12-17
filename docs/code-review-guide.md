@@ -9,12 +9,12 @@ Tài liệu mô tả code trong repository. Xem [trạng thái triển khai](pro
 3. Một `page.tsx` trong `src/app/`: route, guard và feature được render.
 4. Component của feature → hook → service → [API client](../src/lib/api/client.ts).
 5. [BFF route](../src/app/api/bff/[...path]/route.ts) → [dispatcher](../src/server/bff/handler.ts) → handler nghiệp vụ.
-6. [OpenAPI](../contracts/openapi.yaml), adapter backend/mock và test tương ứng.
+6. [OpenAPI](../contracts/openapi.yaml), adapter backend và test tương ứng.
 
 ```text
 page/layout → feature component → hook → service → API client
                                                 ↓
-                             /api/bff → handler → backend hoặc mock
+                             /api/bff → handler → backend
 ```
 
 Server Component có thể lấy dữ liệu ban đầu qua helper server. Quyền được kiểm tra ở server; ẩn nút theo role trên client chỉ phục vụ giao diện.
@@ -31,7 +31,6 @@ Server Component có thể lấy dữ liệu ban đầu qua helper server. Quy�
 | `src/providers/` | Các React context toàn ứng dụng |
 | `src/lib/` | API client, kiểu sinh, auth facade, helper dùng chung |
 | `src/server/bff/` | Auth, quyền sở hữu, CSRF, điều phối, proxy, ánh xạ backend |
-| `src/mocks/fixtures/` | Dữ liệu giả theo contract |
 | `contracts/` | OpenAPI và ví dụ request/response |
 | `tests/unit/`, `tests/e2e/`, `tests/support/` | Logic, luồng trình duyệt, fixture/server hỗ trợ test |
 | `docs/` | Hướng dẫn hiện hành và trạng thái tích hợp |
@@ -94,7 +93,7 @@ auth/components/login-form.tsx → auth/services/auth.ts
   → auth service qua gateway → cookie HttpOnly
 ```
 
-Sau đó mở `lib/auth/require-role.ts` và layout riêng từng role. Auth dùng backend thật kể cả khi nghiệp vụ chạy mock. UI không giữ backend token hoặc tự quyết định quyền từ role gửi lên. Xem [auth-flow.md](auth-flow.md).
+Sau đó mở `lib/auth/require-role.ts` và layout riêng từng role. Auth dùng backend thật. UI không giữ backend token hoặc tự quyết định quyền từ role gửi lên. Xem [auth-flow.md](auth-flow.md).
 
 ### Quản lý tin
 
@@ -104,7 +103,7 @@ app/(recruiter)/recruiter/jobs/page.tsx
   → jobs/hooks/use-create-job.ts + use-recruiter-job-counts.ts
   → jobs/services/recruiter-jobs.ts
   → /recruiter/jobs và /recruiter/jobs/counts
-  → server/bff/recruiter/job-posting-service.ts hoặc adapter mock
+  → server/bff/recruiter/job-posting-service.ts
 ```
 
 Chi tiết tin: `job-detail-loader.tsx → recruiter-job-detail.tsx` trong cùng `jobs/components/recruiter/`. Form tạo/sửa: `job-posting-form.tsx`. `use-create-job.ts` hiện chứa cả query và mutation tin, không chỉ thao tác tạo. Khi giải thích schema form, đọc file component đang import; helper `schemas/create-job.ts` còn dùng cho dữ liệu test của luồng cũ.
@@ -136,9 +135,9 @@ app/(recruiter)/recruiter/dashboard/page.tsx
   → /recruiter/stats/overview, /funnel, /timeseries
 ```
 
-Query key có user ID và bộ lọc. Trong mock mode, `server/bff/recruiter/stats-handler.ts` đọc workspace và gọi `statistics.ts` để tổng hợp số liệu.
+Query key có user ID và bộ lọc.
 
-**Thống kê recruiter chưa có adapter backend thật được nghiệm thu.** Mock không phản ánh đầy đủ hồ sơ trong application-service thật. Request BFF trả 200 không chứng minh biểu đồ đã tích hợp backend thật.
+**Thống kê recruiter chưa có adapter backend thật được nghiệm thu.** Request BFF trả 200 không chứng minh biểu đồ đã tích hợp backend thật.
 
 ### Chỉnh sửa công ty
 
@@ -151,12 +150,11 @@ company/components/recruiter-company.tsx
 
 Xem [company-service-integration.md](company-service-integration.md), [company-images-onboarding.md](company-images-onboarding.md) trước khi demo upload thật.
 
-## Mock/real và các giới hạn cần nói rõ
+## Cấu hình và giới hạn tích hợp
 
-- Chế độ được chọn ở `lib/env.ts`, `server/bff/handler.ts`; không đặt `if (mock)` trong UI.
+- `lib/env.ts` và `server/bff/handler.ts` quản lý cấu hình nguồn dữ liệu.
 - `JOB_DATA_MODE`, `COMPANY_DATA_MODE`, `PROFILE_DATA_MODE`, `APPLICATION_DATA_MODE`, `SUBSCRIPTION_DATA_MODE` điều khiển từng nhóm; không đặt thì dùng `DATA_MODE`.
 - Auth và thông báo vẫn đi gateway. AI, quản trị và thanh toán có phạm vi tích hợp riêng; đối chiếu `project-status.md` và handler, không suy ra mọi màn đã real từ một biến cấu hình.
-- Mock lưu trạng thái trong bộ nhớ, restart có thể reset; không mô tả là dữ liệu đã lưu vĩnh viễn.
 - CV upload tách biệt CV từ template; editor/template còn giới hạn backend riêng.
 - AI hỗ trợ đánh giá, không tự loại ứng viên. Điểm và nhận xét phải xuất phát từ kết quả API.
 - BFF ánh xạ DTO backend sang frontend contract. TypeScript không thay thế kiểm tra payload ở ranh giới API.
@@ -168,7 +166,7 @@ Xem [company-service-integration.md](company-service-integration.md), [company-i
 - Xóa 22 file nguồn không còn phục vụ luồng chạy: component ứng tuyển/pipeline cũ, preview CV cũ, welcome cũ, location picker cũ, helper và type scaffold không dùng.
 - Bỏ test chỉ kiểm tra pipeline 5 bước đã xóa và helper lịch không còn UI gọi. Test API ứng tuyển, pipeline hiện hành và chuyển trạng thái vẫn giữ.
 - Gom 6 file màn quản lý/chi tiết tin cùng style/icon về `jobs/components/recruiter/`; bỏ dashboard wrapper chỉ bọc component khác.
-- Chuyển thuật toán thống kê mock về BFF; tách query khỏi UI, tổ chức `hooks/`, `services/`, `schemas/` và query key theo user/bộ lọc.
+- Chuyển thuật toán thống kê về BFF; tách query khỏi UI, tổ chức `hooks/`, `services/`, `schemas/` và query key theo user/bộ lọc.
 - Thu gọn public index, dọn import thừa; bật `noUnusedLocals`, `noUnusedParameters`.
 - Sửa header recruiter bị tràn ngang trên mobile do logo giữ margin của desktop.
 - Gỡ `@dnd-kit/sortable`, `@tanstack/react-table`, `react-dropzone`, `react-pdf`. Kéo thả dùng `@dnd-kit/core`; PDF dùng iframe; upload dùng component hiện có.
@@ -191,4 +189,4 @@ npm.cmd run test -- --configLoader runner
 - Ba E2E Chromium đạt: dashboard và điều hướng quản lý tin, chi tiết ứng viên/CV, chia sẻ tin công khai và toast. Có kiểm tra desktop/mobile.
 - Kiểm kê cuối: không còn file không tới được qua đồ thị import đã xét; không còn runtime dependency thiếu static import. Fixture/helper chỉ dùng trong test được liệt kê riêng để review.
 
-E2E trên dùng dữ liệu mock và auth upstream dành riêng cho test; không phải kết quả nghiệm thu backend thật. Test layout dashboard có response fixture riêng để không phụ thuộc dữ liệu bị test khác thay đổi.
+Các kiểm thử giao diện trên chưa xác nhận tích hợp backend.

@@ -14,7 +14,7 @@
 
 > Cập nhật tương tác 06/12/2026: thêm kéo thả vào các khoảng chèn, placeholder theo mục, viền selection, nav tím/toolbar một hàng và nhóm thông tin cơ bản có ẩn/hiện. Xem [review cập nhật](cv-editor-review.md). Header vẫn dùng các field phẳng; contract thêm `hidden` tùy chọn và hai key Ngày sinh/Giới tính, không đổi endpoint/version.
 
-> Ngày lập/cập nhật: 05/12/2026. Trạng thái: **frontend và BFF mock đã triển khai; chờ backend lưu MongoDB**. Xem [review triển khai](cv-editor-review.md) để chạy thử, đọc code và xem kết quả kiểm thử. Các checkbox chưa chọn ở M0/M6 và checklist BE là phần cần chốt/triển khai với BE, không phải xác nhận backend đã có.
+> Ngày lập/cập nhật: 05/12/2026. Trạng thái: **đã triển khai giao diện, chờ tích hợp lưu trữ MongoDB**. Xem [review triển khai](cv-editor-review.md) để chạy thử, đọc code và xem kết quả kiểm thử. Các checkbox chưa chọn ở M0/M6 và checklist BE là phần cần chốt/triển khai với BE, không phải xác nhận backend đã có.
 >
 > Phạm vi do người dùng yêu cầu trong task này, tham khảo trải nghiệm trong các ảnh TopCV được cung cấp. Không gán các đề xuất dưới đây thành yêu cầu SRS đã được xác nhận. Tài liệu này không thay thế `contracts/openapi.yaml`; contract hiện hành đã tham chiếu `contracts/cv-editor.json`, có examples và generated types tương ứng.
 
@@ -46,7 +46,6 @@ Các thao tác bắt buộc của task vẫn được làm đầy đủ. Những
 | `components/editor/cv-template-editor.tsx` | Editor bằng form React Hook Form + preview | Thay phần soạn thảo bằng Tiptap; không duy trì hai editor chính thức |
 | `components/cv-template-studio.tsx` | Chọn mẫu rồi đọc hồ sơ cá nhân để điền | Luồng mới tạo từ nội dung mẫu có chữ sẵn; không bắt buộc đọc profile |
 | `services/cv-api.ts`, `POST /cv` | Lưu `CVPayload` cũ, không trả ID/version document | Ngừng dùng trong editor mới sau khi thay luồng |
-| `candidate/cv-template-draft.ts` | Bản nháp trong bộ nhớ tiến trình, chưa lưu MongoDB | Thay bằng mock theo contract mới; không coi đây là lưu bền vững |
 | `CVPayload` cũ | Plain text, chưa có rich text/thứ tự mục/document identity | Không kéo dài schema cũ bằng nhiều field tùy ý; tạo schema editor riêng |
 | `/cvs`, `/cvs/{cvId}` | Upload/list/detail/default/delete CV file qua profile-service | Giữ contract đang dùng; không đổi response thành JSON editor |
 | `html2pdf.js` | Editor cũ chụp DOM thành ảnh trong PDF | Không dùng làm hướng PDF chính cho editor mới |
@@ -54,8 +53,6 @@ Các thao tác bắt buộc của task vẫn được làm đầy đủ. Những
 | Tiptap | Chưa có trong `package.json` | Đề xuất cài ở bước triển khai, chưa cài trong task lập plan |
 
 Nguồn kiểm tra trong repo: [tích hợp CV](cv-integration.md), [payload cũ](cv-template-payload.md), `src/features/cv/`, `src/server/bff/candidate/cv-template-draft.ts` và phần CV trong OpenAPI. Tài liệu cũ có đoạn mô tả phạm vi ở thời điểm trước; khi có khác biệt phải đối chiếu code và contract hiện hành.
-
-**Không migration dữ liệu MongoDB từ mock cũ:** handler cũ chỉ giữ dữ liệu tạm, chưa có ID để mở lại. Nếu người dùng còn bản nháp cũ trong phiên đang mở, có thể chuyển một lần từ `CVPayload` sang document mới; không tuyên bố có thể phục hồi các bản nháp đã mất khi server khởi động lại.
 
 ## 3. Phạm vi giao diện và các quyết định sản phẩm
 
@@ -144,8 +141,7 @@ flowchart LR
     T --> Z
     Z -->|Chỉ thao tác mạng được phép| H[Hook → Service → API client]
     H --> B[BFF: session / CSRF / validation / mode]
-    B -->|mock| M[Fixture + mock adapter có trạng thái]
-    B -->|real| P[Profile-service]
+    B -->P[Profile-service]
     P --> DB[(MongoDB: cv_documents)]
     P --> S[Storage ảnh]
     B -->|Xuất PDF| R[Renderer dùng chung + Chromium]
@@ -158,7 +154,7 @@ flowchart LR
 | Tiptap | Nội dung, selection, định dạng, thứ tự node, undo/redo | HTTP, token, đọc `DATA_MODE` |
 | Zustand | Document ID/version gốc, snapshot đã lưu, dirty, loading/error, panel/zoom/preview | Tạo thêm `past/present/future` cho nội dung Tiptap |
 | TanStack Query | Catalog mẫu, danh sách và dữ liệu ban đầu từ server | Ghi đè document đang gõ khi window focus/refetch |
-| FE service | Gửi đúng DTO generated, chuẩn hóa lỗi | Biết mock/real hoặc gọi backend trực tiếp |
+| FE service | Gửi đúng DTO generated, chuẩn hóa lỗi | Chọn nguồn dữ liệu hoặc gọi backend trực tiếp |
 | BFF | Quyền, session/CSRF, kiểm tra payload, chọn adapter/proxy, xuất PDF | MongoDB trực tiếp, lưu nội dung khi gõ |
 | Profile-service | Ownership, CRUD nguyên document, version, template seed, ảnh | Xử lý từng phím gõ, thao tác toolbar, merge nội dung hai tab |
 | MongoDB | Một bản ghi cho một CV editor | Một collection cho mỗi mục/item |
@@ -817,7 +813,7 @@ Response 201:
 }
 ```
 
-URL ví dụ cố ý không truy cập được, không dùng làm fixture hiển thị. Mock phải trả URL media thực do mock adapter phục vụ. Real dùng storage được hệ thống phê duyệt, không lưu URL bên ngoài do client tự nhập.
+Sử dụng dịch vụ lưu trữ được phê duyệt. Không lưu URL bên ngoài do client tự nhập.
 
 Endpoint kiểm tra owner của CV trước khi upload; asset là immutable, thuộc user. Không có `expectedVersion` vì endpoint này chưa thay CV; version được kiểm tra tại PUT gắn reference. Nếu CV bị xóa trong lúc upload, file không được gắn và sẽ được dọn như asset mồ côi.
 
@@ -950,9 +946,9 @@ Playwright có `page.pdf()` sử dụng print CSS. Dùng API này cho bản PDF 
 - Kiểm thử bài dài 2–5 trang, item rất dài, danh sách dài, dấu tiếng Việt, Nhật/Trung và ảnh. Không coi một CV một trang pass là xong phân trang.
 - Không cài pagination extension trả phí chỉ để dựng vạch trang giống ảnh. Nếu sau này cần preview phân trang khớp từng pixel, đó là một hạng mục riêng cần spike về đo layout; không lén đưa vào MVP.
 
-### 10.5. Mock và PDF
+### 10.5. Xuất PDF
 
-Mock document/ảnh vẫn có quyền sở hữu và version. Export trong mock nên đi qua **renderer/PDF thật của BFF** với document mock, để kiểm tra format/file thay vì trả một PDF giả. Trong unit test có thể stub PDF engine; E2E xuất file phải dùng engine thật và kiểm tra file có nội dung.
+Khi kiểm thử E2E, xuất PDF bằng renderer của BFF và kiểm tra nội dung tệp.
 
 ## 11. Gắn CV editor vào “CV của tôi” và giữ tương thích ứng tuyển
 
@@ -1013,18 +1009,13 @@ src/server/bff/candidate/
 src/server/cv-pdf/
   export-cv-pdf.ts                      # Node-only Chromium, asset resolution
 
-src/mocks/fixtures/
-  cv-editor.ts                          # 6 mẫu + documents + scenarios
-
 contracts/examples/
   cv-editor-*.json                      # hợp lệ theo OpenAPI đã chốt
 
 src/app/(candidate)/candidate/cv/editor/[id]/page.tsx
 ```
 
-Tên file/module là định hướng, không bắt chia sẵn mọi component nhỏ. Chỉ tạo file khi có trách nhiệm thực tế. Không tạo `features/cv/mocks`, không để UI đọc `DATA_MODE`. Khi triển khai đã tách `CV_EDITOR_DATA_MODE` ở server, mặc định `mock`, để editor xem thử độc lập với luồng CV upload đang dùng `PROFILE_DATA_MODE`. Nhánh `real` của editor hiện trả 503 rõ ràng cho đến khi BE sẵn sàng.
-
-Mock có state trong `globalThis`, phân quyền theo user, simulate version conflict và mutation thực sự. Restart dev reset mock là chấp nhận được; real phải bền vững trong MongoDB. Seed fixture dùng ID/thời gian cố định, không random khiến test chập chờn.
+Chỉ tạo file khi có trách nhiệm cụ thể. Cấu hình `CV_EDITOR_DATA_MODE` và `PROFILE_DATA_MODE` ở server.
 
 ## 13. Thư viện đề xuất
 
@@ -1067,15 +1058,13 @@ Trước khi cài: kiểm tra peer dependencies với React 19.3/Next 16.4 đang
 
 **Đầu ra:** contract và một cấu trúc chạy được đã kiểm chứng; chưa xây sáu màn UI rồi mới thử history/PDF.
 
-### M1 — Service, mock có trạng thái và danh sách CV editor
+### M1 — Service và danh sách CV editor
 
-- [x] Fixture catalog 6 mẫu và seed có chữ sẵn, không cần profile API để tạo.
-- [x] Mock create/list/get/save/duplicate/delete/upload với ownership, version và replay key.
 - [x] Service/hooks qua API client, schema validation, query key theo user.
-- [x] Route editor có guard; card trong CV của tôi mở lại được, reload còn document trong phiên mock.
+- [x] Route editor có guard; card trong CV của tôi mở lại được.
 - [x] Loading/empty/error/retry cho catalog/list/open.
 
-**Đầu ra:** tạo → mở → sửa một field cơ bản → lưu → trở về danh sách → mở lại. Chạy được bằng `npm run dev` với mock tích hợp.
+**Đầu ra:** tạo → mở → sửa một field cơ bản → lưu → trở về danh sách → mở lại.
 
 ### M2 — Chỉnh trực tiếp và toolbar
 
@@ -1100,7 +1089,6 @@ Trước khi cài: kiểm tra peer dependencies với React 19.3/Next 16.4 đang
 
 ### M4 — Lưu chắc chắn, conflict và phục hồi
 
-- [x] CAS mock giống BE, hai tab version conflict.
 - [x] Unknown-save đối chiếu GET, không retry PUT tự động.
 - [x] Giữ nội dung local khi request lỗi, draft recovery theo user/document, cảnh báo rời trang. Session/CSRF dùng cơ chế chung hiện có; không làm chế độ offline-first.
 - [x] Đổi tên từ list, duplicate saved/local và delete stale version.
@@ -1108,27 +1096,25 @@ Trước khi cài: kiểm tra peer dependencies với React 19.3/Next 16.4 đang
 
 **Đầu ra:** không mất nội dung khi lỗi mạng/nhiều tab; không có nút ghi đè nguy hiểm.
 
-### M5 — Ảnh và PDF end-to-end bằng mock
+### M5 — Kiểm tra ảnh và PDF
 
-- [x] Upload ảnh thực qua mock media, asset reference, undo/thay ảnh và kiểm tra file lỗi.
+- [ ] Kiểm tra tải ảnh lên, tham chiếu tài sản, hoàn tác, thay ảnh và xử lý tệp lỗi.
 - [x] BFF PDF dùng renderer thật; chỉ nhận ID+expectedVersion.
 - [x] Lưu và tải PDF khi dirty, export sạch không PUT thừa.
 - [x] Font Inter đóng gói, multi-page, item dài, ảnh và Unicode mapping; không có toolbar/placeholder trong PDF. Font bổ sung và glyph Nhật/Trung cần nghiệm thu trên host production.
 - [x] Kiểm tra viewport 375/768/1280/1920px không tràn ngang; đã xem ảnh editor desktop/mobile. Preview và PDF dùng chung renderer.
 
-**Đầu ra:** toàn feature chạy độc lập với BE thật, nhưng ghi rõ mock chưa phải lưu MongoDB.
-
 ### M6 — Nối BE thật và nghiệm thu
 
 - [ ] BE triển khai các endpoint 1–8 theo contract, MongoDB CAS/index và media ownership.
-- [ ] Adapter BFF unwrap/map response theo Swagger upstream; không sửa UI để vá lệch mock/real.
+- [ ] Adapter BFF unwrap/map response theo Swagger upstream.
 - [ ] Nối nhánh real của `CV_EDITOR_DATA_MODE` với cấu hình profile-service ở server, không thêm `NEXT_PUBLIC_*` backend URL.
 - [ ] Test tài khoản thật: tạo/lưu/reload/mở tab khác/đổi tên/duplicate/delete/upload/export.
 - [ ] Khởi động lại profile-service vẫn đọc được CV đã lưu; xác minh dữ liệu thực sự ở MongoDB.
 - [ ] Không regress upload CV, default CV, application picker và matching đang dùng `/cvs`.
-- [ ] Gỡ đường gọi mock cũ `/cv` khỏi editor mới; cập nhật tài liệu trạng thái và đánh dấu deprecation endpoint cũ nếu còn consumer.
+- [ ] Gỡ đường gọi cũ `/cv` khỏi editor mới; cập nhật tài liệu trạng thái và đánh dấu deprecation endpoint cũ nếu còn consumer.
 
-**Đầu ra:** nghiệm thu real riêng. “Mock pass” không đồng nghĩa BE đã chạy đúng.
+**Đầu ra:** nghiệm thu riêng với backend.
 
 BE có thể bắt đầu ngay sau M0 và làm song song M1–M5. FE không cần đợi MongoDB/API thật để triển khai tương tác. Không ước lượng số ngày cố định trước spike; dùng các milestone có đầu ra kiểm chứng được để tránh hứa thiếu phần history/PDF.
 
@@ -1201,6 +1187,6 @@ Phần này có thể gửi cho đội BE kèm các mục 5, 8 và 9 của cùng
 
 Feature chỉ hoàn thành khi người dùng candidate có thể chọn một trong sáu mẫu có chữ sẵn lúc tạo, chỉnh trực tiếp đủ định dạng, tổ chức mục lớn/mục nhỏ với bộ field cố định, đổi thiết kế và ngôn ngữ tiêu đề mục lớn, undo/redo, preview, lưu và mở lại từ CV của tôi, dùng ảnh và tải PDF; các thao tác local không phát sinh API chỉnh sửa. Không yêu cầu đổi mẫu trong editor.
 
-Ngoài happy path phải có conflict không mất chữ, timeout không ghi đè, session/ownership đúng, PDF nhiều trang đọc được và dữ liệu còn sau restart BE thật. Typecheck/lint/test/build và E2E liên quan phải pass. Ghi kết quả mock và real tách biệt trong `docs/project-status.md`.
+Ngoài happy path phải có conflict không mất chữ, timeout không ghi đè, session/ownership đúng, PDF nhiều trang đọc được và dữ liệu còn sau restart BE thật. Typecheck/lint/test/build và E2E liên quan phải pass. Ghi kết quả nghiệm thu backend trong `docs/project-status.md`.
 
 **Các đánh đổi có chủ đích của bản đầu:** một luồng bố cục dọc cho sáu skin mẫu; preview chưa cam kết vạch ngắt trang giống PDF từng pixel; mẫu cố định sau khi tạo, đổi ngôn ngữ chỉ đổi tiêu đề mục lớn và giữ nguyên mọi nội dung mục nhỏ; CV editor chưa tự trở thành resume file để ứng tuyển. Các giới hạn này cần giữ rõ khi nhận task triển khai, không che bằng nút hoặc thông báo thành công giả.

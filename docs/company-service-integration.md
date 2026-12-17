@@ -10,7 +10,6 @@ Contract frontend/BFF tiếp tục ở `contracts/openapi.yaml`; không dùng DT
 tải thêm trang và `/companies/[companyId]`.
 
 ```dotenv
-DATA_MODE=mock
 COMPANY_DATA_MODE=real
 COMPANY_API_URL=http://localhost:3003/api/v1
 ```
@@ -33,7 +32,7 @@ Hai API xem công ty và hai danh mục là public; BFF không đính kèm token
 4. Nối danh mục vào form tìm kiếm; bộ lọc lưu trong URL và tự trở về trang 1 khi thay đổi.
 5. Nối khu vực công ty trang chủ vào cùng API, có dữ liệu đầu SSR và Query phía client để thử lại.
 6. Cập nhật trang chi tiết, xử lý dữ liệu thiếu, 404 và danh sách công ty liên quan.
-7. Đồng bộ mock/contract example; kiểm thử mapping, privacy, lỗi, responsive và API thật.
+7. Đồng bộ contract example; kiểm thử mapping, privacy, lỗi, responsive và API thật.
 
 ## Endpoint và ánh xạ
 
@@ -55,7 +54,7 @@ Hai API xem công ty và hai danh mục là public; BFF không đính kèm token
 | `city` (URL cũ) | `locationId` | Đối chiếu tên với danh mục, không gửi tên sai vào ID |
 
 Backend trả `content`, `number`, `size`, `totalElements`, `totalPages`.
-BFF chuẩn hóa thành `items` và `meta` để UI dùng chung giữa mock/real.
+BFF chuẩn hóa thành `items` và `meta`.
 Danh mục ID số được chuyển thành chuỗi để dùng thống nhất trong Select/URL.
 
 ## Luồng xử lý
@@ -98,8 +97,8 @@ Công ty cùng ngành được tìm theo ID ngành; nếu thiếu ngành thì hi
 ## Giới hạn đúng theo Swagger
 
 Company service chưa có API việc làm theo công ty và chưa có bộ lọc xác minh/đang tuyển.
-Giao diện tìm kiếm chỉ đưa ra các tiêu chí backend hỗ trợ. Trang công ty thật không ghép
-việc làm mock vào ID thật. Endpoint jobs của company trong real trả lỗi chưa sẵn sàng nếu gọi trực tiếp;
+Giao diện tìm kiếm chỉ đưa ra các tiêu chí backend hỗ trợ.
+Endpoint jobs của company trong real trả lỗi chưa sẵn sàng nếu gọi trực tiếp;
 UI không gọi endpoint này khi backend không cung cấp số việc làm.
 
 Tạo/chỉnh sửa hồ sơ công ty của recruiter không nằm trong phạm vi tích hợp công khai lần này.
@@ -107,7 +106,7 @@ Tạo/chỉnh sửa hồ sơ công ty của recruiter không nằm trong phạm 
 ## Nghiệm thu
 
 Typecheck, lint, build và contract lint đã pass (contract có cảnh báo license sẵn có).
-195 unit test, 7 E2E mock và 2 E2E với API thật đã pass. Đã kiểm tra giao diện 375px và 1280px.
+195 unit test và 2 E2E với API thật đã pass. Đã kiểm tra giao diện 375px và 1280px.
 
 - Đã gọi trực tiếp backend và qua BFF: danh mục, danh sách 20 công ty, trang 2, tên,
   ngành, địa điểm, khoảng quy mô, tổ hợp bộ lọc, kết quả rỗng và ID không tồn tại.
@@ -123,4 +122,4 @@ $env:COMPANY_REAL_E2E = '1'
 npm.cmd run test:e2e -- tests/e2e/company-service-real.spec.ts
 ```
 
-Các test mặc định dùng company mock để giữ độc lập với backend; test real chỉ chạy khi bật biến trên.
+Chỉ chạy kiểm thử tích hợp khi bật biến trên.

@@ -29,7 +29,7 @@ Không gọi backend từ component, không thêm thư viện hoặc tầng serv
 | GET `/jobs/categories` | GET `/api/v1/job-categories` |
 | GET `/jobs/{id}` | GET `/api/v1/jobs/{id}` |
 
-Chi tiết được nối cùng mapper để các link từ kết quả tìm kiếm không rơi vào mock/404.
+Chi tiết được nối cùng mapper để các link từ kết quả tìm kiếm không rơi vào lỗi 404.
 Không mở endpoint recruiter, lưu việc hay ứng tuyển trong lần tích hợp này.
 
 ## Các trường đã xử lý xung đột
@@ -59,7 +59,7 @@ salary_asc → salaryMin,asc; deadline → deadline,asc.
 BFF dùng cùng helper chuyển mã sang ID của form tạo tin (`1000000 + provinceCode`, `3000000 + wardCode`).
 Không gửi đồng thời chuỗi `location` khi đã có mã tỉnh. URL `city` cũ vẫn hỗ trợ tìm theo chuỗi.
 Swagger hiện chỉ nhận một `provinceId` và một `wardId`, chưa hỗ trợ chọn nhiều địa điểm.
-Các query cũ khác đã deprecated trong contract vẫn được giữ cho test/mock cũ, không xuất hiện trong UI mới.
+Các query cũ khác đã deprecated trong contract vẫn được giữ cho test cũ, không xuất hiện trong UI mới.
 Ở chế độ real chúng trả 422 nếu gọi trực tiếp, không bị âm thầm bỏ qua.
 Các thuộc tính salaryRangeValid/salaryCurrencyValid trong Swagger là kết quả validation,
 không được đưa vào form hoặc chuyển thành tham số tìm kiếm.
@@ -75,18 +75,18 @@ Chỉ GET được retry tối đa 3 lần, timeout 5 giây mỗi lần.
 ## Dữ liệu backend chưa cung cấp
 
 JobSummaryResponse/PublicJobResponse chỉ có companyId, không có tên/logo công ty.
-UI dùng nhãn “Tên chưa cập nhật”; không lấy tên công ty mock và không thêm request company cho từng thẻ.
+UI dùng nhãn “Tên chưa cập nhật”; không thêm request company cho từng thẻ.
 Nếu cần hiện tên/logo thật, backend nên bổ sung chúng vào response tìm kiếm để tránh N+1 request.
 Các số liệu cá nhân hóa isSaved/hasApplied/matchScore cũng không được tự sinh.
 
 ## Kiểm thử
 
 Đợt cập nhật bộ lọc mã địa điểm: typecheck, lint, contract lint, build, 314 unit test,
-8 E2E mock và 1 E2E real pass. E2E kiểm tra tỉnh/phường, reload/Back, xóa lọc,
+1 E2E real pass. E2E kiểm tra tỉnh/phường, reload/Back, xóa lọc,
 desktop/mobile và đối chiếu provinceId/wardId với backend thật. Chạy unit với
-`--testTimeout=30000`, E2E mock với `--timeout=90000` để tránh timeout khi biên dịch lần đầu.
+`--testTimeout=30000`, kiểm thử giao diện với `--timeout=90000` để tránh timeout khi biên dịch lần đầu.
 
-Đã pass typecheck, lint, build, contract lint, 200 unit test, 7 E2E mock và 1 E2E real
+Đã pass typecheck, lint, build, contract lint, 200 unit test, 1 E2E real
 với 10 tin công khai. E2E real đã đối chiếu trang 2 có dữ liệu, các bộ lọc, UI mobile và chi tiết tin.
 
 Unit test adapter tại `tests/unit/job-service.test.ts`: enum, tổ hợp bộ lọc, phân trang,
@@ -99,5 +99,3 @@ $env:JOB_DATA_MODE = 'real'
 $env:JOB_REAL_E2E = '1'
 npm.cmd run test:e2e -- tests/e2e/job-service-real.spec.ts
 ```
-
-Test mặc định tiếp tục chạy mock; không phụ thuộc backend local để chạy regression.

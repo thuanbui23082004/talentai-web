@@ -27,8 +27,20 @@ for (const [from, to, label] of [
         await field.fill("   ");
         await expect(preview).toBeDisabled();
         if (to === "rejected") {
-            await dialog.getByRole("combobox").selectOption({ label: "Kinh nghiệm" });
-            await expect(field).toHaveValue(/Kinh nghiệm hiện tại/);
+            const templates = dialog.getByRole("combobox");
+            await templates.selectOption({ label: "Kinh nghiệm" });
+            await expect(field).toHaveValue(/kinh nghiệm trực tiếp/);
+            const general = "Chưa phù hợp với vị trí này";
+            await templates.selectOption({ label: general });
+            await expect(templates.locator("option:checked")).toHaveText(general);
+            const message = await field.inputValue();
+            expect(message).toContain(applicant.jobTitle);
+            expect(message).toContain("chưa thật sự phù hợp");
+            await preview.click();
+            await expect(dialog.getByRole("region", { name: "Nội dung phản hồi" })).toContainText(message);
+            await dialog.getByRole("button", { name: "Chỉnh sửa" }).click();
+            await expect(field).toHaveValue(message);
+            await expect(templates.locator("option:checked")).toHaveText(general);
         } else await field.fill("Phản hồi ban đầu");
         await preview.click();
         await dialog.getByRole("button", { name: "Hủy" }).click();

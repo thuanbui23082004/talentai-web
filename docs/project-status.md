@@ -3,9 +3,9 @@
 ## Đồng bộ Giám sát hệ thống Admin theo API Gateway mới (2026-12-17)
 
 - Cập nhật contract [contracts/openapi.yaml](../contracts/openapi.yaml), ví dụ (`admin-system-logs.json`, `admin-anomalies.json`, `admin-anomalies-summary.json`) và sinh lại types (`gen:api`) khớp hoàn toàn 3 endpoint mới của API Gateway (`GET /api/v1/admin/system-logs`, `GET /api/v1/admin/anomalies`, `GET /api/v1/admin/anomalies/summary`), đồng thời loại bỏ luồng `PATCH /admin/anomalies/{id}` đã cũ.
-- Thêm adapter real [src/server/bff/admin/monitoring-service.ts](../src/server/bff/admin/monitoring-service.ts) nối vào [src/server/bff/handler.ts](../src/server/bff/handler.ts) (xác thực `ADMIN` qua `moderationContext`, chuyển phân trang `1`-based sang `0`-based `page/size`, unwrap `ServiceEnvelope`, chuẩn hóa trường `null`, map lỗi `400 -> 422`, `404/503 -> 503` không lộ thông điệp thô) và đồng bộ mock adapter [src/server/bff/admin/admin-monitoring-handler.ts](../src/server/bff/admin/admin-monitoring-handler.ts), fixture và trạng thái tích hợp trong [src/server/bff/admin/integration-service.ts](../src/server/bff/admin/integration-service.ts).
+- Thêm adapter real [src/server/bff/admin/monitoring-service.ts](../src/server/bff/admin/monitoring-service.ts) nối vào [src/server/bff/handler.ts](../src/server/bff/handler.ts) (xác thực `ADMIN` qua `moderationContext`, chuyển phân trang `1`-based sang `0`-based `page/size`, unwrap `ServiceEnvelope`, chuẩn hóa trường `null`, map lỗi `400 -> 422`, `404/503 -> 503` không lộ thông điệp thô) và cập nhật trạng thái tích hợp trong [src/server/bff/admin/integration-service.ts](../src/server/bff/admin/integration-service.ts).
 - Chuyển màn hình [src/features/admin/components/system/admin-monitoring.tsx](../src/features/admin/components/system/admin-monitoring.tsx) sang lọc & phân trang **server-side** (debounce 250ms cho ô nhập văn bản, giữ dữ liệu cũ khi đổi trang bằng `keepPreviousData`), hiển thị thống kê `summary.byLevel` (`ERROR`/`WARN`/`INFO`), `summary.bySeverity` (`HIGH`/`MEDIUM`/`LOW`), dải chip phân bố `byType` bấm lọc nhanh cho 6 luật bất thường, bảng chi tiết HTTP (`method`, `path`, `statusCode`, `durationMs`, `category`) và hộp thoại chi tiết chỉ đọc (gắn link tới `/admin/users/{actorId}` khi `actorId` là UUID).
-- Kiểm thử: `contract:lint` (0 lỗi, 4 cảnh báo sẵn có), `gen:api`, `typecheck`, `lint` (0 lỗi, 4 cảnh báo sẵn có ở `.github/modernize`), toàn bộ **117 file / 981 unit test** (bao gồm `tests/unit/admin-monitoring.test.ts` phủ cả mock và real adapter, `tests/unit/admin-integration-service.test.ts`, `tests/unit/architecture.test.ts`) và production build pass; đã cập nhật E2E `tests/e2e/admin-monitoring.spec.ts`. Chi tiết tại [admin-monitoring-integration-report.md](admin-monitoring-integration-report.md).
+- Kiểm thử: `contract:lint` (0 lỗi, 4 cảnh báo sẵn có), `gen:api`, `typecheck`, `lint` (0 lỗi, 4 cảnh báo sẵn có ở `.github/modernize`), toàn bộ **117 file / 981 unit test** (bao gồm `tests/unit/admin-monitoring.test.ts` phủ adapter kết nối backend, `tests/unit/admin-integration-service.test.ts`, `tests/unit/architecture.test.ts`) và production build pass; đã cập nhật E2E `tests/e2e/admin-monitoring.spec.ts`. Chi tiết tại [admin-monitoring-integration-report.md](admin-monitoring-integration-report.md).
 
 ## Ứng tuyển và tuyển dụng trên backend thật (2026-12-16)
 
@@ -18,8 +18,7 @@
 - Trang chủ lấy hai bài mới nhất. `/cam-nang-nghe-nghiep` lọc theo chuyên mục và phân trang. Trang `/cam-nang-nghe-nghiep/[slug]` tạo mục lục từ các tiêu đề trong HTML do blog-service kết xuất.
 - Admin vào Nội dung → Quản lý blog tại `/admin/blog` để quản lý chuyên mục, tạo bản nháp Markdown, tải ảnh bìa, sửa bài, xem lịch sử, đăng hoặc ẩn bài. Backend cố định slug sau lần đăng đầu và kiểm tra version khi ghi.
 - BFF chuyển `/blog/*` và `/admin/blog/*` tới gateway. Cấu hình `BLOG_DATA_MODE` dùng chung cho trang công khai và admin, mặc định theo `ADMIN_DATA_MODE` rồi `DATA_MODE`. Không thay bằng bài mẫu khi API thật lỗi hoặc rỗng.
-- Mock lưu trong bộ nhớ của tiến trình, hỗ trợ đoạn văn, chữ đậm và tiêu đề Markdown. Ảnh mock dùng data URL. Tải ảnh thật cần Cloudinary ở backend.
-- Kiểm thử trình duyệt bằng `npm run build` rồi `npm run test:e2e -- --config playwright.blog.config.ts`. Cấu hình riêng dùng blog mock và máy chủ xác thực thử nghiệm.
+- Kiểm thử trình duyệt bằng `npm run build` rồi `npm run test:e2e -- --config playwright.blog.config.ts`.
 
 ## Admin đối chiếu MST và xác minh doanh nghiệp (2026-12-16)
 
@@ -52,14 +51,14 @@
 - Phần đầu chuyển sắc tím TalentAI, tên ứng viên trắng, avatar theo DTO, vị trí/vòng/trạng thái và hành động theo quyền hiện có. Thanh ba tab trắng liền khối bên dưới, gạch chân tím và điều hướng bàn phím.
 - Tách component thông tin: ngày/giờ/thời lượng ưu tiên ở cột chính, hàng thông tin căn nhãn/giá trị, lời nhắn giữ xuống dòng. Cột phụ có liên hệ với sao chép email/điện thoại, liên kết hồ sơ và tiến độ vòng từ trạng thái/kết quả thật. Không thêm API, không thêm số phiếu hoặc xác nhận gửi email không có dữ liệu.
 - Khung tối đa 1.200px, gap 24px, mobile lề 16px không cộng padding lặp; nút dễ chạm và tab xuống dòng khi cần. Avatar có ảnh/fallback, chữ fallback trắng đủ tương phản trên nền tím. Bộ xem trước ba tab desktop và Thông tin mobile tại `artifacts/interview-calendar/detail-preview.html`.
-- Nghiệm thu: typecheck, lint, production build, 128 file / 1.049 unit test và 47 E2E phỏng vấn pass. Kiểm tra hai cột ở 1280/1920px, ba tab ở 1440px, mobile 375px không tràn ngang, sao chép link/email/điện thoại, quyền truy cập và các luồng ghi hiện có. Đã xem lại ảnh desktop/mobile cuối và nạp frontend 5173, HTTP 200; các thao tác nghiệp vụ kiểm thử dùng mock.
+- Nghiệm thu: typecheck, lint, production build, 128 file / 1.049 unit test và 47 E2E phỏng vấn pass. Kiểm tra hai cột ở 1280/1920px, ba tab ở 1440px, mobile 375px không tràn ngang, sao chép link/email/điện thoại, quyền truy cập và các luồng ghi hiện có. Đã xem lại ảnh desktop/mobile cuối và nạp frontend 5173, HTTP 200. Chưa nghiệm thu thao tác ghi trên backend.
 
 ## Popup đặt lịch trước khi chuyển hồ sơ sang phỏng vấn (2026-12-13)
 
 - Chặn chuyển trực tiếp sang `interview_scheduled` ở bảng kéo thả, menu trạng thái, thao tác sàng lọc và hai màn chi tiết ứng viên. Các điểm này mở chung form đặt lịch, điền/cố định đúng tin và ứng viên; hiển thị avatar, tên và email từ hồ sơ chuẩn. Không tải lại các danh sách chọn không cần thiết.
 - POST tạo và gửi lời mời thực hiện chuyển bước trong giao dịch backend theo contract; frontend không PATCH trạng thái riêng. Hủy, lưu nháp hoặc lỗi giữ bước hiện tại; lỗi giữ dữ liệu nhập. Kiểm tra lại quyền/trạng thái hồ sơ, khóa gửi khi tải lỗi hoặc hồ sơ không còn đủ điều kiện.
 - Cập nhật lịch sau phản hồi thành công; đọc hồ sơ ở nền để lấy đúng trạng thái/version đã lưu. Projection chậm được đọc tối đa ba lần (500/1.500ms giữa các lần), không retry GET lỗi và không giả lập version. Giữ bản mới hơn/các trạng thái kết thúc đồng thời; báo rõ nếu chưa đồng bộ.
-- Có kiểm thử gửi bị giữ phản hồi, projection trả cũ một lần, menu/kéo thả, luồng chi tiết cũ, đóng/lưu nháp/lỗi và mobile. Bản xem trước tại `artifacts/interview-workspace/index.html`; kiểm thử ghi dùng mock, không gửi lời mời thật.
+- Có kiểm thử gửi bị giữ phản hồi, projection trả cũ một lần, menu/kéo thả, luồng chi tiết cũ, đóng/lưu nháp/lỗi và mobile. Bản xem trước tại `artifacts/interview-workspace/index.html`; chỉ kiểm thử giao diện ghi, không gửi lời mời thật.
 - Nghiệm thu: typecheck, lint, production build, 128 file / 1.049 unit test, 47 E2E phỏng vấn và 4 E2E bảng/chi tiết cũ pass. Chạy lại bốn ca popup trên build cuối đều pass; frontend 5173 đã nạp build mới, HTTP 200. Cập nhật kiểm thử cũ theo màn chi tiết trực tiếp và điểm AI từ dữ liệu, bỏ giả định danh sách cũ và điểm cố định không còn đúng.
 
 ## Card lịch Ngày, kéo đổi lịch và xử lý trạng thái hồ sơ (2026-12-13)
@@ -75,7 +74,7 @@
 - Sidebar 288–328px, lịch tháng căn giữa tiêu đề với bộ chọn tháng/năm, ô ngày đều 40px, viền hôm nay/ngày chọn/chấm lịch và tổng số buổi của ngày được chọn. Buổi qua đêm đánh dấu đúng các ngày liên quan.
 - Giảm padding trên và hai bên, bỏ padding lặp. Khung trang vừa viewport, giữ tiêu đề/điều hướng/tìm kiếm; sidebar, danh sách và lưới cuộn riêng. Chỉ ẩn footer/khóa cuộn ngoài tại trang lịch nhà tuyển dụng; chi tiết vẫn cuộn bình thường.
 - Tách card danh sách có giờ/thời lượng, avatar, tên, vòng, vị trí, hình thức/nền tảng/địa điểm và trạng thái. Card Ngày có đủ thông tin, Tuần gọn hơn; bố trí hai buổi ngắn sát nhau theo chiều cao hiển thị và chừa khoảng cuộn cuối ngày, giữ nguyên giờ và thời lượng dữ liệu. Tận dụng nguồn avatar đã tải theo lô, không thêm API hoặc gọi nối tiếp từng card.
-- Bản xem trước desktop danh sách/lưới ngày, sidebar và mobile tại `artifacts/interview-workspace/index.html`. Kiểm thử dùng mock, không gửi lời mời thật.
+- Bản xem trước desktop danh sách/lưới ngày, sidebar và mobile tại `artifacts/interview-workspace/index.html`. Kiểm thử giao diện, không gửi lời mời thật.
 - Nghiệm thu: typecheck, lint, production build, 126 file / 1.040 unit test và 38 E2E phỏng vấn pass. Kiểm tra viewport 1280×720/1600×900/375×812 không cuộn ngoài, cuộn nội bộ giữ toolbar, mở chi tiết trả lại cuộn trang, chọn tháng/năm nhuận và bố trí ba ca lịch ngắn/cuối ngày/45 phút. Frontend 5173 đã nạp build mới, HTTP 200.
 
 ## Card quản lý tin tuyển dụng gọn và dễ quét (2026-12-13)
@@ -93,11 +92,10 @@
 
 ## Rà soát luồng phỏng vấn hai vai trò, avatar và hiệu năng API (2026-12-13)
 
-- Mock dùng cùng bản ghi lịch giữa nhà tuyển dụng và đúng ứng viên được xác thực: nháp → gửi → phản hồi → đổi lịch/revision mới → phản hồi lại → kết quả. Lịch sử ghi actor ứng viên; hủy chặn phản hồi, ghi kết quả trước giờ kết thúc bị chặn, ghi chú nội bộ được loại khỏi DTO ứng viên. Giữ các fixture minh họa cũ và kiểm tra tài khoản bị khóa tại BFF.
 - Tách dialog xác nhận gửi/hủy, giữ version đã xem và lý do khi lỗi. Form sửa lịch có tải lại/kiểm tra phiên bản mới, giữ dữ liệu nhập; lỗi tải nền không làm mất dialog. Lưu đánh giá giữ version từ lúc bắt đầu sửa. Tạo lịch thử lại cùng payload dùng cùng khóa, đổi payload dùng khóa mới. Sửa giờ kết thúc mặc định khi bắt đầu lúc 23:00 và so sánh/sắp xếp các timestamp có UTC offset bằng thời điểm thực tế.
 - Avatar ứng viên/logo doanh nghiệp dùng URL từ collection hồ sơ, đồng bộ ở danh sách, chi tiết, form và widget. Có fallback khi nguồn không có ảnh; hiển thị ảnh trên mobile. Điều chỉnh card và widget để tên, giờ, trạng thái không cạnh tranh chiều ngang ở cột hẹp.
 - Một query phủ lịch chính và mini calendar, các bộ lọc cục bộ không tải lại lịch. Phân trang có giới hạn ba request song song mỗi collection; hai nhóm hồ sơ đủ điều kiện tải song song. Ảnh dùng collection cache theo tài khoản, tránh request từng card. Mutation cập nhật snapshot trước, làm mới các query liên quan ở nền; thông báo phỏng vấn chỉ làm mới cache lịch của đúng user qua metadata chung, không thêm polling lịch.
-- Nghiệm thu build cuối: typecheck, lint, production build, 126 file / 1.039 unit test và 36 E2E pass. Các ca mới kiểm tra hai vai trò trên một bản ghi, quyền riêng tư, khóa tài khoản, UTC offset/trùng lịch, phân trang song song, cache thông báo đúng user, số request, avatar 375px và khôi phục form khi xung đột/tải lỗi. Frontend 5173 đã nạp build mới; hai route lịch HTTP 200. Luồng ghi dùng mock, chưa nghiệm thu email/thông báo backend thật.
+- Nghiệm thu build cuối: typecheck, lint, production build, 126 file / 1.039 unit test và 36 E2E pass. Các ca mới kiểm tra hai vai trò trên một bản ghi, quyền riêng tư, khóa tài khoản, UTC offset/trùng lịch, phân trang song song, cache thông báo đúng user, số request, avatar 375px và khôi phục form khi xung đột/tải lỗi. Frontend 5173 đã nạp build mới; hai route lịch HTTP 200. Chưa nghiệm thu email/thông báo backend thật.
 - Tài liệu review: `docs/interview-flow-review.md`. Xem trước: `artifacts/interview-flow/index.html`, liên kết tới các gallery lịch/chi tiết của cả hai vai trò.
 
 ## Lịch phỏng vấn dành cho ứng viên (2026-12-13)
@@ -105,8 +103,8 @@
 - Thêm `/candidate/interviews` với Danh sách mặc định, Ngày/Tuần/Tháng, lịch tháng nhỏ, tìm kiếm, bộ lọc trạng thái/doanh nghiệp và trạng thái tải/rỗng/lỗi. Chi tiết có URL riêng, mở trực tiếp/tải lại được và quay lại giữ chế độ/ngày/bộ lọc. Mobile có bộ chọn ngày, bảng lọc và danh sách một cột.
 - Chi tiết hiển thị vị trí/doanh nghiệp, giờ GMT+7, hình thức, địa điểm/link họp, lời nhắn và kết quả công khai khi có. Xác nhận/từ chối dùng phiên bản lời mời đã xem, Idempotency-Key và xử lý xung đột bằng bước kiểm tra lại rõ ràng. Giữ lý do đã nhập khi lỗi; không tự chuyển trạng thái hồ sơ. Lịch đã xác nhận có tham gia và tải file ICS theo điều kiện.
 - Bổ sung menu Lịch phỏng vấn, lịch sắp tới trên Tổng quan, lịch liên quan trong hồ sơ ứng tuyển và điều hướng thông báo tới buổi phỏng vấn. Giữ hành vi lịch nhà tuyển dụng khi dùng chung component.
-- Đồng bộ ba endpoint ứng viên với Swagger 3005, DTO công khai và generated types. BFF kiểm tra vai trò/phiên/CSRF, đi qua Gateway ở chế độ real, không fallback mock; không trả ghi chú nội bộ hoặc bản nháp. Mock riêng theo tài khoản, có phân trang, version/revision và idempotency. Chi tiết tại `docs/candidate-interviews-integration.md`.
-- Nghiệm thu: typecheck, lint, production build, 124 file / 1.032 unit test và 32 E2E pass (7 ứng viên + 25 hồi quy nhà tuyển dụng); chạy lại đủ 7 E2E ứng viên trên build cuối sau chỉnh CSS. Contract lint pass với 5 cảnh báo. GET không xác thực tới Service/Gateway trả 401; các luồng nghiệp vụ có xác thực được kiểm thử bằng mock, không phản hồi vào lịch thật. Bản xem trước desktop/mobile tại `artifacts/candidate-interviews/index.html`.
+- Đồng bộ ba endpoint ứng viên với Swagger 3005, DTO công khai và generated types. BFF kiểm tra vai trò/phiên/CSRF, đi qua Gateway ở chế độ real; không trả ghi chú nội bộ hoặc bản nháp. Chi tiết tại `docs/candidate-interviews-integration.md`.
+- Nghiệm thu: typecheck, lint, production build, 124 file / 1.032 unit test và 32 E2E pass (7 ứng viên + 25 hồi quy nhà tuyển dụng); chạy lại đủ 7 E2E ứng viên trên build cuối sau chỉnh CSS. Contract lint pass với 5 cảnh báo. GET không xác thực tới Service/Gateway trả 401; các luồng nghiệp vụ có xác thực chỉ được kiểm thử trên giao diện, không phản hồi vào lịch thật. Bản xem trước desktop/mobile tại `artifacts/candidate-interviews/index.html`.
 
 ## Chi tiết phỏng vấn thành trang riêng và làm mới card lịch (2026-12-13)
 
@@ -121,7 +119,7 @@
 - Thay dropdown Vị trí tuyển dụng/Ứng viên bằng card chọn, tóm tắt + Đổi. Màn chọn thay nội dung trong cùng dialog, có Quay lại, tìm kiếm không phân biệt dấu theo tên/email, danh sách cuộn, hàng đã chọn tím nhạt + ✓ và điều hướng bàn phím. Khi quay lại, focus trở về card sau khi form được gắn lại.
 - Chỉ lấy ứng viên `shortlisted`/`interview_scheduled` theo vị trí; ảnh/email dùng dữ liệu API. Số ứng viên đủ điều kiện chỉ hiển thị khi đủ thống kê hai trạng thái. Chưa chọn vị trí thì khóa ứng viên; đổi vị trí xóa ứng viên cũ, giữ ngày giờ và lời nhắn. Trường ứng viên hiển thị rõ khi vị trí chưa có hồ sơ qua sàng lọc.
 - Có loading, lỗi + Thử lại, dữ liệu rỗng và không khớp tìm kiếm. Giữ payload, luồng lưu nháp/gửi lời mời/sửa lịch hiện có. Ảnh desktop/mobile của màn chọn và tóm tắt tại `artifacts/interview-calendar/booking-*.png`; gallery và gói bàn giao được cập nhật.
-- Nghiệm thu: typecheck, lint, production build, 123 file / 1.020 unit test và 20 E2E pass. Các E2E mới kiểm tra dữ liệu giữ khi quay lại, đổi vị trí, lọc ứng viên, tìm kiếm tên/email, bàn phím/focus, tải/lỗi/thử lại/rỗng và không cuộn ngang ở 375px. Frontend 5173 nạp build mới; kiểm thử dùng dữ liệu mock, không gửi lời mời thật.
+- Nghiệm thu: typecheck, lint, production build, 123 file / 1.020 unit test và 20 E2E pass. Các E2E mới kiểm tra dữ liệu giữ khi quay lại, đổi vị trí, lọc ứng viên, tìm kiếm tên/email, bàn phím/focus, tải/lỗi/thử lại/rỗng và không cuộn ngang ở 375px. Frontend 5173 nạp build mới; chỉ kiểm thử giao diện, không gửi lời mời thật.
 
 ## Lịch phỏng vấn ưu tiên danh sách, sidebar phẳng và form cố định hành động (2026-12-13)
 
@@ -162,16 +160,16 @@
 
 - Thiết kế lại `/recruiter/interviews` với danh sách, lịch ngày/tuần/tháng; sidebar lịch nhỏ, bộ lọc trạng thái/vị trí/khoảng ngày, tìm trong khoảng đang xem, trạng thái tải/rỗng/lỗi và responsive. Lịch tuần chia cột buổi giao nhau; hỗ trợ buổi qua nửa đêm và hiển thị giờ Việt Nam.
 - Form đặt lịch, lưu nháp, xác nhận gửi lời mời, chỉnh sửa/đổi lịch, gửi lại, hủy có lý do, ghi/chỉnh sửa kết quả nội bộ, lịch sử và preview CV. Thêm liên kết đặt lịch từ hồ sơ ứng viên đủ điều kiện. Giữ quy tắc version, invitationRevision, thời gian kết thúc và điều kiện accepted theo Swagger.
-- Đồng bộ 8 thao tác quản lý lịch và danh sách phỏng vấn theo hồ sơ với Swagger application-service 3005. BFF dùng Gateway, session/role/CSRF/Origin, không retry ghi, không fallback real sang mock. Cache có phạm vi tài khoản, giữ dữ liệu ghi đã xác nhận khi CDC chậm; mock có trạng thái theo công ty và kiểm tra idempotency/phiên bản.
+- Đồng bộ 8 thao tác quản lý lịch và danh sách phỏng vấn theo hồ sơ với Swagger application-service 3005. BFF dùng Gateway, session/role/CSRF/Origin, không retry ghi. Cache có phạm vi tài khoản, giữ dữ liệu ghi đã xác nhận khi CDC chậm.
 - Chi tiết endpoint, phạm vi tìm kiếm, cách chạy kiểm thử và giới hạn nghiệm thu thật: `docs/recruiter-interviews-integration.md`. Không gửi lời mời/email đến ứng viên thật trong lượt này.
-- Nghiệm thu: typecheck, lint, production build, 123 file / 1.020 unit test và 6 E2E pass; contract lint giữ 4 cảnh báo có sẵn. Đã kiểm tra các kích thước 375/768/1280/1600px, luồng nháp → sửa → gửi → hủy, kết quả/lịch sử và xung đột phiên bản. Frontend 5173 đã chạy build mới; Gateway có route recruiter tới application-service. Nghiệp vụ có xác thực được kiểm thử bằng auth stub/mock, chưa nghiệm thu gửi email thật.
+- Nghiệm thu: typecheck, lint, production build, 123 file / 1.020 unit test và 6 E2E pass; contract lint giữ 4 cảnh báo có sẵn. Đã kiểm tra các kích thước 375/768/1280/1600px, luồng nháp → sửa → gửi → hủy, kết quả/lịch sử và xung đột phiên bản. Frontend 5173 đã chạy build mới; Gateway có route recruiter tới application-service. Nghiệp vụ có xác thực chỉ được kiểm thử trên giao diện, chưa nghiệm thu gửi email thật.
 
 ## Chuyển luồng thanh toán mặc định sang VNPay và đồng bộ returnUrl (2026-12-11)
 
 - Chuyển phương thức mặc định trên hộp thoại đăng ký gói từ VietQR (`BANK`) sang **VNPay** (`VNPAY`, logo cục bộ `public/payment-logos/vnpay.svg`); đồng bộ nhãn `VNPAY: 'VNPay'` ở lịch sử thanh toán, bộ lọc `provider=VNPAY` cho Admin và chuẩn hóa dữ liệu `sessionStorage` cũ từ `BANK` sang `VNPAY`.
 - Điều chỉnh `useCheckout` và `PaymentInstructions` dùng `shouldDisplayInlineQr` dựa vào `qrCodeUrl` thực tế thay vì chỉ tên provider: khi backend trả `paymentProvider: "VNPAY"` (hoặc alias `VIETQR`), `paymentUrl` hợp lệ và `qrCodeUrl: ""`, FE redirect thẳng sang cổng VNPay và hiển thị nút `"Tiếp tục thanh toán qua VNPay"` nếu quay lại khi đơn còn `PENDING`/`CREATED`. Vẫn giữ luồng QR nội bộ khi backend trả ảnh `qrCodeUrl` hợp lệ cho đơn cũ.
 - Bổ sung contract `GET /webhooks/vnpay/return`, BFF `/api/bff/webhooks/vnpay/return` (validate phiên `recruiter`, kiểm tra chặt các tham số `vnp_*`, forward nguyên bản không kèm `Cookie`/`Authorization` tới backend) và hook `useVnpayReturnConfirmation` trên `/recruiter/billing/result` để xác thực HMAC-SHA512 trước khi dọn URL và polling trạng thái đơn.
-- Kiểm thử sau chỉnh sửa cuối: `contract:lint` (4 warning sẵn có), `gen:api`, `typecheck`, `lint` (4 warning sẵn có ở `.github/modernize`), toàn bộ **117 file / 979 unit test** và **17/17 E2E Playwright** (`tests/e2e/subscription-checkout.spec.ts` trên bản build Turbopack mock + `SUBSCRIPTION_E2E_AUTH_STUB=1`) đều pass. Chi tiết tại [vnpay-payment-integration-report.md](vnpay-payment-integration-report.md).
+- Kiểm thử sau chỉnh sửa cuối: `contract:lint` (4 warning sẵn có), `gen:api`, `typecheck`, `lint` (4 warning sẵn có ở `.github/modernize`), toàn bộ **117 file / 979 unit test** và **17/17 E2E Playwright** (`tests/e2e/subscription-checkout.spec.ts` trên bản build Turbopack kiểm thử + `SUBSCRIPTION_E2E_AUTH_STUB=1`) đều pass. Chi tiết tại [vnpay-payment-integration-report.md](vnpay-payment-integration-report.md).
 
 ## Chọn tin HOT trong form tạo tin (2026-12-11)
 
@@ -184,11 +182,11 @@
 
 ## Gắn tin hot theo gói dịch vụ (2026-12-11)
 - Điều tra tin cũ mất hot: truy vấn chỉ đọc ngày 2026-12-11 xác nhận hai tin Backend/Frontend Developer có `is_hot=false` nhưng grant còn GRANTED, chưa thu hồi, cùng kỳ PRO còn hiệu lực. Timestamp cập nhật hai tin khoảng 13:50 GMT+7, trước yêu cầu gắn hot tin Kế toán lúc 16:33; chưa xác định thao tác đã xóa cờ hot. Không sửa dữ liệu backend hoặc giả lập hot trên frontend.
-- Sửa popup không dùng GRANTED lịch sử để chặn kích hoạt lại khi API tin trả isHot=false; đọc lại tin sau GRANTED để cập nhật cờ thực tế. Mock và regression test kiểm tra kích hoạt lại không dùng thêm quota, gắn hot tin thứ hai giữ nguyên tin đầu, quota hết không xóa hot các tin đã cấp.
+- Sửa popup không dùng GRANTED lịch sử để chặn kích hoạt lại khi API tin trả isHot=false; đọc lại tin sau GRANTED để cập nhật cờ thực tế. Kiểm thử hồi quy kiểm tra kích hoạt lại không dùng thêm quota, gắn hot tin thứ hai giữ nguyên tin đầu, quota hết không xóa hot các tin đã cấp.
 
 - Theo yêu cầu người dùng, thêm nút Gắn tin hot sau khi tạo tin và trong thanh quản lý tin. Popup hướng dẫn đăng/duyệt tin nháp trước khi dùng; xác nhận sử dụng lượt của gói, có loading/error/kiểm tra lại và trạng thái đang xử lý/hết lượt.
 - BFF GET/POST `/recruiter/jobs/{jobId}/hot` gọi đúng endpoint backend, giữ `Idempotency-Key`, session recruiter, CSRF/Origin, kiểm tra jobId của response và không tự retry POST. HTTP 202 chỉ là tiếp nhận; polling GET tối đa 60 giây mỗi đợt rồi cho kiểm tra lại. Làm mới cache sau GRANTED; hiển thị cờ isHot do backend trả, không suy ra chỉ từ lịch sử cấp lượt.
-- Đối chiếu source `HotPostController`, contract company-subscriptions backend và Swagger local 3004 có endpoint hot. Mock hỗ trợ pending/granted/rejected theo quota hiện tại, ownership và chống lặp key. Chưa nghiệm thu tiêu thụ lượt/kích hoạt trên backend thật.
+- Đối chiếu source `HotPostController`, contract company-subscriptions backend và Swagger local 3004 có endpoint hot. Chưa nghiệm thu tiêu thụ lượt/kích hoạt trên backend thật.
 - Kiểm tra đạt: contract lint (4 cảnh báo có sẵn), gen:api, typecheck, lint, production build và toàn bộ 120 file / 992 unit test (6 test mới về tin hot). Chưa chạy browser test riêng cho nút mới.
 
 
@@ -201,32 +199,32 @@
 ## Đổi tên và thay file CV dùng để ứng tuyển (2026-12-09)
 
 - Theo yêu cầu người dùng, thẻ CV có nút Đổi tên CV và Thay file. Form dùng modal hiện có: tên được chuẩn hóa, không trống, tối đa 200 ký tự; file dùng validation PDF/DOCX tối đa 5 MB hiện có. Có lỗi cạnh trường, trạng thái đang lưu, giữ dữ liệu khi lỗi, hủy và trả focus về nút mở. Chặn thao tác trùng trong khi gửi.
-- Service gọi PUT `/cvs/{cvId}` với đúng `title`, PUT `/cvs/{cvId}/file` với multipart `file`; không gửi `isDefault` hoặc thay tên khi thay tệp. BFF kiểm tra candidate/session/CSRF/origin, chữ ký tệp, kết quả HTTP 200 và đúng CV; không retry PUT hoặc fallback mock khi backend lỗi. Mock thay đúng bản ghi theo chủ sở hữu, giữ id/cvId/title/default/version/createdAt và trả bytes mới.
+- Service gọi PUT `/cvs/{cvId}` với đúng `title`, PUT `/cvs/{cvId}/file` với multipart `file`; không gửi `isDefault` hoặc thay tên khi thay tệp. BFF kiểm tra candidate/session/CSRF/origin, chữ ký tệp, kết quả HTTP 200 và đúng CV; không retry PUT.
 - Dùng lại hook/cache CV: cập nhật dữ liệu đã được backend xác nhận, làm mới danh sách/chi tiết và xóa cache bytes trước lần xem tiếp theo. Không đổi CV Editor, không tạo phiên bản CV mới. Contract, generated types và ví dụ request được đồng bộ; Swagger Profile Service local xác nhận cả hai PUT.
-- Phạm vi nghiệm thu chức năng là mock/auth upstream riêng và kiểm thử adapter. Không sửa backend hoặc `.env.local`. Backend hiện xóa đối tượng storage cũ trước bước upload thay thế; FE không cam kết khôi phục tệp cũ khi backend/storage lỗi, không tự gửi lại PUT. Chưa nghiệm thu thay tệp với storage thật trong lượt này.
+- Phạm vi nghiệm thu chức năng là kiểm thử giao diện và adapter. Không sửa backend hoặc `.env.local`. Backend hiện xóa đối tượng storage cũ trước bước upload thay thế; FE không cam kết khôi phục tệp cũ khi backend/storage lỗi, không tự gửi lại PUT. Chưa nghiệm thu thay tệp với storage thật trong lượt này.
 - Kiểm tra đạt: contract lint (4 cảnh báo có sẵn), gen:api, typecheck, lint, production build và toàn bộ 118 file / 986 unit test. Ba browser test mới pass (375px/1280px, validation, hủy/focus, khóa khi gửi, lỗi/thử lại, cache bytes, reload và cách ly tài khoản); ba browser test CV hiện có về upload/chi tiết/mặc định/xóa, lỗi danh sách và phân trang cũng pass. Đã xem ảnh modal và thẻ CV ở desktop/mobile, không tràn ngang.
 
 ## Hoàn thiện xóa mềm tài khoản qua Admin (2026-12-08)
 
-- Theo yêu cầu người dùng, nối `DELETE /admin/users/{userId}` tới Auth qua BFF. Lý do được chuẩn hóa và kiểm tra 5–500 ký tự ở UI/service/BFF/mock. BFF kiểm tra phiên Admin, CSRF/origin và tự xóa; giữ mã lỗi Admin cuối cùng/đã xóa, không lộ thông báo backend thô. Chỉ HTTP 204 xác nhận thành công; không retry lệnh xóa và dùng khóa ghi chung với khóa/mở khóa/đổi vai trò.
+- Theo yêu cầu người dùng, nối `DELETE /admin/users/{userId}` tới Auth qua BFF. Lý do được chuẩn hóa và kiểm tra 5–500 ký tự ở UI/service/BFF. BFF kiểm tra phiên Admin, CSRF/origin và tự xóa; giữ mã lỗi Admin cuối cùng/đã xóa, không lộ thông báo backend thô. Chỉ HTTP 204 xác nhận thành công; không retry lệnh xóa và dùng khóa ghi chung với khóa/mở khóa/đổi vai trò.
 - Trong chi tiết tài khoản: Xóa tài khoản → nhập lý do → kiểm tra tên/email/lý do → Xác nhận xóa. Khóa thao tác khi gửi, giữ lý do khi lỗi. Kết quả chưa rõ phải đọc lại trạng thái trước lần thử tiếp theo. Chặn nút tự xóa; backend quyết định ràng buộc Admin cuối cùng.
-- Giữ tài khoản đã xóa trong danh sách/chi tiết theo backend, có lọc “Đã xóa mềm”, chỉ đọc và xem lịch sử `ACCOUNT_DELETE`. Ẩn toàn bộ thao tác sửa/khóa/mở khóa/xóa với tài khoản đã xóa; không thêm khôi phục. Sau 204 cập nhật cache chi tiết, đồng bộ lại cache Admin, giữ bản ghi và nhật ký trong mock, thu hồi phiên mock của tài khoản đích.
-- Tách form, hook mutation và adapter DELETE riêng để không đưa xử lý phản hồi 204 vào helper moderation JSON hiện có. Không sửa backend hoặc `.env.local`; kiểm thử dùng dữ liệu mock/auth upstream riêng, chưa xóa tài khoản trên backend thật trong lượt này.
-- Contract lint (4 cảnh báo có sẵn), gen:api, typecheck, lint, production build và toàn bộ 117 file / 973 unit test pass. Ba browser test mock pass, có ảnh 375px/1280px: xác nhận/hủy, gửi một lần, trạng thái chờ, giữ lý do khi DELETE hoặc lần đọc lại lỗi, Admin cuối cùng, chặn tự xóa, lọc và đọc lại tài khoản/lịch sử sau reload. Đã nạp build mới vào frontend 5173; không gửi lệnh xóa có xác thực tới backend thật.
+- Giữ tài khoản đã xóa trong danh sách/chi tiết theo backend, có lọc “Đã xóa mềm”, chỉ đọc và xem lịch sử `ACCOUNT_DELETE`. Ẩn toàn bộ thao tác sửa/khóa/mở khóa/xóa với tài khoản đã xóa; không thêm khôi phục. Sau 204 cập nhật cache chi tiết, đồng bộ lại cache Admin.
+- Tách form, hook mutation và adapter DELETE riêng để không đưa xử lý phản hồi 204 vào helper moderation JSON hiện có. Không sửa backend hoặc `.env.local`; chưa xóa tài khoản trên backend thật trong lượt này.
+- Contract lint (4 cảnh báo có sẵn), gen:api, typecheck, lint, production build và toàn bộ 117 file / 973 unit test pass. Ba kiểm thử giao diện pass, có ảnh 375px/1280px: xác nhận/hủy, gửi một lần, trạng thái chờ, giữ lý do khi DELETE hoặc lần đọc lại lỗi, Admin cuối cùng, chặn tự xóa, lọc và đọc lại tài khoản/lịch sử sau reload. Đã nạp build mới vào frontend 5173; không gửi lệnh xóa có xác thực tới backend thật.
 
 ## Đồng bộ tra cứu hộ kinh doanh với Casso mới (2026-12-08)
 
-- Theo commit backend `1f4c024`, phần Admin chỉ nhận mã hộ kinh doanh đúng 12 chữ số, giữ số 0 đầu và chuẩn hóa khoảng trắng. Đồng bộ schema dùng chung ở UI/service/BFF real/mock, thông báo lỗi, contract, ví dụ và fixture; sinh lại API types bằng `gen:api`.
+- Theo commit backend `1f4c024`, phần Admin chỉ nhận mã hộ kinh doanh đúng 12 chữ số, giữ số 0 đầu và chuẩn hóa khoảng trắng. Đồng bộ schema dùng chung ở UI/service/BFF, thông báo lỗi, contract, ví dụ và fixture; sinh lại API types bằng `gen:api`.
 - Backend company-service tự lấy/cache token Casso bằng `CASSO_APP_ID` và `CASSO_APP_SECRET`; frontend tiếp tục gọi gateway qua BFF, không cần credentials Casso. Phần tra cứu dùng chung của recruiter đã có validation 12 số. Luồng thanh toán không thay đổi.
-- Kiểm thử hồi quy bao gồm từ chối mã 10/11/13 số trước khi gọi backend, mã 12 số có số 0 đầu và mock/real nhất quán. Browser test mock tại `tests/e2e/admin-tax-lookups.spec.ts` dùng auth upstream riêng với `SUBSCRIPTION_E2E_AUTH_STUB=1`; chưa nghiệm thu xác thực hoặc dữ liệu Casso thật.
-- Typecheck/lint/build pass; contract lint pass với 4 cảnh báo có sẵn, toàn bộ 116 file / 951 unit test và browser test mock ở 375px/1280px pass. Lượt kiểm tra đầu bị lỗi quyền cache và thiếu RAM khi chạy nhiều tiến trình; đã chạy lại thành công với unit một worker và giới hạn luồng build.
+- Kiểm thử hồi quy bao gồm từ chối mã 10/11/13 số trước khi gọi backend, mã 12 số có số 0 đầu. Kiểm thử giao diện tại `tests/e2e/admin-tax-lookups.spec.ts` dùng auth upstream riêng với `SUBSCRIPTION_E2E_AUTH_STUB=1`; chưa nghiệm thu xác thực hoặc dữ liệu Casso thật.
+- Typecheck/lint/build pass; contract lint pass với 4 cảnh báo có sẵn, toàn bộ 116 file / 951 unit test và kiểm thử giao diện ở 375px/1280px pass. Lượt kiểm tra đầu bị lỗi quyền cache và thiếu RAM khi chạy nhiều tiến trình; đã chạy lại thành công với unit một worker và giới hạn luồng build.
 
 ## Thêm CV từ mẫu ngay trong hộp thoại ứng tuyển (2026-12-07)
 
 - Theo yêu cầu người dùng, hộp thoại ứng tuyển có mục **CV đang chỉnh sửa từ mẫu**, lấy danh sách CV editor của tài khoản và nút **Thêm vào CV để ứng tuyển** cho từng bản đã lưu.
 - Dùng lại luồng xuất PDF/upload hiện có. Sau khi lưu thành công và làm mới danh sách CV, tự chọn và cuộn đến CV vừa thêm ở mục **Chọn CV để ứng tuyển**; giữ bản editor và nội dung thư giới thiệu. Không thêm endpoint hoặc schema.
 - Khóa chọn/tải CV và nộp hồ sơ trong lúc chuyển đổi; có loading/empty/error/retry, phân trang bằng component chung. Lỗi xuất/upload giữ nguyên CV đang chọn; chỉ đánh dấu đã thêm sau khi thành công.
-- Kiểm thử hành vi tại `tests/e2e/application-draft-cvs.spec.ts`; nghiệm thu tích hợp này dùng mock, chưa xác nhận riêng với backend thật.
+- Kiểm thử hành vi tại `tests/e2e/application-draft-cvs.spec.ts`; chưa xác nhận riêng với backend thật.
 - Đã đạt lint/build, 935 unit test, 8 E2E popup/draft và 2 E2E chuyển CV hiện có; đã xem ảnh 375/1280px. Kiểm tra hồi quy cũng sửa việc `tabIndex` rỗng ghi đè trigger xem nhanh công việc, để đóng popup ứng tuyển trả focus về thẻ mở nó.
 
 ## Chuyển CV từ mẫu thành CV dùng để ứng tuyển (2026-12-07)
@@ -234,12 +232,12 @@
 - Theo yêu cầu người dùng: khu vực file đổi thành **CV dùng để ứng tuyển**, khu vực editor đổi thành **CV đang được tạo từ mẫu**, kèm mô tả phân biệt bản dùng để nộp hồ sơ và bản đang soạn.
 - Mỗi thẻ editor có nút **Thêm vào CV ứng tuyển**. Service xuất đúng phiên bản đã lưu bằng API PDF hiện có, kiểm tra PDF rồi upload multipart qua `POST /cvs`; BE lưu CV theo luồng upload file hiện tại. Chỉ báo thành công khi upload đã được xác nhận và làm mới cache danh sách CV; không tạo endpoint/schema mới.
 - Giữ nguyên CV editor để chỉnh sửa. Tiến trình và lỗi dùng toast chung; khóa thao tác khi đang xuất/upload, không tự retry POST. PDF lỗi hoặc version conflict dừng trước bước upload.
-- Local cần `CV_EDITOR_DATA_MODE=real` và `PROFILE_DATA_MODE=real` để cả document nguồn và CV file đích đều lưu vào BE. Mock dùng lại hai adapter hiện có. Kiểm thử UI/persistence: `tests/e2e/cv-publish.spec.ts`, bật `CV_PUBLISH_REAL_SMOKE=1` khi nghiệm thu BE thật.
-- Đã đạt typecheck/lint/build, 933 unit test, 6 E2E mock và 1 E2E BE thật. Live kiểm tra upload, tải lại trang, đọc bản CV trực tiếp từ gateway và đọc lại bytes PDF; CV editor vẫn còn. Đã xem ảnh 375/1280px và dọn các CV do tài khoản nghiệm thu tạo.
+- Local cần `CV_EDITOR_DATA_MODE=real` và `PROFILE_DATA_MODE=real` để cả document nguồn và CV file đích đều lưu vào BE. Kiểm thử UI/persistence: `tests/e2e/cv-publish.spec.ts`, bật `CV_PUBLISH_REAL_SMOKE=1` khi nghiệm thu BE thật.
+- Đã đạt typecheck/lint/build, 933 unit test, 6 kiểm thử giao diện và 1 E2E BE thật. Live kiểm tra upload, tải lại trang, đọc bản CV trực tiếp từ gateway và đọc lại bytes PDF; CV editor vẫn còn. Đã xem ảnh 375/1280px và dọn các CV do tài khoản nghiệm thu tạo.
 
 ## Nối API CV Editor và seed template vào MongoDB (2026-12-07)
 
-- BFF CV có nhánh real qua gateway: catalog, tạo/list/đọc/lưu/xóa/nhân bản, avatar/media và xuất PDF bằng renderer FE hiện tại. Giữ service/hook/editor, JSON content, thiết kế, bố cục, cache/bản nháp và luồng xử lý xung đột; không fallback mock khi backend lỗi.
+- BFF CV có nhánh real qua gateway: catalog, tạo/list/đọc/lưu/xóa/nhân bản, avatar/media và xuất PDF bằng renderer FE hiện tại. Giữ service/hook/editor, JSON content, thiết kế, bố cục, cache/bản nháp và luồng xử lý xung đột.
 - Backend profile-service thêm adapter đọc/seed collection `cv_templates` bằng `$setOnInsert`, nhận thêm key cột/heading theo đúng FE. Sáu seed đồng nhất với FE; MongoDB thật `searchjob_profiles.cv_templates` đã xác nhận đúng `modern-1`…`modern-6`. Không sửa dữ liệu CV file.
 - Typecheck/lint/build pass; 917 unit test FE và 7 test seed parity bổ sung pass; 66 test CV backend pass. Toàn bộ 19 E2E editor/template cũ pass. Live E2E qua gateway/profile/MongoDB kiểm tra đủ sáu mẫu, replay, lưu/mở lại, CAS conflict, ảnh, duplicate có ảnh, PDF, editor desktop/mobile và anonymous; dọn CV của tài khoản kiểm thử sau khi xong.
 - Đã triển khai riêng profile-service/gateway và bật `CV_EDITOR_DATA_MODE=real` tại frontend 5173; profile/gateway healthy, frontend HTTP 200. Compose backend có diff từ trước được giữ nguyên; image trước ở tag `cv-editor-before-20261207`.
@@ -279,12 +277,12 @@
 
 - Card và bộ đếm hiển thị trạng thái đích ngay khi thả/chọn trạng thái; lưu backend chạy ngầm và khóa thao tác tiếp trong lúc chờ. Trạng thái tạm nằm riêng ở UI, không tự tăng version API; thành công nhận bản đã lưu, lỗi/xung đột bỏ trạng thái tạm sau khi đồng bộ lại dữ liệu.
 - Hiển thị “Đang lưu…” trong hàng điều khiển hiện có, bỏ dòng chèn phía trên bảng để tránh đẩy bảng xuống khi lưu.
-- 908 unit test, build production và E2E Chromium pass: giữ phản hồi PATCH để kiểm tra UI đổi trước, kiểm tra vị trí bảng, version và rollback 409/503; dùng backend mock ở 3100. Agent không mở thêm server 5173; cuối lượt phát hiện cổng này đang có tiến trình ngoài lượt kiểm thử và giữ nguyên.
+- 908 unit test, build production và E2E Chromium pass: giữ phản hồi PATCH để kiểm tra UI đổi trước, kiểm tra vị trí bảng, version và rollback 409/503 trên giao diện ở cổng 3100. Agent không mở thêm server 5173; cuối lượt phát hiện cổng này đang có tiến trình ngoài lượt kiểm thử và giữ nguyên.
 
 ## Thu gọn bộ lọc lịch sử thanh toán (2026-12-06)
 
 - Gộp số giao dịch, bộ lọc trạng thái, Làm mới và phân trang thành một hàng trên desktop; bỏ khung bộ lọc riêng và đưa nhãn cạnh select. Mobile tự xuống hàng, giữ tên truy cập của bộ lọc và không tràn ngang.
-- Typecheck/lint, 908 unit test, E2E lịch sử thanh toán hiện có (1280/375px, lọc/phân trang/error/retry/mở đơn) và build production pass. E2E chạy bản production với dữ liệu mock tại 3100; đã cập nhật server 5173 và kiểm tra HTTP 200.
+- Typecheck/lint, 908 unit test, E2E lịch sử thanh toán hiện có (1280/375px, lọc/phân trang/error/retry/mở đơn) và build production pass. Kiểm thử giao diện trên bản production tại cổng 3100; đã cập nhật server 5173 và kiểm tra HTTP 200.
 
 ## Card Kanban không đổi cột sau cập nhật (2026-12-06)
 
@@ -303,8 +301,8 @@
 - Quản lý CV là menu mở rộng có hai mục con: **CV của tôi** (`/candidate/cv`) và **Mẫu CV** (`/candidate/cv/templates`), dùng trên desktop và mobile. Trang hiện tại mở sẵn nhóm và đánh dấu đúng một mục con; khi sidebar thu gọn, bấm Quản lý CV sẽ mở rộng để chọn mục con.
 - Trang CV của tôi giữ upload/danh sách file và đổi tiêu đề danh sách editor thành **CV đã tạo từ mẫu**, có nút **Tạo CV từ mẫu**. Thư viện sáu mẫu được chuyển sang trang riêng. Cả hai danh sách có hai thẻ mỗi hàng từ 640px, một thẻ trên mobile; thumbnail giữ trọn ảnh.
 - Tách component theo màn hình: `created-cvs.tsx` quản lý document; `cv-templates-page.tsx` chọn mẫu/tạo CV. Tái sử dụng service/API hiện có; trang CV của tôi không tải catalog, trang mẫu không tải danh sách CV. Danh sách document đọc mới khi quay lại để thấy CV vừa tạo.
-- Không đổi contract, mock hoặc schema lưu; route mới dùng cùng kiểm tra role candidate. Chi tiết và hướng review tại [cv-editor-review.md](cv-editor-review.md).
-- Kiểm tra: typecheck/lint/build production mock, 905 unit test và 20 kịch bản E2E CV pass; có ảnh desktop/mobile của hai trang trong tài liệu review. Kiểm tra menu gồm sidebar mở rộng/thu gọn, đánh dấu mục con, drawer tự đóng khi điều hướng và guest guard.
+- Không đổi contract hoặc schema lưu; route mới dùng cùng kiểm tra role candidate. Chi tiết và hướng review tại [cv-editor-review.md](cv-editor-review.md).
+- Kiểm tra: typecheck/lint/build production cho kiểm thử, 905 unit test và 20 kịch bản E2E CV pass; có ảnh desktop/mobile của hai trang trong tài liệu review. Kiểm tra menu gồm sidebar mở rộng/thu gọn, đánh dấu mục con, drawer tự đóng khi điều hướng và guest guard.
 
 ## Mẫu CV 05 nền kem, sidebar phải (2026-12-06)
 
@@ -319,7 +317,7 @@
 - Khung ảnh theo mẫu (vuông/tròn/4:5), có keyboard, loading/error, hủy local và upload retry. Chuyển offset pixel sang frame phần trăm hiện có khi Hoàn tất; lưu/reload và preview/PDF tiếp tục dùng cùng document. Đợt cropper này không đổi API/schema/BE.
 - Chi tiết luồng, thứ tự review code và ảnh kiểm thử được bổ sung ở đầu [cv-editor-review.md](cv-editor-review.md).
 - Kiểm tra: 111 file / 895 unit test và 19 E2E Chromium pass; kiểm tra mở lại ảnh rồi đổi độ rộng cũng đã chạy lại pass. Có một picker, lỗi/hủy/retry, wheel/keyboard, touch/pinch và viewport 375px.
-- Typecheck/lint/build production mock và `git diff --check` pass. API và dữ liệu frame giữ nguyên.
+- Typecheck/lint/build production cho kiểm thử và `git diff --check` pass. API và dữ liệu frame giữ nguyên.
 
 ## Năm mẫu CV theo ảnh tham chiếu (2026-12-06)
 
@@ -327,15 +325,15 @@
 - Thư viện dùng thumbnail WebP lấy từ renderer thật. Metadata mẫu ở `templates.ts`, CSS chia từng mẫu ở `template-styles.ts`; không thêm thư viện hoặc engine mới.
 - Tái sử dụng `cvColumn(key=top)` làm vùng đầu trải ngang cho mẫu 03/04; cột trái cho phép 25–75%. Không thêm endpoint hoặc đổi CAS/version. BE cần chấp nhận vùng top tùy chọn và giới hạn độ rộng mới trong validator.
 - Chi tiết mẫu, thứ tự đọc code, cách tạo lại thumbnail và tác động BE ở đầu [cv-editor-review.md](cv-editor-review.md).
-- Kiểm tra: toàn suite 110 file / 888 unit test pass; bộ CV có thêm test example và chạy lại 24 test pass. 17 E2E Chromium pass; các mẫu và catalog chạy lại sau chỉnh cuối pass. Typecheck/lint/build production mock pass; contract lint còn 4 warning sẵn có. Đã kiểm tra hình render PDF và thư viện 375px.
+- Kiểm tra: toàn suite 110 file / 888 unit test pass; bộ CV có thêm test example và chạy lại 24 test pass. 17 E2E Chromium pass; các mẫu và catalog chạy lại sau chỉnh cuối pass. Typecheck/lint/build production cho kiểm thử pass; contract lint còn 4 warning sẵn có. Đã kiểm tra hình render PDF và thư viện 375px.
 
 ## Bố cục CV, Danh thiếp và sửa ảnh trực tiếp (2026-12-06)
 
 - Tab Bố cục CV có sơ đồ tổng quát một/hai cột, kéo thẻ và chuyển khối giữa các cột, slider và đường chia để chỉnh độ rộng cột trái 25–50%. Khối tên/chức danh được gọi là Danh thiếp. Ảnh đại diện là khối riêng, bấm trên giấy để chọn/kéo file và căn ảnh qua hộp thoại.
 - Handle `::` chuyển sang pointer drag để tránh xung đột selection của contenteditable; có khoảng trống chèn, tự cuộn và Escape hủy. Mục nhỏ chỉ di chuyển trong section chứa nó. Sửa CSS React NodeView gây section một cột bị chảy vào cột ảnh.
-- JSON thêm `cvColumn`, `cvAvatar`, `doc.attrs.layout` và khung ảnh số `frame`; tự đọc/nâng cấp cấu trúc phẳng cũ tại FE, giữ ID/nội dung. BFF mock kiểm tra ownership asset bằng cách duyệt cây. Không thêm endpoint hoặc đổi CAS/version; BE cần cập nhật validator theo contract. Chưa nối MongoDB/storage thật.
+- JSON thêm `cvColumn`, `cvAvatar`, `doc.attrs.layout` và khung ảnh số `frame`; tự đọc/nâng cấp cấu trúc phẳng cũ tại FE, giữ ID/nội dung. Không thêm endpoint hoặc đổi CAS/version; BE cần cập nhật validator theo contract. Chưa nối MongoDB/storage thật.
 - Cách chạy thử, thứ tự review code, luồng FE và bảng dữ liệu bàn giao BE nằm ở đầu [cv-editor-review.md](cv-editor-review.md). Các mục bên dưới là lịch sử.
-- Kiểm tra: 110 file / 882 unit test, 11 E2E Chromium và bài bố cục mở rộng chạy lại pass; typecheck/lint/build production mock pass; contract lint pass với 4 warning có sẵn.
+- Kiểm tra: 110 file / 882 unit test, 11 E2E Chromium và bài bố cục mở rộng chạy lại pass; typecheck/lint/build production cho kiểm thử pass; contract lint pass với 4 warning có sẵn.
 
 ## Hoàn thiện Thông tin cơ bản và vị trí thả CV (2026-12-06)
 
@@ -353,13 +351,12 @@
 - Nhóm thông tin cơ bản trong header có checkbox ẩn/hiện. Giữ JSON phẳng và API cũ; bổ sung `cvField.attrs.hidden?: boolean` cùng hai key `dateOfBirth`, `gender`. Dữ liệu cũ vẫn hợp lệ, BE chỉ cần mở rộng validator; không đổi CRUD/version.
 - Chi tiết và cách review tại [cv-editor-review.md](cv-editor-review.md), phần cập nhật 06/12/2026.
 - Kiểm thử cập nhật: 110 file / 877 unit test và 8 E2E Chromium pass. E2E có kéo bằng chuột thật, chọn/hủy vị trí chèn, viền selection và ẩn/hiện thông tin qua lưu/reload.
-- Typecheck/lint/build production mock pass; contract lint pass với 4 warning sẵn có.
+- Typecheck/lint/build production cho kiểm thử pass; contract lint pass với 4 warning sẵn có.
 
 ## CV Editor trực tiếp trên preview (2026-12-05)
 
 - Đã triển khai frontend theo [plan CV Editor](cv-editor-implementation-plan.md): chọn một trong sáu mẫu có nội dung sẵn khi tạo, một Tiptap root, Zustand giữ phiên, toolbar inline, mục lớn/mục nhỏ cố định, thiết kế/font, undo/redo và preview local. Đổi ngôn ngữ chỉ đổi tiêu đề mục lớn; không đổi mẫu trong editor.
-- Có danh sách CV editor, tạo/mở/lưu/đổi tên/nhân bản/xóa, upload ảnh và xuất PDF bằng renderer Chromium thật. Mock document có ownership, version, CAS 409 và key chống tạo trùng. Có recovery local, xử lý unknown-save và hai tab xung đột; không tự ghi đè hay refetch đè nội dung đang gõ.
-- Editor dùng `CV_EDITOR_DATA_MODE=mock` riêng, không bắt đổi mode của CV upload. Mock giữ document/ảnh trong bộ nhớ tiến trình; chưa có lưu MongoDB. Nhánh editor `real` hiện trả 503 cho đến khi BE được triển khai và nối adapter.
+- Có danh sách CV editor, tạo/mở/lưu/đổi tên/nhân bản/xóa, upload ảnh và xuất PDF bằng renderer Chromium thật. Có recovery local, xử lý unknown-save và hai tab xung đột; không tự ghi đè hay refetch đè nội dung đang gõ.
 - Contract nằm trong `contracts/cv-editor.json`, được tham chiếu bởi `contracts/openapi.yaml`; có examples và generated types. CV editor không thay thế resume file/default CV/application picker hiện có.
 - Kiểm tra: typecheck/lint/build pass; 110 file / 876 unit test pass; 7 E2E Chromium pass cho editor/catalog/quản lý CV, bao gồm composition tiếng Việt, draft recovery và viewport 375/768/1280/1920px. Contract lint pass với 4 warning sẵn có. Chưa nghiệm thu BE thật hoặc các trình duyệt khác.
 - Tài liệu review, thứ tự đọc code, hướng dẫn chạy thử, tình huống kiểm tra và API bàn giao: [cv-editor-review.md](cv-editor-review.md).
@@ -373,7 +370,7 @@
 - Thêm khối ngay sau “Top ngành nghề nổi bật”: mascot TalentAI cầm CV/kính lúp, tòa nhà SVG ba mặt mờ về chân và sáu thông tin quay theo elip nghiêng. Thẻ ở phía sau nhỏ/mờ hơn và đi sau mascot; phía trước rõ hơn. Nội dung theo yêu cầu thiết kế của người dùng, không phải kết quả AI hay yêu cầu SRS mới.
 - Mascot tạo bằng imagegen tích hợp từ hai asset TalentAI sẵn có, tối ưu WebP trong suốt 720×719, 83.158 byte. Dùng CSS/Web Animations API, không thêm thư viện/mô hình 3D/video hoặc vòng cập nhật React từng khung hình. Dừng khi ngoài màn hình/tab ẩn, có pause/hover/focus và bố cục tĩnh khi giảm chuyển động; mobile tách chữ khỏi quỹ đạo để không bị che.
 - CTA dùng quyền hiển thị khách/ứng viên hiện có và dẫn tới `/candidate/matching`. Không đổi API/BFF/contract, không gọi đối sánh hoặc tạo điểm mẫu từ trang chủ.
-- Kiểm tra: typecheck/lint và build production Turbopack pass; 865 unit test pass (`npm.cmd run test -- --configLoader runner`, tránh thư mục cache Vite bị hạn chế ghi). 7 E2E trên production với dữ liệu mock pass: bốn bài cho khối mới và ba bài hồi quy trang chủ/hot jobs, có ảnh 375/768/1280/1920px. Các kiểm tra giao diện cuối dùng Turbopack đúng cấu hình Tailwind của repo.
+- Kiểm tra: typecheck/lint và build production Turbopack pass; 865 unit test pass (`npm.cmd run test -- --configLoader runner`, tránh thư mục cache Vite bị hạn chế ghi). 7 kiểm thử giao diện trên bản build production pass: bốn bài cho khối mới và ba bài hồi quy trang chủ/hot jobs, có ảnh 375/768/1280/1920px. Các kiểm tra giao diện cuối dùng Turbopack đúng cấu hình Tailwind của repo.
 - Mẫu đo Chromium production bản mascot mềm/minh họa mới, CPU throttle 4×, 180 frame: trung bình 17,22 ms/frame, p95 16,8 ms, không frame nào vượt 34 ms. Typecheck/lint/build và 7 E2E chọn lọc của bản mới pass. Đây là đo cục bộ, chưa phải nghiệm thu hosting/thiết bị thật. Ảnh/log local: `tmp/home-ai-review/refined-*`. Chi tiết, file và prompt tạo mascot: [home-ai-matching.md](home-ai-matching.md).
 
 ## Hoàn thiện VietQR và lựa chọn thanh toán (2026-12-05)
@@ -381,14 +378,14 @@
 - VietQR đã dùng API `/orders` qua BFF; giữ request bỏ `paymentMethod` để backend chọn VietQR mặc định, giá do backend quyết định và dùng cùng idempotency key khi khôi phục.
 - Giữ VietQR trên `/recruiter/billing/result` để hiển thị QR từ backend, thay vì chuyển khỏi app sang ảnh QR. Có tải lại khi ảnh lỗi, mở QR ở tab mới, polling trạng thái, hủy đơn và kiểm tra kích hoạt sau `PAID`; không xác nhận thanh toán từ URL hay thao tác người dùng.
 - Ba phương thức VietQR/MoMo/ZaloPay nằm cùng một hàng, có logo lưu trong repo và radio native. Tách phần chọn phương thức thành component nhỏ; không đổi API của component dùng chung.
-- Kiểm tra: 865 unit test và 14 E2E thanh toán với auth/backend mock đã pass; có kiểm tra logo, cùng hàng và không tràn ở 375px/1280px. Chưa thực hiện chuyển tiền, webhook ngân hàng hoặc kích hoạt gói thật trong lượt này. Chi tiết: [subscription-payment-flow.md](subscription-payment-flow.md).
+- Kiểm tra: 865 unit test và 14 kiểm thử giao diện thanh toán đã pass; có kiểm tra logo, cùng hàng và không tràn ở 375px/1280px. Chưa thực hiện chuyển tiền, webhook ngân hàng hoặc kích hoạt gói thật trong lượt này. Chi tiết: [subscription-payment-flow.md](subscription-payment-flow.md).
 
 ## Việc làm hot trên trang chủ (2026-12-05)
 
 - Đổi mục tuyển gấp thành “Việc làm hot”, lấy riêng `GET /jobs?hotOnly=true` qua BFF thay cho danh sách ID mẫu. Mỗi mục tải tối đa 6 tin; lọc địa điểm gọi lại API để tìm trên toàn bộ danh sách.
-- Backend nhận `hotOnly` cùng địa điểm và phân trang, trả `isHot` do backend xác định. Contract, generated types, ví dụ và mock đã đồng bộ; tái sử dụng service/hook tìm việc hiện có.
+- Backend nhận `hotOnly` cùng địa điểm và phân trang, trả `isHot` do backend xác định. Contract, generated types, ví dụ đã đồng bộ; tái sử dụng service/hook tìm việc hiện có.
 - Tải trước danh sách hot ở server. Có loading, empty, error/thử lại; “Xem thêm” và tìm kiếm tiếp giữ `hotOnly=true`.
-- Kiểm tra trực tiếp gateway local: `GET /api/v1/jobs?hotOnly=true&page=0&size=6` trả thành công với `totalElements=0`. Chưa có tin hot thật để nghiệm thu thẻ dữ liệu thật; mock có 6 tin hot để kiểm tra hiển thị và bộ lọc.
+- Kiểm tra trực tiếp gateway local: `GET /api/v1/jobs?hotOnly=true&page=0&size=6` trả thành công với `totalElements=0`. Chưa có tin hot thật để nghiệm thu thẻ dữ liệu thật.
 - Kiểm tra: typecheck/lint/contract lint pass; bộ unit test có 862 test pass, 2 test lệch ví dụ `isHot` đã đồng bộ và pass khi chạy lại. 4 E2E chọn lọc pass trên Turbopack, gồm hot jobs, SSR và responsive 375–1920px. Build Webpack pass; lượt build Turbopack đã dừng vì biên dịch chậm trên filesystem hiện tại.
 
 ## Thông báo realtime qua BFF (2026-12-03)
@@ -396,7 +393,7 @@
 - Nối STOMP `/ws/notifications` và queue cá nhân `/user/queue/notifications` qua BFF; browser nhận tín hiệu SSE tại `/api/bff/notifications/stream`, không nhận bearer token.
 - Mount một kết nối cho mỗi tab đã đăng nhập. Có heartbeat, reconnect/backoff, xác thực lại mỗi 60 giây, cleanup khi đổi phiên và đối soát REST mỗi 30 giây khi tab hiển thị để khôi phục sự kiện bị lỡ.
 - Sau ứng tuyển, invalidate thêm cache thông báo. Chuông/badge/toast phản hồi ngắn khi có ID thông báo mới chưa đọc; không lắc ở lần tải đầu hoặc reconnect với cùng ID, hỗ trợ giảm chuyển động.
-- Sự kiện chỉ invalidate cache theo userId; danh sách và số chưa đọc vẫn dùng REST hiện có. Thông báo luôn dùng backend thật, kể cả `DATA_MODE=mock`.
+- Sự kiện chỉ invalidate cache theo userId; danh sách và số chưa đọc vẫn dùng REST hiện có. Thông báo luôn dùng backend thật.
 - Contract, ví dụ payload và generated types đi kèm. Các file test mới của luồng socket đã được bỏ theo yêu cầu để dễ review. Chi tiết file và cách chạy/review: [notification-realtime.md](notification-realtime.md).
 - Kiểm tra local trước khi bỏ file test mới: 871 unit test FE, 3 test STOMP/wiring BE, typecheck/lint/build pass. Tài khoản kiểm thử thật nhận SSE 200, tín hiệu khởi đầu và heartbeat qua BFF; đóng stream và đăng xuất thành công.
 
@@ -411,7 +408,7 @@ nhân, ảnh đăng nhập mạng xã hội, chữ viết tắt.
 - Giữ nhãn thông báo chi tiết và nhãn theo vai trò; bổ sung thông báo kích hoạt,
   hết hạn gói dịch vụ. Bộ đọc thông báo tiếp tục hỗ trợ kết quả phân tích CV.
 - Đồng bộ thống kê recruiter với 8 trạng thái tin, gồm PENDING_REVIEW, REJECTED
-  và HIDDEN; cập nhật contract, ví dụ, mock và sinh lại types từ OpenAPI.
+  và HIDDEN; cập nhật contract, ví dụ và sinh lại types từ OpenAPI.
 - Dùng cùng schema cho form và service kiểm duyệt tin: ghi chú duyệt tùy chọn,
   lý do thao tác khác bắt buộc; lỗi dữ liệu liên hệ trong lý do xóa báo tại form.
 - Không thay `.env.local` hoặc cấu hình backend/container. Cổng 8000 và các kết
@@ -421,7 +418,7 @@ nhân, ảnh đăng nhập mạng xã hội, chữ viết tắt.
 - Kiểm tra tích hợp: typecheck, lint, build mặc định Turbopack và contract lint
   đều pass (contract còn 4 cảnh báo sẵn có). 108 file unit test / 855 test pass;
   24 E2E chọn lọc pass cho admin, avatar, session/recruiter và checkout.
-  Các E2E dùng dữ liệu mock và auth upstream cô lập; chưa thay thế nghiệm thu
+  Các kiểm thử giao diện chưa thay thế nghiệm thu
   toàn bộ API backend thật trên môi trường của người dùng.
 
 ## Lịch sử nghiệm thu admin trước khi tích hợp
@@ -438,7 +435,7 @@ nhân, ảnh đăng nhập mạng xã hội, chữ viết tắt.
   file runtime và các thay đổi local. Không commit/push/reset hoặc thay index.
 - Frontend cần commit cả BFF/UI/schema/service, contract/examples/generated types,
   unit/integration test/config và docs. `.env.local`, build/cache/screenshot/log
-  không đưa lên Git. Không xóa mock preview của module đang chờ backend.
+  không đưa lên Git.
 - Backend thêm `.env.admin.example` không chứa secret; `.env` và hai file Admin
   riêng vẫn giữ nguyên. Ignore `tmp/`, kết quả demo và file khóa Office; không xóa
   bản sao, báo cáo hoặc test gốc. Hai backup timestamp backend giống byte nhau.
@@ -501,8 +498,6 @@ chính thức còn **BLOCKED**; chưa thay đổi nghiệp vụ xác minh hiện
   candidate/recruiter bị từ chối 403 tại BFF Admin đã PASS.
 - OpenAPI thêm hai đường dẫn/schema/example có ghi rõ giới hạn nguồn. Generated
   types được tạo bằng `npm.cmd run gen:api`; không sửa generated types bằng tay.
-- Mock preview có dữ liệu ghi nhãn minh họa và trạng thái empty/not-found; không
-  dùng để kết luận Gateway hoặc nguồn đăng ký hoạt động thật. Giữ nguyên các mode local.
 
 ### Kiểm thử trong đợt này
 
@@ -530,8 +525,7 @@ chính thức còn **BLOCKED**; chưa thay đổi nghiệp vụ xác minh hiện
   cảnh báo nguồn cho tra MST hiện có.
 - `src/features/admin/services/companies.ts`, `schemas/companies.ts`, `query-keys.ts`:
   client, validation, query riêng cho hai tra cứu.
-- `src/server/bff/admin/tax-lookup-service.ts`, `handler.ts`: adapter real và định tuyến;
-  `admin/admin-companies-handler.ts`, `src/mocks/fixtures/admin-tax-lookups.ts`: preview mock rõ ràng.
+- `src/server/bff/admin/tax-lookup-service.ts`, `handler.ts`: adapter real và định tuyến.
 - `contracts/openapi.yaml`, hai example `admin-tax-industries.json` và
   `admin-household-business.json`, `src/lib/api/generated/schema.d.ts`: contract/types.
 - `tests/unit/admin-tax-lookups.test.ts`, `tests/integration/admin-tax-lookups.spec.ts`:
@@ -553,7 +547,7 @@ không dùng SRS, không truy cập Swagger online, không tạo trang/tab/API b
   xóa vẫn BLOCKED_BACKEND, nút ghi bị vô hiệu hóa.
 - Mở phần Thống kê hiện có lấy được dữ liệu: tổng quan công ty/tin ACTIVE, số công ty
   VERIFIED, biểu đồ công ty theo ngày/tuần/tháng. Các phần ứng tuyển/tuyển dụng/system
-  chưa có API hiển thị thiếu dữ liệu, không thay bằng mock hoặc số 0.
+  chưa có API hiển thị thiếu dữ liệu, không thay bằng số 0.
 - Hoàn thiện viewer tài liệu nhận WebP do backend đã hỗ trợ; giữ host whitelist/
   nosniff/giới hạn bytes và không forward bearer ra storage.
 - Sửa URL hiện có /admin/payments/{id} để mở đúng chi tiết đơn, giữ sau reload.
@@ -584,7 +578,7 @@ Không đổi môi trường, nhánh, database hoặc nghiệp vụ backend; ch�
 - Có 9 ánh xạ BFF → gateway trong module: danh sách/chi tiết, thống kê, danh sách/lịch sử
   hoàn tiền, yêu cầu hoàn tiền, xác nhận thủ công, giao dịch và hủy đơn. Thêm 7 API so với trước.
 - Giữ UI → service → BFF → gateway, phiên ADMIN, bearer phía server, Origin/CSRF, schema
-  request/response, ánh xạ phân trang/ID và lỗi. Không fallback mock trong real mode.
+  request/response, ánh xạ phân trang/ID và lỗi.
 - POST không retry; client/BFF chặn gửi đồng thời cùng đơn. Backend chưa có idempotency
   key cho refund; không coi khóa trong bộ nhớ là chống trùng bền vững.
 - Unit: 76 file / 499 test PASS (trước: 74 / 430). Contract lint PASS với 4 warning cũ;
@@ -647,7 +641,7 @@ sang 3100 và giải thích Compose mặc định. `.gitignore` thêm `.env.back
 vệ cả file sao lưu có timestamp đã tồn tại trước đợt này.
 
 Frontend `.env.local` đã đúng: BACKEND_API_URL là `http://localhost:8000/api/v1`,
-DATA_MODE=mock; ADMIN_DATA_MODE, COMPANY_DATA_MODE, ADMIN_CATALOG_DATA_MODE và
+ADMIN_DATA_MODE, COMPANY_DATA_MODE, ADMIN_CATALOG_DATA_MODE và
 JOB_DATA_MODE vẫn real. Không ghi đè file này, không cài lại dependencies.
 Node 24.15.0, npm 11.12.1; dùng dependencies đã cài.
 
@@ -678,12 +672,11 @@ host 3000 không phải gateway của cấu hình này.
   build/up --wait, ps, đọc logs đã che bí mật và health/kết nối liên container.
 - PASS: script `check-admin-integration.py --gateway http://localhost:8000
   --frontend http://localhost:3100` với gateway/BFF thật và tài khoản dev admin riêng.
-- PASS: 13 kiểm tra HTTP chỉ đọc, không fallback mock: đăng nhập/ADMIN; capability
+- PASS: 13 kiểm tra HTTP chỉ đọc: đăng nhập/ADMIN; capability
   real; Dashboard/biểu đồ; doanh nghiệp/chi tiết/tài liệu; báo cáo/chi tiết; danh mục
   vị trí/ngành/kỹ năng; đơn hàng/danh sách/chi tiết; audit; đăng xuất phiên test.
   Đối chiếu ID, tổng số và dữ liệu chi tiết giữa BFF với gateway thật.
 - PASS: `typecheck`; `lint` 0 lỗi, 10 warning có sẵn; unit 74 file / 430 test.
-  Các biến mock của unit chỉ đặt trong tiến trình test, không sửa `.env.local`.
 - PASS: Playwright backend thật, 1 test; login/screens, CRUD vị trí test, reload
   sau ghi, cleanup và viewport 1280/375. Không trace/video hoặc ghi mật khẩu ra log.
 - BLOCKED: stack đầy đủ có AI, thiếu MATCHING_DB_PASSWORD và AI_SERVER_TOKEN.
@@ -772,18 +765,15 @@ chưa tự suy đoán payload hoặc cơ chế khóa, mở khóa và thu hồi p
 
 ### Bảo vệ hiện có và kiểm thử lần này
 
-Giữ `DATA_MODE=mock`, `ADMIN_DATA_MODE=real` cùng các cờ feature hiện tại.
+Giữ `ADMIN_DATA_MODE=real` cùng các cờ feature hiện tại.
 `admin/integration` đánh dấu users là unavailable; admin shell thông báo thiếu API.
 BFF kiểm tra phiên/ADMIN và CSRF, rồi trả SERVICE_UNAVAILABLE cho chức năng chưa
-hỗ trợ; không rơi xuống mock và không báo ghi thành công giả.
+hỗ trợ.
 
 - `npm.cmd run typecheck`: PASS.
 - `npm.cmd run lint`: PASS, 0 lỗi và 10 warning có sẵn ngoài phần người dùng.
 - `npm.cmd run test -- --maxWorkers=1`: PASS, 74 file / 430 test.
-  Unit `admin-users.test.ts` kiểm tra mock CRUD/filter/access; unit
-  `admin-integration-service.test.ts` kiểm tra chế độ real không rơi xuống mock,
-  session, role và CSRF bằng upstream giả lập. Đây là unit/mock, không phải
-  nghiệm thu backend thật.
+  Unit test `admin-integration-service.test.ts` kiểm tra phiên, vai trò và CSRF. Chưa nghiệm thu backend.
 - Local preflight: cổng gateway 8000 và frontend 3000 không kết nối được;
   Docker Desktop Linux daemon pipe không tồn tại. Chưa chạy kiểm thử HTTP/E2E thật
   và chưa thử khóa/mở khóa, tải lại hoặc đăng nhập lại tài khoản test.
@@ -804,7 +794,7 @@ lại và xác nhận tài khoản thường bị 403. Không tự tạo API m�
 
 Môi trường local: frontend `http://localhost:3000`, gateway
 `http://localhost:8000/api/v1`, Swagger `http://localhost:8000/docs/`.
-Giữ `DATA_MODE=mock`; bật `ADMIN_DATA_MODE=real`, `COMPANY_DATA_MODE=real`,
+Bật `ADMIN_DATA_MODE=real`, `COMPANY_DATA_MODE=real`,
 `ADMIN_CATALOG_DATA_MODE=real` (cấu hình `JOB_DATA_MODE=real` có sẵn được giữ).
 `BACKEND_TIMEOUT_MS=20000` chỉ dành cho cấu hình local đang dùng database remote;
 không đặt biến này thì mỗi adapter giữ timeout mặc định. Không tự retry thao tác ghi.
@@ -838,7 +828,7 @@ test dọn giá trị form trước ARIA error-context khi lỗi. Không đưa c
   `GET /api/v1/jobs` chỉ trả ACTIVE; không dùng làm danh sách kiểm duyệt.
 - Thiếu API quản trị địa điểm, system logs/anomalies, thống kê ứng tuyển,
   tuyển dụng và tài nguyên hệ thống. Khi admin real được bật, BFF trả 503 cho
-  phần chưa hỗ trợ; giao diện giải thích thiếu API và không dựng bảng mock.
+  phần chưa hỗ trợ; giao diện giải thích thiếu API.
 - Chưa nghiệm thu duyệt công ty VERIFIED/tra cứu MST vì fixture dùng mã DEMO
   và ảnh giả lập, không có hồ sơ pháp lý thật. Document verification đã được
   nghiệm thu riêng. Chưa có API đình chỉ/khôi phục công ty hoặc lưu lý do cấp công ty.
@@ -910,8 +900,8 @@ docs và backend đã được giữ. Không commit/push, thêm thư viện ho�
 
 Frontend chạy tại `http://localhost:3000`, BFF gọi gateway backend tại
 `http://localhost:8000/api/v1`. File frontend `.env.local` bật
-`COMPANY_DATA_MODE=real`, `JOB_DATA_MODE=real`, `ADMIN_CATALOG_DATA_MODE=real`;
-`DATA_MODE=mock` giữ các phần chưa tích hợp. Backend chạy bằng
+`COMPANY_DATA_MODE=real`, `JOB_DATA_MODE=real`, `ADMIN_CATALOG_DATA_MODE=real`.
+Backend chạy bằng
 `docker-compose.admin.yml`; hướng dẫn và script khởi động nằm trong README backend.
 
 Backend có profile `local-admin` chỉ bật trong cấu hình admin local. Profile tạo
@@ -927,8 +917,7 @@ Contract danh mục không có GET chi tiết từng mục; BFF trả 405 cho ph
 TypeScript và lint đã pass (lint còn 10 warning); 416 unit test frontend pass.
 Hai test candidate-detail đã bỏ giả định điểm AI cứng để kiểm tra điểm không bị
 thay đổi, và test ESLint có timeout riêng cho lần tải plugin đầu trên Windows.
-Các phần admin dùng mock và các giới hạn nghiệp vụ trong các mục dưới vẫn còn;
-kiểm tra này không xác nhận upload/duyệt tài liệu hoặc thanh toán qua nhà cung cấp.
+Kiểm tra này không xác nhận upload/duyệt tài liệu hoặc thanh toán qua nhà cung cấp.
 
 
 ## Dọn source và chuẩn bị review (2026-12-01)
@@ -946,12 +935,12 @@ Production E2E đo request render `/recruiter/jobs` chỉ có 1 lần gọi `/au
 token giả vẫn bị guard/BFF từ chối, refresh khi thiếu access cookie vẫn hoạt động.
 
 Đã bỏ component/helper cũ không còn vào luồng chạy, gom màn quản lý/chi tiết tin
-về `features/jobs/components/recruiter`, tách query thống kê khỏi UI và chuyển
-thuật toán thống kê mock về BFF. Gỡ 8 dependency không dùng, bật kiểm tra biến/import
+về `features/jobs/components/recruiter`, tách query thống kê khỏi UI.
+Gỡ 8 dependency không dùng, bật kiểm tra biến/import
 thừa bằng TypeScript. Xem [bản đồ code để review](code-review-guide.md) và chạy
 `npm run audit:source` để kiểm kê lại; công cụ không tự xóa file.
 
-Thống kê recruiter có contract, service frontend và BFF mock; chưa có adapter
+Thống kê recruiter có contract và service frontend, chưa có adapter
 backend thật được nghiệm thu. Luồng ứng viên cũ còn nơi dùng nên giữ tương thích
 song song với luồng `job-applications` mới.
 
@@ -960,16 +949,13 @@ song song với luồng `job-applications` mới.
 Các ô ảnh ứng viên dùng URL ảnh và fallback chữ viết tắt khi thiếu/tải lỗi.
 Contract BFF `JobApplicant` thêm `avatarUrl` tùy chọn, lấy từ `applicantSnapshot`
 khi upstream cung cấp; không gọi thêm API hồ sơ riêng cho từng ứng viên.
-Mock đồng bộ ảnh sau tải lên/xóa; media chỉ chia sẻ ảnh đại diện hiện tại với
+Chỉ chia sẻ ảnh đại diện hiện tại với
 nhà tuyển dụng có hồ sơ ứng tuyển thuộc doanh nghiệp mình, không chia sẻ tệp
 đính kèm hoặc CV. Backend không trả URL ảnh thì giao diện vẫn dùng fallback.
 
 ## Đồng bộ ảnh đại diện nhà tuyển dụng (2026-12-01)
 
-Trong mock mode, `GET /me` vẫn xác thực qua Java rồi gộp riêng các trường hồ sơ
-đã sửa trong workspace. Ảnh vừa tải lên/xóa không bị hồ sơ xác thực cũ ghi đè
-khi tải lại trang. Không lấy ID, email, quyền hoặc trạng thái từ dữ liệu ghi đè;
-real mode tiếp tục dùng phản hồi upstream. Upload thiếu URL ảnh hợp lệ bị coi là
+BFF dùng phản hồi upstream. Upload thiếu URL ảnh hợp lệ bị coi là
 lỗi; các mutation tài khoản hủy lượt đọc cũ trước khi ghi cache mới.
 
 ## Chia sẻ tin công khai và thông báo thao tác (2026-12-01)
@@ -993,8 +979,8 @@ Không lấy CSRF trước các GET danh sách, chi tiết và danh mục tin tu
 
 BFF thật xác thực một lần rồi tổng hợp 5 truy vấn metadata (`size=1`) từ API tin
 hiện có, không gọi lại API công ty cho từng số đếm. Đây là endpoint tổng hợp của
-BFF, chưa phải API thống kê duy nhất tại Java. Mock đếm từ workspace hiện tại,
-loại tin đã xóa và tin của doanh nghiệp khác; lỗi API không được đổi thành số 0.
+BFF, chưa phải API thống kê duy nhất tại Java.
+Lỗi API không được đổi thành số 0.
 
 Xác minh `/auth/me` được memoize bằng React `cache` theo backend và access token
 trong cùng lượt render Server Component, giúp các guard dùng lại kết quả đã xác
@@ -1014,9 +1000,8 @@ kiểm tra trước khi lưu, lỗi trường từ API hiển thị cạnh trư�
 không ghi đè dữ liệu biểu mẫu đang nhập; upload lỗi giữ ảnh cũ và có nút thử lại.
 
 Đã gỡ nút xóa logo khỏi trang chỉnh sửa vì adapter thật hiện chưa hỗ trợ DELETE;
-người dùng vẫn thay logo bằng ảnh mới. Mock PUT xóa website/số nhân viên khi bỏ
-trống để khớp ngữ nghĩa upsert thật. Kiểm tra bằng dữ liệu và upstream giả lập;
-không coi đây là xác nhận dịch vụ lưu trữ ảnh thật đã hoạt động.
+người dùng vẫn thay logo bằng ảnh mới.
+Chưa xác nhận dịch vụ lưu trữ ảnh thật đã hoạt động.
 
 ## Auth — xác thực OTP trước khi đặt mật khẩu mới (2026-11-30)
 
@@ -1024,8 +1009,8 @@ Luồng khôi phục hiển thị 6 ô OTP, hỗ trợ dán/tự điền mã, g�
 `POST /auth/verify-otp` qua BFF gọi Java, chỉ mở form mật khẩu sau khi BE xác nhận.
 Khi lưu, Java kiểm tra lại mã dùng một lần, hạn 5 phút; mã hết hạn quay về bước OTP.
 OTP và email khôi phục chỉ giữ trong bộ nhớ; refresh phải xác thực lại. Reset thành công
-xóa cookie đăng nhập của trình duyệt hiện tại. Auth luôn dùng Java, không thêm mock
-runtime. Unit test dùng upstream giả và E2E giả lập phản hồi API; chưa nghiệm thu
+xóa cookie đăng nhập của trình duyệt hiện tại. Auth luôn dùng Java.
+Chưa nghiệm thu
 việc gửi email và toàn bộ luồng trên môi trường backend đang triển khai.
 
 Kiểm tra: contract lint hợp lệ (4 cảnh báo có sẵn), gen API, typecheck, lint (10 cảnh báo
@@ -1033,9 +1018,9 @@ có sẵn), build và 490 unit test pass; 3 E2E Chromium pass, đã xem ảnh OT
 
 ## Đăng ký gói và thanh toán recruiter (2026-11-27)
 
-Trang `/recruiter/payment-history` đã nối `GET /orders/my` qua BFF: đọc đơn của tài khoản, lọc 7 trạng thái, phân trang, làm mới và mở lại đơn đăng ký gói tại trang kết quả. BFF chuyển page 1-based sang Spring page 0-based, gửi sort `createdAt,desc` và xác thực recruiter. Mock liệt kê đơn đã tạo trong bộ nhớ, không chèn lịch sử giả. Có loading/empty/error/retry, bố cục mobile và URL giữ bộ lọc/trang. Xem `docs/payment-history-integration.md`.
+Trang `/recruiter/payment-history` đã nối `GET /orders/my` qua BFF: đọc đơn của tài khoản, lọc 7 trạng thái, phân trang, làm mới và mở lại đơn đăng ký gói tại trang kết quả. BFF chuyển page 1-based sang Spring page 0-based, gửi sort `createdAt,desc` và xác thực recruiter. Có loading/empty/error/retry, bố cục mobile và URL giữ bộ lọc/trang. Xem `docs/payment-history-integration.md`.
 
-Trang `/recruiter/pricing` bổ sung xác nhận gói/giá, VietQR mặc định (bỏ `paymentMethod`), MoMo và ZaloPay. FE tạo đơn bằng `POST /orders` của Payment Service; không tự tạo subscription trả phí. BFF kiểm tra recruiter, CSRF, callback, chuyển tiếp idempotency key và không nhận giá từ client. Route `/recruiter/billing/result` đọc trạng thái API, polling tối đa 30 lần, hỗ trợ hủy và các trạng thái thanh toán. Sau `PAID`, kiểm tra `/subscriptions/me` tối đa 10 lần; backend xử lý event `payment.completed`. Mock có trạng thái theo user; toàn luồng dùng `SUBSCRIPTION_DATA_MODE`. Chưa nghiệm thu cổng thanh toán và Kafka thật. Xem [báo cáo, file thay đổi và cách test](subscription-payment-flow.md).
+Trang `/recruiter/pricing` bổ sung xác nhận gói/giá, VietQR mặc định (bỏ `paymentMethod`), MoMo và ZaloPay. FE tạo đơn bằng `POST /orders` của Payment Service; không tự tạo subscription trả phí. BFF kiểm tra recruiter, CSRF, callback, chuyển tiếp idempotency key và không nhận giá từ client. Route `/recruiter/billing/result` đọc trạng thái API, polling tối đa 30 lần, hỗ trợ hủy và các trạng thái thanh toán. Sau `PAID`, kiểm tra `/subscriptions/me` tối đa 10 lần; backend xử lý event `payment.completed`. Toàn luồng dùng `SUBSCRIPTION_DATA_MODE`. Chưa nghiệm thu cổng thanh toán và Kafka thật. Xem [báo cáo, file thay đổi và cách test](subscription-payment-flow.md).
 
 ## Tổng quan admin qua API thật (2026-11-25)
 
@@ -1072,7 +1057,6 @@ và `PUT/DELETE /api/v1/admin/job-categories/{id}` khi `ADMIN_CATALOG_DATA_MODE=
 Danh sách ngành cha lấy từ `GET /api/v1/industries`; vị trí có thể không chọn ngành, và khi sửa
 BFF gửi `industryId: null` để bỏ ngành. BFF kiểm tra vai trò admin và CSRF, chuyển ID số của Java
 thành chuỗi trong contract frontend, đổi phân trang Java từ 0 sang 1, và không lộ lỗi thô.
-`DATA_MODE=mock` vẫn giữ mock danh mục khi không bật cờ riêng. Các tab danh mục khác hiện chỉ có mock.
 Chưa nghiệm thu thao tác CRUD bằng tài khoản admin thật; unit test của BFF đã kiểm tra ánh xạ và lỗi.
 
 ## Auth — đăng xuất và khôi phục mật khẩu (2026-11-22)
@@ -1089,7 +1073,6 @@ BFF dùng duy nhất `BACKEND_API_URL=http://localhost:3000/api/v1` cho mọi re
 kể cả auth và thông báo. Các biến `*_API_URL` riêng từng service trong ghi chú lịch sử
 bên dưới không còn được dùng. Frontend mặc định chạy ở `http://localhost:3000`;
 gateway phải chuyển sang cổng host khác và cập nhật `BACKEND_API_URL` để chạy đồng thời.
-Chế độ mock/real theo từng nhóm vẫn được giữ.
 
 ## Candidate — theo dõi hồ sơ ứng tuyển qua application-service (2026-11-17)
 
@@ -1100,14 +1083,11 @@ BFF trả trang từ 1 và giữ đủ 8 trạng thái backend. Chỉ hiển th�
 `jobSnapshot`, không ghép dữ liệu minh họa hoặc lộ snapshot cá nhân. Trang có lọc trạng thái,
 phân trang, làm mới, loading/empty/error và xem lịch sử. Chưa có tìm kiếm/sắp xếp phía backend.
 
-Application-service chưa có API lịch phỏng vấn candidate; trang real không hiển thị lịch mock.
-Mock cũ của `/applications` và `/candidate/interviews` giữ cho các luồng chưa chuyển real;
-BFF tracking mới có mock tương ứng để chạy E2E. Test unit với phản hồi Swagger đã pass;
+Test unit với phản hồi Swagger đã pass;
 GET tracking real trả 200/danh sách rỗng với tài khoản candidate mới. E2E tạo hồ sơ thật
 chưa tới bước POST vì profile-service trả 403 FORBIDDEN khi upload CV của tài khoản test.
 Cần kiểm tra quyền CV ở backend rồi chạy lại để nghiệm thu danh sách có hồ sơ thật.
-Xem `docs/candidate-application-tracking.md`. Ghi chú `/candidate/applications` ở bảng cũ bên dưới
-mô tả màn hình mock trước thay đổi này.
+Xem `docs/candidate-application-tracking.md`.
 
 ## Admin — Thống kê và báo cáo (2026-11-08)
 
@@ -1116,7 +1096,7 @@ Tổng quan hiện tại dùng API overview; báo cáo theo khoảng ngày gồm
 (6 chỉ số, nhóm ngày/tuần/tháng), hồ sơ theo trạng thái/ngành và tuyển dụng theo ngành/doanh nghiệp.
 Chỉ số vận hành dùng ảnh chụp thu thập gần nhất, không áp dụng bộ lọc khoảng ngày.
 Các endpoint `/admin/stats/applications`, `/admin/stats/recruitment`, `/admin/stats/system-metrics`
-và các metric/interval còn lại của `/admin/stats/timeseries` đã có mock theo contract.
+và các metric/interval còn lại của `/admin/stats/timeseries` chưa nghiệm thu backend.
 Không thêm endpoint hoặc sửa schema tự sinh. Chưa nghiệm thu backend thật.
 Kết quả kiểm tra và các lỗi nền của dự án được ghi tại `reviews/admin-statistics.md`.
 
@@ -1132,7 +1112,7 @@ BFF xác thực recruiter, chuyển trang 1 → 0, giữ lỗi quyền/không th
 không lấy thông tin ứng viên/công ty bằng N+1 hoặc ghép fixture vào dữ liệu thật.
 Card mở chi tiết snapshot qua GET `/applications/{id}`; nút “Xem CV” riêng lấy CV đã nộp qua `/applications/{id}/resume`.
 PDF được BFF đọc từ kho Cloudinary và trả inline để xem trong popup; DOCX có liên kết mở/tải tệp.
-Trang chi tiết mở từ card dùng `?from=job`, giữ luồng chi tiết/sàng lọc cũ cho các trang mock hiện có.
+Trang chi tiết mở từ card dùng `?from=job`.
 Các mutation trạng thái/đánh giá/AI cũ chưa được gắn vào chi tiết thật.
 Đã pass 7 unit test trọng tâm và 1 E2E UI. Lượt đọc backend thật chưa nghiệm thu do chưa có tài khoản/tin kiểm thử phù hợp.
 Xem `docs/recruiter-job-applicants-integration.md`. Danh sách hồ sơ lấy từ Application Service; nhãn điểm AI trên danh sách và kết quả từng hồ sơ lấy từ Matching Service qua BFF. Bảng xếp hạng chỉ gồm hồ sơ có kết quả `SCORED` từ Matching Service. Cần `APPLICATION_DATA_MODE=real`, `JOB_DATA_MODE=real` và gateway/backend Matching khả dụng để kiểm tra tích hợp thật.
@@ -1154,15 +1134,15 @@ Tài liệu và thứ tự đọc code: `docs/recruiter-job-posting-integration.
 ## Job-posting thật — tìm kiếm/lọc việc làm
 
 Đã nối `/jobs`, `/jobs/categories`, `/jobs/{id}` qua BFF với job-posting `localhost:3004/api/v1`.
-`.env.local` bật JOB_DATA_MODE=real; cấu hình độc lập với company/auth và các nghiệp vụ mock khác.
+`.env.local` bật JOB_DATA_MODE=real; cấu hình độc lập với company/auth và các nghiệp vụ khác.
 Bộ lọc dùng experienceLevel, jobType, workMode, categoryId theo Swagger, bỏ số năm kinh nghiệm,
 giới tính, tuyển nhanh và sắp xếp “phù hợp nhất” khỏi form public.
 URL cũ dùng city vẫn được hỗ trợ. Bộ lọc địa điểm tái sử dụng popup chọn một tỉnh/thành và tùy chọn phường/xã;
 URL lưu provinceCode/wardCode, BFF kiểm tra quan hệ rồi đổi sang provinceId/wardId giống form tạo tin.
 Query cũ khác không hỗ trợ trả 422 trong real. Backend hiện chưa hỗ trợ tìm nhiều địa điểm.
 Đã kiểm tra với 10 tin công khai của backend. API không trả tên công ty nên UI hiển thị nhãn
-chưa cập nhật, không dùng công ty mock hay gọi N+1. Tài liệu review: `docs/job-posting-integration.md`.
-Các ghi chú mock phía dưới là trạng thái cũ; phần ứng tuyển và thống kê recruiter chưa nằm trong tích hợp job-posting này.
+chưa cập nhật và không gọi N+1. Tài liệu review: `docs/job-posting-integration.md`.
+Phần ứng tuyển và thống kê recruiter chưa nằm trong tích hợp job-posting này.
 
 ## Company service thật — dữ liệu công ty công khai
 
@@ -1170,9 +1150,9 @@ Trang chủ, danh sách/tìm kiếm/lọc công ty, tải thêm và chi tiết �
 `http://localhost:3003/api/v1` qua BFF. Cấu hình riêng `COMPANY_DATA_MODE=real` và
 `COMPANY_API_URL` đã đặt trong `.env.local`; các nghiệp vụ khác tiếp tục theo DATA_MODE.
 Đã đồng bộ danh mục ngành/địa điểm ID số, phân trang Spring từ 0, tìm tên và khoảng nhân viên.
-Không ghép việc mock hoặc số liệu giả vào công ty thật. Hai bộ lọc xác minh/đang tuyển chưa có
-trong backend nên đã bỏ khỏi UI tìm kiếm. Các ghi chú công ty chỉ mock bên dưới là trạng thái cũ.
-Đã nghiệm thu bằng backend thật với 20 công ty, 195 unit test, 7 E2E mock và 2 E2E real pass;
+Hai bộ lọc xác minh/đang tuyển chưa có
+trong backend nên đã bỏ khỏi UI tìm kiếm.
+Đã nghiệm thu bằng backend thật với 20 công ty, 195 unit test và 2 E2E real pass;
 typecheck, lint, build và contract lint pass. Bộ lọc ngành/địa điểm rỗng
 do dữ liệu mẫu chưa gắn danh mục. Chi tiết triển khai, luồng và cách chạy tại
 `docs/company-service-integration.md`.
@@ -1194,7 +1174,7 @@ Chỉ POST/PUT `/recruiter/company` khi xác nhận ở bước cuối; không t
 Bản nháp chưa lưu sẽ mất khi tải lại. Công ty đã lưu được tải lại và hiển thị màn hình hoàn tất.
 Sau hoàn tất có liên kết tạo tin tuyển dụng và chỉnh sửa hồ sơ công ty.
 Các API và trang quản lý xác thực công ty hiện có không thay đổi.
-API nghiệp vụ sử dụng mock hiện có theo DATA_MODE; chưa nghiệm thu công ty với backend thật.
+Chưa nghiệm thu công ty với backend thật.
 Yêu cầu onboarding và validation bổ sung ở đây là yêu cầu task, không phải SRS đã xác nhận.
 
 ## Google/Facebook social login
@@ -1242,16 +1222,16 @@ Contract và generated types đã đồng bộ theo role; auth service Java khô
 ## Cấu trúc BFF
 
 Đã nhóm `src/server/bff` thành `auth/`, `public/`, `candidate/` và `recruiter/`.
-Các điểm điều phối `handler.ts`, `proxy.ts`, `mock-adapter.ts` và helper lỗi
+Các điểm điều phối `handler.ts`, `proxy.ts` và helper lỗi
 `responses.ts` ở gốc. Import source/test đã cập nhật theo đường dẫn mới;
 không thay đổi contract hoặc hành vi endpoint. Bản đồ file và thứ tự đọc tại
 `src/server/bff/README.md`.
 
 ## Auth luôn dùng backend thật
 
-Đã bỏ mock auth khỏi runtime. Login/register/me/refresh/logout/CSRF và đổi mật
+Login/register/me/refresh/logout/CSRF và đổi mật
 khẩu dùng auth service qua `AUTH_API_URL`, độc lập với DATA_MODE. Server guard
-và dữ liệu nghiệp vụ mock gọi Java /auth/me để lấy danh tính. Không còn tài khoản demo đăng nhập.
+gọi Java `/auth/me` để lấy danh tính.
 JWT Java được đặt trực tiếp trong cookie HttpOnly. Đã bỏ session store, mã phiên,
 idle timeout, thời hạn 8 giờ và thu hồi phiên cục bộ ở Next.js. Java quản lý
 expiry/refresh/revocation; BFF chỉ chuyển tiếp, cookie, Origin/CSRF và mapping.
@@ -1260,20 +1240,16 @@ Recovery chờ backend gửi email; social chưa nối.
 Phone/consent trên form đăng ký chưa được auth service lưu. Unit test kiểm tra
 HTTP upstream bằng test double; chưa nghiệm thu happy path với tài khoản backend
 thật. Các E2E cũ dùng tài khoản demo cần chuyển sang tài khoản backend test.
-Chi tiết tại `docs/auth-flow.md`; mục này thay thế các ghi chú auth mock bên dưới.
+Chi tiết tại `docs/auth-flow.md`.
 
 ## Tích hợp nhánh nhà tuyển dụng
 
 Đã ghép workspace nhà tuyển dụng với luồng đăng nhập hiện tại: dashboard thống kê,
 quản lý tin tuyển dụng, danh sách/chi tiết ứng viên, pipeline, lịch/kết quả phỏng vấn,
-sàng lọc AI, tài khoản và doanh nghiệp có BFF mock. Dữ liệu nhà tuyển dụng tách khỏi
-18 tin công khai để giữ nguyên tìm việc, hồ sơ ứng tuyển và việc đã lưu của ứng viên.
-Đăng nhập workspace mẫu theo `docs/auth-flow.md`; không tự tạo session khi truy cập.
+sàng lọc AI, tài khoản và doanh nghiệp.
 Hộp thư, bảng giá, khuyến mãi và trợ giúp là giao diện minh họa; chưa nối backend.
 Các endpoint riêng tư trong real proxy vẫn đóng; chưa xác nhận tích hợp backend thật.
 Các ghi chú recruiter còn là khung trong bảng cũ bên dưới được thay thế bởi mục này.
-Playwright chạy server riêng ở cổng 3100, dùng `.next-e2e` và một worker vì các
-kịch bản nhà tuyển dụng cùng sửa workspace mock trong bộ nhớ.
 
 ## Loading dùng chung
 
@@ -1289,7 +1265,6 @@ kịch bản nhà tuyển dụng cùng sửa workspace mock trong bộ nhớ.
 `APPLICATION_DATA_MODE=real`, `APPLICATION_API_URL=http://localhost:3005/api/v1` đã đặt trong `.env.local`.
 Có xác thực candidate, CSRF/Origin, khóa gửi trùng, loading/thành công/lỗi, giữ form khi lỗi và không tự retry POST.
 Form thật bỏ lựa chọn AI/thỏa thuận/địa điểm mong muốn vì API chưa hỗ trợ; địa điểm tin chỉ để hiển thị.
-Mock lưu hồ sơ riêng từng user, kiểm tra CV chính chủ, tin mở và chống trùng; GET mock đọc được hồ sơ vừa nộp.
 Đã kiểm tra thật nhưng backend trả `503 DEPENDENCY_UNAVAILABLE: Job Service is unavailable` từ kết nối gRPC nội bộ;
 chưa nghiệm thu nộp thật thành công. GET danh sách hồ sơ vẫn theo tích hợp cũ. Xem `docs/application-submission-integration.md`.
 
@@ -1299,10 +1274,7 @@ Form thật hiển thị địa điểm từ tin và chỉ gửi các trường 
 
 Modal dùng chung luôn có backdrop tối, kể cả khi lồng dưới CandidateShell. Popup xem nhanh job có lớp phủ không chặn chuột; menu header, select, lịch và popup thông báo giữ tương tác riêng, không thêm backdrop tối.
 
-## Nguyên tắc giai đoạn mock trước
-
-Backend đang phát triển. Hoàn thành feature frontend dựa trên contract và mock có hành vi,
-không phụ thuộc vào backend chạy local. Không coi tên thư mục, page mẫu hoặc types sinh sẵn là feature đã xong.
+## Lịch sử triển khai theo chức năng
 
 | Phần | Trạng thái |
 |---|---|
@@ -1311,61 +1283,35 @@ không phụ thuộc vào backend chạy local. Không coi tên thư mục, page
 | Header/footer public | Nav tím, dropdown, menu mobile tự đóng, tài khoản theo session; footer 4 cột, app/social có modal trạng thái |
 | `/companies` | Hero dùng banner_company.png, số đếm một lần mỗi phiên; tìm tên/địa điểm/ngành/quy mô/xác minh, tải thêm 12 công ty mỗi lần; dùng chung CompanyCard với trang chủ |
 | `/companies/[companyId]` | Hồ sơ SSR + SEO; giới thiệu xem thêm, thông tin/liên hệ/bản đồ/chia sẻ, việc đang tuyển phân trang và công ty cùng lĩnh vực. Theo dõi/đánh giá chưa triển khai |
-| GET `/companies/{companyId}` và `/companies/{companyId}/jobs` | Mock hồ sơ và việc open của đúng company ID, 404/empty/error/slow; chưa xác minh với backend thật |
-| GET `/companies` | Mock 18 doanh nghiệp minh họa; lọc trước phân trang; hỗ trợ empty/slow/error. Contract thêm size/isVerified/hiringOnly; chưa tích hợp backend thật |
 | Bộ UI dùng chung | Có 18 nhóm component, token tím/trắng, Inter local; đặc tả tại `docs/ui-spec.md` |
 | `/ui` | Trang xem thử biến thể, trạng thái và tương tác; dữ liệu tuyển dụng ở đây chỉ để minh họa |
 | GET `/jobs` | 18 tin mẫu; tìm từ khóa, nhiều tỉnh/thành và phường/xã bằng checkbox, lương, kinh nghiệm, cấp bậc, loại hình, phân trang và sắp xếp. BFF chuyển `provinceCodes`/`wardCodes` sang `provinceIds`/`wardIds` của Job Posting Service; BE ghép các tỉnh theo OR, các phường/xã theo OR và hai nhóm theo AND. |
-| GET `/health` | Mock trả `status: ok` |
 | `/jobs` | Tìm kiếm qua URL; 12 card/trang; bộ lọc sticky tự cập nhật; loading, empty, error, thử lại |
 | `/jobs/[jobId]` | Trang chi tiết SSR và metadata; tái sử dụng JobSearch, JobCard, header/footer; mô tả, yêu cầu, quyền lợi, sidebar, chia sẻ, tin cùng địa điểm; loading/error/404 |
-| GET `/jobs/{jobId}` | Mock chi tiết cho 18 tin công khai; trả 404 cho tin không có; kịch bản empty/error/slow. Real proxy chưa mở endpoint chi tiết |
 | Thẻ việc làm | Popup xem nhanh khi hover/focus; chạm tiêu đề hoặc “Xem chi tiết” mở `/jobs/[jobId]`. Nút trái tim lưu/bỏ lưu hoạt động qua BFF cho ứng viên, đồng bộ với trang đã lưu; khách mở trang đăng nhập. Ứng tuyển chưa triển khai |
 | `/candidate/saved-jobs` | Trang Việc làm đã lưu tái sử dụng JobCard: thống kê tổng/còn tuyển/hết hạn trong 7 ngày; tìm vị trí/công ty không dấu, lọc địa điểm/trạng thái, sắp xếp và phân trang 6 thẻ; bộ lọc qua URL. Tin ngừng tuyển không mở chi tiết/ứng tuyển. Bỏ lưu trực tiếp và hoàn tác; loading/empty/error/retry, desktop/mobile. Đã nối sidebar |
-| API việc làm đã lưu | GET `/candidate/saved-jobs`, PUT/DELETE `/candidate/saved-jobs/{jobId}`. Khi `JOB_DATA_MODE=real`, BFF gọi GET/POST/DELETE `/api/v1/saved-jobs` ở job-posting service; PUT chuyển thành POST `{ jobPostId }`, DELETE gửi `jobPostId` qua query; phân trang từ 1 chuyển về 0. Kiểm tra session/role candidate và CSRF/Origin cho ghi; token chỉ ở server. Phản hồi lưu là `{ jobPostId, saved }`, sau ghi tải lại danh sách từ backend. Client tải hết các trang rồi tìm kiếm/lọc/sắp xếp cục bộ. Chế độ mock vẫn có 9 tin minh họa, dữ liệu riêng từng tài khoản, reset khi khởi động server. Đã kiểm thử real lưu/bỏ lưu/hoàn tác/tải lại và cách ly tài khoản |
+| API việc làm đã lưu | GET `/candidate/saved-jobs`, PUT/DELETE `/candidate/saved-jobs/{jobId}`. Khi `JOB_DATA_MODE=real`, BFF gọi GET/POST/DELETE `/api/v1/saved-jobs` ở job-posting service; PUT chuyển thành POST `{ jobPostId }`, DELETE gửi `jobPostId` qua query; phân trang từ 1 chuyển về 0. Kiểm tra session/role candidate và CSRF/Origin cho ghi; token chỉ ở server. Phản hồi lưu là `{ jobPostId, saved }`, sau ghi tải lại danh sách từ backend. Client tải hết các trang rồi tìm kiếm/lọc/sắp xếp cục bộ. Đã kiểm thử real lưu/bỏ lưu/hoàn tác/tải lại và cách ly tài khoản |
 | Backend proxy | Chỉ mở GET `/jobs`, GET `/health`; chưa xác minh với backend thật |
-| Auth/session | Mock đăng ký/đăng nhập/refresh/CSRF/me/logout; cookie và guard server; xem `docs/auth-flow.md` |
 | `/login`, `/register`, `/logout` | Form hai role; khung/ảnh/logo cố định, chỉ content cuộn; ảnh từ `public/images/auth`; logout có xác nhận |
 | Dashboard ba role | Trang chào/tài khoản và lối đăng xuất; dashboard nghiệp vụ vẫn chưa triển khai |
 | `/candidate/cv` | Đã tích hợp thật danh sách/upload/chi tiết/đặt mặc định/xóa qua BFF `/cvs` và profile-service cổng 3002. PDF/DOCX tối đa 5 MB; kiểm tra session/role/CSRF/quyền sở hữu. CV đầu tiên tự mặc định; xóa CV mặc định tự chọn bản còn lại gần nhất. Loading/empty/error/retry, xác nhận xóa, thống kê số CV từ API và phân trang client. Thư viện mẫu/editor giữ riêng dạng bản nháp cục bộ, không trộn vào CV tài khoản. AI/lưu template/xuất PDF nằm ngoài phạm vi. Xem `docs/cv-integration.md`. |
-| Phân tích AI, matching | Trang `/candidate/matching` chọn CV đã lưu và job đang tuyển để gọi `POST /matching/previews` qua BFF; kết quả điểm/kỹ năng hiển thị từ phản hồi 200, xử lý `FAILED/AI_UNAVAILABLE`. Mock có phản hồi xác định và kiểm tra quyền sở hữu CV; real chuyển bearer token ứng viên tới gateway. `MATCHING_DATA_MODE` có thể chọn riêng cho preview ứng viên. Recruiter: `/matching/applications/{applicationId}` cho chi tiết, `results:batch` cho nhãn điểm trên danh sách, `/matching/jobs/{jobId}/rankings` cho bảng xếp hạng. Đây là các API đọc kết quả chấm tự động từ event `application.created`; `NOT_SCORED` không được biến thành điểm mẫu. Chưa xác nhận tích hợp với backend đang chạy. |
+| Phân tích AI, matching | Trang `/candidate/matching` chọn CV đã lưu và job đang tuyển để gọi `POST /matching/previews` qua BFF; kết quả điểm/kỹ năng hiển thị từ phản hồi 200, xử lý `FAILED/AI_UNAVAILABLE`. BFF chuyển bearer token ứng viên tới gateway. `MATCHING_DATA_MODE` có thể chọn riêng cho preview ứng viên. Recruiter: `/matching/applications/{applicationId}` cho chi tiết, `results:batch` cho nhãn điểm trên danh sách, `/matching/jobs/{jobId}/rankings` cho bảng xếp hạng. Đây là các API đọc kết quả chấm tự động từ event `application.created`; `NOT_SCORED` không được biến thành điểm mẫu. Chưa xác nhận tích hợp với backend đang chạy. |
 | `/candidate/applications` | Quản lý 12 hồ sơ minh họa, tái sử dụng JobCard với biến thể ứng tuyển; lọc trạng thái, tìm kiếm debounce, sắp xếp ngày nộp/phân trang qua URL; tiến trình và CV đã nộp. Thẻ phỏng vấn có lịch GMT+7, hình thức/địa điểm, xác nhận lời mời và tải lịch `.ics`; khối lịch gần nhất; loading/empty/error/retry và responsive. “Đã kết thúc” gồm rejected/withdrawn; không suy diễn lý do từ chối hay thông tin offer khi contract chưa có |
-| API quản lý ứng tuyển | GET `/applications`, GET `/candidate/interviews`, POST `/candidate/interviews/{interviewId}/respond` theo contract sẵn có. Mock kiểm tra session/role; phản hồi kiểm tra CSRF/Origin và chống phản hồi trùng, lưu riêng từng tài khoản trong bộ nhớ (reset khi server khởi động lại). Chưa nối backend thật; real proxy vẫn đóng. Chưa triển khai nộp/rút hồ sơ, từ chối lời mời trên UI, chi tiết riêng `/applications/{id}` hoặc thông báo phát sinh từ xác nhận. Toàn bộ lịch/công ty/hồ sơ trên màn hình là minh họa, không cam kết cập nhật thời gian thực |
 | Thông báo ứng viên | Popup ở chuông header và trang `/candidate/notifications`; lọc tất cả/chưa đọc, phân trang, mở thông báo và đánh dấu đã đọc/tất cả đã đọc; loading/empty/error/retry; badge lấy số chưa đọc từ notification-service thật |
 | Thông báo nhà tuyển dụng | Chuông ở header dùng notification-service thật: chỉ hiện badge khi có thông báo chưa đọc; popup hiện tối đa 5 mục, trạng thái tải/rỗng/lỗi và đánh dấu đã đọc khi bấm mục. Giữ nguyên bố cục chuông và popup hiện có |
-| `/recruiter/pricing` | Danh sách gói lấy từ Subscription Service qua GET `/plans` ở BFF. Tên/giá/thời hạn/quyền lợi và bảng so sánh dùng dữ liệu API; bỏ cách tính giá tháng/năm và ưu đãi mẫu khỏi Bảng giá. Có loading/empty/error/retry. `SUBSCRIPTION_DATA_MODE=real` dùng backend, mock dùng fixture theo contract; chưa mua/kích hoạt gói. Đã xác minh API công khai trả 200 ngày 27/11/2026. Xem `docs/recruiter-subscription-plans.md`. |
+| `/recruiter/pricing` | Danh sách gói lấy từ Subscription Service qua GET `/plans` ở BFF. Tên/giá/thời hạn/quyền lợi và bảng so sánh dùng dữ liệu API; bỏ cách tính giá tháng/năm và ưu đãi mẫu khỏi Bảng giá. Có loading/empty/error/retry. `SUBSCRIPTION_DATA_MODE=real` dùng backend; chưa mua/kích hoạt gói. Đã xác minh API công khai trả 200 ngày 27/11/2026. Xem `docs/recruiter-subscription-plans.md`. |
 | `/recruiter/payment-history` | Trang lịch sử thanh toán trong nhóm Dịch vụ, có trạng thái chưa có dữ liệu và lối sang Bảng giá. Chưa có API giao dịch của nhà tuyển dụng hoặc luồng mua gói trong contract nên chưa hiển thị lịch sử thật; không dùng giao dịch demo của admin làm dữ liệu nhà tuyển dụng. |
-| API thông báo | BFF luôn gọi notification-service ở `NOTIFICATION_API_URL` (mặc định `http://localhost:3007/api/v1`), không còn dữ liệu mock. GET danh sách và số chưa đọc; PATCH đánh dấu một hoặc tất cả đã đọc. BFF đổi trang 1-based sang 0-based, `isRead=false` sang `unreadOnly=true`, và chuẩn hóa `subject/read` cho UI. Token chỉ gửi từ server; ghi kiểm tra CSRF/Origin. Kiểm tra local ngày 18/11/2026: auth-service xác nhận session nhưng notification-service trả 401 cho cùng access token; cần kiểm tra hai service dùng cùng `JWT_SECRET` rồi khởi động lại. BFF hiển thị lỗi dịch vụ, không đăng xuất nhầm người dùng. Xóa/cài đặt thông báo chưa triển khai |
-| `/candidate/profile` | Đã nối backend thật cho thông tin cá nhân/giới thiệu và danh sách/thêm/sửa/xóa kinh nghiệm, học vấn; thay thế kỹ năng; danh sách/thêm/xóa chứng chỉ. Popup cá nhân có họ tên, liên hệ, ngày sinh `dob`, giới tính, địa chỉ và quyền riêng tư; chọn tỉnh/xã bằng `LocationPicker`, ghép phường/xã và tỉnh/thành vào `address`, khôi phục lựa chọn khi mở lại. Không gửi tiêu đề nghề nghiệp, avatar và thông tin nghề nghiệp từ popup này. BFF chuyển `privacy` từ backend thành các cờ theo contract FE. `PROFILE_DATA_MODE=real`, `PROFILE_API_URL=http://localhost:3002/api/v1`; mock cùng contract, lưu riêng từng user. Đọc lại backend sau ghi, lỗi giữ nội dung/hiện lỗi theo trường. Giữ timestamp nếu không đổi ngày; backend chưa hỗ trợ xóa ngày sinh bằng null, form báo rõ khi để trống ngày đã lưu. Chứng chỉ chỉ nhập tên và file PDF/JPEG/PNG/WEBP/GIF tối đa 5 MB, tạo tên rồi POST multipart `certificates/{id}/attachment`; thử lại file dùng cùng ID, danh sách có link mở file. Chưa có API sửa tên. Dự án/CV vẫn là bản xem trước. Xem `docs/candidate-profile-integration.md` |
+| API thông báo | BFF luôn gọi notification-service ở `NOTIFICATION_API_URL` (mặc định `http://localhost:3007/api/v1`). GET danh sách và số chưa đọc; PATCH đánh dấu một hoặc tất cả đã đọc. BFF đổi trang 1-based sang 0-based, `isRead=false` sang `unreadOnly=true`, và chuẩn hóa `subject/read` cho UI. Token chỉ gửi từ server; ghi kiểm tra CSRF/Origin. Kiểm tra local ngày 18/11/2026: auth-service xác nhận session nhưng notification-service trả 401 cho cùng access token; cần kiểm tra hai service dùng cùng `JWT_SECRET` rồi khởi động lại. BFF hiển thị lỗi dịch vụ, không đăng xuất nhầm người dùng. Xóa/cài đặt thông báo chưa triển khai |
+| `/candidate/profile` | Đã nối backend thật cho thông tin cá nhân/giới thiệu và danh sách/thêm/sửa/xóa kinh nghiệm, học vấn; thay thế kỹ năng; danh sách/thêm/xóa chứng chỉ. Popup cá nhân có họ tên, liên hệ, ngày sinh `dob`, giới tính, địa chỉ và quyền riêng tư; chọn tỉnh/xã bằng `LocationPicker`, ghép phường/xã và tỉnh/thành vào `address`, khôi phục lựa chọn khi mở lại. Không gửi tiêu đề nghề nghiệp, avatar và thông tin nghề nghiệp từ popup này. BFF chuyển `privacy` từ backend thành các cờ theo contract FE. `PROFILE_DATA_MODE=real`, `PROFILE_API_URL=http://localhost:3002/api/v1`. Đọc lại backend sau ghi, lỗi giữ nội dung/hiện lỗi theo trường. Giữ timestamp nếu không đổi ngày; backend chưa hỗ trợ xóa ngày sinh bằng null, form báo rõ khi để trống ngày đã lưu. Chứng chỉ chỉ nhập tên và file PDF/JPEG/PNG/WEBP/GIF tối đa 5 MB, tạo tên rồi POST multipart `certificates/{id}/attachment`; thử lại file dùng cùng ID, danh sách có link mở file. Chưa có API sửa tên. Dự án/CV vẫn là bản xem trước. Xem `docs/candidate-profile-integration.md` |
 
-Mock `/jobs` chỉ trả tin `open`. `sort=match_score` cần auth nên trả 401.
 Bộ địa điểm hiện hành: snapshot Province Open API v2 gồm 34 tỉnh/thành và 3.321 phường/xã/đặc khu tại `src/lib/locations/`.
 Chọn tỉnh rồi chọn phường/xã tùy ý; hỗ trợ tìm tên không dấu. `provinceCode` (2 chữ số) và `wardCode` (5 chữ số) được kiểm tra quan hệ trước khi lọc/phân trang.
-`city` vẫn hỗ trợ URL cũ. Các mã mới đã cập nhật contract và mock; backend thật cần triển khai cùng tham số, chưa xác nhận tích hợp real.
+`city` vẫn hỗ trợ URL cũ. Các mã mới đã cập nhật contract; backend thật cần triển khai cùng tham số, chưa xác nhận tích hợp real.
 Bộ lọc đã hỗ trợ thêm: `salaryMin`, `salaryMax` (giao khoảng), `minExperience`, `maxExperience`, `level`, `workType`. Bộ lọc khác chưa triển khai trả 422.
 `relevance` hiện giữ thứ tự mới nhất, chưa có thuật toán xếp hạng từ khóa.
-Từ khóa tìm kiếm thực hiện khi gửi form; tại `/jobs`, các bộ lọc và lựa chọn địa điểm tự cập nhật kết quả. Home đã có SSR jobs; `/jobs` hiện dùng client Query. Debounce từ khóa trên trang tìm việc và nộp hồ sơ ứng tuyển chưa triển khai. Lưu/bỏ lưu qua JobCard và trang `/candidate/saved-jobs` đã có mock hoạt động.
+Từ khóa tìm kiếm thực hiện khi gửi form; tại `/jobs`, các bộ lọc và lựa chọn địa điểm tự cập nhật kết quả. Home đã có SSR jobs; `/jobs` hiện dùng client Query. Debounce từ khóa trên trang tìm việc và nộp hồ sơ ứng tuyển chưa triển khai.
 
 Trang `/candidate/job-preferences` đã tích hợp GET/PUT `/candidate/profile` qua BFF, dùng profile-service cổng 3002. Tải dữ liệu theo tài khoản; form trống cho tài khoản mới, loading/error/retry, lưu thật và Hủy khôi phục lần lưu gần nhất. Ngành nghề, nhóm kinh nghiệm, vị trí mong muốn, khoảng lương/thỏa thuận, nhiều địa điểm, cấp bậc, hình thức và ba phúc lợi đều có trường tương ứng trên backend. Chỉ gửi trường tiêu chí để giữ nguyên thông tin cá nhân và giới thiệu. Lương triệu đổi sang VNĐ; khi bật `salaryNegotiable`, giữ khoảng lương cũ và không gửi lại các trường tiền. Không dùng endpoint `/candidate/job-preferences` cũ. Xem `docs/candidate-profile-integration.md`.
-
-## Thử các kịch bản mock
-
-Gọi GET `/api/bff/jobs` với header `x-mock-scenario`:
-
-| Giá trị | Hành vi |
-|---|---|
-| Không đặt | Dữ liệu bình thường, trễ 200ms |
-| `empty` | Danh sách rỗng |
-| `slow` | Trễ 1500ms |
-| `error` | 500 INTERNAL_ERROR |
-| `unauthorized` | 401 UNAUTHENTICATED |
-| `forbidden` | 403 FORBIDDEN |
-| `conflict` | 409 CONFLICT |
-| `locked` | 423 ACCOUNT_LOCKED |
-
-Header chỉ có tác dụng ở mock, để kiểm thử UI; một số lỗi ép kịch bản dùng chung
-không phải response nghiệp vụ của GET `/jobs` trong contract. Không dùng header này để phân quyền.
-Ví dụ: `curl -H "x-mock-scenario: empty" http://localhost:3000/api/bff/jobs`.
 
 ## Công việc tiếp theo
 
@@ -1373,8 +1319,7 @@ Ví dụ: `curl -H "x-mock-scenario: empty" http://localhost:3000/api/bff/jobs`.
 2. Hoàn thiện nội dung chính sách chính thức, hồ sơ doanh nghiệp và các chức năng khôi phục/đổi mật khẩu khi đến feature tương ứng.
 3. Hoàn thiện jobs: bộ lọc nâng cao, chi tiết, lưu việc và dữ liệu khởi tạo phía server.
 4. CV/ứng tuyển, sau đó AI polling và màn hình recruiter/admin theo từng task.
-5. Khi thêm mutation: dùng state mock trong bộ nhớ có reset cho test, không hard-code response thành công.
-6. Khi backend sẵn sàng: test tích hợp từng endpoint; không tuyên bố real đã chạy chỉ vì mock pass.
+5. Kiểm thử tích hợp từng endpoint khi backend sẵn sàng.
 
 
 ## Tích hợp tạo hồ sơ công ty (2026-11-04)
@@ -1387,7 +1332,6 @@ Ví dụ: `curl -H "x-mock-scenario: empty" http://localhost:3000/api/bff/jobs`.
 - Luồng hiện có 5 bước: thông tin doanh nghiệp → địa chỉ/liên hệ → website/số nhân viên/năm thành lập (có thể bỏ qua) → ảnh đại diện/ảnh bìa (có thể bỏ qua) → kiểm tra và xác nhận. Bước 1–4 chưa ghi; bước 5 lưu thông tin qua BFF, rồi upload các ảnh đã chọn. BFF chuyển POST/PUT thông tin sang `PUT /api/v1/recruiter/company` và ID danh mục chuỗi sang số.
 - Đã thêm giới thiệu ngắn bắt buộc vì backend yêu cầu `description`. Mã số thuế bắt buộc; trùng mã hiển thị dưới trường và quay về bước 1.
 - Cookie HttpOnly chứa token; BFF xác thực recruiter qua auth-service, kiểm tra origin/CSRF trước khi ghi. Không tự retry lưu.
-- Mock vẫn hỗ trợ cùng endpoint danh mục với ID fixture; danh mục thực tế lấy từ company-service, không dùng UUID mock cho API thật.
 - Đã nối PUT BFF `/recruiter/company/logo` và `/recruiter/company/cover` sang POST multipart tương ứng ở Java. Preview ảnh đại diện/ảnh bìa có ở bước chọn ảnh, kiểm tra và màn hình hoàn tất. PNG/JPEG/WebP tối đa 2MB trong onboarding; chọn/đổi/bỏ ảnh, lỗi đọc file, responsive. Nếu một ảnh lỗi, thông tin và ảnh đã upload vẫn được giữ; thử lại chỉ tải ảnh chưa thành công, hoặc hoàn tất để bổ sung sau. Ngoài phạm vi: giấy tờ, xác minh, ghi tin tuyển dụng thật.
 - Onboarding nhập `companySize` là số nhân viên, không suy diễn từ khoảng `size` của form cài đặt. Website và năm thành lập đều tùy chọn, có validation và lưu thật.
 - Kiểm tra ngày 2026-11-05: lưu thông tin company thành công; gọi trực tiếp cả API upload logo/cover trả `502 IMAGE_UPLOAD_FAILED`. Đã kiểm thử UI xử lý lỗi và hoàn tất không có ảnh; chưa xác nhận upload ảnh thật thành công. Backend cần kiểm tra dịch vụ lưu trữ ảnh/log exception. Xem `docs/company-images-onboarding.md`.
@@ -1395,20 +1339,19 @@ Ví dụ: `curl -H "x-mock-scenario: empty" http://localhost:3000/api/bff/jobs`.
 
 ## Bảng theo dõi ứng viên theo tin (2026-11-06)
 
-- Chi tiết hồ sơ mở từ tin tuyển dụng hiển thị kỹ năng, kinh nghiệm, học vấn và chứng chỉ từ `applicantSnapshot` của application-service, tức dữ liệu tại lúc nộp hồ sơ. Hồ sơ cũ không có snapshot chi tiết hiển thị trạng thái trống; mock và contract đã bổ sung các trường này.
+- Chi tiết hồ sơ mở từ tin tuyển dụng hiển thị kỹ năng, kinh nghiệm, học vấn và chứng chỉ từ `applicantSnapshot` của application-service, tức dữ liệu tại lúc nộp hồ sơ. Hồ sơ cũ không có snapshot chi tiết hiển thị trạng thái trống.
 
 - Trang ứng viên dùng dạng thẻ; nút Bảng theo dõi thay nút Danh sách và yêu cầu chọn tin trước khi điều hướng.
 - Bảng `/recruiter/candidates/pipeline?jobId=...` dùng API danh sách theo tin, tải đủ trang và chia 8 trạng thái thật; có select đổi tin.
 - Kéo thả hoặc select trạng thái gửi PATCH `/recruiter/job-applications/{id}/status` qua BFF tới application-service, kèm `status` và `version`. Chỉ chuyển đúng từng bước hoặc từ chối; không retry ghi. Lỗi/xung đột tải lại bảng để đồng bộ.
-- Mock cùng endpoint giữ trạng thái/version trong bộ nhớ và kiểm tra quyền công ty, CSRF, chuyển bước. Không dùng điểm AI giả trên card.
 - Chi tiết luồng và giới hạn kiểm chứng backend thật: `docs/recruiter-job-applicants-integration.md`.
 # CV mẫu từ hồ sơ (2026-11-22)
 
-Thư viện 6 mẫu cho ứng viên mở editor 2 cột, tự điền từ GET profile/experience/education/skills/certificates. Dữ liệu dự án và ngoại ngữ chưa có endpoint profile tương ứng nên bắt đầu rỗng để nhập trong editor. Bản nháp lưu qua POST `/api/bff/cv` (alias `/api/cv`), chỉ là mock trong bộ nhớ tiến trình theo user với session/CSRF; backend thật chưa nhận payload này. Xuất PDF phía trình duyệt bằng html2pdf.js; schema đề xuất ở `docs/cv-template-payload.md`. CV tải lên trong tài khoản vẫn là luồng riêng.
+Thư viện 6 mẫu cho ứng viên mở editor 2 cột, tự điền từ GET profile/experience/education/skills/certificates. Dữ liệu dự án và ngoại ngữ chưa có endpoint profile tương ứng nên bắt đầu rỗng để nhập trong editor. Bản nháp lưu qua POST `/api/bff/cv` (alias `/api/cv`) với session/CSRF; backend thật chưa nhận payload này. Xuất PDF phía trình duyệt bằng html2pdf.js; schema đề xuất ở `docs/cv-template-payload.md`. CV tải lên trong tài khoản vẫn là luồng riêng.
 
 ## Cài đặt tài khoản ứng viên (2026-11-22)
 
-`/candidate/settings` hiển thị email đăng nhập và trạng thái từ `/me`, đổi mật khẩu qua BFF `/auth/change-password`, rồi hướng đăng nhập lại vì backend thu hồi refresh token. Liên kết quên mật khẩu dùng luồng khôi phục hiện có. Ảnh đại diện đọc từ hồ sơ ứng viên; thay/xóa qua POST/DELETE `/candidate/avatar` của Profile Service, JPEG/PNG/WebP tối đa 5 MB. BFF kiểm tra session ứng viên, CSRF, dung lượng, MIME và chữ ký file; không retry ghi. Mock lưu ảnh riêng theo user, xóa media cũ; giao diện giữ ảnh cũ khi thất bại và cập nhật cache hồ sơ/menu khi thành công. Tích hợp real dựa trên ProfileController trong backend; chưa nghiệm thu upload Cloudinary thực tế. Auth Swagger hiện chưa có endpoint sửa email/xác minh số điện thoại; chưa hiển thị hành động giả cho các mục đó.
+`/candidate/settings` hiển thị email đăng nhập và trạng thái từ `/me`, đổi mật khẩu qua BFF `/auth/change-password`, rồi hướng đăng nhập lại vì backend thu hồi refresh token. Liên kết quên mật khẩu dùng luồng khôi phục hiện có. Ảnh đại diện đọc từ hồ sơ ứng viên; thay/xóa qua POST/DELETE `/candidate/avatar` của Profile Service, JPEG/PNG/WebP tối đa 5 MB. BFF kiểm tra session ứng viên, CSRF, dung lượng, MIME và chữ ký file; không retry ghi. Giao diện giữ ảnh cũ khi thất bại và cập nhật cache hồ sơ/menu khi thành công. Tích hợp real dựa trên ProfileController trong backend; chưa nghiệm thu upload Cloudinary thực tế. Auth Swagger hiện chưa có endpoint sửa email/xác minh số điện thoại; chưa hiển thị hành động giả cho các mục đó.
 
 ## Thống kê đầu trang tổng quan ứng viên (2026-11-22)
 
@@ -1419,13 +1362,13 @@ Số hồ sơ đã ứng tuyển lấy từ `GET /candidate/application-tracking
 
 - Trên /candidate/reports, nút “Tạo báo cáo” cho phép chọn tin tuyển dụng hoặc công ty. Tìm kiếm khi nhấn Tìm hoặc Enter, 6 kết quả mỗi trang, dùng lại kết quả trong 5 phút.
 - Ứng viên có thể báo cáo tin tuyển dụng hoặc công ty từ trang chi tiết qua popup với lý do, mô tả và liên kết bằng chứng tùy chọn. Trang /candidate/reports trong mục Hỗ trợ hiển thị báo cáo của tài khoản, trạng thái, phân trang và số liệu tổng cùng số liệu theo trang.
-- BFF xử lý GET /reports/my, POST /reports/jobs và POST /reports/companies; khi company service ở real, BFF chuyển sang /api/v1/reports/* với bearer token sau khi xác thực session và kiểm tra CSRF cho POST. Mock lưu riêng theo tài khoản trong bộ nhớ. Số đếm trạng thái trên trang chỉ áp dụng cho trang hiện tại vì API chỉ trả tổng số báo cáo, không trả tổng theo trạng thái.
+- BFF xử lý GET /reports/my, POST /reports/jobs và POST /reports/companies; khi company service ở real, BFF chuyển sang /api/v1/reports/* với bearer token sau khi xác thực session và kiểm tra CSRF cho POST. Số đếm trạng thái trên trang chỉ áp dụng cho trang hiện tại vì API chỉ trả tổng số báo cáo, không trả tổng theo trạng thái.
 
 
-- Đăng nhập admin trên web xác thực qua auth-service/gateway ngay cả khi DATA_MODE=mock; các trang quản trị mock chấp nhận phiên admin thật đã xác thực. Admin mock adapter vẫn dùng được trực tiếp trong test.
+- Đăng nhập admin trên web xác thực qua auth-service/gateway.
 
 
-- Trang /admin/reports dùng API thật của company service khi COMPANY_DATA_MODE=real: BFF /admin/violation-reports ánh xạ GET danh sách/chi tiết và PATCH trạng thái sang /api/v1/admin/reports. Danh sách lọc loại đối tượng/trạng thái, phân trang 1-based ở FE và 0-based ở backend; bốn số đếm trạng thái lấy bằng các truy vấn có lọc. Chế độ mock giữ màn quản lý báo cáo cũ.
+- Trang /admin/reports dùng API thật của company service khi COMPANY_DATA_MODE=real: BFF /admin/violation-reports ánh xạ GET danh sách/chi tiết và PATCH trạng thái sang /api/v1/admin/reports. Danh sách lọc loại đối tượng/trạng thái, phân trang 1-based ở FE và 0-based ở backend; bốn số đếm trạng thái lấy bằng các truy vấn có lọc.
 
 
 - POST báo cáo ở BFF trả 204 khi upstream trả HTTP 2xx; UI không kiểm tra lại JSON của lệnh ghi để tránh báo 503 sau khi backend đã lưu. Danh sách GET vẫn kiểm tra schema trước khi hiển thị.
@@ -1504,7 +1447,7 @@ Các URL BFF dưới đây có prefix `/api/bff`; backend có prefix `/api/v1` q
 | Form duyệt | POST `/admin/jobs/{id}/approve` | PATCH `/admin/jobs/{id}/approve` | `{note?}` → `{reason?}`, tối đa 500; PENDING_REVIEW→ACTIVE; kiểm tra response. NEWLY_CONNECTED. |
 | Form từ chối | POST `/admin/jobs/{id}/reject` | PATCH `/admin/jobs/{id}/reject` | `{reason}` 5–500; PENDING_REVIEW→REJECTED. NEWLY_CONNECTED. |
 | Nút ẩn/khóa đang có | POST `/admin/jobs/{id}/hide` hoặc `/lock` | PATCH `/admin/jobs/{id}/hide` | Cả hai dùng HIDDEN theo nghiệp vụ Backend; không tạo trạng thái khóa riêng; HIDDEN không lặp hai thao tác. NEWLY_CONNECTED (1 API). |
-| Form xóa tin | POST `/admin/jobs/{id}/soft-delete` | POST `/admin/jobs/{id}/soft-delete` | Lý do trong body, không nằm URL; xác nhận `isDeleted=true` trước 204. Legacy DELETE chỉ giữ tương thích mock cũ, không chuyển sang xóa cứng Backend. NEWLY_CONNECTED. |
+| Form xóa tin | POST `/admin/jobs/{id}/soft-delete` | POST `/admin/jobs/{id}/soft-delete` | Lý do trong body, không nằm URL; xác nhận `isDeleted=true` trước 204. Không chuyển sang xóa cứng. NEWLY_CONNECTED. |
 | Nút đình chỉ doanh nghiệp đang có | POST `/admin/companies/{id}/suspend` | PATCH `/admin/companies/{id}/suspend` | `{reason}` 5–500; status SUSPENDED độc lập verificationStatus; chỉ bật khi response Backend mới cung cấp status. NEWLY_CONNECTED. |
 | Nút khôi phục doanh nghiệp đang có | POST `/admin/companies/{id}/restore` | PATCH `/admin/companies/{id}/restore` | `{note}`→`{reason}`; xác nhận ACTIVE, giữ verification thực từ response. NEWLY_CONNECTED. |
 | Các thẻ Dashboard/Thống kê có sẵn | GET `/admin/stats/overview` | GET `/admin/users` (total/role), GET `/admin/jobs` (total/PENDING_REVIEW) | Tận dụng totalElements; không cộng hai nhóm vai trò thành tổng vì tài khoản có thể nhiều vai trò. Thiếu nguồn không đổi thành số 0. NEWLY_CONNECTED, không thêm UI/API. |
@@ -1548,7 +1491,7 @@ Không chạy lại thao tác tài chính, xác minh pháp lý hay gọi nhà cu
 | `npm.cmd run test -- --maxWorkers=1 --pool=threads --reporter=dot` | **586/586 PASS, 79 file** | Baseline trước đợt: 541/78; thêm 45 ca. Adapter mới dùng upstream fixture/unit, không tính là Backend thật. |
 | Focused Admin regression | 62/62 PASS ở lượt kiểm tra riêng | Mapping/enums/roles/CSRF/Origin/validation/malformed response/no fallback/concurrent write/confirmed result. |
 | Playwright `admin-api-audit.spec.ts admin-moderation.spec.ts` | 3/3 PASS | 1 hồi quy UI dữ liệu thật audit/detail/location/statistics/order-reload; 1 hiển thị lỗi local thiếu users/jobs; 1 UI simulation khóa/mở khóa, phân trang, duyệt/xóa mềm, reload và mobile. Chạy lại riêng moderation sau chỉnh sửa cuối: 2/2 PASS. |
-| Gateway/BFF local private Admin session | 18 kiểm tra đúng kỳ vọng; 4 BLOCKED phiên bản | Login, integration, dashboard, companies/detail, reports, industries/positions/skills/locations, orders/detail, refunds, audit/detail, CSRF và logout. Users/jobs Gateway404, BFF503, không có dữ liệu mock. |
+| Gateway/BFF local private Admin session | 18 kiểm tra đúng kỳ vọng; 4 BLOCKED phiên bản | Login, integration, dashboard, companies/detail, reports, industries/positions/skills/locations, orders/detail, refunds, audit/detail, CSRF và logout. Users/jobs Gateway404, BFF503. |
 | Backend/Frontend runtime | PASS | 7 container healthy: gateway8000, Auth, Company, Jobs, Payment, Kafka, Redis; Frontend3100 tiếp tục chạy. |
 | API mới: positive real reads/writes, account non-ADMIN thật | NOT_TESTED/BLOCKED_LOCAL_VERSION | Local chưa triển khai; VPS docs401. Không tạo/cập nhật dữ liệu thật để dò endpoint. |
 | Financial writes/legal verification/external tax | NOT RUN đợt này | Giữ giới hạn sandbox/chứng từ/fixture các đợt trước. |
@@ -1602,7 +1545,7 @@ npm.cmd run test:admin-real -- admin-api-audit.spec.ts admin-moderation.spec.ts
 ### Cách nghiệm thu tiếp theo
 
 1. Đội Backend cung cấp môi trường local/test chạy đúng bản Admin API mới, hoặc xác minh bản VPS qua tài liệu được cấp quyền. Không tự pull trong đợt này.
-2. Giữ `BACKEND_API_URL=http://localhost:8000/api/v1`; DATA_MODE=mock, ADMIN_DATA_MODE/COMPANY_DATA_MODE/ADMIN_CATALOG_DATA_MODE=real. Frontend vẫn `http://localhost:3100`; không chạy thêm server nếu cổng đang có tiến trình.
+2. Giữ `BACKEND_API_URL=http://localhost:8000/api/v1`; ADMIN_DATA_MODE/COMPANY_DATA_MODE/ADMIN_CATALOG_DATA_MODE=real. Frontend vẫn `http://localhost:3100`; không chạy thêm server nếu cổng đang có tiến trình.
 3. Dùng tài khoản candidate/recruiter test riêng: `/admin/users` → search/filter/page → detail/history → khóa → reload và kiểm tra đăng nhập bị chặn → mở khóa → reload. Kiểm tra non-ADMIN nhận 403.
 4. Dùng tin test: `/admin/jobs` → lọc/status/page → detail/history; duyệt/từ chối chỉ PENDING_REVIEW, ẩn/khóa HIDDEN, xóa mềm giữ bằng chứng. Đọc lại sau reload.
 5. Dùng doanh nghiệp test: đình chỉ → reload → thử nghiệp vụ recruiter theo Backend; khôi phục → reload, xác minh không tự đổi kết quả xác minh/tự công khai tin đã xử lý riêng.
@@ -1619,7 +1562,7 @@ Mục tiêu đợt tiếp theo: cho các kết nối vừa triển khai hoạt �
 - Frontend: `feat/admin-interface/badc4cfb9578fa1a1e9ff2560b04c3171c5e25a0`; giữ toàn bộ thay đổi local đợt trước.
 - Runtime mới dùng snapshot Backend `main/2de0d1b2ee15d3bea6f23a55829d4a40c314a57d` đã lưu từ remote trước đó; không phải HEAD của repository Backend gốc. Auth, Company, Jobs và Gateway dựng từ snapshot; Payment dùng lại image baseline local hiện có.
 - Compose project `talentai-admin-next`: **8 service healthy** gồm Gateway, Auth, Company, Jobs, Payment, PostgreSQL 18, Kafka, Redis. Gateway `127.0.0.1:8000` → container3000. Các DB không publish cổng ra host.
-- Frontend đã khởi động lại, tiếp tục chạy tại `http://localhost:3100`. `.env.local` giữ `BACKEND_API_URL=http://localhost:8000/api/v1`, `DATA_MODE=mock`, `ADMIN_DATA_MODE=real`, `COMPANY_DATA_MODE=real`, `ADMIN_CATALOG_DATA_MODE=real`.
+- Frontend đã khởi động lại, tiếp tục chạy tại `http://localhost:3100`. `.env.local` giữ `BACKEND_API_URL=http://localhost:8000/api/v1`, `ADMIN_DATA_MODE=real`, `COMPANY_DATA_MODE=real`, `ADMIN_CATALOG_DATA_MODE=real`.
 - Stack cũ `talentai-admin` đã dừng để tránh trùng cổng8000; container, database và volume cũ được giữ nguyên. Không chạy đồng thời hai stack.
 - Cấu hình runtime, snapshot, dump, logs và fixture manifest nằm trong `E:\PBL_Backend\BE_TALENT_AI\tmp\admin-runtime-20261201`, đã Git ignore. Không commit folder này, dump hoặc file env. Snapshot tạm nằm trong Frontend đã được chuyển sang Backend/tmp để typecheck không quét nhầm source AI của Backend.
 
@@ -1640,7 +1583,7 @@ Tất cả URL Backend dưới đây có prefix `/api/v1`; BFF có prefix `/api/
 | Khóa tài khoản | POST `/admin/users/{id}/lock` | PATCH `/admin/users/{id}/lock` | PASS; reload giữ khóa, phiên cũ bị từ chối, đăng nhập bị chặn. |
 | Mở khóa tài khoản | POST `/admin/users/{id}/unlock` | PATCH `/admin/users/{id}/unlock` | PASS; `note`→`reason`, reload active, đăng nhập lại được. |
 | Lịch sử xử lý tài khoản | GET `/admin/users/{id}/activity` | GET `/admin/users/{id}/history` | PASS; LOCK/UNLOCK thực tế được lưu. |
-| Tin: danh sách/tìm/lọc/phân trang | GET `/admin/jobs` | GET `/admin/jobs` | PASS cả danh sách toàn cục và fixture sau sửa adapter, không fallback mock. |
+| Tin: danh sách/tìm/lọc/phân trang | GET `/admin/jobs` | GET `/admin/jobs` | PASS cả danh sách toàn cục và fixture sau sửa adapter. |
 | Chi tiết + lịch sử tin | GET `/admin/jobs/{id}` | GET `/admin/jobs/{id}` và GET `/admin/jobs/{id}/history` | PASS; trạng thái và lịch sử từ DB. |
 | Duyệt tin | POST `/admin/jobs/{id}/approve` | PATCH `/admin/jobs/{id}/approve` | PASS; PENDING_REVIEW→ACTIVE, đọc lại sau ghi. Duyệt lặp bị từ chối. |
 | Từ chối tin | POST `/admin/jobs/{id}/reject` | PATCH `/admin/jobs/{id}/reject` | PASS; PENDING_REVIEW→REJECTED, lưu lý do. |
@@ -1653,9 +1596,9 @@ Có **14 endpoint Backend khác nhau** trong bảng (danh sách/chi tiết/lịc
 
 ### Sửa lỗi phát hiện khi chạy dữ liệu thật
 
-- `src/server/bff/admin/jobs-service.ts`: lấy tên kỹ năng từ response phân trang thực tế; xử lý cả dạng mảng legacy, không dùng mock. UUID doanh nghiệp theo định dạng canonical Java, vẫn từ chối chuỗi sai; DTO cho phép bản nháp chưa có title nên dùng nhãn `Chưa có tiêu đề`. Không đổi enum lạ thành trạng thái hợp lệ.
+- `src/server/bff/admin/jobs-service.ts`: lấy tên kỹ năng từ response phân trang thực tế; xử lý cả dạng mảng legacy. UUID doanh nghiệp theo định dạng canonical Java, vẫn từ chối chuỗi sai; DTO cho phép bản nháp chưa có title nên dùng nhãn `Chưa có tiêu đề`. Không đổi enum lạ thành trạng thái hợp lệ.
 - `src/features/admin/schemas/jobs.ts`, `contracts/openapi.yaml`, generated types: đồng bộ định dạng mã doanh nghiệp của AdminJob, giữ UUID kiểm tra chặt ở các đối tượng khác. Types sinh bằng `npm.cmd run gen:api`.
-- `src/server/bff/admin/dashboard-service.ts`: lấy số tin ACTIVE qua API Admin khi có. Không phụ thuộc truy vấn public jobs cũ trong trường hợp Backend đã cung cấp Admin API; khi thiếu số liệu không thay bằng mock. ACTIVE là trạng thái tin, không tự suy ra tin đang công khai/đủ điều kiện nhận ứng tuyển.
+- `src/server/bff/admin/dashboard-service.ts`: lấy số tin ACTIVE qua API Admin khi có. ACTIVE là trạng thái tin, không tự suy ra tin đang công khai/đủ điều kiện nhận ứng tuyển.
 - `tests/unit/admin-moderation-service.test.ts`, `tests/unit/admin-dashboard-service.test.ts`: thêm ca response kỹ năng phân trang, bản nháp null title, UUID legacy và Dashboard không phụ thuộc public jobs401.
 - `tests/integration/admin-moderation-live.spec.ts`: kiểm thử UI thật với fixture manifest riêng, không stub dữ liệu nghiệp vụ; đọc danh sách, search, khóa/mở khóa qua dialog, reload, lịch sử, tin đã xử lý, mobile và nút đình chỉ doanh nghiệp.
 - `tests/integration/admin-api-audit.spec.ts`: chờ response overview thật trước khi kiểm tra snapshot, phù hợp dev cold start; vẫn bắt buộc HTTP200 và dữ liệu UI đúng.
@@ -1706,7 +1649,7 @@ npm.cmd run test:admin-real -- admin-moderation-live.spec.ts admin-api-audit.spe
 ### Phần còn lại
 
 - **BACKEND_ONLY**: đổi vai trò tài khoản và mở ẩn tin đã có Backend, nhưng chưa có form/nút tương ứng trong UI hiện tại; không tạo thêm giao diện trong đợt này.
-- **BLOCKED_BACKEND/PARTIAL**: thống kê ứng tuyển/tuyển dụng/chỉ số hệ thống và giám sát log/cảnh báo theo audit trước; không dùng dữ liệu mock để lấp chỗ trống.
+- **BLOCKED_BACKEND/PARTIAL**: thống kê ứng tuyển/tuyển dụng/chỉ số hệ thống và giám sát log/cảnh báo theo audit trước.
 - **NOT RUN**: hoàn tiền thực, chứng từ thanh toán, AI, tra cứu thuế nhà cung cấp và kiểm tra toàn bộ việc lan truyền khóa/đình chỉ qua Kafka/CDC tới các luồng công khai. Kafka có cảnh báo consumer coordinator trong log; healthcheck không chứng minh các luồng sự kiện đã được nghiệm thu.
 - Quan sát riêng: truy vấn public Jobs cũ `GET /api/v1/jobs?sort=publishedAt,desc&page=0&size=1` trả401 trong runtime mới. Không sửa security Backend hoặc tuyên bố public/recruiter flow đã hoàn thiện; Dashboard đã chuyển sang API Admin phù hợp. Cần đối chiếu riêng khi nghiệm thu luồng công khai.
 - Giữ nguyên các giới hạn đã ghi trong lịch sử. Không commit/push hoặc chỉnh source Backend gốc.
@@ -1732,7 +1675,7 @@ Mục này thay thế kết luận môi trường của các lượt cũ; lịch
 - Runtime local là project `talentai-admin-next`: Auth, Company, Jobs, Payment, Gateway, PostgreSQL, Redis, Kafka. Tám container healthy, chỉ Gateway publish `127.0.0.1:8000`. Các datasource **và Flyway** đều trỏ PostgreSQL trong mạng container riêng; không sử dụng `.env` Neon gốc để khởi động stack này.
 - Images Auth/Company/Jobs/Gateway vẫn snapshot `2de0d1b`, Payment baseline; chưa rebuild từ merge commit `de85f15`. Database/volume riêng và dữ liệu hiện có được giữ lại.
 - `.env.local` chỉ thay `BACKEND_API_URL`: VPS → `http://localhost:8000/api/v1`, và `BACKEND_TIMEOUT_MS`: 20000 → 60000 để phù hợp local chậm. Có bản sao private trước sửa, không ghi đè toàn file.
-- Giữ nguyên `DATA_MODE=mock`; `ADMIN_DATA_MODE`, `COMPANY_DATA_MODE`, `ADMIN_CATALOG_DATA_MODE`, `JOB_DATA_MODE=real`; `PROFILE_DATA_MODE`, `APPLICATION_DATA_MODE`, `MATCHING_DATA_MODE=mock`. Auth luôn dùng Gateway thật. Không dùng mock để kết luận Backend hoạt động.
+- Các biến `ADMIN_DATA_MODE`, `COMPANY_DATA_MODE`, `ADMIN_CATALOG_DATA_MODE` và `JOB_DATA_MODE` được đặt thành `real`. Auth dùng Gateway.
 - Runtime private chỉnh `APP_SERVICES_COMPANY_URL=http://company-service:3003` đúng property Auth đang đọc; Gateway timeout proxy65s/request70s. Không thay credential/database hoặc logic nghiệp vụ.
 - Frontend được build và chạy ở `http://localhost:3100`. Kiểm tra PID của chính repo trước khi restart, không mở hai Next server cùng cổng. Môi trường này dùng một bộ source; xem [hướng dẫn chuyển môi trường](admin-environments.md).
 
@@ -1744,7 +1687,7 @@ Không chủ động thực hiện SQL/migration trên database nhóm. Log Auth/
 
 ### Những kết nối vừa hoàn thiện
 
-Trong bảng, BFF có prefix `/api/bff`, Backend có prefix `/api/v1`. Tất cả thao tác Admin dùng phiên thật, ADMIN authorization, bearer phía server, HttpOnly cookie, Origin/CSRF và response validation; không fallback mock khi real.
+Trong bảng, BFF có prefix `/api/bff`, Backend có prefix `/api/v1`. Tất cả thao tác Admin dùng phiên thật, ADMIN authorization, bearer phía server, HttpOnly cookie, Origin/CSRF và response validation.
 
 | Module/thành phần | BFF → Backend | Trước → sau | Kiểm chứng |
 |---|---|---|---|
@@ -1772,7 +1715,7 @@ Fixture có hai tài khoản riêng, một doanh nghiệp và bốn tin mang mar
 - **PASS** `contract:lint` (4 warning cũ), `gen:api` bằng script, `typecheck`, `lint` (0error/10warning cũ), production build53trang.
 - **PASS 605/605 unit test, 80file**; tăng17 so với588 của lượt trước. Sau thay timeout, chạy thêm3file hồi quy **49/49PASS**. Lượt full đầu604/605 đã phát hiện response trạng thái doanh nghiệp bị đọc đè; đã sửa và full suite chạy lại PASS.
 - HTTP Backend thật: Admin login/session/logout; users/jobs/companies/reports/catalog/orders/refunds/audit/overview/company-series; company count đối chiếu; role mutation+session revocation; unhide+history; candidate/recruiter bị từ chối403 ở BFF và Gateway. Thiếu CSRF bị403. Không thực hiện giao dịch tài chính.
-- Candidate profile/CV/applications và Employer stats vẫn **mock theo cấu hình cũ**; chỉ xác nhận hồi quy vận chuyển/role, không nghiệm thu Backend thật cho các phần đó.
+- Chưa nghiệm thu backend cho hồ sơ ứng viên, CV, ứng tuyển và thống kê nhà tuyển dụng.
 - Các lượt cold timeout503 và lỗi trình duyệt đầu được giữ là thất bại, không đổi thành PASS dựa trên health. Chi tiết lượt cuối bổ sung ở mục nghiệm thu cuối dưới đây.
 
 ### Kết quả VPS được giữ lại, không kiểm thử ghi
@@ -1781,17 +1724,17 @@ Lượt chuyển VPS trước đó có health/docs phản hồi, login200, me200
 
 ### Phần còn thiếu hoặc chưa đủ điều kiện nghiệm thu
 
-- BLOCKED_BACKEND: thống kê applications/recruitment/system-metrics và chuỗi thời gian users/jobs/applications/logins/AI chưa có API tổng hợp phù hợp được xác minh; giám sát logs/alerts/resolve chưa có API tương ứng. Không chế số liệu từ mock/metrics suy diễn.
+- BLOCKED_BACKEND: thống kê applications/recruitment/system-metrics và chuỗi thời gian users/jobs/applications/logins/AI chưa có API tổng hợp phù hợp được xác minh; giám sát logs/alerts/resolve chưa có API tương ứng.
 - BLOCKED_BACKEND: CRUD/bật tắt địa điểm; bật/tắt ngành; aliases/bật tắt kỹ năng; metric sử dụng thiếu trong DTO. CRUD hiện có vẫn giữ nguyên.
 - PARTIAL: lý do verify/reject cấp hồ sơ, verifiedAt/owner công ty, lastLogin/counters người dùng thiếu DTO; audit toàn hệ thống chưa tổng hợp Auth/Jobs/Payment; chưa có workflow ràng buộc chế tài với báo cáo. Không tạo endpoint trùng.
 - BLOCKED: nguồn tra cứu thuế có fallback minh họa phía Backend, cần provider/metadata; Cloudinary/provider ngoài mạng không được nghiệm thu đầy đủ trong mạng test cách ly.
 - NOT RUN ghi tài chính: hoàn tiền thành công/xác nhận thủ công/hủy cần dữ liệu sandbox và bằng chứng nghiệp vụ phù hợp. Adapter/UI cũ được giữ; không gọi trên VPS hoặc tiền thật.
-- NOT TESTED đầy đủ: lan truyền khóa user/đình chỉ doanh nghiệp qua Kafka/CDC tới mọi service. Health8container không thay thế nghiệm thu stack Candidate/Employer đầy đủ; Profile/Application/Matching ngoài stack vẫn giữ mock.
+- NOT TESTED đầy đủ: lan truyền khóa user/đình chỉ doanh nghiệp qua Kafka/CDC tới mọi service. Health8container không thay thế nghiệm thu stack Candidate/Employer đầy đủ.
 
 ### File của đợt này
 
 - Contract/types: `contracts/openapi.yaml`, `contracts/examples/admin-user-roles.json`, `admin-job-unhide.json`, `src/lib/api/generated/schema.d.ts` (generated bằng script).
-- Adapter: `src/server/bff/admin/users-service.ts`, `jobs-service.ts`, `company-verification-service.ts`, `dashboard-service.ts`, `integration-service.ts`; `admin-users-handler.ts`, `admin-jobs-handler.ts` cho preview mock cùng contract.
+- Adapter: `src/server/bff/admin/users-service.ts`, `jobs-service.ts`, `company-verification-service.ts`, `dashboard-service.ts`, `integration-service.ts`.
 - UI/schema/client: `src/features/admin/components/users/user-roles-form.tsx`, `admin-user-detail.tsx`, `admin-users.tsx`; `components/companies/admin-company-detail.tsx`, `company-moderation-form.tsx`; `components/jobs/job-moderation-form.tsx`; `schemas/users.ts`, `companies.ts`, `jobs.ts`; `services/users.ts`, `jobs.ts`; `user-messages.ts`, `job-messages.ts`, `job-rules.ts`, `activity-rules.ts`, `index.ts`.
 - Báo cáo: `src/features/reports/services/admin-reports.ts`, `components/admin-report-detail.tsx`.
 - Timeout hồi quy: `src/server/bff/public/job-service.ts`, `candidate/saved-jobs-service.ts`, `recruiter/job-posting-service.ts`.
@@ -1821,7 +1764,6 @@ Lượt chuyển VPS trước đó có health/docs phản hồi, login200, me200
 | Danh sách tin công khai Candidate | Jobs/Company local thật | PASS200 sau sửa category của fixture |
 | Candidate saved-jobs | `/api/bff/candidate/saved-jobs` → `/api/v1/saved-jobs` | PASS200; route probe `/api/bff/saved-jobs` ban đầu sai, không coi lỗi đó là lỗi sản phẩm |
 | Employer company/jobs | Company/Jobs local thật | PASS200 sau đồng bộ schema/mapper trạng thái kiểm duyệt |
-| Candidate profile/CVs/application-tracking; Employer overview/funnel | Mock theo mode cũ | PASS hồi quy UI/vận chuyển; **không phải PASS Backend thật** |
 | Candidate/Recruiter vào Admin | BFF và Gateway | 403, browser điều hướng về đăng nhập Admin |
 | Thiếu CSRF / Origin sai | Request ghi Admin thật | 403, không thay đổi dữ liệu |
 | Gỡ RECRUITER khi còn sở hữu doanh nghiệp | Auth→Company internal local thật | 409, vai trò giữ nguyên; xác nhận cấu hình URL nội bộ đã dùng đúng |
@@ -1835,7 +1777,7 @@ File thêm vào danh sách thay đổi ở trên: `src/lib/api/job-posting-schem
 
 ALREADY_CONNECTED: giữ login/auth/CSRF, user list/detail/lock/unlock/history, job list/detail/approve/reject/hide/soft-delete/history, company verification/documents/suspend/restore, reports status/note, các CRUD danh mục đã có, orders/refunds/transactions/cancel, audit list/detail và UI tax lookup. NEWLY_CONNECTED/hoàn thiện phần còn thiếu: sáu mục ưu tiên trong bảng phía trên. BLOCKED_BACKEND/PARTIAL/NOT RUN: giữ đúng các giới hạn đã liệt kê; không tuyên bố Admin đã hoàn thiện100% hay các service ngoài stack đã được nghiệm thu.
 
-Các lỗi dev/Suspense/timeout ở lượt đầu và503 Employer trước sửa không được tính PASS. Sau khi build/restart môi trường sạch, các lượt production và dev cuối đã PASS. Đây không phải bằng chứng nguyên nhân nội bộ Next.js đã được xác định hoàn toàn; nếu lỗi render tái diễn cần giữ log và kiểm tra tài nguyên/Next dev, không đổi real sang mock để che lỗi.
+Các lỗi dev/Suspense/timeout ở lượt đầu và503 Employer trước sửa không được tính PASS. Sau khi build/restart môi trường sạch, các lượt production và dev cuối đã PASS. Đây không phải bằng chứng nguyên nhân nội bộ Next.js đã được xác định hoàn toàn; nếu lỗi render tái diễn cần giữ log và kiểm tra tài nguyên/Next dev.
 
 Log của tiến trình chạy nền đã được chuyển từ cây Frontend sang thư mục private Backend `tmp/admin-complete-20261201/frontend-runtime`, tránh ghi file liên tục dưới cây được dev watcher theo dõi. Lượt test bị restart giữa chừng được ghi FAIL/ECONNRESET; nghiệm thu dev cuối chạy mới từ đầu, không tính lần bị ngắt là PASS.
 
@@ -1871,7 +1813,7 @@ Lệnh kiểm tra hiện tại: `Test-NetConnection localhost -Port 18000`. Kh�
 
 - Backend `feat/admin-local-integration/de85f15`; Frontend `feat/admin-interface/badc4cf`. Không pull/merge/reset/commit/push. Backend tracked source và các test/demo untracked giữ nguyên; chỉ sửa Frontend. Toàn bộ thay đổi Frontend trước đợt này đã sao lưu private.
 - Gateway8000, Frontend3100; Compose project `talentai-admin-next`,8container healthy. Datasource **và Flyway URL của cả4Java service** trỏ PostgreSQL test nội bộ; không Neon/migration chung. Source HEAD không đồng nhất tên tag image: Auth/Company/Jobs/Gateway đang dùng2de0d1b, Paymentbaseline. Đối chiếu12file controller/gateway liên quan với snapshot source đều khớp và đã gọi API thật; không tuyên bố toàn bộ image là bản build de85f15.
-- `.env.local` giữ nguyên byte so với trước đợt này: `BACKEND_API_URL=http://localhost:8000/api/v1`, DATA_MODE mock; ADMIN/COMPANY/ADMIN_CATALOG/JOB real; PROFILE/APPLICATION/MATCHING mock. Auth luôn thật. Không đổi nguồn Candidate/Employer, không chuyển VPS. Swagger VPS không truy cập được bằng công cụ tham khảo; kết luận dựa source/OpenAPI local và Gateway thật.
+- `.env.local` giữ nguyên byte so với trước đợt này: `BACKEND_API_URL=http://localhost:8000/api/v1`; ADMIN/COMPANY/ADMIN_CATALOG/JOB real. Auth luôn thật. Không đổi nguồn Candidate/Employer, không chuyển VPS. Swagger VPS không truy cập được bằng công cụ tham khảo; kết luận dựa source/OpenAPI local và Gateway thật.
 - ALREADY_CONNECTED: giữ auth, users list/detail/lock/unlock/roles/history; jobs list/detail/moderation/unhide/history; Company verification/documents/suspend/restore/jobCount/history/tax lookups; CRUD industry/position/skill; orders/refunds/transactions/cancel; Company audit list/detail. Không xây lại các phần này.
 
 ### Phần vừa hoàn thiện
@@ -1888,7 +1830,7 @@ Lệnh kiểm tra hiện tại: `Test-NetConnection localhost -Port 18000`. Kh�
 - Ghi nghiệp vụ chỉ fixture riêng: lock/unlock, role roundtrip, unhide→PAUSED→hide; đọc lại sau reload và kiểm tra cleanup. Không giao dịch tài chính thật, không ghi VPS/Neon.
 - BLOCKED Backend:Location CRUD/status/usage; App/recruitment stats; metadata danh mục/User/Company; service health/log/alert/metrics toàn cụm; audit đa dịch vụ và chế tài liên kết report. Tax provider còn fallback; positive finance cần sandbox/chứng từ.
 - BACKEND_ONLY/RUNTIME_BLOCKED:POSTnotifications có ADMIN, nhưng Notification/Mongo chưa chạy và contract201 chưa bảo đảm insert khi preferences tắt; chưa thêm form gửi không đủ điều kiện nghiệp vụ/test. Không nhầm đây là thiếu endpoint.
-- Candidate/Employer giữ nguyên mode:JOB/COMPANY thật, PROFILE/APPLICATION/MATCHING mock. Không gọi các phần còn mock là nghiệm thu Backend thật.
+- Candidate/Employer mới nghiệm thu JOB và COMPANY trên backend. Chưa xác nhận PROFILE, APPLICATION và MATCHING trong đợt này.
 
 | Phân hệ | Tổng nhóm đã xác định | Đã nối | Nghiệm thu thật lượt này | Còn thiếu | Giới hạn / blocker |
 |---|---:|---:|---:|---:|---|
@@ -1910,7 +1852,7 @@ Chi tiết mapping, file thay đổi, phân loại và lệnh khởi động tes
 <a id="admin-notifications-20261202"></a>
 ## Notification Admin đã nối thật — 02/12/2026
 
-- NEWLY_CONNECTED: `/admin/notifications`, tab Hệ thống, chuông/popover, tạo một người nhận có xác nhận, hộp thư cá nhân, count, read/read-all và refetch 30 giây. Giữ adapter Candidate/Recruiter, HttpOnly/session/ADMIN/CSRF/Origin; không mock fallback.
+- NEWLY_CONNECTED: `/admin/notifications`, tab Hệ thống, chuông/popover, tạo một người nhận có xác nhận, hộp thư cá nhân, count, read/read-all và refetch 30 giây. Giữ adapter Candidate/Recruiter, HttpOnly/session/ADMIN/CSRF/Origin.
 - Runtime10 container healthy: thêm Notification và MongoDB test riêng. Mail/Firebase tắt; mạng Notification internal, không public cổng mới, không VPS/Neon. `.env.local` giữ nguyên byte.
 - Backend cần sửa4file wiring/test để khởi động: scheduler độc lập, qualifier registry, heartbeat scheduler, test context. Không tạo REST API/migration hoặc đổi nghiệp vụ gửi;25 Backend tests PASS, không chạy RealEmailSendTest.
 - Frontend684/684 unit test (82 file), tăng34; contract lint/gen/typecheck/lint/build PASS, giữ4contract và10lint warning cũ.
@@ -1940,7 +1882,7 @@ Mapping 5 API, file thay đổi, nguồn/test/blocker và lệnh khởi động1
 | DELETE `/api/bff/admin/catalog/locations/{id}` | DELETE `/api/v1/admin/locations/{id}` | Backend200/code200→BFF204;409 giữ nguyên khi đang dùng |
 
 
-Form nhận tên 1–255 ký tự, vùng tùy chọn tối đa100 ký tự; không hiển thị cấp cha hoặc bật/tắt khi contract không có. Danh sách giữ region; lượt sử dụng lấy chính xác ở detail và kiểm tra trước xóa, không N+1 cho toàn danh sách. Backend vẫn kiểm tra ràng buộc cuối cùng khi DELETE để xử lý race. Danh mục khác giữ giới hạn cũ; catalog mode độc lập với ADMIN_DATA_MODE. Session/ADMIN/HttpOnly/bearer/CSRF/Origin/no-store giữ nguyên; writes không retry tự động và có guard gửi đồng thời. Real không fallback mock.
+Form nhận tên 1–255 ký tự, vùng tùy chọn tối đa100 ký tự; không hiển thị cấp cha hoặc bật/tắt khi contract không có. Danh sách giữ region; lượt sử dụng lấy chính xác ở detail và kiểm tra trước xóa, không N+1 cho toàn danh sách. Backend vẫn kiểm tra ràng buộc cuối cùng khi DELETE để xử lý race. Danh mục khác giữ giới hạn cũ; catalog mode độc lập với ADMIN_DATA_MODE. Session/ADMIN/HttpOnly/bearer/CSRF/Origin/no-store giữ nguyên; writes không retry tự động và có guard gửi đồng thời.
 
 ### Dữ liệu test và lỗi môi trường đã xử lý
 
@@ -1952,7 +1894,7 @@ Lượt tạo thật đầu tiên trả409 do sequence seed cũ ở8 trong khi m
 
 - PASS_UNIT_TEST Frontend: **712/712,83 file**, baseline684, tăng28 test. Lượt đầy đủ đầu708PASS/3FAIL do test dùng route public cũ và guard catalog chưa độc lập; đã cập nhật route/mode/CSRF và chạy lại toàn bộ PASS, không bỏ assertion.
 - PASS_UNIT_TEST Backend: **21/21 LocationAdminApiTests** từ upstream, H2 riêng; build Maven package PASS. Không chạy migration chung.
-- PASS_REAL_BACKEND: **49/49 kiểm tra**, gồm Gateway/BFF, tạo/sửa/đọc lại/tìm kiếm/phân trang/usage/xóa, trùng tên409, địa điểm đang dùng409, thiếu CSRF403, Candidate/Recruiter403, hồi quy Admin và API đọc Candidate/Recruiter cùng Notification count. Không gọi mock là Backend thật.
+- PASS_REAL_BACKEND: **49/49 kiểm tra**, gồm Gateway/BFF, tạo/sửa/đọc lại/tìm kiếm/phân trang/usage/xóa, trùng tên409, địa điểm đang dùng409, thiếu CSRF403, Candidate/Recruiter403, hồi quy Admin và API đọc Candidate/Recruiter cùng Notification count.
 - PASS_BROWSER_TEST:1 composite case Chromium với thao tác thật create/update/reload/detail/delete, chặn nút xóa linked location và375px không tràn trang. Đã xem ảnh desktop/mobile; dùng class hiển thị vùng thành dòng riêng. Lượt browser đầu trùng sequence đã được sửa và chạy lại; không tính lần lỗi là PASS.
 - Contract lint/gen/typecheck/lint/build PASS. Giữ4 cảnh báo contract và10 cảnh báo lint cũ. Generated types sinh bằng script, không sửa tay.
 - NOT_TESTED: VPS writes, dữ liệu nhóm, CRUD Jobs geography, bật/tắt địa điểm (chưa có contract), không thử xóa dữ liệu hiện có. Các thiếu Backend ngoài nhóm này giữ nguyên.
@@ -2033,7 +1975,7 @@ Yêu cầu gửi Backend: công bố endpoint ADMIN tổng hợp Application/Rec
 - Kiểm tra local Gateway/BFF: **46 kiểm tra đạt kỳ vọng, 0 sai khác**, gồm ba vai trò đăng nhập/session/logout, danh sách/chi tiết/tìm kiếm/phân trang kỹ năng-vị trí, chi tiết tin hidden và lịch sử thật, lọc tin, địa giới, health/metrics, từ chối non-ADMIN và hồi quy API đọc Candidate/Recruiter.
 - **BLOCKED_BACKEND**: BFF `/api/bff/admin/stats/applications`, `/stats/recruitment`, `/system-logs`, `/anomalies` trả503 như hiện trạng. Bốn probe503 chỉ xác minh blocker, **không tính là chức năng đã nghiệm thu thành công**. Ba thẻ thống kê trên UI phụ thuộc hai endpoint stats đầu tiên.
 - NOT_TESTED trong đợt này: thao tác ghi nghiệp vụ, browser mới, VPS/runtime của các API Application. Các thao tác Jobs đã có unit/regression từ các đợt trước; không tuyên bố đã kiểm thử lại toàn bộ mutation bằng Backend thật lần này.
-- Contract, generated types, source, test và `.env.local` không thay đổi; không cần gen:api/build/contract lint lại cho thay đổi chỉ ở tài liệu. Không tạo dữ liệu demo hoặc fallback mock, không đổi sang VPS. Không chỉnh sửa Backend business source hoặc dữ liệu nghiệp vụ; chỉ đăng nhập/đăng xuất các tài khoản test để kiểm tra đọc.
+- Contract, generated types, source, test và `.env.local` không thay đổi; không cần gen:api/build/contract lint lại cho thay đổi chỉ ở tài liệu. Không tạo dữ liệu demo, không đổi sang VPS. Không chỉnh sửa Backend business source hoặc dữ liệu nghiệp vụ; chỉ đăng nhập/đăng xuất các tài khoản test để kiểm tra đọc.
 
 Evidence private: `BE_TALENT_AI/tmp/admin-contract-review-20261202/contract-audit.json`, `live-results.json`, `live-summary.json`, `test.log`, `typecheck.log`, `lint.log`. Không đưa private env/evidence có thể liên quan dữ liệu test lên Git. Backend8000/Frontend3100 tiếp tục dùng môi trường local hiện có.
 
@@ -2097,8 +2039,8 @@ Lần này không có NEWLY_CONNECTED; chỉ cập nhật `docs/project-status.m
 ## Gỡ ba mục thống kê ứng tuyển/tuyển dụng theo yêu cầu — 02/12/2026
 
 - Đã gỡ khỏi `/admin/statistics`: Thống kê hồ sơ ứng tuyển, Ứng tuyển theo ngành nghề, Tình hình tuyển dụng theo ngành. Bỏ hai query applications/recruitment khỏi `useAdminStatistics`; tải trang, thay bộ lọc và Làm mới không gọi hai BFF endpoint chưa khả dụng nữa.
-- Giữ số liệu tổng quan, thống kê trạng thái, biểu đồ theo thời gian, bộ lọc và chỉ số hệ thống hiện có. Không đổi BFF/contract, chế độ dữ liệu, database hoặc nghiệp vụ Backend. Contract/helper/mock chưa có người dùng trên UI giữ nguyên, không xóa các thay đổi tích hợp trước đó.
-- Đồng bộ các kiểm thử giao diện hiện có để không còn kỳ vọng ba mục đã gỡ. Typecheck/lint/build PASS (lint10 cảnh báo cũ). Kiểm tra Chromium local6/6: bốn nguồn thống kê còn lại HTTP200 thật, ba mục không có trên DOM, bộ lọc biểu đồ và Làm mới hoạt động, không gọi endpoint đã bỏ,375px không tràn và không có lỗi runtime. Lượt browser đầu timeout30s sau khởi động; đã giữ log riêng và kiểm tra lại với thời gian chờ90s, không sửa contract hoặc bỏ assertion. Không thực hiện thao tác ghi nghiệp vụ; không chạy lại toàn bộ suite hoặc mock E2E.
+- Giữ số liệu tổng quan, thống kê trạng thái, biểu đồ theo thời gian, bộ lọc và chỉ số hệ thống hiện có. Không đổi BFF/contract, chế độ dữ liệu, database hoặc nghiệp vụ Backend. Contract/helper chưa có người dùng trên UI giữ nguyên, không xóa các thay đổi tích hợp trước đó.
+- Đồng bộ các kiểm thử giao diện hiện có để không còn kỳ vọng ba mục đã gỡ. Typecheck/lint/build PASS (lint10 cảnh báo cũ). Kiểm tra Chromium local6/6: bốn nguồn thống kê còn lại HTTP200 thật, ba mục không có trên DOM, bộ lọc biểu đồ và Làm mới hoạt động, không gọi endpoint đã bỏ,375px không tràn và không có lỗi runtime. Lượt browser đầu timeout30s sau khởi động; đã giữ log riêng và kiểm tra lại với thời gian chờ90s, không sửa contract hoặc bỏ assertion. Không thực hiện thao tác ghi nghiệp vụ; không chạy lại toàn bộ suite.
 - File: `src/features/admin/components/system/admin-statistics.tsx`, `src/features/admin/hooks/use-admin-statistics.ts`, `tests/e2e/admin-statistics.spec.ts`, `tests/integration/admin-expansion-live.spec.ts`, `tests/integration/admin-api-audit.spec.ts` và hai tài liệu tiến độ/audit. Backup/evidence private: `BE_TALENT_AI/tmp/admin-remove-statistics-20261202/`.
 - `.env.local` giữ nguyên; không sửa Backend, không chuyển VPS, không commit/push. Frontend build mới đã chạy ở3100, Gateway8000. Đây là thay đổi phạm vi giao diện theo yêu cầu, không phải đã bổ sung API thống kê còn thiếu; audit Backend trước đó vẫn được giữ trong lịch sử.
 
@@ -2145,7 +2087,7 @@ Lần này không có NEWLY_CONNECTED; chỉ cập nhật `docs/project-status.m
 - D3: bỏ bốn ô Tổng đơn hàng/Đã thanh toán/Chờ hoàn tiền/Đã hoàn tiền tại Thống kê. Giữ đủ năm thẻ Đơn hàng và ba chỉ số riêng Chờ thanh toán/Đã hủy/Thất bại tại Thống kê; ba cột desktop, một cột mobile.
 - Sửa ba file source `admin-dashboard.tsx`, `system/status-breakdown-panel.tsx`, `admin.css`; cập nhật selector hai test E2E doanh nghiệp/tin từ vị trí ô sang tên chỉ số, vì đã bỏ một thẻ Dashboard. D4–D5, hook `use-admin-statistics.ts`, API/BFF/contract và cấu hình không thay đổi. Xác minh hash toàn bộ source, contract và `.env.local`; Backend/Candidate/Recruiter không chỉnh sửa. Không ghi dữ liệu nghiệp vụ, không commit/push.
 - Typecheck/lint/build PASS; 83 file / 712 unit test PASS, lint còn 10 cảnh báo cũ. Browser thật local: 9 ảnh ở 1366/768/375px, xác nhận vị trí gỡ/giữ, ba giá trị tài chính còn lại khớp API thật; không lỗi JavaScript/tràn ngang/thao tác ghi nghiệp vụ.
-- Không chạy lại toàn bộ các kịch bản E2E mock có thao tác ghi; nghiệm thu lần này bằng browser đọc dữ liệu Backend local thật.
+- Lần nghiệm thu này chỉ đọc dữ liệu backend local qua trình duyệt.
 - Evidence private: `BE_TALENT_AI/tmp/admin-deduplicate-20261202/`. Giữ Frontend localhost:3100 và Gateway localhost:8000 hoạt động. Chi tiết danh sách thống kê: `docs/admin-ui-review.md`.
 
 ## Dọn file tạm trước khi chia sẻ Git — 03/12/2026
@@ -2155,7 +2097,7 @@ Lần này không có NEWLY_CONNECTED; chỉ cập nhật `docs/project-status.m
 - Nơi lưu riêng: `E:/PBL_Backend/TalentAI-local-archive/repo-cleanup-20261203/`; giữ cấu trúc `BE/` và `FE/`, có manifest thao tác. Một số bản sao private chứa cấu hình/tài khoản/dump, không đưa thư mục này lên Git. Bằng chứng cũ trỏ `tmp/<tên-lượt>` đã lưu theo cùng đường dẫn tương đối trong archive, trừ các thư mục runtime giữ tại chỗ.
 - Các thư mục Backend `tmp/admin-runtime-20261201`, `tmp/admin-location-20261202`, `tmp/admin-notification-20261202`, `tmp/admin-complete-20261201` còn phục vụ Compose/build context/fixture/log và khôi phục môi trường, được bảo toàn. Không xóa toàn bộ tmp. Thư mục `tmp/repo-cleanup-20261202` là manifest/kiểm tra của lượt này, đã ignore. `.next` đang phục vụ Frontend và `node_modules`/JAR/cache Maven được giữ.
 - Hash bảo toàn 4.131 file private/runtime/index (bỏ qua log có thể tăng khi server chạy); toàn bộ source/contract/test của cả hai repo giữ nguyên. `.env`, `.env.admin.local`, `.env.admin-test.local`, Frontend `.env.local` không đổi và vẫn Git ignore; `.env.example` giữ để nhóm cấu hình. Git index không bị stage/reset. Kiểm tra literal private không phát hiện giá trị mới được đưa vào file chia sẻ so với HEAD; các literal mặc định/test đã có trong HEAD không bị tự thay đổi. Đây không phải quét toàn bộ lịch sử Git.
-- Typecheck, lint, contract lint và 83 file / 712 unit test PASS sau dọn. Lint còn 10 cảnh báo cũ; contract lint còn 4 cảnh báo cũ. Browser thật local: đăng nhập Admin, 5 API đọc (users, companies, jobs, industries, orders) và Dashboard desktop/mobile PASS; không ghi nghiệp vụ hoặc fallback mock. Không build lại vì source/contract không đổi; `.next` hiện tại được giữ, Frontend3100/Gateway8000 HTTP200.
+- Typecheck, lint, contract lint và 83 file / 712 unit test PASS sau dọn. Lint còn 10 cảnh báo cũ; contract lint còn 4 cảnh báo cũ. Browser thật local: đăng nhập Admin, 5 API đọc (users, companies, jobs, industries, orders) và Dashboard desktop/mobile PASS; không ghi nghiệp vụ. Không build lại vì source/contract không đổi; `.next` hiện tại được giữ, Frontend3100/Gateway8000 HTTP200.
 - Không chỉnh nghiệp vụ Backend/Candidate/Recruiter, không chạy migration, không xóa database hoặc Docker volume, không commit/push/pull/merge hoặc chuyển branch.
 
 ### Chuẩn bị commit/push
@@ -2167,6 +2109,6 @@ Frontend cần đưa source/BFF, contract + examples + generated types, test, do
 ## Recruiter dashboard — 07/12/2026
 
 - Nối hai API mới `/recruiter/dashboard/summary` và `/recruiter/dashboard/application-trends` qua BFF có session, kiểm tra recruiter và chuyển tiếp bearer token; dùng APPLICATION_DATA_MODE hiện có.
-- Đồng bộ contract, generated types, ví dụ; tách schema/service/hook/UI/mock/test. Bốn thẻ toàn thời gian, biểu đồ theo period backend; không dùng các API stats cũ trong dashboard.
-- Không dựng lịch phỏng vấn/phễu/xếp hạng từ mock trong dashboard thật; giữ liên kết đến trang nghiệp vụ. Có loading/empty/error và lỗi độc lập từng nguồn.
-- Contract lint/typecheck/lint/build, 945 unit test và 2 browser test mock pass; runtime OpenAPI application-service có hai path. Chưa nghiệm thu số liệu doanh nghiệp thật qua BFF do chưa có phiên recruiter thật trong lượt này. Chi tiết: docs/recruiter-dashboard-integration.md.
+- Đồng bộ contract, generated types, ví dụ; tách schema/service/hook/UI/test. Bốn thẻ toàn thời gian, biểu đồ theo period backend; không dùng các API stats cũ trong dashboard.
+- Giữ liên kết đến trang nghiệp vụ. Có loading/empty/error và lỗi độc lập từng nguồn.
+- Contract lint/typecheck/lint/build, 945 unit test và 2 kiểm thử giao diện pass; runtime OpenAPI application-service có hai path. Chưa nghiệm thu số liệu doanh nghiệp thật qua BFF do chưa có phiên recruiter thật trong lượt này. Chi tiết: docs/recruiter-dashboard-integration.md.

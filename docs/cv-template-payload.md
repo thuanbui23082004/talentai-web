@@ -1,6 +1,6 @@
 # JSON đề xuất cho CV tạo từ mẫu
 
-Backend hiện chưa có endpoint lưu CV mẫu. FE đã triển khai `POST /api/cv` (alias cho BFF `/api/bff/cv`) dạng **mock trong bộ nhớ tiến trình**, có kiểm tra session candidate, CSRF và schema. Bản nháp chưa được lưu bền vững; backend cần triển khai cùng payload. **Không dùng** `POST /cvs/manual` vì contract hiện tại của endpoint đó chỉ nhận nội dung CV nhập tay, không có mẫu, màu hoặc nền.
+Backend hiện chưa có endpoint lưu CV mẫu. FE đã triển khai `POST /api/cv` (alias cho BFF `/api/bff/cv`), có kiểm tra session candidate, CSRF và schema. Bản nháp chưa được lưu bền vững; backend cần triển khai cùng payload. **Không dùng** `POST /cvs/manual` vì contract hiện tại của endpoint đó chỉ nhận nội dung CV nhập tay, không có mẫu, màu hoặc nền.
 
 ```json
 {

@@ -11,6 +11,57 @@ export function jobApplicantStatusError(error: unknown) {
     return 'Chưa xác nhận được cập nhật. Hãy làm mới và kiểm tra trạng thái trước khi thử lại.';
 }
 
+const REJECTION_REASONS = [
+    [
+        "Chưa phù hợp với vị trí này",
+        "Sau khi xem xét hồ sơ, chúng tôi nhận thấy thế mạnh của bạn chưa thật sự phù hợp với yêu cầu hiện tại của vị trí này. Chúng tôi rất tiếc chưa thể mời bạn đi tiếp trong đợt tuyển dụng lần này. Hy vọng sẽ có dịp gặp lại bạn ở một vị trí mà bạn có thể phát huy tốt hơn những thế mạnh của mình.",
+    ],
+    [
+        "Kinh nghiệm",
+        "Vị trí này đòi hỏi kinh nghiệm trực tiếp đảm nhiệm các công việc tương tự. Hồ sơ của bạn chưa thể hiện rõ kinh nghiệm này, nên chúng tôi rất tiếc chưa thể mời bạn đi tiếp.",
+    ],
+    [
+        "Kỹ năng chuyên môn",
+        "Ở đợt tuyển dụng này, chúng tôi ưu tiên những ứng viên đã áp dụng các kỹ năng chuyên môn của vị trí vào dự án thực tế. Hồ sơ của bạn chưa thể hiện rõ phần kinh nghiệm này, nên chúng tôi rất tiếc chưa thể mời bạn đi tiếp.",
+    ],
+    [
+        "Mức lương",
+        "Mức lương bạn mong muốn hiện cao hơn ngân sách chúng tôi có thể đề xuất cho vị trí này. Vì chưa thể đáp ứng kỳ vọng của bạn, chúng tôi rất tiếc phải dừng quy trình tuyển dụng tại đây.",
+    ],
+    [
+        "Thời điểm nhận việc",
+        "Chúng tôi cần người bắt đầu công việc sớm hơn thời điểm bạn có thể nhận việc. Vì vậy, chúng tôi rất tiếc chưa thể tiếp tục với hồ sơ của bạn và hy vọng sẽ có dịp hợp tác vào thời điểm thuận tiện hơn.",
+    ],
+    [
+        "Lịch làm việc",
+        "Khung giờ làm việc của vị trí này chưa phù hợp với thời gian bạn có thể sắp xếp. Do chưa thể điều chỉnh lịch làm việc, chúng tôi rất tiếc chưa thể tiếp tục quy trình tuyển dụng với bạn.",
+    ],
+    [
+        "Hình thức làm việc",
+        "Hình thức làm việc mà bạn mong muốn hiện chưa phù hợp với cách nhóm tổ chức công việc. Chúng tôi rất tiếc chưa thể đáp ứng nguyện vọng này và xin phép dừng quy trình tuyển dụng tại đây.",
+    ],
+    [
+        "Đã tuyển đủ",
+        "Chúng tôi đã tuyển đủ nhân sự cho vị trí này và xin phép khép lại quá trình xét tuyển hồ sơ của bạn. Rất mong bạn tiếp tục theo dõi những cơ hội phù hợp trong các đợt tuyển dụng tới.",
+    ],
+    [
+        "Đã chọn ứng viên khác",
+        "Sau khi cân nhắc các hồ sơ, chúng tôi đã quyết định lựa chọn một ứng viên khác có kinh nghiệm sát hơn với công việc mà nhóm đang cần. Chúng tôi trân trọng sự quan tâm của bạn và hy vọng sẽ có dịp gặp lại bạn ở một vị trí khác.",
+    ],
+    [
+        "Tạm dừng tuyển dụng",
+        "Do thay đổi kế hoạch nhân sự, chúng tôi tạm dừng tuyển dụng vị trí này và chưa thể tiếp tục xét hồ sơ của bạn. Chúng tôi rất tiếc vì sự thay đổi này có thể ảnh hưởng đến kế hoạch tìm việc của bạn.",
+    ],
+] as const;
+
+export function getRejectionTemplates(jobTitle?: string) {
+    const position = jobTitle?.trim() || "này";
+    return REJECTION_REASONS.map(([label, reason]) => ({
+        label,
+        message: `Cảm ơn bạn đã dành thời gian tìm hiểu và ứng tuyển vào vị trí ${position}.\n\n${reason}\n\nChúc bạn sớm tìm được công việc phù hợp với mong muốn và định hướng của mình.`,
+    }));
+}
+
 export const JOB_PIPELINE_COPY = {
     heading: 'Bảng theo dõi ứng viên',
     description: 'Theo dõi hồ sơ ứng viên qua từng giai đoạn tuyển dụng.',

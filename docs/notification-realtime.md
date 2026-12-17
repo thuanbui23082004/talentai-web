@@ -36,7 +36,7 @@ Notification Service → Redis fanout → /user/queue/notifications
 - Heartbeat STOMP 10 giây; heartbeat SSE 15 giây. Hook đối soát REST mỗi 15 giây khi tab hiển thị, kể cả lúc stream kết nối, để khôi phục sự kiện bị lỡ. Lỗi stream không vô hiệu hóa thao tác đọc/đánh dấu đã đọc.
 - Sau ứng tuyển thành công, FE invalidate thêm cache thông báo của đúng user. Badge tải lại khi mount, lấy lại focus và mở chuông; luôn hiển thị số backend xác nhận.
 - Một query lấy thông báo mới nhất giúp phân biệt lần tải đầu/reconnect với thông báo mới. Khi ID mới chưa đọc xuất hiện, hiện toast và hiệu ứng chuông ngắn. Không lắc lại vì đánh dấu đã đọc hoặc reconnect với cùng ID. Hiệu ứng dùng transform/opacity, không đổi bố cục và tắt khi người dùng chọn giảm chuyển động.
-- Thông báo luôn dùng backend thật, kể cả `DATA_MODE=mock`, theo luồng thông báo hiện có. Ví dụ payload trong contract chỉ mô tả protocol; không phát thông báo giả cho người dùng.
+- Thông báo luôn dùng backend thật, theo luồng thông báo hiện có. Ví dụ payload trong contract chỉ mô tả protocol; không phát thông báo giả cho người dùng.
 
 ## Đồng bộ trạng thái đọc
 

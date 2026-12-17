@@ -4,7 +4,6 @@ Route công khai: `/jobs/[jobId]`. Ví dụ: `/jobs/10000000-0000-4000-8000-0000
 
 Trang dùng Server Component, `generateMetadata` và tải dữ liệu qua cùng BFF handler của ứng dụng.
 GET `/jobs/{jobId}` đã có trong contract; không thêm trường hoặc endpoint mới.
-Mock cung cấp nội dung minh họa cho 18 tin, không phải thông tin doanh nghiệp thật.
 Endpoint chi tiết chưa mở trong proxy real vì chưa xác minh với backend.
 
 Tái sử dụng `JobSearch`, `JobCard`, `JobHoverPreview`, `AvailabilityButton`, `Badge`, `Input`, `Button`, nav và footer của public layout.

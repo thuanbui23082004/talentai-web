@@ -6,7 +6,7 @@ Nguồn: Swagger `http://localhost:3002/swagger-ui/index.html#/`. Snapshot các 
 
 Form → `services/profile.ts` → API client → BFF → candidate-profile service. Component không gọi backend trực tiếp. `career-mapping.ts` và `personal-mapping.ts` đổi tên trường giữa form và API. TanStack Query giữ dữ liệu theo user ID; mutation thành công invalidate đúng query rồi tải lại backend. Không tạo ID hoặc timestamp giả cho dữ liệu thật và không tự retry ghi.
 
-`services/certificates.ts` tách riêng thao tác tạo tên và tải file. Nhóm GET kinh nghiệm/học vấn/chứng chỉ/kỹ năng đọc tuần tự: khi kiểm tra backend local, gọi đồng thời có lúc nhận 403 với body rỗng dù cùng token gọi tuần tự trả 200. Không tự retry 403 hoặc chuyển sang mock khi API thật lỗi.
+`services/certificates.ts` tách riêng thao tác tạo tên và tải file. Nhóm GET kinh nghiệm/học vấn/chứng chỉ/kỹ năng đọc tuần tự: khi kiểm tra backend local, gọi đồng thời có lúc nhận 403 với body rỗng dù cùng token gọi tuần tự trả 200. Không tự retry 403 khi API thật lỗi.
 
 | BFF | Backend | Hành vi |
 | --- | --- | --- |
@@ -27,7 +27,6 @@ Backend trả `{ success: true, data }`. BFF xác thực và bỏ envelope; danh
 - Kỹ năng dùng mảng chuỗi, tối đa 100 ký tự/tên. Backend yêu cầu tối thiểu một kỹ năng; UI không cung cấp thao tác lưu danh sách rỗng.
 - Chứng chỉ: form chỉ có tên và file bắt buộc. Tạo tên bằng POST JSON `{ name }`, sau đó POST multipart `file` vào `/{id}/attachment`. Nhận PDF, JPEG, PNG, WEBP, GIF tối đa 5 MB; kiểm tra tên/MIME/dung lượng ở client và chữ ký file ở BFF. Backend trả `attachmentUrl`, `attachmentFileName`, `attachmentContentType`; bỏ metadata lưu trữ nội bộ. Danh sách chỉ hiển thị tên và liên kết mở file.
 - Không tự retry POST. Nếu tạo tên thành công nhưng tải file lỗi, form giữ ID, tên và file để thử lại đúng bản ghi. Đóng form rồi mở nút “Tải file chứng chỉ” trên bản ghi thiếu file cũng tải tiếp cùng ID. Tên đã tạo không chỉnh sửa trong form tải tiếp vì backend chưa có PUT metadata. Xóa chứng chỉ vẫn dùng DELETE `/{id}`.
-- Mock lưu bytes file theo chủ sở hữu, phục vụ qua `/api/mock-media/{assetId}` với cookie xác thực; không dùng data URL hoặc URL giả thành công. Chỉ chính chủ đúng role được xem file. Xóa bản ghi mock đồng thời bỏ file khỏi bộ nhớ.
 
 Thông tin cá nhân và giới thiệu đã lưu thật qua GET/PUT profile:
 
@@ -61,7 +60,7 @@ Trang `/candidate/job-preferences` dùng GET/PUT `/candidate/profile`, cùng que
 
 Chỉ gửi các trường tiêu chí; không ghi đè tên, liên hệ, địa chỉ cá nhân, quyền riêng tư hoặc giới thiệu. Lưu thành công cập nhật/invalidate query profile; form reset từ phản hồi backend. Hủy khôi phục lần lưu gần nhất. Tài khoản mới không có dữ liệu mẫu. Lỗi tải có nút thử lại; lỗi ghi giữ nội dung và ánh xạ field errors.
 
-Backend giữ khoảng lương cũ nếu gửi null. Khi bật thỏa thuận, chỉ gửi `salaryNegotiable=true` và bỏ các trường tiền; khoảng lương cũ được giữ để dùng lại khi tắt thỏa thuận. Không giả lập xóa lương bằng null hoặc bằng 0. Mock giữ cùng hành vi. E2E tại `tests/e2e/job-preferences.spec.ts` dùng được với mock hoặc `PROFILE_DATA_MODE=real`, `PROFILE_REAL_E2E=1`.
+Backend giữ khoảng lương cũ nếu gửi null. Khi bật thỏa thuận, chỉ gửi `salaryNegotiable=true` và bỏ các trường tiền; khoảng lương cũ được giữ để dùng lại khi tắt thỏa thuận. Không giả lập xóa lương bằng null hoặc bằng 0. E2E tại `tests/e2e/job-preferences.spec.ts` dùng được với `PROFILE_DATA_MODE=real`, `PROFILE_REAL_E2E=1`.
 
 ## Quyền và lỗi
 
@@ -71,7 +70,7 @@ BFF xác minh token với auth-service và yêu cầu role candidate. Token ch�
 
 ## Chạy và kiểm thử
 
-`.env.example` mặc định mock. `.env.local` đã bật `PROFILE_DATA_MODE=real` với URL local ở cổng 3002. Đổi mode chỉ ảnh hưởng BFF, không đổi UI/service.
+`.env.local` đã bật `PROFILE_DATA_MODE=real` với URL local ở cổng 3002. Đổi mode chỉ ảnh hưởng BFF, không đổi UI/service.
 
 ```powershell
 $env:PROFILE_REAL_E2E='1'
@@ -80,4 +79,4 @@ npm.cmd run test:e2e -- tests/e2e/candidate-profile-real.spec.ts
 npm.cmd run test:e2e -- tests/e2e/candidate-personal-profile.spec.ts
 ```
 
-E2E tạo tài khoản ứng viên riêng, thao tác form và kiểm tra dữ liệu trực tiếp ở Java; kiểm tra tải lại, sửa giữ ID, thay thế kỹ năng, chứng chỉ, lỗi validation không mất dữ liệu, xác nhận xóa và chặn tài khoản khác. Kiểm tra giao diện ở 375px/1280px. Test mock kiểm tra loading/empty/error/retry, hủy sửa, popup và bàn phím DatePicker.
+E2E tạo tài khoản ứng viên riêng, thao tác form và kiểm tra dữ liệu trực tiếp ở Java; kiểm tra tải lại, sửa giữ ID, thay thế kỹ năng, chứng chỉ, lỗi validation không mất dữ liệu, xác nhận xóa và chặn tài khoản khác. Kiểm tra giao diện ở 375px/1280px.

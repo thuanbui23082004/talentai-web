@@ -4,7 +4,7 @@
 
 Route `/` được dựng theo 6 ảnh tham chiếu: dải tải app, nav tím, hero tìm việc, hai bộ sưu tập việc làm, banner cơ hội, ngành nghề, công ty, tin tức, banner CV và footer. Không đưa đường viền chọn Figma hoặc thanh công cụ trong ảnh vào sản phẩm.
 
-Đây là giai đoạn làm UI và mock. Số liệu, bộ sưu tập và công ty mẫu không phải thống kê đang hoạt động của TalentAI. Địa chỉ, thông tin pháp nhân, QR tải ứng dụng và logo doanh nghiệp bên thứ ba không được sao chép từ ảnh khi chưa có asset/thông tin chính thức.
+Địa chỉ, thông tin pháp nhân, QR tải ứng dụng và logo doanh nghiệp bên thứ ba không được sao chép từ ảnh khi chưa có asset/thông tin chính thức.
 
 ## Các file chính
 
@@ -23,16 +23,14 @@ Route `/` được dựng theo 6 ảnh tham chiếu: dải tải app, nav tím, 
 | `src/features/jobs/components/job-card.tsx` | Thẻ việc làm và modal tóm tắt; dùng chung cho hai bộ sưu tập. |
 | `src/features/jobs/components/home-job-collections.tsx` | Cache jobs, bộ sưu tập theo ID, lọc địa điểm, loading/empty/error. |
 | `src/server/bff/public/home.ts` | Lấy dữ liệu jobs khởi tạo trên server qua cùng adapter/proxy của BFF. |
-| `src/mocks/fixtures/home.ts` | Nội dung trình bày minh họa, không phải endpoint home tự tạo. |
-| `src/mocks/fixtures/jobs.ts` | Sáu tin mẫu đúng generated type `JobSummary`. |
-| `src/lib/jobs/validation.ts` | Kiểm tra query ở trang kết quả và BFF mock. |
+| `src/lib/jobs/validation.ts` | Kiểm tra query ở trang kết quả và BFF. |
 | `src/app/globals.css` | Token màu, nền hero, gradient và màu footer. |
 
 ## Khi mở home
 
 1. Next.js chạy `page.tsx` trên server và gọi `loadHomePage()`.
 2. Server gọi BFF nội bộ với GET `/jobs?pageSize=6`. Không vòng HTTP tới chính dev server và không gọi backend từ trình duyệt.
-3. BFF đọc cấu hình server để chọn mock hoặc proxy. UI không đọc `DATA_MODE`.
+3. BFF chuyển tiếp yêu cầu theo cấu hình server. UI không đọc `DATA_MODE`.
 4. Nội dung trình bày và `initialJobs` được truyền bằng props. Tiêu đề, các phần giới thiệu và sáu thẻ việc làm có sẵn trong HTML ban đầu khi tải dữ liệu thành công.
 5. Trình duyệt hydrate giao diện. `useJobs({ pageSize: 6 }, initialJobs)` dùng dữ liệu ban đầu làm cache TanStack Query, theo `staleTime` của QueryProvider.
 6. Nếu dữ liệu ban đầu chưa tải được, client thực hiện truy vấn. Khi lỗi có Thử lại; khi rỗng có EmptyState.
@@ -41,7 +39,7 @@ Luồng truy vấn phía client vẫn là:
 
 ```text
 Component → useJobs → getJobs → apiClient
-          → /api/bff/jobs → mock-adapter hoặc backend proxy
+          → /api/bff/jobs → backend proxy
 ```
 
 ## Khi bấm Tìm kiếm
@@ -50,7 +48,7 @@ Component → useJobs → getJobs → apiClient
 2. Enter hoặc nút Tìm kiếm gọi `onSearch` của `JobSearch`.
 3. `JobSearch` ánh xạ sang `q`, `city`, `salaryMin`, `salaryMax`, `minExperience`, `maxExperience`, `level`, `workType` và gọi `router.push()`.
 4. `/jobs` đọc URL, kiểm tra hợp lệ rồi gọi `useJobs` với các tiêu chí đó.
-5. BFF lọc trước khi phân trang, trả số lượng kết quả đúng với tiêu chí. Mock hỗ trợ tìm không dấu.
+5. BFF lọc trước khi phân trang, trả số lượng kết quả đúng với tiêu chí.
 
 Ví dụ:
 
@@ -68,12 +66,10 @@ Khoảng lương dùng điều kiện giao nhau: tin lương 15–25 triệu v�
 - Chip và dropdown lọc ngay theo địa điểm trong từng bộ sưu tập. Mũi tên cuộn hàng chip. Xem thêm mang theo thành phố sang `/jobs`.
 - Bấm tên việc hoặc Ứng tuyển mở tóm tắt tin. Modal nói rõ ứng tuyển/lưu việc chưa mở; không tạo hồ sơ hoặc saved state giả.
 - Thẻ ngành/công ty dẫn tới tìm kiếm theo từ khóa. Seed chỉ có sáu tin nên một số mục có thể trả kết quả rỗng.
-- Đọc thêm mở bài hướng dẫn có nội dung trong fixture, không dùng tin báo bên ngoài như nội dung đã xuất bản của TalentAI.
+- Đọc thêm mở bài hướng dẫn tương ứng.
 - App, kho tải, mạng xã hội và WowCV có modal trạng thái. Không tạo link tải hoặc QR giả.
 
 ## Sửa nội dung và thay ảnh
-
-Sửa số liệu, ngành nghề, công ty, ID bộ sưu tập và bài viết tại `src/mocks/fixtures/home.ts`.
 
 Đặt ảnh mới trong `public/images/home/`, rồi khai báo trong dữ liệu:
 

@@ -353,7 +353,7 @@ Không tự bật dark mode hoặc tự thêm bộ lọc giới tính chỉ vì 
 `JobSearchBar` tại `components/shared/job-search-bar.tsx` là component trình bày dùng chung theo mẫu thanh tím/hàng lọc trắng. Xem và tương tác tại `/ui/job-search`.
 Props: `locations`, `filters` (key/label/options/disabled), `initialValues`, `onSearch`, `onReset`, `showQuickRecruitment`, `queryLabel`. `onSearch` trả `{ query, location, quickRecruitment, filters }`; trang sử dụng chịu trách nhiệm ánh xạ sang contract và URL. Khi URL đổi bằng Back/Forward, truyền key theo URL để khởi tạo lại giá trị.
 Nút Bộ lọc đóng/mở hàng lọc và giữ lựa chọn; Xóa lọc xóa từ khóa, địa điểm và toàn bộ bộ lọc, rồi gọi `onReset`. Enter gửi tìm kiếm. Mobile xếp dọc, các control cao tối thiểu 44px.
-Trang minh họa không gọi API. Tuyển nhanh và giới tính chỉ là cấu hình minh họa theo ảnh, chưa có trong contract `/jobs`; không gửi các key này sang API. Mock hỗ trợ từ khóa, thành phố, khoảng lương, kinh nghiệm, cấp bậc, loại hình, sắp xếp và phân trang.
+Trang minh họa không gọi API. Tuyển nhanh và giới tính chỉ là cấu hình minh họa theo ảnh, chưa có trong contract `/jobs`; không gửi các key này sang API.
 
 Trang home `/` dùng layout theo sáu ảnh tham chiếu: nav, hero, bộ sưu tập việc làm, banner, ngành nghề, công ty, tin tức, CV và footer. Đặc tả cấu trúc, luồng dữ liệu, dữ liệu minh họa và cách thay asset tại `docs/home-page.md`.
 
@@ -428,4 +428,4 @@ giữ `src/assets/fonts/OFL-Inter.txt` khi phân phối font. Build dùng font l
 - Đăng nhập căn giữa theo chiều dọc khi đủ chỗ; khung ngoài không cuộn.
 - Đăng ký: họ tên → email → số điện thoại → mật khẩu → nhập lại mật khẩu; giữ lựa chọn vai trò và đồng ý chính sách.
 - Chỉ nội dung form cuộn. Nút Hoàn tất và liên kết đăng nhập nằm ở thanh riêng phía dưới, không đè lên các trường. Focus lỗi tự cuộn đến trường tương ứng.
-- Số điện thoại bắt buộc: 9–15 chữ số, có thể bắt đầu bằng dấu +. Client, contract và BFF mock kiểm tra cùng định dạng, lưu vào `User.phone`.
+- Số điện thoại bắt buộc: 9–15 chữ số, có thể bắt đầu bằng dấu +. Client, contract và BFF kiểm tra cùng định dạng, lưu vào `User.phone`.

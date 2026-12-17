@@ -12,13 +12,12 @@ UI → `usePaymentHistory` → `paymentApi.history` → API client/session → B
 - Hiển thị mã đơn, tên gói từ danh mục hoặc mô tả đơn, tiền VNĐ, ngày dd/MM/yyyy, phương thức, trạng thái; không tự suy đoán ngày hoặc tên gói đã bị xóa. Có nút mở lại đơn đăng ký gói tại `/recruiter/billing/result?orderId=...` để kiểm tra/tiếp tục/hủy theo luồng có sẵn.
 - API trả tất cả loại đơn; đơn mua lượt xem hồ sơ/đẩy tin vẫn xuất hiện với tên loại tương ứng, nhưng không mở vào màn kích hoạt subscription.
 - Lọc CREATED/PENDING/PAID/FAILED/CANCELLED/EXPIRED/REFUNDED; đổi lọc về trang đầu. URL giữ `page`/`status`, hỗ trợ reload/Back. Làm mới hoặc quay lại trang sẽ gọi lại API.
-- Mock lấy đúng đơn đã tạo trong store thanh toán của từng user, cùng trạng thái sau thanh toán/hủy. Khởi động lại server thì reset; tài khoản mới thật sự rỗng. `x-mock-scenario=empty|error|slow` hỗ trợ kiểm tra; không chuyển header mock sang backend.
 
 ## File thay đổi
 
 - Contract/types: `contracts/openapi.yaml`, `src/lib/api/generated/schema.d.ts` (sinh bằng gen:api), `src/features/recruiter-services/types.ts`.
-- Dữ liệu ví dụ có kiểu: `contracts/examples/payment-history.json`, `src/mocks/fixtures/payment-history.ts`.
-- BFF: thêm `src/server/bff/recruiter/payment-history.ts`, nối vào `subscription-checkout.ts`; thêm đọc/phân trang/lọc từ store trong `subscription-checkout-mock.ts`.
+- Dữ liệu ví dụ có kiểu: `contracts/examples/payment-history.json`.
+- BFF: thêm `src/server/bff/recruiter/payment-history.ts`, nối vào `subscription-checkout.ts`.
 - Service/hook: `services/payment-api.ts`, `query-keys.ts`, thêm `hooks/use-payment-history.ts` trong feature recruiter-services.
 - UI: `src/features/recruiter-services/components/payment-history-page.tsx`, nhãn dùng chung ở `payment-presentation.ts`, route `src/app/(recruiter)/recruiter/payment-history/page.tsx` đọc searchParams.
 - Test: `tests/unit/payment-history.test.ts`, thêm kịch bản lịch sử trong `tests/e2e/subscription-checkout.spec.ts`.
@@ -29,7 +28,7 @@ UI → `usePaymentHistory` → `paymentApi.history` → API client/session → B
 1. Đăng nhập recruiter có công ty, mở Lịch sử thanh toán. Tài khoản chưa tạo đơn sẽ hiện trạng thái trống đúng dữ liệu.
 2. Tạo vài đơn từ Bảng giá, quay lại lịch sử: thấy mã/giá/phương thức/trạng thái. Mở Xem giao dịch để tiếp tục hoặc hủy; quay lại kiểm tra cập nhật.
 3. Tạo hơn 10 đơn để thử phân trang; chọn trạng thái, reload và Back. Chọn bộ lọc không có đơn để kiểm tra empty khác trạng thái chưa có lịch sử.
-4. Tắt dịch vụ/ép mock error để kiểm tra lỗi tiếng Việt và Thử lại. Xem ở 375px và 1280px.
+4. Tắt dịch vụ để kiểm tra lỗi tiếng Việt và Thử lại. Xem ở 375px và 1280px.
 
 ```powershell
 npm.cmd run gen:api
@@ -42,12 +41,12 @@ npm.cmd run test:e2e -- tests/e2e/subscription-checkout.spec.ts --grep 'payment 
 npm.cmd run build
 ```
 
-E2E sử dụng upstream auth fixture chỉ dành cho test và Payment mock. Không tạo giao dịch ở cổng thật. Tích hợp backend thật cần kiểm tra riêng với tài khoản có đơn; test proxy hoặc mock pass không xác nhận dữ liệu backend thật.
+Chưa tạo giao dịch ở cổng thật. Cần kiểm tra riêng với tài khoản có đơn trên backend.
 
 ## Kết quả kiểm tra
 
 - `gen:api`, `contract:lint`, `typecheck`, `lint`, `build`: pass. Lint còn 10 cảnh báo có sẵn ngoài phần lịch sử; contract còn 4 cảnh báo có sẵn.
 - Toàn bộ unit: 79 file, 449 test pass với `--maxWorkers=2 --testTimeout=30000`.
-- E2E lịch sử: pass trên Chromium; tạo 11 đơn mock, danh sách 10 đơn/trang, chuyển trang/reload, lọc không có dữ liệu, lỗi/thử lại, mở lại đơn.
+- E2E lịch sử: pass trên Chromium; kiểm thử giao diện với 11 đơn, danh sách 10 đơn/trang, chuyển trang/reload, lọc không có dữ liệu, lỗi/thử lại, mở lại đơn.
 - Đã xem ảnh 1280px và 375px, kiểm tra không tràn ngang. Artifact `payment-history-desktop.png` và `payment-history-mobile.png` nằm trong thư mục kết quả E2E tương ứng ở `test-results/`.
 - Lượt khởi động E2E đầu timeout do filesystem chậm; lượt chạy lại đã pass.

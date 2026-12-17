@@ -223,7 +223,7 @@ Ví dụ: hai tab cùng version 7; tab A lưu thành 8, tab B gửi 7 phải nh�
 
 **Check/xử lý:** document và asset cùng thuộc owner. Cho phép ảnh cùng owner dùng trong bản sao và ảnh vừa upload chưa Lưu. Không có/sai owner trả404. Không trả URL public lâu dài.
 
-**Cần chốt thêm contract:** mock FE đã dùng URL media nhưng OpenAPI chưa khai báo path này. BE và FE thống nhất endpoint trên, FE bổ sung OpenAPI/types và proxy `/api/bff/.../media/...` trước khi nối real.
+**Cần chốt thêm contract:** FE đã dùng URL media nhưng OpenAPI chưa khai báo path này. BE và FE thống nhất endpoint trên, FE bổ sung OpenAPI/types và proxy `/api/bff/.../media/...` trước khi nối real.
 
 ## 4. API xuất PDF — BFF xử lý, Java không phải làm renderer
 

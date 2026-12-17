@@ -4,7 +4,7 @@
 
 - Thẻ CV dùng để ứng tuyển có Đổi tên CV (tên hiển thị 1–200 ký tự) và Thay file (PDF/DOCX tối đa 5 MB). Tái sử dụng modal, schema/file validator và cache hiện có; giữ dữ liệu khi lỗi, không tự retry PUT. Xem trạng thái kiểm thử mới nhất ở đầu `docs/project-status.md`.
 - BFF/client dùng `PUT /cvs/{cvId}` với `{ title }` và `PUT /cvs/{cvId}/file` với multipart `{ file }`, tương ứng hai PUT cùng đường dẫn qua gateway `/api/v1` tới Profile Service. Kết quả là `UploadedCv`; giữ id/cvId/title/default/version/createdAt khi thay tệp. Tên mới không thay fileName; thay tệp không tạo bản CV/phiên bản mới.
-- BFF kiểm tra phiên candidate, CSRF/origin, tệp và phản hồi đúng bản ghi; mock có cách ly chủ sở hữu và trả bytes mới. Sau thành công cập nhật cache metadata, loại bytes cũ và đồng bộ lại các màn hình dùng danh sách CV. Thao tác mặc định/xóa/upload hiện có vẫn dùng các API cũ.
+- BFF kiểm tra phiên candidate, CSRF/origin, tệp và phản hồi đúng bản ghi. Sau thành công cập nhật cache metadata, loại bytes cũ và đồng bộ lại các màn hình dùng danh sách CV. Thao tác mặc định/xóa/upload hiện có vẫn dùng các API cũ.
 - Giới hạn backend đã quan sát: `ResumeApplicationService.replaceResumeFile` xóa storage cũ trước upload mới. Lỗi thay tệp không đảm bảo file cũ vẫn truy cập được; việc xử lý nguyên tử/khôi phục thuộc backend, chưa thay đổi trong tác vụ FE này. Giao diện nhắc giữ bản sao file cũ, không hứa khả năng khôi phục. Nội dung bên dưới là lịch sử tích hợp trước đợt bổ sung này.
 
 Nguồn API: Swagger profile-service cổng 3002, nhóm **Candidate Resumes (CVs)**. Contract BFF ở `contracts/openapi.yaml`; snapshot ở `contracts/upstream/candidate-profile.openapi.json`.
@@ -36,21 +36,19 @@ Component → `hooks/use-cvs.ts` → `services/cvs.ts` → API client → BFF �
 
 Thư viện 6 mẫu và editor HTML/CSS được giữ trong `cv-template-studio.tsx`, chỉ là bản nháp cục bộ. Không trộn hai CV mẫu cũ vào danh sách tải lên. Bản nháp từ mẫu được ghi rõ chưa lưu vào tài khoản. Chấm ATS, tối ưu JD, xuất PDF và lưu template lên server nằm ngoài tác vụ này.
 
-## Bảo mật và mock
+## Bảo mật
 
 Popup ứng tuyển cũng tái sử dụng `useCvs`/`useCvActions`: tải danh sách theo tài khoản,
 chọn CV mặc định, upload ngay khi chọn/kéo thả và chọn CV vừa upload sau khi đọc lại danh sách.
 Không dùng CV mẫu trong popup nghiệp vụ; mẫu chỉ giữ ở showcase `/ui/application`.
 Upload lưu CV vào tài khoản. Nút nộp hồ sơ gửi CV đã chọn qua application-service; xem phạm vi và trạng thái nghiệm thu thật tại `docs/application-submission-integration.md`.
-Đã kiểm tra popup trên desktop/mobile bằng E2E mock và real: danh sách lỗi/thử lại,
+Đã kiểm tra popup trên desktop/mobile bằng E2E: danh sách lỗi/thử lại,
 upload lỗi/thử lại, tự chọn CV vừa upload, mở lại popup và đối chiếu danh sách backend.
 CV kiểm thử của lượt real thành công đã được xóa.
 
 BFF xác thực candidate qua auth-service; ghi kiểm tra Origin và CSRF. Backend kiểm tra quyền sở hữu từng CV. Chỉ GET retry tối đa ba lần; POST/PATCH/DELETE không tự retry. Multipart được tạo mới để fetch sinh boundary, không sao chép Content-Type của trình duyệt. Lỗi backend được chuẩn hóa, không lộ exception hoặc storage metadata.
 
 Client kiểm tra phần mở rộng, MIME, file không trống và tối đa 5 MB. BFF kiểm tra thêm chữ ký PDF, hoặc cấu trúc ZIP có `[Content_Types].xml` và `word/document.xml` cho DOCX. Không giải nén hoặc thực thi nội dung file.
-
-Mock cùng contract: lưu CV theo từng user, bytes file trong mock media có ownerRole=candidate, mặc định đầu tiên và gán lại khi xóa. File mock chỉ chính chủ xem được qua cookie xác thực. Không trả URL giả hoặc thành công khi upload chưa được lưu.
 
 ## Kiểm thử
 

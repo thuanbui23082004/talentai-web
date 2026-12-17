@@ -6,8 +6,7 @@ database hoặc file môi trường. Xem thêm `BE_TALENT_AI/REPOSITORY-HANDOFF.
 
 ## Giữ và commit
 
-- `src/` gồm UI, hook/service/schema, BFF real và mock preview cần cho module
-  chưa có backend. Không xóa mock vì một số màn đã nối API thật.
+- `src/` gồm giao diện, hook, service, schema và BFF.
 - `contracts/openapi.yaml`, `contracts/examples/`, `src/lib/api/generated/schema.d.ts`.
   Generated types phải được commit vì CI chạy `gen:api` và kiểm tra diff.
 - `package.json`, `package-lock.json`, config Next/TS/Vitest/Playwright, test unit
@@ -45,7 +44,6 @@ Không chép đè `.env.local` nếu đã có. Điền từ `.env.example` hoặ
 Mode của phiên đang nghiệm thu:
 
 ```dotenv
-DATA_MODE=mock
 ADMIN_DATA_MODE=real
 COMPANY_DATA_MODE=real
 ADMIN_CATALOG_DATA_MODE=real
@@ -105,7 +103,7 @@ Các nhắc nhở thu hồi secret cũ vẫn áp dụng; không đưa file env t
 - Nơi lưu riêng: `E:/PBL_Backend/TalentAI-local-archive/repo-cleanup-20261203/`; giữ cấu trúc `BE/` và `FE/`, có manifest thao tác. Một số bản sao private chứa cấu hình/tài khoản/dump, không đưa thư mục này lên Git. Bằng chứng cũ trỏ `tmp/<tên-lượt>` đã lưu theo cùng đường dẫn tương đối trong archive, trừ các thư mục runtime giữ tại chỗ.
 - Các thư mục Backend `tmp/admin-runtime-20261201`, `tmp/admin-location-20261202`, `tmp/admin-notification-20261202`, `tmp/admin-complete-20261201` còn phục vụ Compose/build context/fixture/log và khôi phục môi trường, được bảo toàn. Không xóa toàn bộ tmp. Thư mục `tmp/repo-cleanup-20261202` là manifest/kiểm tra của lượt này, đã ignore. `.next` đang phục vụ Frontend và `node_modules`/JAR/cache Maven được giữ.
 - Hash bảo toàn 4.131 file private/runtime/index (bỏ qua log có thể tăng khi server chạy); toàn bộ source/contract/test của cả hai repo giữ nguyên. `.env`, `.env.admin.local`, `.env.admin-test.local`, Frontend `.env.local` không đổi và vẫn Git ignore; `.env.example` giữ để nhóm cấu hình. Git index không bị stage/reset. Kiểm tra literal private không phát hiện giá trị mới được đưa vào file chia sẻ so với HEAD; các literal mặc định/test đã có trong HEAD không bị tự thay đổi. Đây không phải quét toàn bộ lịch sử Git.
-- Typecheck, lint, contract lint và 83 file / 712 unit test PASS sau dọn. Lint còn 10 cảnh báo cũ; contract lint còn 4 cảnh báo cũ. Browser thật local: đăng nhập Admin, 5 API đọc (users, companies, jobs, industries, orders) và Dashboard desktop/mobile PASS; không ghi nghiệp vụ hoặc fallback mock. Không build lại vì source/contract không đổi; `.next` hiện tại được giữ, Frontend3100/Gateway8000 HTTP200.
+- Typecheck, lint, contract lint và 83 file / 712 unit test PASS sau dọn. Lint còn 10 cảnh báo cũ; contract lint còn 4 cảnh báo cũ. Browser thật local: đăng nhập Admin, 5 API đọc (users, companies, jobs, industries, orders) và Dashboard desktop/mobile PASS; không ghi nghiệp vụ. Không build lại vì source/contract không đổi; `.next` hiện tại được giữ, Frontend3100/Gateway8000 HTTP200.
 - Không chỉnh nghiệp vụ Backend/Candidate/Recruiter, không chạy migration, không xóa database hoặc Docker volume, không commit/push/pull/merge hoặc chuyển branch.
 
 ### Chuẩn bị commit/push

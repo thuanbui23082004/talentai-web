@@ -10,12 +10,11 @@ Contract trình duyệt/BFF: `contracts/openapi.yaml`. Types được sinh bằn
 1. `features/jobs/components/recruiter/job-posting-form.tsx`: form, validation, trạng thái đang lưu/lỗi, preview.
 2. `features/jobs/schemas/job-posting-form.ts`: chuyển dữ liệu form sang request, khôi phục dữ liệu sửa tin.
 3. `features/jobs/hooks/use-create-job.ts` và `services/recruiter-jobs.ts`: gọi BFF và cập nhật query cache.
-4. `server/bff/handler.ts`: chọn mock/real bằng `JOB_DATA_MODE`.
+4. `server/bff/handler.ts` định tuyến yêu cầu theo `JOB_DATA_MODE`.
 5. `server/bff/recruiter/job-posting-service.ts`: session/role/CSRF, danh mục, HTTP backend, ánh xạ địa điểm.
 6. `server/bff/recruiter/job-posting-mapper.ts`: giữ nguyên record Java trong `posting`, tương thích card/detail hiện có.
 
-Không có nhánh mock trong component hoặc service trình duyệt. `JOB_DATA_MODE=real`
-không quay lại mock khi backend lỗi. Auth tiếp tục dùng service 3001, công ty dùng service 3003.
+Auth tiếp tục dùng service 3001, công ty dùng service 3003.
 
 ## Cấu hình
 
@@ -78,7 +77,7 @@ trong Swagger là thuộc tính validation, không đưa vào form hoặc reques
 
 ## Kiểm chứng và giới hạn
 
-Kết quả: 294 unit test pass; 2 E2E real và 2 E2E mock pass; typecheck, lint,
+Kết quả: 294 unit test pass; 2 E2E real pass; typecheck, lint,
 contract lint và production build pass. Lint còn cảnh báo `Star` chưa dùng tại
 `company-detail-page.tsx`; contract còn cảnh báo license URL đã có từ trước.
 
@@ -92,7 +91,6 @@ contract lint và production build pass. Lint còn cảnh báo `Star` chưa dùn
   kiểm tra hồi quy dùng Điện Biên/Mường Lay (`11:03151` → `1000011`, `3003151`),
   thay vì chỉ dùng Hà Nội có mã FE/BE trùng nhau từ trước.
 - Đã chạy backend thật: tạo 201, đọc 200, sửa 200, xóa bản nháp kiểm thử 204; mobile giữ dữ liệu khi POST lỗi và thử lại thành công.
-- Mock có fixture theo contract mới để chạy form khi `JOB_DATA_MODE=mock`.
 - Các card/detail cũ vẫn dùng model tương thích; `posting` giữ dữ liệu backend đầy đủ cho form sửa.
   Trang chi tiết dùng model tương thích; danh sách hiển thị và lọc EXPIRED riêng là Hết hạn.
 - Không tích hợp API ứng tuyển, matching hay thống kê trong task này.

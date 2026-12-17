@@ -12,7 +12,7 @@
 
 - `JobPipelineBoard` hiển thị một trạng thái tạm ngay trong sự kiện thả thẻ/chọn trạng thái. Card và thống kê cùng dùng dữ liệu này; version gửi PATCH vẫn là version đã đọc từ backend. Trong lúc chờ, khóa chuyển tiếp để tránh gửi nhiều thay đổi bằng một version.
 - Trạng thái tạm không ghi đè cache đã xác nhận và không bị GET nền kéo về cột cũ. Sau khi mutation/refetch hoàn tất, bỏ trạng thái tạm: thành công dùng cache từ phản hồi PATCH; lỗi dùng lại trạng thái đã biết/kết quả đọc mới nhất và báo lỗi. Không retry ghi.
-- “Đang lưu…” thay số lượng ở hàng điều khiển trong lúc chờ, không chèn thêm hàng gây dịch chuyển bảng. E2E chặn phản hồi PATCH bằng promise, xác nhận card/count đổi trước phản hồi, vị trí bảng ổn định và rollback 409/503; 908 unit test và build production pass. Test dùng server mock riêng ở 3100; agent không mở thêm server 5173 và giữ nguyên tiến trình ngoài lượt kiểm thử đang dùng cổng này.
+- “Đang lưu…” thay số lượng ở hàng điều khiển trong lúc chờ, không chèn thêm hàng gây dịch chuyển bảng. E2E chặn phản hồi PATCH bằng promise, xác nhận card/count đổi trước phản hồi, vị trí bảng ổn định và rollback 409/503; 908 unit test và build production pass.
 
 ## Sửa card Kanban giữ cột cũ sau cập nhật (2026-12-06)
 
@@ -20,7 +20,7 @@
 - `useJobPipelineMove` cập nhật cache Kanban và chi tiết từ kết quả PATCH trước khi invalidate danh sách. Card và bộ đếm dùng cùng dữ liệu nên cập nhật đồng thời. Query key nằm trong factory và tách theo tài khoản/tin.
 - Khi GET danh sách trả cùng hồ sơ ở version thấp hơn, giữ bản đã được backend xác nhận; nhận bản bằng hoặc cao hơn khi projection bắt kịp hoặc người khác thay đổi. Không khôi phục hồ sơ đã vắng khỏi danh sách và không tạo điểm/trạng thái mẫu.
 - Lỗi/xung đột tiếp tục tải lại bảng, không retry PATCH. Unit bao phủ version cũ/mới và dữ liệu bị loại khỏi danh sách; E2E mô phỏng projection trễ cho kéo thả, select, làm mới, reload, xung đột và mobile. Kiểm thử UI dùng auth stub và dữ liệu kiểm soát, không đổi hồ sơ thật.
-- Xác minh: `typecheck`, `lint`, 111 file / 908 unit test, E2E Chromium pipeline và build production pass. Lượt E2E dùng server mock tách biệt tại 3100; server `npm start` tại 5173 đã được build/restart bằng bản mới (`/jobs` HTTP 200, pipeline chưa đăng nhập trả 307). Việc khôi phục CDC đã áp dụng cho backend đang chạy và task vẫn RUNNING sau các kiểm tra.
+- Xác minh: `typecheck`, `lint`, 111 file / 908 unit test, E2E Chromium pipeline và build production pass. Server `npm start` tại 5173 đã được build/restart bằng bản mới (`/jobs` HTTP 200, pipeline chưa đăng nhập trả 307). Việc khôi phục CDC đã áp dụng cho backend đang chạy và task vẫn RUNNING sau các kiểm tra.
 - Bản build trước được sao lưu trong `node_modules/.cache/kanban-runtime-backup-20261206-1753`, ngoài phạm vi quét của TypeScript và ESLint. Lượt build đầu bị TypeScript quét nhầm type từ backup; đã chuyển backup ra khỏi phạm vi glob, chạy lại typecheck/build pass. Log lượt nghiệm thu Kanban: `tmp/kanban-runtime.stdout.log`, `tmp/kanban-runtime.stderr.log`.
 
 API thật: GET `http://localhost:3005/api/v1/recruiter/jobs/{id}/applications`.
@@ -36,7 +36,7 @@ Snapshot Swagger: `contracts/upstream/recruiter-job-applicants.openapi.json`.
 API chỉ nhận một `status`, `page`, `size`. FE dùng trang từ 1, BFF đổi sang trang từ 0.
 Không gọi N+1 lấy hồ sơ cá nhân/công ty; dùng applicantSnapshot/jobSnapshot trả trong danh sách.
 Chỉ trả các trường cần hiển thị, không chuyển toàn bộ snapshot và thông tin lưu trữ xuống trình duyệt.
-Backend là nơi kiểm tra tin thuộc công ty recruiter; BFF giữ nguyên 403/404 và không chuyển sang dữ liệu mock khi lỗi.
+Backend là nơi kiểm tra tin thuộc công ty recruiter; BFF giữ nguyên 403/404.
 
 Trang ứng viên yêu cầu chọn một tin; nút “Xem ứng viên” trên chi tiết tin mở `/recruiter/candidates?jobId=...`.
 Không hiển thị bộ lọc tìm kiếm/kỹ năng/kinh nghiệm/sắp xếp vì API này chưa hỗ trợ.
@@ -88,8 +88,7 @@ Chưa nghiệm thu thao tác cập nhật bằng tài khoản recruiter thật t
 ## Chế độ dữ liệu
 
 `APPLICATION_DATA_MODE=real`, `APPLICATION_API_URL=http://localhost:3005/api/v1` đã có trong `.env.local`.
-`JOB_DATA_MODE=real` cung cấp danh mục tin của recruiter; UI/service không phân nhánh mock/real.
-Mock cùng endpoint kiểm tra chủ công ty của tin, lọc trạng thái và phân trang từ fixture hiện có.
+`JOB_DATA_MODE=real` cung cấp danh mục tin của recruiter.
 
 ## Kiểm thử trọng tâm
 

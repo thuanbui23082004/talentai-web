@@ -66,12 +66,7 @@ accepted, online và liên kết HTTP(S) hợp lệ.
   Giữ snapshot đã được backend xác nhận khi projection CDC trả phiên bản cũ hoặc
   chưa nhìn thấy bản vừa tạo; nhận lại dữ liệu khi projection bắt kịp.
 
-## Mock và kiểm chứng
-
-Fixture `src/mocks/fixtures/recruiter-interviews.ts` có clock cố định và đủ trạng thái.
-Mock lưu theo công ty, idempotency theo người thực hiện; kiểm tra quyền, phiên bản,
-đủ điều kiện ứng viên, giao thời gian của cùng ứng viên và lịch sử thay đổi.
-Nguồn thật không tự chuyển sang mock khi lỗi.
+## Kiểm chứng
 
 Lệnh kiểm tra:
 
@@ -85,15 +80,12 @@ npm.cmd run build
 npm.cmd run test:e2e -- --config playwright.interviews.config.ts
 ```
 
-E2E chạy production trên cổng 3100, auth stub riêng tại 3388 và fixture doanh nghiệp
-được nạp bằng `tests/support/interview-workspace-preload.mjs`. Preload chỉ chuẩn bị
-dữ liệu doanh nghiệp, không tạo session hay bỏ kiểm tra bearer token. Nó không nằm
-trong lệnh dev/start hoặc module production. `PLAYWRIGHT_TEST=0` buộc dùng build
+`PLAYWRIGHT_TEST=0` buộc dùng build
 `.next` mới, tránh vô tình mở build `.next-e2e` cũ.
 
 Đã kiểm tra Swagger thật và xác nhận cả Gateway 3000 lẫn application-service 3005
-trả 401 cho truy vấn không đăng nhập. Các thao tác nghiệp vụ được kiểm tra bằng
-auth stub/mock và test BFF. Chưa nghiệm thu tạo/sửa/gửi thư với tài khoản và hồ sơ
+trả 401 cho truy vấn không đăng nhập.
+Chưa nghiệm thu tạo/sửa/gửi thư với tài khoản và hồ sơ
 thật; không gửi lời mời hoặc email tới ứng viên thật trong lượt triển khai này.
 
 Lượt kiểm tra cuối ngày 2026-12-12: typecheck, lint, build, 123 file / 1.020 unit

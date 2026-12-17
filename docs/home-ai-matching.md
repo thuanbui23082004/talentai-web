@@ -9,7 +9,7 @@ Từ khối AI đến hết nội dung trang chủ dùng wrapper `#home-lower-co
 - Sáu thông tin: mức độ phù hợp, kỹ năng phù hợp/cần bổ sung, điểm mạnh, điểm cần cải thiện và giải thích từ AI.
 - Tiêu đề “Đối sánh CV thông minh cùng TalentAI” dùng logo gốc cạnh chữ “cùng”, theo cách ghép chữ và logo trong ảnh tham chiếu. Giữ mascot, CTA và hiệu ứng hiện có; logo có tên truy cập TalentAI và tự xuống dòng trên mobile.
 - CTA tới `/candidate/matching`, dùng `CandidateAction` hiện có cho khách/ứng viên. Guard của route tiếp tục xử lý đăng nhập và vai trò. Không tự gọi matching API khi mở trang chủ, không tạo điểm minh họa hay đơn phân tích.
-- Nội dung, SVG tòa nhà và mascot được render từ server. Không có API mới nên không thêm contract/mock hay trạng thái lấy dữ liệu giả cho khối giới thiệu này.
+- Nội dung, SVG tòa nhà và mascot được render từ server. Không có API mới nên không thêm contract hay trạng thái lấy dữ liệu giả cho khối giới thiệu này.
 
 ## Đồ họa và chuyển động
 
@@ -53,7 +53,7 @@ Công cụ: **built-in imagegen**, `transparent_background: true`. Prompt cuối
 
 ```text
 Use case: illustration-story.
-Create ONE isolated transparent-background 3D mascot asset for TalentAI's real recruitment website. This is a production asset, not a mockup or banner. Only the character with a CV and magnifying glass. NO background, ground, city, floating UI, copy, decorative symbols, watermark, border, or checkerboard.
+Create ONE isolated transparent-background 3D mascot asset for TalentAI's real recruitment website. This is a production asset, without a banner. Only the character with a CV and magnifying glass. NO background, ground, city, floating UI, copy, decorative symbols, watermark, border, or checkerboard.
 
 REFERENCE IDENTITY: Both references show the SAME original TalentAI character. Preserve that exact identity: glossy premium purple teardrop/spade-shaped helmet with small violet forehead swoosh, milky-white face plate, softly expressive dark violet eyes, purple headset with a small gold ear hinge and slender microphone, compact floating purple robot body with golden lightning bolt badge, white small articulated arms, purple hands/accents and tiny separated hovering lower tip. Use the magnifying glass from reference 2 and CV paper idea from reference 1.
 
@@ -64,7 +64,7 @@ STYLE: High-quality soft studio 3D rendered character, like premium friendly tec
 
 ## Kiểm tra
 
-`tests/e2e/home-ai-matching.spec.ts` kiểm tra vị trí sau ngành nghề, nội dung SSR, tiêu đề và logo, CTA, dung lượng ảnh, độ sâu/mờ, tạm dừng khi hover, dừng ngoài viewport, thay đổi tùy chọn reduced-motion và không tràn suốt vòng quay ở 375/768/1280/1920px. Auth ở browser được stub thành khách, dữ liệu trang chủ dùng mock theo cấu hình E2E; không thao tác ghi nghiệp vụ.
+`tests/e2e/home-ai-matching.spec.ts` kiểm tra vị trí sau ngành nghề, nội dung SSR, tiêu đề và logo, CTA, dung lượng ảnh, độ sâu/mờ, tạm dừng khi hover, dừng ngoài viewport, thay đổi tùy chọn reduced-motion và không tràn suốt vòng quay ở 375/768/1280/1920px. Bài kiểm thử chỉ xác nhận giao diện.
 
 Kết quả kiểm tra cuối cùng được ghi trong `docs/project-status.md`. Chỉ số đo cục bộ không phải cam kết FPS cho mọi thiết bị hoặc môi trường hosting.
 

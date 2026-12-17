@@ -9,8 +9,7 @@ Cập nhật 11/12/2026: Thay thế lựa chọn mặc định VietQR sang **VNP
 - BFF chỉ chuyển lỗi `502` kèm mã `PAYMENT_GATEWAY_ERROR` từ POST tạo đơn thành lỗi xác nhận tạo đơn thất bại. Backend rollback đơn trong trường hợp này. Timeout, mất mạng, proxy 502 và phản hồi không hợp lệ vẫn là kết quả chưa xác định.
 - FE xóa lần thử chưa có mã đơn khi nhận lỗi xác nhận, mở lại chọn phương thức và cập nhật banner ngay. Không xóa đơn đã có ID. Thông báo hướng dẫn chọn phương thức khác hoặc thử lại.
 - Với lần thử cũ chỉ lưu gói/phương thức: bấm **Tiếp tục đăng ký trước** để dùng lại khóa chống trùng. Nếu backend xác nhận thất bại, FE giải phóng lần thử đó; không suy luận chỉ từ lịch sử trống.
-- Test nhanh: chọn ZaloPay → giả lập header mock `x-mock-scenario: payment-rejected` cho POST `/api/bff/orders` → thông báo thân thiện, không còn banner, chọn MoMo và mua lại được. Với `error` hoặc mất mạng, lần thử vẫn được giữ để kiểm tra lại.
-- File liên quan: `subscription-checkout.ts`, `subscription-checkout-mock.ts`, `use-checkout.ts`, `checkout-storage.ts`, `checkout-resume.tsx`, `payment-presentation.ts`, contract/generated types và unit test checkout.
+- File liên quan: `subscription-checkout.ts`, `use-checkout.ts`, `checkout-storage.ts`, `checkout-resume.tsx`, `payment-presentation.ts`, contract/generated types và unit test checkout.
 
 ## Luồng thống nhất
 
@@ -61,7 +60,7 @@ Request tạo đơn gồm `itemType: "SUBSCRIPTION"`, `itemId` từ danh mục, 
 - Bổ sung `GET /webhooks/vnpay/return` (BFF `/api/bff/webhooks/vnpay/return`) để forward toàn bộ tham số `vnp_*` khi VNPay redirect về `returnUrl`, giúp backend xác thực HMAC-SHA512 và cập nhật đơn sang `PAID`.
 - Không gửi `amount`: giá do backend quyết định. Nếu giá/tiền tệ của đơn khác giá đã xác nhận, FE yêu cầu đồng ý lại trước khi chuyển sang cổng.
 - Contract BFF mở phạm vi mua gói và phương thức UI cần dùng, thêm validation callback, CSRF và idempotency bắt buộc; không tạo endpoint backend không có trong Swagger.
-- `SUBSCRIPTION_DATA_MODE=mock|real` dùng chung cho danh mục, thuê bao và đơn để tránh mock gói nhưng tạo đơn thật. Real phải cấu hình `BACKEND_API_URL=<gateway>/api/v1` và restart FE.
+- Đặt `SUBSCRIPTION_DATA_MODE=real` cho danh mục, thuê bao và đơn hàng. Cấu hình `BACKEND_API_URL=<gateway>/api/v1` và khởi động lại FE.
 
 ## UI, trạng thái và polling
 
@@ -92,7 +91,7 @@ Với lần mua đã có mã đơn, FE kiểm tra trạng thái backend khi mở
 
 Khi còn đăng ký đang chờ, hộp thoại hiển thị đúng gói và phương thức đã lưu, thay lời nhắc người dùng tự nhớ thông tin. Có mã đơn thì nút **Xem giao dịch trước** mở trạng thái để tiếp tục/hủy; chưa có mã thì **Tiếp tục đăng ký trước** gửi lại đúng thông tin với cùng idempotency key rồi mở trang chi tiết để kiểm tra số tiền trước khi thanh toán. Có liên kết **Xem lịch sử thanh toán** trong cả hai trường hợp. Muốn đổi gói/phương thức, người dùng xử lý đơn cũ trước; không âm thầm bỏ đơn chưa rõ kết quả hoặc tạo khóa mới. Đăng ký mới chỉ cần chọn lại sau khi đơn cũ đã kết thúc.
 
-- Token giữ trong cookie HttpOnly. BFF xác thực recruiter; thao tác ghi cần origin/CSRF hợp lệ. Backend kiểm tra quyền sở hữu; mock cũng tách đơn theo user.
+- Token giữ trong cookie HttpOnly. BFF xác thực recruiter; thao tác ghi cần origin/CSRF hợp lệ. Backend kiểm tra quyền sở hữu.
 - Không lưu token, thông tin thẻ/ngân hàng trong localStorage.
 - sessionStorage chỉ giữ ID gói, phương thức, ID đơn, khóa idempotency và cờ kết thúc. Callback dùng checkout UUID tìm đơn khi provider dùng orderId định dạng riêng. Sau khi xác định đơn, chuẩn hóa URL thành `?orderId=<UUID>` để reload được.
 - Lỗi mạng sau khi tạo đơn: thử lại cùng khóa, không tự retry POST. Lần mua chưa rõ kết quả ngăn đổi gói/phương thức trong cùng tab để tránh tạo thêm đơn. Lỗi request bị từ chối rõ ràng cho phép tạo lại.
@@ -119,8 +118,6 @@ Khi còn đăng ký đang chờ, hộp thoại hiển thị đúng gói và phư
 | `src/features/recruiter-services/components/payment-instructions.tsx` | Link/QR thanh toán |
 | `src/features/recruiter-services/components/payment-result-page.tsx` | UI kết quả và hủy đơn |
 | `src/server/bff/recruiter/subscription-checkout.ts` | Session/CSRF/validation, proxy theo Swagger |
-| `src/server/bff/recruiter/subscription-checkout-mock.ts` | Đơn/thuê bao mock trong bộ nhớ theo user |
-| `src/mocks/fixtures/subscription-checkout.ts` | Fixture có kiểu |
 | `contracts/examples/current-subscription.json` | Ví dụ gói hiện tại |
 | `contracts/examples/subscription-order.json` | Ví dụ đơn thanh toán |
 | `tests/unit/subscription-checkout.test.ts` | Giá server, auth/CSRF, idempotency, trạng thái |
@@ -139,7 +136,7 @@ Workspace đã có thay đổi trước task. Danh sách này chỉ tính phần
 - `src/lib/api/subscription-schemas.ts`: validation runtime.
 - `src/features/recruiter-services/types.ts`, `query-keys.ts`, `index.ts`: kiểu từ generated contract, query key, public export.
 - `src/features/recruiter-services/components/pricing-page.tsx`: đăng ký, gói hiện tại, badge, khóa nút, khôi phục.
-- `src/server/bff/handler.ts`, `src/server/bff/mock-adapter.ts`: nối route real/mock.
+- `src/server/bff/handler.ts` định tuyến yêu cầu đến backend.
 - `src/lib/env.ts`, `.env.example`: mode dùng chung và gateway từ môi trường.
 - `playwright.config.ts`: mode subscription của test server.
 - `tests/unit/candidate-detail.test.ts`: sửa hai assertion cũ dùng điểm cố định 78 trong khi fixture hiện có là 92; kiểm tra đúng mục tiêu là giữ nguyên điểm AI của fixture khi parse/lưu đánh giá, không sửa logic hồ sơ ứng viên.
@@ -147,28 +144,12 @@ Workspace đã có thay đổi trước task. Danh sách này chỉ tính phần
 
 ## Cách test từ đầu đến cuối
 
-### Mock
-
-1. Đặt DATA_MODE=mock, SUBSCRIPTION_DATA_MODE=mock, giữ auth gateway hiện có. Chạy npm run dev, đăng nhập recruiter đã có hồ sơ công ty.
-2. Mở /recruiter/pricing; kiểm tra giá/gói hiện tại. Chọn Basic/Pro → xác nhận gói, giá, phương thức.
-3. Mock mở trang kết quả, lần kiểm tra thứ ba đổi PENDING → PAID và cập nhật thuê bao đúng user. Quay lại bảng giá kiểm tra badge/nút khóa.
-4. Lặp lại MoMo/ZaloPay. Cả ba phương thức trong mock đều mô phỏng, không tạo giao dịch tại cổng thật.
-5. Ép header x-mock-scenario: pending | failed | cancelled | expired trên /orders/{id}/status. pending giữ chờ đến giới hạn; error mô phỏng lỗi dịch vụ; empty ở /subscriptions/me mô phỏng chưa có gói. Header mock không chuyển tới upstream real.
-6. Kiểm tra hủy pending, reload kết quả, callback hủy, query giả status=PAID, bấm nhiều lần, mất mạng sau khi gửi và thử lại cùng khóa.
-
-Mock trong bộ nhớ server, reset khi restart; fixture dùng thời gian cố định. Auth vẫn dùng gateway hiện tại.
-
-Bộ E2E tạo một tài khoản recruiter kiểm thử riêng cho cả suite và một company mock, dùng lại cookie trong bộ nhớ giữa các case. Flag `SUBSCRIPTION_E2E_AUTH_STUB=1` chạy upstream auth cục bộ tại cổng 3388 để test độc lập gateway, vẫn đi qua logic cookie/session/CSRF BFF thật. File fixture chỉ được import trong test, không mở đường tắt xác thực ở production. Không bật flag thì cần gateway auth hoạt động; nếu auth trả 429, chờ hết giới hạn trước khi chạy lại.
-
 ```powershell
 npm.cmd run contract:lint
 npm.cmd run gen:api
 npm.cmd run typecheck
 npm.cmd run lint
 npm.cmd run test -- --maxWorkers=2 --testTimeout=30000
-$env:SUBSCRIPTION_DATA_MODE='mock'
-$env:SUBSCRIPTION_E2E_AUTH_STUB='1'
-npm.cmd run test:e2e -- tests/e2e/subscription-checkout.spec.ts
 npm.cmd run build
 ```
 
@@ -180,7 +161,7 @@ npm.cmd run build
 4. Thanh toán sandbox → quay về FE → /orders/{id}/status trả PAID → /subscriptions/me trả đúng gói ACTIVE. Thử callback hủy, giao dịch lỗi, timeout và reload.
 5. Khi đã trả tiền nhưng gói chưa đổi, kiểm tra payment.completed và consumer Subscription Service; FE không tự kích hoạt thuê bao.
 
-**Giới hạn nghiệm thu:** mock và test proxy không xác nhận MoMo, ZaloPay, VietQR và Kafka thật đã chạy end-to-end. Kết quả các lệnh kiểm tra của phiên làm việc được cập nhật bên dưới.
+**Giới hạn nghiệm thu:** Kiểm tra proxy chưa xác nhận MoMo, ZaloPay, VietQR và Kafka thật đã chạy end-to-end. Kết quả các lệnh kiểm tra của phiên làm việc được cập nhật bên dưới.
 
 ## Kết quả kiểm tra
 
@@ -191,7 +172,6 @@ npm.cmd run build
 | `npm.cmd run typecheck` | Pass |
 | `npm.cmd run lint` | Pass, 0 lỗi; còn 10 cảnh báo ngoài phần thanh toán |
 | `npm.cmd run test -- --configLoader runner --pool=threads --maxWorkers=1 --testTimeout=30000` | 82 file, **479 test pass** (30/11/2026) |
-| E2E subscription với auth fixture và payment mock | **7 kịch bản pass** trên Chromium |
 | E2E khôi phục bằng key cũ (30/11/2026) | **1 kịch bản pass** trên Chromium, gồm POST trả PENDING cũ và GET xác nhận CANCELLED |
 | `npm.cmd run build` | Pass, có route động `/recruiter/billing/result` |
 | `git diff --check` | Pass |
@@ -205,4 +185,3 @@ E2E đã kiểm tra: xác nhận giá, default không gửi paymentMethod, doubl
 Ảnh khi chạy test được lưu trong `test-results/` theo từng kịch bản: `checkout-confirmation-desktop.png`, `checkout-confirmation-mobile.png`, `payment-success-desktop.png`, `payment-failed-mobile.png`. Đây là artifact kiểm thử, không phải tài nguyên ứng dụng.
 
 Chưa thực hiện thanh toán tiền thật, chưa xác nhận callback/webhook của các cổng và luồng Kafka thật. Phần real cần nghiệm thu theo checklist ở trên với sandbox do backend cấu hình.
-

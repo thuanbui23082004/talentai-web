@@ -24,4 +24,4 @@ GET company cho tài khoản mới trả 404; lưu website/companySize/foundedYe
 
 HTTP status là 502, BFF chuẩn hóa thành 503. Cần kiểm tra cấu hình/kết nối dịch vụ ảnh và exception ở company-service để xác định nguyên nhân; frontend không có thông tin đủ để khẳng định do credentials. E2E thật ghi nhận giới hạn này, xác minh dữ liệu company còn giữ và đường hoàn tất không có ảnh. Không coi nhánh lỗi được xử lý đúng là upload thật đã thành công.
 
-Mock E2E kiểm tra bỏ qua cả hai bước, validation, preview desktop/mobile, upload và tải lại, lỗi một ảnh/retry không ghi lại company. Unit test kiểm tra multipart POST, header và chặn file sai/quá dung lượng.
+Unit test kiểm tra multipart POST, header và chặn file sai/quá dung lượng.

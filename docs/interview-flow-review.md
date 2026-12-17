@@ -24,7 +24,7 @@ quy tắc chuyển trạng thái hồ sơ ngoài contract.
 
 ## Đường đi dữ liệu để review
 
-`component → hook → service → apiClient → BFF → mock/Gateway`.
+`component → hook → service → apiClient → BFF → Gateway`.
 
 - `services/read-all-pages.ts`: metadata trang đầu, tối đa ba trang sau chạy song
   song trong mỗi collection; giữ thứ tự, truyền AbortSignal, không trả kết quả
@@ -53,21 +53,14 @@ session/thông báo hoặc dữ liệu khác của layout chung. Ngày trống c
 query tìm lịch tiếp theo. Thứ tự và kiểm tra trùng lịch dùng thời điểm thực tế,
 không so sánh chuỗi ISO khi API trả nhiều dạng UTC offset.
 
-## Mock xuyên suốt và nghiệm thu
-
-`server/bff/interviews/mock-store.ts` dùng cùng bản ghi giữa hai vai trò, ràng
-buộc candidate ID lấy từ phiên. Bản nháp bị ẩn; phản hồi có lịch sử và actor thực;
-đổi lịch bỏ lý do từ chối của revision cũ. Mốc nghiệp vụ mock dùng chung đồng hồ
-xác định của fixture nhà tuyển dụng; kiểm thử có thể tiến thời gian để kiểm tra
-ghi kết quả, không cần chờ thời gian thực. Các fixture minh họa riêng của ứng viên
-vẫn được giữ để không thay đổi các trang demo hiện có.
+## Phạm vi nghiệm thu
 
 Các ca mới nằm trong `tests/unit/interview-lifecycle.test.ts`,
 `tests/unit/interview-pagination.test.ts` và
 `tests/e2e/interview-flow-hardening.spec.ts`. Chạy bằng các script npm hiện có;
 E2E dùng `playwright.interviews.config.ts` sau production build.
 
-Kiểm thử mock không thay thế nghiệm thu backend có xác thực, email và hệ thống
+Các bài kiểm thử trên chưa xác nhận việc tích hợp backend có xác thực, email và hệ thống
 thông báo thật. Không gửi lời mời hoặc phản hồi vào lịch thật trong lượt rà soát.
 
 Build cuối đã pass typecheck, lint, production build, 126 file / 1.039 unit test

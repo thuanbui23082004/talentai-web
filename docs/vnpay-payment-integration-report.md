@@ -47,8 +47,7 @@ Ngày hoàn thành: 11/12/2026. Phạm vi: Frontend Web (`talentai-web`) cho lu�
 | `contracts/examples/subscription-order.json` | Example | Cập nhật `paymentProvider: "VNPAY"`, `qrCodeUrl: ""` |
 | `src/lib/api/generated/schema.d.ts` | Generated types | Sinh tự động qua `npm.cmd run gen:api` |
 | `src/lib/api/subscription-schemas.ts` | `createSubscriptionOrderSchema`, `vnpayReturnResultSchema` | Mở rộng enum `paymentMethod` sang `VNPAY` và thêm schema phản hồi returnUrl |
-| `src/server/bff/recruiter/vnpay-return.ts` | `isVnpayReturnWebhookRequest`, `validateVnpaySearch`, `asRecord`, `parseVnpayUpstreamBody`, `handleVnpayReturnWebhook` | File mới: validate phiên recruiter + raw `vnp_*` query, proxy sang `GET /webhooks/vnpay/return` hoặc mock |
-| `src/server/bff/recruiter/subscription-checkout-mock.ts` | `handleMockCheckout`, `activateMockSubscription`, `handleMockVnpayReturn` | Đổi provider mặc định sang `VNPAY` với `qrCodeUrl: ""`, thêm giả lập xác nhận `PAID`/`CANCELLED`/`FAILED` và từ chối chữ ký `invalid` |
+| `src/server/bff/recruiter/vnpay-return.ts` | `isVnpayReturnWebhookRequest`, `validateVnpaySearch`, `asRecord`, `parseVnpayUpstreamBody`, `handleVnpayReturnWebhook` | File mới: validate phiên recruiter + raw `vnp_*` query, proxy sang `GET /webhooks/vnpay/return` |
 | `src/server/bff/handler.ts` | `handleBffRequest` | Định tuyến `/api/bff/webhooks/vnpay/return` tới `handleVnpayReturnWebhook` |
 | `src/server/bff/admin/orders-service.ts` | `filters` | Cho phép lọc `provider=VNPAY` |
 | `src/features/recruiter-services/types.ts` | `PaymentMethod`, `VnpayReturnResult` | Bỏ `'BANK'`, xuất `VnpayReturnResult` từ schema |
@@ -67,7 +66,7 @@ Ngày hoàn thành: 11/12/2026. Phạm vi: Frontend Web (`talentai-web`) cho lu�
 | `src/features/recruiter-services/components/payment-result-page.tsx` | `ResolvedPaymentResultPage` (`handleRestart`) | Trích xuất `vnp_*`, gọi `useVnpayReturnConfirmation`, đợi xác thực xong mới polling và dọn URL |
 | `src/features/admin/components/payments/admin-orders.tsx` | `AdminOrders` | Thêm `VNPAY` vào select lọc `Cổng thanh toán` |
 | `tests/unit/payment-presentation.test.ts` | Unit tests | Kiểm tra `shouldDisplayInlineQr`, `extractVnpayReturnQuery`, legacy `'BANK'`, `resolveCheckoutOrder` |
-| `tests/unit/subscription-checkout.test.ts` | Unit tests | Bổ sung suite `vnpay return webhook forwarding` (real & mock) |
+| `tests/unit/subscription-checkout.test.ts` | Unit tests | Bổ sung suite `vnpay return webhook forwarding` |
 | `tests/unit/reconcile-checkout.test.ts` | Unit tests | Cập nhật `VNPAY` và kiểm tra lưu `orderCode` |
 | `tests/unit/admin-orders-service.test.ts` | Unit tests | Kiểm tra lọc `provider=VNPAY` |
 | `tests/e2e/subscription-checkout.spec.ts` | E2E tests | Cập nhật `VNPay`, giữ test legacy `VIETQR`, thêm 3 kịch bản VNPay redirect/return/invalid-signature |
@@ -97,6 +96,5 @@ Ngày hoàn thành: 11/12/2026. Phạm vi: Frontend Web (`talentai-web`) cho lu�
 | `npm.cmd run lint` | Toàn bộ ESLint sau chỉnh sửa cuối | **Pass** (0 lỗi; 4 warnings sẵn có ngoài phạm vi) |
 | `npm.cmd run test -- --configLoader runner --pool=threads --maxWorkers=2 --testTimeout=30000` | Toàn bộ unit test suite sau chỉnh sửa cuối | **Pass** (117/117 files, 979/979 tests) |
 | `npm.cmd run build` (Turbopack, ngoài sandbox) | Production build Next.js 16.4.5 | **Pass** (0 lỗi, 58 trang prerender) |
-| Playwright E2E `tests/e2e/subscription-checkout.spec.ts` | Chạy trên bản build Turbopack (`next start` cổng 3100, `SUBSCRIPTION_DATA_MODE=mock`, `SUBSCRIPTION_E2E_AUTH_STUB=1`, Google Chrome hệ thống qua scratch config) | **Pass** (17/17 kịch bản) |
 
-> Lưu ý: Các kiểm thử E2E và unit test sử dụng mock/auth stub cục bộ (`DATA_MODE=mock`). Chưa thực hiện giao dịch VNPay Sandbox thật tới backend staging trong phiên này; cần nghiệm thu thêm luồng `SUBSCRIPTION_DATA_MODE=real` với backend `OrderApplicationService` / `WebhookController` đang chạy.
+> Chưa thực hiện giao dịch VNPay Sandbox thật tới backend staging trong phiên này; cần nghiệm thu thêm luồng `SUBSCRIPTION_DATA_MODE=real` với backend `OrderApplicationService` / `WebhookController` đang chạy.

@@ -26,7 +26,7 @@ thêm yêu cầu cho SRS chưa có trong repo.
 
 Frontend chỉ dùng `apiClient`; BFF lấy bearer token từ phiên, kiểm tra vai trò
 ứng viên, CSRF/origin của POST, UUID, query và giới hạn nội dung. Dữ liệu real đi
-qua Gateway theo `APPLICATION_DATA_MODE`, không fallback mock khi real lỗi.
+qua Gateway theo `APPLICATION_DATA_MODE`.
 Mọi response được kiểm tra qua whitelist của `CandidateInterview`; ghi chú nội
 bộ `resultNote` và trường lạ không được trả ra browser. Bản nháp bị loại khỏi
 danh sách, chi tiết bản nháp trả 404. Response private/no-store.
@@ -44,7 +44,7 @@ sinh bằng `npm run gen:api`. Không sửa trực tiếp generated file.
   đã xem trước khi gửi lại bằng phiên bản mới; không tự chấp nhận một lịch đã đổi.
 - API quyết định lời mời có còn nhận phản hồi. UI chỉ cung cấp phản hồi cho lịch
   đang chờ, chưa kết thúc, đã gửi; các lỗi trạng thái được hiển thị rõ.
-- Phản hồi không tự chuyển trạng thái hồ sơ ứng tuyển. Mock cũng giữ nguyên hồ sơ.
+- Phản hồi không tự chuyển trạng thái hồ sơ ứng tuyển.
 - Cache theo user, giữ snapshot đã xác nhận có version mới hơn để tránh projection
   CDC cũ ghi đè. Lấy đủ các trang, không bỏ sót lời mời ở trang sau.
 - Link tham gia chỉ hiện với lịch online đã xác nhận và chưa kết thúc, URL được
@@ -55,13 +55,8 @@ sinh bằng `npm run gen:api`. Không sửa trực tiếp generated file.
 
 Đã đọc Swagger trực tiếp trên 3005. GET không xác thực tới cả Application Service
 3005 và Gateway 3000 trả 401. Đây là kiểm chứng endpoint/bảo vệ phiên, không phải
-nghiệm thu nghiệp vụ với tài khoản backend thật. Các luồng ghi, xung đột và UI
-được kiểm thử bằng mock và upstream auth dành riêng cho E2E; không gửi phản hồi
+nghiệm thu nghiệp vụ với tài khoản backend thật. Không gửi phản hồi
 vào lịch thật của người dùng. `.env.local` không bị thay đổi.
 
-Fixture giao diện ứng viên lấy mốc 13/12/2026, có chờ phản hồi, xác nhận, từ chối,
-hủy, hoàn thành và lời mời revision 2. Lịch được tạo bởi nhà tuyển dụng dùng chung
-bản ghi và đồng hồ nghiệp vụ mock giữa hai vai trò, ràng buộc candidate ID trong
-phiên. Các fixture minh họa riêng vẫn tách theo user; idempotency/version/revision
-được kiểm tra. Chi tiết rà soát và tối ưu API: `docs/interview-flow-review.md`.
+Chi tiết rà soát và tối ưu API tại [interview-flow-review.md](interview-flow-review.md).
 Bản xem trước nằm tại `artifacts/candidate-interviews/` và `artifacts/interview-flow/`.

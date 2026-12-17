@@ -33,6 +33,6 @@ Frontend/BFF bổ sung:
 - Sau thành công/lỗi, làm mới song song chi tiết, bảng theo dõi và danh sách liên quan. Không tự gửi lại thay đổi trạng thái.
 - Chi tiết và bảng theo dõi giữ bản ghi đã xác nhận khi read model còn trả version thấp hơn. Version mới hơn từ server vẫn được chấp nhận.
 
-Các kiểm thử nghiệp vụ dùng mock. Chẩn đoán thật chỉ đối chiếu và tái đồng bộ projection; không dùng mock pass để khẳng định mọi thao tác backend thật đã được nghiệm thu.
+Chẩn đoán trên backend chỉ đối chiếu và tái đồng bộ projection. Các thao tác nghiệp vụ còn cần nghiệm thu riêng.
 
 Tham khảo cách dùng [drag handle của dnd-kit](https://dndkit.com/legacy/api-documentation/draggable/) và [snapshot có điều kiện của Debezium 3.0](https://debezium.io/documentation/reference/3.0/connectors/postgresql.html#postgresql-property-snapshot-select-statement-overrides).

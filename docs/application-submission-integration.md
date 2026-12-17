@@ -23,7 +23,7 @@ APPLICATION_DATA_MODE=real
 APPLICATION_API_URL=http://localhost:3005/api/v1
 ```
 
-Đã đặt trong `.env.local`. Các biến chỉ đọc tại server. Chế độ mock mặc định trong `.env.example` và Playwright.
+Đã đặt trong `.env.local`. Các biến chỉ đọc tại server.
 PROFILE_DATA_MODE và JOB_DATA_MODE cấu hình độc lập cho CV/tin tuyển dụng.
 Chỉ POST `/applications` được tích hợp trong thay đổi này; GET danh sách hồ sơ và luồng phỏng vấn hiện có vẫn theo tích hợp trước.
 
@@ -31,7 +31,6 @@ Chỉ POST `/applications` được tích hợp trong thay đổi này; GET danh
 
 Khóa nộp/upload khi đang gửi, giữ nội dung khi lỗi, báo thành công khi backend trả 201 hợp lệ, đổi nút sang “Đã ứng tuyển”.
 Không tự retry POST; backend chặn hồ sơ trùng với ALREADY_APPLIED. Các lỗi tin đóng, CV không hợp lệ và hồ sơ cá nhân thiếu thông tin được chuyển sang thông báo tiếng Việt.
-Mock lưu bản ghi riêng từng tài khoản, kiểm tra CV thuộc chủ, tin đang mở và chống nộp trùng; danh sách mock đọc được bản ghi mới.
 
 Unit: `tests/unit/application-submission.test.ts`. E2E: `tests/e2e/application-submit.spec.ts`, cùng các test popup/CV hiện có.
 
@@ -41,7 +40,7 @@ Unit: `tests/unit/application-submission.test.ts`. E2E: `tests/e2e/application-s
 `503 DEPENDENCY_UNAVAILABLE`, thông báo `Job Service is unavailable`.
 Application-service dùng gRPC tới Job Service (`clients.jobs.*`), độc lập với API HTTP công khai cổng 3004.
 Cần kiểm tra kết nối gRPC, token dịch vụ và TLS/plaintext giữa hai service.
-Chưa xác nhận nộp thật thành công; FE giữ form và hiển thị lỗi, không chuyển sang mock hoặc báo thành công giả.
+Chưa xác nhận nộp thật thành công; FE giữ form và hiển thị lỗi.
 
 Chạy lại sau khi backend hoạt động:
 

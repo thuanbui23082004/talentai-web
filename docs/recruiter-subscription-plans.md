@@ -5,7 +5,6 @@ Trang `/recruiter/pricing` lấy `GET /api/bff/plans`; BFF gọi API công khai
 Đã đối chiếu Swagger tại `/docs/openapi/sub` và nhận phản hồi backend 200 ngày 27/11/2026.
 
 - `SUBSCRIPTION_DATA_MODE=real`: dùng danh mục backend, lỗi không được thay bằng gói mẫu.
-- `SUBSCRIPTION_DATA_MODE=mock`: fixture theo contract; hỗ trợ kịch bản empty/error/slow.
 - Khi không cấu hình riêng, dùng `DATA_MODE`.
 
 Tên, mô tả, giá, tiền tệ, thời hạn và quyền lợi lấy trực tiếp từ phản hồi.

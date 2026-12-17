@@ -1,13 +1,15 @@
 import Link from "next/link";
-import { Bell, BriefcaseBusiness, CalendarDays, ChevronRight, FileCheck2 } from "lucide-react";
+import { Bell, BriefcaseBusiness, CalendarDays, ChevronRight, FileCheck2, MessageSquareText } from "lucide-react";
 import { formatDate, formatTime } from "@/lib/utils";
 import { getNotificationLabel } from "../labels";
+import { notificationContent } from "../notification-content";
 import type { Notification } from "../types";
 import { candidateNotificationDestination, chatDestination, interviewDestination } from '../destination';
 
 export function NotificationItem({ item, compact = false, selected = false, onOpen, onSelect, audience = "candidate" }: { item: Notification; compact?: boolean; selected?: boolean; onOpen?: () => void; onSelect?: () => void; audience?: "candidate" | "recruiter" }) {
     const Icon = item.type.startsWith("interview_") ? CalendarDays : item.type.startsWith("application_") ? FileCheck2 : item.type.startsWith("job_") ? BriefcaseBusiness : Bell;
-    let preview = item.body;
+    const { body, note } = notificationContent(item);
+    let preview = body;
     if (compact && item.type === "interview_response" && preview) {
         preview = preview.replace(/\s*Lý do:\s*$/iu, "").trim();
         const job = item.data?.job_title;
@@ -21,6 +23,12 @@ export function NotificationItem({ item, compact = false, selected = false, onOp
         <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-2"><h3 className={`line-clamp-2 text-sm leading-5 [overflow-wrap:anywhere] ${item.isRead ? "font-medium" : "font-semibold"}`}>{item.title}</h3>{!item.isRead && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary"><span className="sr-only">Chưa đọc</span></span>}</div>
             {preview && <p className={`notification-preview line-clamp-2 text-xs text-muted-foreground [overflow-wrap:anywhere] ${compact ? "mt-1 leading-4" : "mt-1.5 leading-5"}`}>{preview}</p>}
+            {note && <div className="mt-2 flex items-start gap-1.5 text-xs leading-5">
+                <MessageSquareText aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-primary" />
+                <p className="line-clamp-2 min-w-0 [overflow-wrap:anywhere]">
+                    <span className="font-medium text-primary">Nhà tuyển dụng: </span>{note}
+                </p>
+            </div>}
             <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">{!compact && <><span className="font-medium text-primary">{getNotificationLabel(item.type, audience)}</span><span aria-hidden="true">·</span></>}<time dateTime={item.createdAt}>{compact && `${formatTime(item.createdAt)} · `}{formatDate(item.createdAt)}</time>{item.isRead && !compact && <span>· Đã đọc</span>}</div>
         </div>
         {!compact && <ChevronRight className="mt-1 hidden size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1 sm:block" aria-hidden="true" />}

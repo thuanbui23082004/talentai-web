@@ -1,6 +1,6 @@
 # Review triển khai frontend CV Editor
 
-Ngày triển khai: 05/12/2026. Phạm vi: frontend, contract và BFF mock để xem thử trước khi làm backend lưu MongoDB. Auth vẫn dùng cơ chế đăng nhập của ứng dụng; không có đăng nhập giả trong production code.
+Ngày triển khai 05/12/2026. Tài liệu mô tả giao diện và contract trước khi tích hợp lưu trữ MongoDB.
 
 ## Cập nhật 06/12/2026 — Sidebar dễ đọc và preview chỉ có CV
 
@@ -32,7 +32,7 @@ Thứ tự review:
 
 Không thêm endpoint, thư viện hoặc thay contract/schema/ownership. Editor và luồng lưu/PDF tiếp tục dùng document hiện tại. Những hướng dẫn cũ nói chọn mẫu ngay trong `/candidate/cv` được thay bằng trang `/candidate/cv/templates` ở mốc này.
 
-**Kiểm tra:** typecheck/lint và build production mock pass; 111 file / **905 unit test** pass. Đã kiểm tra đủ **20 kịch bản E2E CV**, gồm tạo/lưu/mở lại, đổi tên/nhân bản/xóa, quay lại trang mẫu, đúng hai cột, sidebar thu gọn, drawer mobile, không tải dữ liệu trang còn lại và chặn khách tại route mẫu.
+**Kiểm tra:** typecheck/lint và build kiểm thử pass; 111 file / **905 unit test** pass. Đã kiểm tra đủ **20 kịch bản E2E CV**, gồm tạo/lưu/mở lại, đổi tên/nhân bản/xóa, quay lại trang mẫu, đúng hai cột, sidebar thu gọn, drawer mobile, không tải dữ liệu trang còn lại và chặn khách tại route mẫu.
 
 Ảnh review local: [CV của tôi — desktop](../tmp/cv-navigation-review/my-cvs-desktop.png), [Mẫu CV — desktop](../tmp/cv-navigation-review/cv-templates-desktop.png), [CV của tôi — mobile](../tmp/cv-navigation-review/my-cvs-mobile.png), [Mẫu CV — mobile](../tmp/cv-navigation-review/cv-templates-mobile.png). Bố cục đã kiểm tra ở 1440px và 375px; backend thật không nằm trong đợt nghiệm thu này.
 
@@ -43,7 +43,6 @@ Mẫu `modern-5` đổi thành **Ấm áp & nổi bật** theo ảnh tham chiế
 - `templates.ts`: cấu hình mặc định `top: [card]`, nội dung chính ở `left`, ảnh/thông tin/kỹ năng ở `right`. Dùng lại `cvColumn`, không thêm kiểu node hoặc schema.
 - `template-styles.ts`: toàn bộ style mẫu 05 nằm trong khối riêng; dùng chung editor, xem trước và PDF. Cropper nhận khung tròn cho mẫu 05 để khớp ảnh hiển thị.
 - `model.ts` có `skillLevelPercent`; `extensions.tsx` và `renderer.ts` dùng chung cách đọc mức độ từ nội dung `desc`, ví dụ `80%`. Giá trị nguyên từ 0–100 tạo thanh tương ứng; mô tả dạng chữ vẫn hiển thị chữ. Người dùng sửa phần trăm trực tiếp trên thanh; item mới có gợi ý “Mức độ, ví dụ: 80%”. Không hard-code mức đánh giá theo thứ tự item.
-- `src/mocks/fixtures/cv-editor.ts`: nội dung minh họa kinh doanh, bốn kỹ năng mẫu. Dữ liệu chỉ dùng tên/thông tin minh họa; ảnh người dùng tải lên theo luồng hiện có.
 
 **Tác động BE:** không đổi endpoint, contract, schema hoặc `expectedVersion`; phần trăm vẫn là văn bản trong field `desc`. Các thuộc tính `data-skill-level` và biến CSS chỉ được tính khi render. BE dùng cấu trúc vùng `top,left,right` đã có. Bố cục/màu mặc định chỉ áp dụng khi tạo CV mới; mở CV đã lưu giữ bố cục, màu và nội dung người dùng.
 
@@ -77,7 +76,7 @@ Thư viện mới được thêm theo lựa chọn cropper người dùng đã x
 
 **Kiểm tra:** 111 file / **895 unit test** pass; bộ editor/catalog/quản lý CV có **19 E2E Chromium pass**. Bài crop chạy lại kiểm tra đổi độ rộng sau khi mở ảnh đã lưu: giữ đúng vị trí trong sai số làm tròn subpixel của trình duyệt. Có kiểm tra một file input, kéo file vào khung, định dạng lỗi/ảnh hỏng, chỉ hai slider, kéo bằng chuột, wheel/keyboard, touch/pinch ở 375px, hủy không upload và upload lỗi rồi thử lại. Ảnh review local: [desktop](../tmp/cv-avatar-review/desktop.png), [mobile](../tmp/cv-avatar-review/photo-crop-mobile.png).
 
-Typecheck, lint, build production mock vào `.next-e2e` và `git diff --check` pass. Không sửa `.env.local`, không thêm endpoint và không thay kiểu dữ liệu cần lưu ở BE.
+Typecheck, lint, build kiểm thử vào `.next-e2e` và `git diff --check` pass. Không sửa `.env.local`, không thêm endpoint và không thay kiểu dữ liệu cần lưu ở BE.
 
 ## Lịch sử 06/12/2026 — Năm mẫu theo ảnh tham chiếu
 
@@ -98,7 +97,6 @@ Thay phong cách của `modern-1` đến `modern-5` theo đúng thứ tự năm 
 - `src/lib/cv-document/templates.ts`: sáu tên/mô tả/màu và bố cục mặc định. Không chứa state hay gọi API.
 - `src/lib/cv-document/template-styles.ts`: stylesheet chia rõ năm mẫu; dùng chung ở editor, preview và PDF. Icon liên hệ và hình đại diện trống là hình vector/CSS; ảnh người dùng vẫn đi qua luồng upload hiện có.
 - `layout.ts`: `applyTemplateLayout` chỉ chạy lúc tạo, giữ nguyên block/item/field; dữ liệu CV đã lưu không bị áp lại preset khi mở. `changeCvLayout` hỗ trợ thu về một cột và mở lại hai cột mà không mất khối.
-- `src/mocks/fixtures/cv-editor.ts`: `seedCvContent` tạo nội dung cơ sở, `createTemplateContent` bổ sung nội dung minh họa và áp dụng mặc định của mẫu trước khi tạo document mock.
 - `cv-template-studio.tsx`: thẻ mẫu dùng ảnh WebP lấy từ renderer thật trong `public/cv-templates/`, không dựng một phiên bản thumbnail HTML riêng.
 
 Để cập nhật thumbnail sau khi sửa mẫu:
@@ -120,7 +118,7 @@ Script đọc screenshot sạch từ kết quả kiểm thử, lấy phần đ�
 
 Xem ảnh mẫu: [01 — Tối & cam](../public/cv-templates/modern-1.webp), [02 — Thanh lịch](../public/cv-templates/modern-2.webp), [03 — Xanh ngọc](../public/cv-templates/modern-3.webp), [04 — Xanh than](../public/cv-templates/modern-4.webp), [05 — Tinh gọn](../public/cv-templates/modern-5.webp). Screenshot editor và PDF từng mẫu nằm trong `tmp/cv-template-review/`; ảnh WebP đi cùng source để thư viện hoạt động ngay khi checkout. Dữ liệu mẫu chỉ là nội dung minh họa, người dùng thay ảnh và nội dung của mình.
 
-**Nghiệm thu:** toàn suite unit pass **110 file / 888 test**; sau khi bổ sung kiểm tra hai example contract, bộ CV chạy lại **24 test pass**. Bộ E2E editor/catalog/quản lý CV **17 test pass**; sáu bài mẫu chạy lại sau chỉnh CSS/PDF đều pass. Catalog chạy lại xác nhận đủ sáu ảnh tải thành công và không tràn ở 375px. Typecheck, lint, build production mock và contract lint pass (contract còn 4 warning có sẵn). Đã render PDF ra PNG để xem từng mẫu và sửa tiêu đề bị tách ở cuối trang. Đây là kiểm thử Chromium với BFF mock, chưa phải nghiệm thu backend thật.
+**Nghiệm thu:** toàn suite unit pass **110 file / 888 test**; sau khi bổ sung kiểm tra hai example contract, bộ CV chạy lại **24 test pass**. Bộ E2E editor/catalog/quản lý CV **17 test pass**; sáu bài mẫu chạy lại sau chỉnh CSS/PDF đều pass. Catalog chạy lại xác nhận đủ sáu ảnh tải thành công và không tràn ở 375px. Typecheck, lint, build kiểm thử và contract lint pass (contract còn 4 warning có sẵn). Đã render PDF ra PNG để xem từng mẫu và sửa tiêu đề bị tách ở cuối trang. Đây là kiểm thử Chromium, chưa phải nghiệm thu backend thật.
 
 Ảnh thư viện: [desktop](../tmp/cv-template-review/cv-template-catalog.png), [mobile](../tmp/cv-template-review/cv-template-catalog-mobile.png).
 
@@ -159,7 +157,7 @@ JSON hiện hành là `doc → cvColumn → cvHeader | cvAvatar | cvSection`; b�
 
 `layout.ts` chuyển CV phẳng cũ sang cột `main` và tách reference ảnh khỏi header khi đọc; giữ ID/nội dung/định dạng/hidden của các khối và field cũ. ID wrapper mới sinh ổn định, có kiểm tra tránh trùng. Mở CV không tự lưu server. Chuyển chế độ cột chỉ thay container, giữ ID các khối. `schemaVersion` vẫn là 1; validator đọc được cấu trúc phẳng cũ và cấu trúc cột hiện hành. Hai JSON example trong `contracts/examples/` dùng cấu trúc cột mới.
 
-**Ảnh hưởng BE:** không thêm endpoint, không đổi request envelope/CAS/version. BE cần cho phép hai node `cvColumn`, `cvAvatar`, `layout` và `frame` trong validator, kiểm tra đúng số cột/khóa cột, một Danh thiếp và tối đa một ảnh, cùng quy tắc section duy nhất hiện có. Kiểm tra ownership của asset bằng cách duyệt cây document, vì reference ảnh không còn nằm trực tiếp trên header. BFF mock đã cập nhật bước duyệt này. BE vẫn lưu/đọc cả document theo `_id`; không cần API cho resize, chuyển cột hoặc crop. Backend MongoDB/storage thật vẫn đang chờ triển khai.
+**Ảnh hưởng BE:** không thêm endpoint, không đổi request envelope/CAS/version. BE cần cho phép hai node `cvColumn`, `cvAvatar`, `layout` và `frame` trong validator, kiểm tra đúng số cột/khóa cột, một Danh thiếp và tối đa một ảnh, cùng quy tắc section duy nhất hiện có. Kiểm tra ownership của asset bằng cách duyệt cây document, vì reference ảnh không còn nằm trực tiếp trên header. BE vẫn lưu/đọc cả document theo `_id`; không cần API cho resize, chuyển cột hoặc crop. Backend MongoDB/storage thật vẫn đang chờ triển khai.
 
 ### Thứ tự đọc phần thay đổi và kiểm tra tay
 
@@ -173,7 +171,7 @@ Chạy `npm.cmd run dev`, đăng nhập ứng viên, mở CV từ `/candidate/cv
 
 Ảnh review local: [bố cục hai cột](../tmp/cv-editor-review/layout.png), [hộp thoại ảnh](../tmp/cv-editor-review/avatar-dialog.png), [PDF hai cột](../tmp/cv-editor-review/two-column.pdf). Artifact trong `tmp/` không commit.
 
-**Kiểm tra cập nhật:** 110 file / **882 unit test** và **11 E2E Chromium** pass. Bài E2E bố cục bổ sung kéo đường chia bằng chuột thật và kéo thẻ giữa hai cột trong sơ đồ, đã chạy lại pass. Có kiểm tra pointer handle ở cấp section/item và giữa hai cột; giữ tỷ lệ/khung ảnh qua lưu-reload; preview không gọi API CV; xuất PDF thật. Typecheck, lint, build production mock và contract lint pass; contract còn 4 warning có sẵn. Đây là nghiệm thu frontend với BFF mock, chưa thay thế kiểm tra backend thật.
+**Kiểm tra cập nhật:** 110 file / **882 unit test** và **11 E2E Chromium** pass. Bài E2E bố cục bổ sung kéo đường chia bằng chuột thật và kéo thẻ giữa hai cột trong sơ đồ, đã chạy lại pass. Có kiểm tra pointer handle ở cấp section/item và giữa hai cột; giữ tỷ lệ/khung ảnh qua lưu-reload; preview không gọi API CV; xuất PDF thật. Typecheck, lint, build kiểm thử và contract lint pass; contract còn 4 warning có sẵn. Đây là nghiệm thu frontend, chưa thay thế kiểm tra backend thật.
 
 Phần này thay thế các quyết định cũ về header giữ ảnh, document phẳng và chưa hỗ trợ chỉnh cột. Các phần dưới giữ lịch sử triển khai.
 
@@ -188,7 +186,7 @@ Phần này thay thế các quyết định cũ về header giữ ảnh, documen
 
 Các ghi nhận bên dưới mô tả lịch sử triển khai; phần cập nhật mới nhất này thay thế quyết định trước đây về việc để thông tin cơ bản phẳng trong header và không dịch nhãn liên hệ.
 
-Nghiệm thu cập nhật: **879 unit test / 110 file**, **9 E2E Chromium** pass; typecheck, lint và production build mock vào `.next-e2e` pass. E2E kiểm tra cả zoom khi đang chọn vị trí thả, vùng thả không đè mục tiếp theo ở cấp section/item, menu checkbox, unique section, locale và tải lại dữ liệu theo cấu trúc cũ. Contract lint pass với 4 warning có sẵn; `git diff --check` pass. Có [ảnh khoảng chèn](../tmp/cv-editor-review/drop-gap.png) để review local.
+Nghiệm thu cập nhật: **879 unit test / 110 file**, **9 E2E Chromium** pass; typecheck, lint và bản build kiểm thử vào `.next-e2e` pass. E2E kiểm tra cả zoom khi đang chọn vị trí thả, vùng thả không đè mục tiếp theo ở cấp section/item, menu checkbox, unique section, locale và tải lại dữ liệu theo cấu trúc cũ. Contract lint pass với 4 warning có sẵn; `git diff --check` pass. Có [ảnh khoảng chèn](../tmp/cv-editor-review/drop-gap.png) để review local.
 
 ## Lịch sử cải tiến tương tác ngày 06/12/2026
 
@@ -207,7 +205,7 @@ Kiểm thử cập nhật: 110 file / **877 unit test pass**; **8 E2E Chromium p
 
 Ảnh review local: [desktop](../tmp/cv-editor-review/desktop.png), [mobile](../tmp/cv-editor-review/mobile.png), [panel thêm mục và placeholder](../tmp/cv-editor-review/interactions.png). Các ảnh trong `tmp/` không được commit.
 
-Typecheck, lint và production build mock vào `.next-e2e` pass; contract lint pass với 4 warning có sẵn ở phần license/report, không có lỗi contract mới. `git diff --check` pass.
+Typecheck, lint và bản build kiểm thử vào `.next-e2e` pass; contract lint pass với 4 warning có sẵn ở phần license/report, không có lỗi contract mới. `git diff --check` pass.
 
 ## 1. Cách mở và xem thử
 
@@ -217,10 +215,6 @@ Typecheck, lint và production build mock vào `.next-e2e` pass; contract lint p
 4. Chọn **Dùng mẫu** trong một trong 6 mẫu. CV được tạo với nội dung minh họa, sau đó mở `/candidate/cv/editor/{id}`.
 5. Bấm vào chữ trên giấy để sửa; chọn chữ rồi dùng toolbar định dạng. Các nút trên từng mục xuất hiện khi hover/focus, luôn có trên mobile.
 6. Nhấn **Lưu**, quay về danh sách hoặc reload để kiểm tra. Nhấn **Tải PDF** để xuất bản đã lưu; nếu dirty sẽ yêu cầu Lưu và tải PDF.
-
-`CV_EDITOR_DATA_MODE=mock` là mặc định riêng của editor, đã khai báo trong `.env.example`. Không cần đổi `PROFILE_DATA_MODE` đang dùng cho upload CV thật. Không thay `.env.local` của người dùng.
-
-**Giới hạn lưu mock:** document và ảnh ở bộ nhớ server, có owner và version. Reload trang hoặc mở tab khác vẫn đọc được trong cùng tiến trình dev; restart server sẽ reset. Đây chưa phải lưu bền vững MongoDB. Chuyển `CV_EDITOR_DATA_MODE=real` hiện trả 503 rõ ràng vì backend mới chưa được triển khai; không tự rơi về mock hoặc báo thành công giả.
 
 ## 2. Các quyết định theo phản hồi đã chốt
 
@@ -241,12 +235,11 @@ Typecheck, lint và production build mock vào `.next-e2e` pass; contract lint p
 | 3 | `src/lib/cv-document/renderer.ts` | CSS giấy CV, serializer HTML có escape và chuẩn hóa snapshot |
 | 4 | `src/features/cv/editor/extensions.tsx` | Một Tiptap root, node cột/header/ảnh/section/item/field và command local |
 | 5 | `src/features/cv/editor/session.ts` | Zustand theo phiên, dirty, lưu/conflict/unknown, recovery, upload và PDF |
-| 6 | `src/features/cv/services/cv-documents.ts` | Các request typed qua `apiClient`; không biết mock/real |
+| 6 | `src/features/cv/services/cv-documents.ts` | Các request typed qua `apiClient` |
 | 7 | `src/features/cv/components/editor/cv-editor-page.tsx` | Ghép canvas, toolbar, panel, preview và trạng thái phiên |
 | 8 | `cv-editor-toolbar.tsx`, `cv-design-panel.tsx`, `cv-editor.css` cùng thư mục | Các control UI và responsive |
 | 9 | `src/features/cv/components/cv-template-studio.tsx` | Catalog 6 mẫu, tạo CV, danh sách, đổi tên/nhân bản/xóa |
-| 10 | `src/server/bff/candidate/cv-editor.ts` | Session/role/CSRF, mock document có ownership/CAS/replay key và media ảnh |
-| 11 | `src/mocks/fixtures/cv-editor.ts` | Catalog/seed xác định, chỉ dữ liệu minh họa |
+| 10 | `src/server/bff/candidate/cv-editor.ts` | Session/role/CSRF |
 | 12 | `src/server/cv-pdf/export-cv-pdf.ts` | Chromium server-side, font Inter đóng gói, PDF từ cùng renderer preview |
 
 Route chỉ lấy ID/session rồi ghép page. `cv-editor-loader.tsx` lazy-load engine editor để tránh tải Tiptap vào mọi trang qua public barrel. Không có service riêng cho mỗi mục hoặc mỗi field. Đã bỏ editor form cũ và các component/service chỉ được editor cũ dùng.
@@ -293,7 +286,7 @@ Document JSON là nguồn nội dung. HTML/PDF chỉ là kết quả render; kh�
 ### Ảnh và PDF
 
 - Ảnh chỉ nhận JPEG/PNG/WebP tối đa 2 MB. BFF decode với giới hạn pixel, xoay/resize và chuẩn hóa WebP bằng sharp.
-- Upload trả asset riêng; gắn/bỏ ảnh trong document là transaction local và có undo. Nhấn Lưu mới ghi reference bền trong mock document.
+- Upload trả asset riêng; gắn/bỏ ảnh trong document là transaction local và có undo. Nhấn Lưu mới ghi tham chiếu vào tài liệu.
 - Bản nhân bản dùng chung asset immutable theo owner; URL media được resolve theo document đang mở.
 - PDF dùng Chromium, text có font và Unicode mapping; không chụp toàn trang thành ảnh như luồng cũ.
 - Export chỉ gửi ID + expectedVersion, không nhận HTML hoặc URL bất kỳ từ browser.
@@ -313,8 +306,6 @@ Path dưới đây tương đối với `/api/bff`, backend dự kiến nhận c
 | POST | `/cv-documents/{id}/assets/avatar` | Upload asset, không tự tăng document version |
 | POST | `/cv-documents/{id}/export-pdf` | BFF xuất PDF, không yêu cầu BE viết renderer Java |
 
-Mock media GET dưới document là chi tiết của mock để hiển thị owned bytes, không phải yêu cầu BE tạo thêm một API thay cho storage thật.
-
 Ví dụ JSON hợp lệ ở `contracts/examples/cv-editor-document.json` và `cv-editor-save.json`. Không sửa tay `src/lib/api/generated/schema.d.ts`; dùng `npm.cmd run gen:api`.
 
 Đội BE cần làm entity MongoDB, ownership, CRUD nguyên document, CAS theo ID/owner/version, unique creationKey, lưu ảnh và validate schema giống contract. Sau đó đội FE nối nhánh real trong adapter và nghiệm thu riêng. Hiện nhánh real cố ý đóng, chưa phải proxy đã nối BE.
@@ -324,7 +315,6 @@ Ví dụ JSON hợp lệ ở `contracts/examples/cv-editor-document.json` và `c
 - CV editor có Mongo ID riêng, không phải resumeId của application-service.
 - Chưa tự đưa CV editor vào picker ứng tuyển hoặc đặt nó làm default CV file. Người dùng có thể tải PDF rồi upload qua luồng CV hiện có.
 - Chưa triển khai lưu MongoDB, GC ảnh storage thật, lịch sử phiên bản server, cộng tác realtime, dịch nội dung, AI tạo nội dung hoặc đổi mẫu trong editor.
-- Mock giữ ảnh chưa dùng để hỗ trợ undo trong phiên; reset cùng tiến trình server. Cleanup storage thật là phần BE cần triển khai theo plan.
 - Font Arial/Georgia và fallback glyph Nhật/Trung phụ thuộc font có trong host Chromium. Production phải đóng gói/kiểm tra các font đó cùng môi trường đích; Inter đã dùng font asset của repo.
 
 ## 8. Kiểm tra và cách chạy lại
@@ -351,11 +341,10 @@ Máy chạy BFF cần có Chromium của Playwright. Nếu máy mới chưa có 
 | `lint` | Pass |
 | Toàn bộ unit test | 110 file / 876 test pass |
 | E2E CV Editor, quản lý CV và catalog | 7 test Chromium pass |
-| Production build | Pass với các data mode mock, dùng `.next-e2e` để tách khỏi server local đang chạy |
 | `contract:lint` | Pass, còn 4 warning đã có ở contract khác (license/report response) |
 | `git diff --check` | Pass |
 
-E2E đã kiểm tra thao tác local không gọi API CV; format/paste; item nguyên nhóm; locale không dịch nội dung; undo/redo; lưu/reload; upload ảnh thật; PDF thật và nhiều trang; unknown-save vẫn giữ chữ gõ thêm; hai tab conflict và lưu thành bản mới; guest guard; composition tiếng Việt; khôi phục draft; viewport 375/768/1280/1920px. Đây là nghiệm thu mock trên Chromium, chưa phải nghiệm thu API backend thật hoặc mọi trình duyệt/bộ gõ của từng hệ điều hành.
+E2E đã kiểm tra thao tác local không gọi API CV; format/paste; item nguyên nhóm; locale không dịch nội dung; undo/redo; lưu/reload; upload ảnh thật; PDF thật và nhiều trang; unknown-save vẫn giữ chữ gõ thêm; hai tab conflict và lưu thành bản mới; guest guard; composition tiếng Việt; khôi phục draft; viewport 375/768/1280/1920px. Đây là kiểm thử giao diện trên Chromium, chưa phải nghiệm thu API backend thật hoặc mọi trình duyệt/bộ gõ của từng hệ điều hành.
 
 Ảnh và PDF dưới đây là dữ liệu kiểm thử, được giữ trong `tmp/` để review tại máy; không đưa artifact vào Git:
 

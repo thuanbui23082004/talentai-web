@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { ArrowRight, Eye, FileText, Send } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { Button, Modal, ModalContent } from "@/components/ui";
-import { JOB_APPLICANT_STATUS_LABELS as labels } from "../../job-applicant-messages";
+import { getRejectionTemplates, JOB_APPLICANT_STATUS_LABELS as labels } from "../../job-applicant-messages";
 import type { JobApplicant } from "../../types";
 
 type Status = JobApplicant["status"];
@@ -16,14 +16,6 @@ const messages: Partial<Record<Status, string>> = {
     offered: "Chúng tôi rất vui được gửi đến bạn đề nghị làm việc. Vui lòng liên hệ với chúng tôi nếu bạn cần trao đổi thêm.",
     hired: "Chúc mừng bạn đã trúng tuyển! Chúng tôi sẽ liên hệ với bạn để hướng dẫn các bước nhận việc.",
 };
-
-const rejectionReasons = [
-    ["Kinh nghiệm", "Kinh nghiệm hiện tại của bạn chưa phù hợp với yêu cầu của vị trí này."],
-    ["Kỹ năng chuyên môn", "Chúng tôi ưu tiên hồ sơ có kỹ năng chuyên môn sát hơn với yêu cầu của vị trí này."],
-    ["Mức lương", "Mức lương kỳ vọng của bạn hiện nằm ngoài ngân sách của vị trí này."],
-    ["Đã tuyển đủ", "Chúng tôi đã tuyển đủ số lượng cho vị trí này."],
-    ["Đã chọn ứng viên khác", "Chúng tôi đã quyết định tiếp tục với một ứng viên khác cho vị trí này."],
-] as const;
 
 export function ApplicantStatusReview({ change, current, disabled, onClose, onConfirm }: {
     change: StatusChange;
@@ -40,6 +32,7 @@ export function ApplicantStatusReview({ change, current, disabled, onClose, onCo
     const changed = !current || current.id !== applicant.id || current.version !== applicant.version || current.status !== applicant.status;
     const blocked = disabled || changed || !note || text.length > 2000;
     const rejecting = status === "rejected";
+    const templates = rejecting ? getRejectionTemplates(applicant.jobTitle) : [];
 
     function confirm() {
         if (!preview || blocked || confirmed.current) return;
@@ -77,12 +70,11 @@ export function ApplicantStatusReview({ change, current, disabled, onClose, onCo
                 <p className="mt-2 text-sm leading-6 whitespace-pre-wrap [overflow-wrap:anywhere]">{note}</p>
             </div> : <>
                 {rejecting && <label className="block text-sm font-medium">Mẫu lý do từ chối
-                    <select className="mt-2 w-full rounded-lg border border-border bg-card p-3" value="" onChange={event => {
-                        const reason = event.target.value;
-                        if (reason) setText(`Cảm ơn bạn đã dành thời gian ứng tuyển. ${reason} Chúc bạn sớm tìm được cơ hội phù hợp.`);
-                    }}>
+                    <select className="mt-2 w-full rounded-lg border border-border bg-card p-3"
+                        value={templates.find(template => template.message === text)?.message ?? ""}
+                        onChange={event => setText(event.target.value)}>
                         <option value="" disabled>Chọn mẫu hoặc tự viết phản hồi</option>
-                        {rejectionReasons.map(([label, reason]) => <option key={label} value={reason}>{label}</option>)}
+                        {templates.map(({ label, message }) => <option key={label} value={message}>{label}</option>)}
                     </select>
                 </label>}
                 <div>

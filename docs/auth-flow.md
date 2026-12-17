@@ -1,12 +1,10 @@
 # Auth — BFF mỏng, Java quản lý xác thực
 
-Auth luôn gọi Java qua gateway `BACKEND_API_URL`, độc lập DATA_MODE. Không có tài khoản
-mock trong runtime. Test double chỉ nằm trong tests/support.
+Auth luôn gọi Java qua gateway `BACKEND_API_URL`.
 
 ## Cấu hình
 
 ```dotenv
-DATA_MODE=mock
 BACKEND_API_URL=http://localhost:3000/api/v1
 ```
 
@@ -61,7 +59,7 @@ Form → useLogin → service → /api/bff/* → handler.ts
 - auth/handler.ts: allowlist endpoint, chuyển payload, đặt/xóa cookie, ánh xạ lỗi.
 - auth/backend.ts: HTTP client, schema upstream và mapUser.
 - auth/cookies.ts: JWT cookie và CSRF không lưu trạng thái.
-- auth/session.ts: gọi Java /auth/me cho guard và mock nghiệp vụ.
+- auth/session.ts: gọi Java /auth/me cho guard.
 
 ## Cookie và CSRF
 

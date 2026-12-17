@@ -3,7 +3,7 @@
 Route `/companies/[companyId]`, ví dụ `/companies/20000000-0000-4000-8000-000000000001`.
 Trang công khai render server, tạo metadata từ hồ sơ công ty và dùng React cache để chia sẻ lần tải giữa metadata/page.
 
-GET `/companies/{companyId}` và `/companies/{companyId}/jobs` đã có trong contract. Mock triển khai hai endpoint, chỉ trả việc đang open của đúng company ID, lọc trước phân trang và hỗ trợ empty/error/slow.
+GET `/companies/{companyId}` và `/companies/{companyId}/jobs` đã có trong contract.
 Trang hồ sơ và công ty cùng lĩnh vực lấy dữ liệu qua BFF server; danh sách việc làm dùng TanStack Query/service/API client, có loading/empty/error/retry và Pagination.
 Không mở proxy real mới khi chưa xác minh backend.
 

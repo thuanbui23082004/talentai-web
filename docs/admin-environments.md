@@ -42,17 +42,13 @@ Các giá trị công khai hiện tại:
 ```dotenv
 BACKEND_API_URL=http://localhost:8000/api/v1
 BACKEND_TIMEOUT_MS=60000
-DATA_MODE=mock
 ADMIN_DATA_MODE=real
 COMPANY_DATA_MODE=real
 ADMIN_CATALOG_DATA_MODE=real
 JOB_DATA_MODE=real
-PROFILE_DATA_MODE=mock
-APPLICATION_DATA_MODE=mock
-MATCHING_DATA_MODE=mock
 ```
 
-Không coi DATA_MODE=mock là toàn bộ Admin mock: các mode ghi rõ real ở trên được định tuyến đến adapter thật. Auth luôn qua Gateway. Không fallback dữ liệu mock khi adapter real thất bại.
+Các biến cấu hình từng dịch vụ quyết định cách BFF định tuyến yêu cầu. Xác thực luôn đi qua Gateway.
 
 ## VPS: chỉ chuyển khi chủ động demo/tích hợp chung
 
@@ -78,6 +74,6 @@ npm.cmd run lint
 npm.cmd run test -- --maxWorkers=1 --pool=threads --reporter=dot
 ```
 
-Integration/Playwright dùng tài khoản private và fixture có isolatedOnly=true, chỉ trỏ3100 và Gateway local đã xác minh(hiện8000). Các file `.env.admin.local`, fixture/runtime.env không đưa lên Git. Xem project-status/admin-api-audit để phân biệt kiểm thử thật với module vẫn mock, lỗi môi trường và các luồng chưa được nghiệm thu.
+Integration/Playwright dùng tài khoản private và fixture có isolatedOnly=true, chỉ trỏ3100 và Gateway local đã xác minh(hiện8000). Các file `.env.admin.local`, fixture/runtime.env không đưa lên Git. Xem project-status/admin-api-audit để phân biệt kết quả kiểm thử tích hợp, lỗi môi trường và các luồng chưa nghiệm thu.
 
 Khi chạy nền, đặt stdout/stderr **ngoài cây Frontend được watcher theo dõi**. Log local của lượt khôi phục ở Backend `tmp/admin-complete-20261201/frontend-runtime`; không đặt log tăng liên tục trong talentai-web. Không đưa log/artifact/secret lên Git.
