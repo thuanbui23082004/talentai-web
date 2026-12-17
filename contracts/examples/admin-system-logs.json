@@ -1,0 +1,64 @@
+{
+  "items": [
+    {
+      "id": "00000000-0000-4000-8000-000000015000",
+      "timestamp": "2026-12-16T08:15:00Z",
+      "level": "ERROR",
+      "service": "payment-service",
+      "category": "PAYMENT",
+      "method": "POST",
+      "path": "/api/v1/payments/orders",
+      "statusCode": 502,
+      "durationMs": 1420,
+      "actorId": "00000000-0000-4000-8000-000000002008",
+      "actorRole": "RECRUITER",
+      "ipAddress": "198.51.100.24",
+      "correlationId": "REQ-GW-0001",
+      "message": "POST /api/v1/payments/orders trả về 502 từ payment-service."
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000015001",
+      "timestamp": "2026-12-16T08:10:00Z",
+      "level": "WARN",
+      "service": "auth-service",
+      "category": "AUTH",
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "statusCode": 401,
+      "durationMs": 95,
+      "ipAddress": "203.0.113.15",
+      "correlationId": "REQ-GW-0002",
+      "message": "POST /api/v1/auth/login bị từ chối với mã 401."
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000015002",
+      "timestamp": "2026-12-16T08:05:00Z",
+      "level": "INFO",
+      "service": "job-posting-service",
+      "category": "ADMIN",
+      "method": "PATCH",
+      "path": "/api/v1/admin/jobs/00000000-0000-4000-8000-000000003001/approve",
+      "statusCode": 200,
+      "durationMs": 134,
+      "actorId": "00000000-0000-4000-8000-000000000901",
+      "actorRole": "ADMIN",
+      "ipAddress": "198.51.100.10",
+      "correlationId": "REQ-GW-0003",
+      "message": "PATCH /api/v1/admin/jobs/00000000-0000-4000-8000-000000003001/approve thành công (200)."
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "pageSize": 20,
+    "totalItems": 3,
+    "totalPages": 1
+  },
+  "summary": {
+    "total": 3,
+    "byLevel": {
+      "ERROR": 1,
+      "WARN": 1,
+      "INFO": 1
+    }
+  }
+}

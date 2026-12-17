@@ -1,38 +1,146 @@
-import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
-import type { components } from '@/lib/api/generated/schema';
-import { mockSystemLogs, mockAnomalies } from '@/mocks/fixtures/admin-monitoring';
-import { logLevels, anomalyTypes, anomalyStatuses, severities, anomalyUpdateSchema } from '@/features/admin/schemas/monitoring';
-import { getAdminActivity } from '@/server/bff/admin/admin-users-store';
-import { mockAdmin } from '@/mocks/fixtures/admin';
-import type { MockSession } from '@/server/bff/recruiter/mock-store';
-const shared = globalThis as typeof globalThis & { talentaiAnomalies?: Map<string, components['schemas']['Anomaly']> };
-export function anomalyStore() { return shared.talentaiAnomalies ??= new Map(structuredClone(mockAnomalies).map(row => [row.id, row])); }
-const problem = (status: number, code: string) => NextResponse.json({ error: { code, message: code } }, { status });
-const pageSchema = z.object({ page: z.coerce.number().int().min(1).default(1), pageSize: z.coerce.number().int().min(1).max(100).default(20) });
+import { mockAnomalies, mockSystemLogs } from '@/mocks/fixtures/admin-monitoring';
+import {
+  anomalyQuerySchema,
+  anomalySummaryQuerySchema,
+  systemLogQuerySchema,
+} from '@/features/admin/schemas/monitoring';
+
+const problem = (status: number, code: string) =>
+  NextResponse.json({ error: { code, message: code } }, { status });
+
+const ok = (body: unknown) =>
+  NextResponse.json(body, { headers: { 'Cache-Control': 'private, no-store' } });
+
+function hasDuplicateParams(searchParams: URLSearchParams) {
+  return [...searchParams.keys()].some((key) => searchParams.getAll(key).length > 1);
+}
+
 // Called after the shared admin authorization guard.
-export async function handleAdminMonitoring(request: NextRequest, path: string, session: MockSession) {
-  const match = /^admin\/(system-logs|anomalies)(?:\/([\w-]+))?$/.exec(path); if (!match) return;
-  const raw = Object.fromEntries(request.nextUrl.searchParams);
-  if (request.method === 'GET' && !match[2]) {
-    const parsed = pageSchema.safeParse(raw); if (!parsed.success) return problem(422, 'VALIDATION_FAILED');
-    const { page, pageSize } = parsed.data;
-    function response<T>(rows: T[]) { const items = request.headers.get('x-mock-scenario') === 'empty' ? [] : rows; return NextResponse.json({ items: items.slice((page - 1) * pageSize, page * pageSize), meta: { page, pageSize, totalItems: items.length, totalPages: Math.ceil(items.length / pageSize) } }, { headers: { 'Cache-Control': 'private, no-store' } }); }
-    if (match[1] === 'system-logs') {
-      const query = z.object({ level: z.enum(logLevels).optional(), source: z.string().optional(), requestId: z.string().optional(), from: z.iso.datetime({ offset: true }).optional(), to: z.iso.datetime({ offset: true }).optional() }).refine(value => !value.from || !value.to || Date.parse(value.from) <= Date.parse(value.to)).safeParse(raw);
-      if (!query.success) return problem(422, 'VALIDATION_FAILED'); const q = query.data;
-      return response(mockSystemLogs.filter(row => (!q.level || row.level === q.level) && (!q.source || row.source === q.source) && (!q.requestId || row.requestId === q.requestId) && (!q.from || Date.parse(row.occurredAt) >= Date.parse(q.from)) && (!q.to || Date.parse(row.occurredAt) <= Date.parse(q.to))).sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt)));
-    }
-    const query = z.object({ status: z.enum(anomalyStatuses).optional(), severity: z.enum(severities).optional(), type: z.enum(anomalyTypes).optional() }).safeParse(raw);
-    if (!query.success) return problem(422, 'VALIDATION_FAILED'); const q = query.data;
-    return response([...anomalyStore().values()].filter(row => (!q.status || row.status === q.status) && (!q.severity || row.severity === q.severity) && (!q.type || row.type === q.type)).sort((a, b) => Date.parse(b.detectedAt) - Date.parse(a.detectedAt)));
+export async function handleAdminMonitoring(request: NextRequest, path: string) {
+  const match = /^admin\/(system-logs|anomalies(?:\/summary)?)$/.exec(path);
+  if (!match) return;
+  if (request.method !== 'GET') return problem(405, 'METHOD_NOT_ALLOWED');
+  if (hasDuplicateParams(request.nextUrl.searchParams)) {
+    return problem(422, 'VALIDATION_FAILED');
   }
-  if (request.method !== 'PATCH' || match[1] !== 'anomalies' || !match[2]) return problem(405, 'METHOD_NOT_ALLOWED');
-  if (request.headers.get('X-CSRF-Token') !== session.csrf) return problem(403, 'CSRF_TOKEN_INVALID');
-  const row = anomalyStore().get(match[2]); if (!row) return problem(404, 'NOT_FOUND');
-  const input = anomalyUpdateSchema.safeParse(await request.json().catch(() => null)); if (!input.success || row.status !== 'open') return problem(422, 'VALIDATION_FAILED');
-  row.status = input.data.status; row.reviewNote = input.data.note;
-  getAdminActivity().unshift({ id: randomUUID(), actorId: session.userId ?? mockAdmin.id, actorName: mockAdmin.fullName, actorRole: 'admin', action: row.status === 'reviewed' ? 'anomaly.review' : 'anomaly.dismiss', targetType: 'anomaly', targetId: row.id, occurredAt: new Date().toISOString(), result: 'success', metadata: { reason: input.data.note } });
-  return NextResponse.json(row, { headers: { 'Cache-Control': 'private, no-store' } });
+
+  const raw = Object.fromEntries(request.nextUrl.searchParams);
+  const empty = request.headers.get('x-mock-scenario') === 'empty';
+  const target = match[1];
+
+  if (target === 'system-logs') {
+    const parsed = systemLogQuerySchema.safeParse(raw);
+    if (!parsed.success) return problem(422, 'VALIDATION_FAILED');
+    const q = parsed.data;
+    const keyword = q.keyword?.toLocaleLowerCase('vi');
+    const service = q.service?.toLocaleLowerCase('vi');
+    const filtered = empty
+      ? []
+      : mockSystemLogs
+          .filter(
+            (row) =>
+              (!q.level || row.level === q.level) &&
+              (!service || row.service.toLocaleLowerCase('vi') === service) &&
+              (!q.category || row.category === q.category) &&
+              (q.statusCode === undefined || row.statusCode === q.statusCode) &&
+              (!q.from || Date.parse(row.timestamp) >= Date.parse(q.from)) &&
+              (!q.to || Date.parse(row.timestamp) <= Date.parse(q.to)) &&
+              (!keyword ||
+                [
+                  row.message,
+                  row.path,
+                  row.service,
+                  row.method,
+                  row.correlationId,
+                  row.actorId,
+                  row.ipAddress,
+                ].some((value) => value?.toLocaleLowerCase('vi').includes(keyword))),
+          )
+          .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp));
+
+    const byLevel = { ERROR: 0, WARN: 0, INFO: 0 };
+    for (const row of filtered) byLevel[row.level] += 1;
+
+    return ok({
+      items: filtered.slice((q.page - 1) * q.pageSize, q.page * q.pageSize),
+      meta: {
+        page: q.page,
+        pageSize: q.pageSize,
+        totalItems: filtered.length,
+        totalPages: Math.ceil(filtered.length / q.pageSize),
+      },
+      summary: { total: filtered.length, byLevel },
+    });
+  }
+
+  if (target === 'anomalies/summary') {
+    const parsed = anomalySummaryQuerySchema.safeParse(raw);
+    if (!parsed.success) return problem(422, 'VALIDATION_FAILED');
+    const q = parsed.data;
+    const service = q.service?.toLocaleLowerCase('vi');
+    const filtered = empty
+      ? []
+      : mockAnomalies.filter(
+          (row) =>
+            (!service || row.service.toLocaleLowerCase('vi') === service) &&
+            (!q.from || Date.parse(row.detectedAt) >= Date.parse(q.from)) &&
+            (!q.to || Date.parse(row.detectedAt) <= Date.parse(q.to)),
+        );
+
+    const bySeverity = { HIGH: 0, MEDIUM: 0, LOW: 0 };
+    const byType: Record<string, number> = {};
+    for (const row of filtered) {
+      bySeverity[row.severity] += 1;
+      byType[row.type] = (byType[row.type] ?? 0) + 1;
+    }
+
+    return ok({
+      total: filtered.length,
+      bySeverity,
+      byType,
+    });
+  }
+
+  const parsed = anomalyQuerySchema.safeParse(raw);
+  if (!parsed.success) return problem(422, 'VALIDATION_FAILED');
+  const q = parsed.data;
+  const keyword = q.keyword?.toLocaleLowerCase('vi');
+  const service = q.service?.toLocaleLowerCase('vi');
+  const filtered = empty
+    ? []
+    : mockAnomalies
+        .filter(
+          (row) =>
+            (!q.severity || row.severity === q.severity) &&
+            (!q.type || row.type === q.type) &&
+            (!service || row.service.toLocaleLowerCase('vi') === service) &&
+            (!q.from || Date.parse(row.detectedAt) >= Date.parse(q.from)) &&
+            (!q.to || Date.parse(row.detectedAt) <= Date.parse(q.to)) &&
+            (!keyword ||
+              [
+                row.summary,
+                row.path,
+                row.service,
+                row.sourceIp,
+                row.actorId,
+                row.correlationId,
+                row.id,
+              ].some((value) => value?.toLocaleLowerCase('vi').includes(keyword))),
+        )
+        .sort((a, b) => Date.parse(b.detectedAt) - Date.parse(a.detectedAt));
+
+  const bySeverity = { HIGH: 0, MEDIUM: 0, LOW: 0 };
+  for (const row of filtered) bySeverity[row.severity] += 1;
+
+  return ok({
+    items: filtered.slice((q.page - 1) * q.pageSize, q.page * q.pageSize),
+    meta: {
+      page: q.page,
+      pageSize: q.pageSize,
+      totalItems: filtered.length,
+      totalPages: Math.ceil(filtered.length / q.pageSize),
+    },
+    summary: { total: filtered.length, bySeverity },
+  });
 }

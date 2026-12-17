@@ -33,7 +33,7 @@ export async function moderationContext(request: Request, base: string, mode: 'A
       method, headers: { Accept: 'application/json', Authorization: `Bearer ${identity.access}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }), cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(getBackendTimeoutMs(20000)),
     });
-    if (!response.ok) throw moderationError(response.status === 404 && /^admin\/(users|jobs)\?/.test(endpoint) ? 503 : response.status);
+    if (!response.ok) throw moderationError(response.status === 404 && /^admin\/(users|jobs|system-logs|anomalies)(\/summary)?(\?|$)/.test(endpoint) ? 503 : response.status);
     return response.json();
   };
 }

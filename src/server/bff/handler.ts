@@ -4,6 +4,7 @@ import { handleCandidateInterviews, isCandidateInterviewRequest } from './candid
 import { handleRecruiterInterviews, isRecruiterInterviewRequest } from './recruiter/interview-service';
 import { handleAdminNotificationCreate } from './admin/notifications-service';
 import { handleAdminObservability, isAdminObservabilityRequest } from './admin/observability-service';
+import { handleAdminMonitoringService, isAdminMonitoringRequest } from './admin/monitoring-service';
 import { handleAdminStatusBreakdown } from './admin/status-breakdown-service';
 import { handleAdminAdministrativeLocations } from './admin/administrative-locations-service';
 import { isAdminUsersRequest, handleAdminUsersService } from './admin/users-service';
@@ -101,6 +102,8 @@ export async function handleBffRequest(request: Request): Promise<Response> {
             return handleCvTemplateDraft(request);
         if (isAdminObservabilityRequest(request) && (getServerEnv().ADMIN_DATA_MODE ?? getServerEnv().DATA_MODE) === 'real')
             return handleAdminObservability(request, getGatewayApiUrl(getServerEnv().BACKEND_API_URL));
+        if (isAdminMonitoringRequest(request) && (getServerEnv().ADMIN_DATA_MODE ?? getServerEnv().DATA_MODE) === 'real')
+            return handleAdminMonitoringService(request, getGatewayApiUrl(getServerEnv().BACKEND_API_URL));
         if (new URL(request.url).pathname === '/api/bff/admin/stats/breakdown' && (getServerEnv().ADMIN_DATA_MODE ?? getServerEnv().DATA_MODE) === 'real')
             return handleAdminStatusBreakdown(request, getGatewayApiUrl(getServerEnv().BACKEND_API_URL));
         if (new URL(request.url).pathname === '/api/bff/admin/catalog/administrative-locations' && (getServerEnv().ADMIN_CATALOG_DATA_MODE ?? getServerEnv().DATA_MODE) === 'real')

@@ -25,8 +25,20 @@
 .admin-monitoring-summary + .admin-monitoring-note { margin-top: 8px; }
 .admin-monitoring-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
 .admin-monitoring-summary > div { display: grid; align-content: space-between; gap: 12px; min-width: 0; padding: 16px; background: var(--admin-bg); border: 1px solid var(--admin-border); border-radius: 10px; }
+.admin-monitoring-summary > div[data-tone=danger] strong { color: var(--destructive); }
+.admin-monitoring-summary > div[data-tone=warn] strong { color: var(--warning-foreground); }
 .admin-monitoring-summary span { font-size: 12px; line-height: 1.6; color: var(--admin-muted); }
 .admin-monitoring-summary strong { font-size: 24px; line-height: 1.3; }
+.admin-monitoring-type-breakdown { display: grid; gap: 10px; }
+.admin-monitoring-type-label { font-size: 12px; font-weight: 500; color: var(--admin-muted); }
+.admin-monitoring-type-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.admin-monitoring-type-chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--admin-border); border-radius: 999px; background: var(--admin-bg); color: var(--admin-text); font-size: 12px; cursor: pointer; transition: border-color 150ms ease, background-color 150ms ease; }
+.admin-monitoring-type-chip:hover { border-color: var(--admin-accent); }
+.admin-monitoring-type-chip.selected { border-color: var(--admin-accent); background: var(--admin-soft); color: var(--admin-primary); }
+.admin-monitoring-type-chip strong { font-size: 12px; font-weight: 600; }
+.admin-monitoring-endpoint { max-width: 280px; overflow-wrap: anywhere; }
+.admin-monitoring-endpoint code { display: inline-block; margin-right: 6px; padding: 1px 6px; border-radius: 6px; background: var(--admin-soft); color: var(--admin-primary); font-size: 11px; font-weight: 600; }
+.admin-badge.warning { color: var(--warning-foreground); background: var(--warning-soft); }
 .admin-monitoring-records > .admin-monitoring-tabs { gap: 12px; padding: 0; margin: 0; }
 .admin-monitoring-tabs > .ui-button { display: flex; gap: 8px; padding-inline: 10px; white-space: normal; }
 .admin-monitoring-source-status { padding: 2px 7px; border-radius: 999px; background: var(--admin-bg); color: var(--admin-muted); font-size: 11px; font-weight: 400; }

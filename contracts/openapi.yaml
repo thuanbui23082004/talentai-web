@@ -9602,8 +9602,8 @@ paths:
       tags:
       - Admin Monitoring
       operationId: adminListSystemLogs
-      summary: Nhật ký hoạt động hệ thống
-      description: '**Quyền:** Quản trị viên.'
+      summary: Tra cứu nhật ký hệ thống (API Gateway)
+      description: '**Quyền:** Quản trị viên. Hỗ trợ lọc server-side và trả thống kê theo mức độ (`ERROR`, `WARN`, `INFO`).'
       security:
       - cookieAuth: []
       x-roles:
@@ -9612,18 +9612,22 @@ paths:
       - name: level
         in: query
         schema:
-          type: string
-          enum:
-          - debug
-          - info
-          - warn
-          - error
-          - fatal
-      - name: source
+          $ref: '#/components/schemas/SystemLogLevel'
+      - name: service
         in: query
         schema:
           type: string
-      - name: requestId
+      - name: category
+        in: query
+        schema:
+          $ref: '#/components/schemas/SystemLogCategory'
+      - name: statusCode
+        in: query
+        schema:
+          type: integer
+          minimum: 100
+          maximum: 599
+      - name: keyword
         in: query
         schema:
           type: string
@@ -9660,42 +9664,39 @@ paths:
       tags:
       - Admin Monitoring
       operationId: adminListAnomalies
-      summary: Hoạt động bất thường
-      description: '**Quyền:** Quản trị viên.'
+      summary: Tra cứu hoạt động bất thường
+      description: '**Quyền:** Quản trị viên. Danh sách cảnh báo bất thường theo luật cửa sổ trượt kèm thống kê mức độ.'
       security:
       - cookieAuth: []
       x-roles:
       - admin
       parameters:
-      - name: status
-        in: query
-        schema:
-          type: string
-          enum:
-          - open
-          - reviewed
-          - dismissed
       - name: severity
         in: query
         schema:
-          type: string
-          enum:
-          - low
-          - medium
-          - high
-          - critical
+          $ref: '#/components/schemas/AnomalySeverity'
       - name: type
         in: query
         schema:
+          $ref: '#/components/schemas/AnomalyType'
+      - name: service
+        in: query
+        schema:
           type: string
-          enum:
-          - repeated_login_failures
-          - suspicious_ip
-          - burst_applications
-          - burst_registrations
-          - abnormal_ai_usage
-          - privilege_change
-          - other
+      - name: keyword
+        in: query
+        schema:
+          type: string
+      - name: from
+        in: query
+        schema:
+          type: string
+          format: date-time
+      - name: to
+        in: query
+        schema:
+          type: string
+          format: date-time
       - $ref: '#/components/parameters/Page'
       - $ref: '#/components/parameters/PageSize'
       responses:
@@ -9714,43 +9715,43 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
-  /admin/anomalies/{anomalyId}:
-    patch:
+  /admin/anomalies/summary:
+    get:
       tags:
       - Admin Monitoring
-      operationId: adminUpdateAnomaly
-      summary: Đánh dấu đã xem xét hoặc bỏ qua
+      operationId: adminGetAnomaliesSummary
+      summary: Thống kê hoạt động bất thường theo mức độ và loại
       description: '**Quyền:** Quản trị viên.'
       security:
       - cookieAuth: []
-        csrfToken: []
       x-roles:
       - admin
       parameters:
-      - name: anomalyId
-        in: path
-        required: true
+      - name: service
+        in: query
         schema:
-          $ref: '#/components/schemas/Id'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AnomalyUpdateRequest'
+          type: string
+      - name: from
+        in: query
+        schema:
+          type: string
+          format: date-time
+      - name: to
+        in: query
+        schema:
+          type: string
+          format: date-time
       responses:
         '200':
           description: Thành công
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Anomaly'
+                $ref: '#/components/schemas/AnomalySummary'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/ValidationError'
         '500':
@@ -16568,42 +16569,103 @@ components:
             $ref: '#/components/schemas/ActivityLog'
         meta:
           $ref: '#/components/schemas/PageMeta'
+    SystemLogLevel:
+      type: string
+      enum:
+      - ERROR
+      - WARN
+      - INFO
+    SystemLogCategory:
+      type: string
+      enum:
+      - AUTH
+      - ADMIN
+      - SECURITY
+      - PAYMENT
+      - SYSTEM
     SystemLog:
       type: object
       required:
       - id
-      - occurredAt
+      - timestamp
       - level
+      - service
+      - category
+      - method
+      - path
+      - statusCode
+      - durationMs
+      - ipAddress
       - message
       properties:
         id:
           $ref: '#/components/schemas/Id'
-        occurredAt:
+        timestamp:
           type: string
           format: date-time
         level:
+          $ref: '#/components/schemas/SystemLogLevel'
+        service:
           type: string
-          enum:
-          - debug
-          - info
-          - warn
-          - error
-          - fatal
-        source:
+          example: auth-service
+        category:
+          $ref: '#/components/schemas/SystemLogCategory'
+        method:
           type: string
-          example: ai-service
+          example: POST
+        path:
+          type: string
+          example: /api/v1/auth/login
+        statusCode:
+          type: integer
+          minimum: 100
+          maximum: 599
+        durationMs:
+          type: integer
+          minimum: 0
+        actorId:
+          type: string
+        actorRole:
+          type: string
+        ipAddress:
+          type: string
+        correlationId:
+          type: string
         message:
           type: string
-        requestId:
-          type: string
-        metadata:
-          type: object
-          additionalProperties: true
+    SystemLogLevelCounts:
+      type: object
+      required:
+      - ERROR
+      - WARN
+      - INFO
+      properties:
+        ERROR:
+          type: integer
+          minimum: 0
+        WARN:
+          type: integer
+          minimum: 0
+        INFO:
+          type: integer
+          minimum: 0
+    SystemLogSummary:
+      type: object
+      required:
+      - total
+      - byLevel
+      properties:
+        total:
+          type: integer
+          minimum: 0
+        byLevel:
+          $ref: '#/components/schemas/SystemLogLevelCounts'
     SystemLogPage:
       type: object
       required:
       - items
       - meta
+      - summary
       properties:
         items:
           type: array
@@ -16611,76 +16673,124 @@ components:
             $ref: '#/components/schemas/SystemLog'
         meta:
           $ref: '#/components/schemas/PageMeta'
-    Anomaly:
+        summary:
+          $ref: '#/components/schemas/SystemLogSummary'
+    AnomalySeverity:
+      type: string
+      enum:
+      - HIGH
+      - MEDIUM
+      - LOW
+    AnomalyType:
+      type: string
+      enum:
+      - AUTH_BRUTE_FORCE
+      - UNAUTHORIZED_ADMIN_ACCESS
+      - SERVER_ERROR_SPIKE
+      - WEBHOOK_ANOMALY
+      - RATE_LIMIT_ABUSE
+      - SUSPICIOUS_4XX_BURST
+    AnomalyAlert:
       type: object
       required:
       - id
-      - type
-      - severity
-      - status
       - detectedAt
+      - severity
+      - type
+      - service
+      - sourceIp
+      - path
+      - occurrenceCount
+      - windowSeconds
+      - summary
       properties:
         id:
           $ref: '#/components/schemas/Id'
-        type:
-          type: string
-          enum:
-          - repeated_login_failures
-          - suspicious_ip
-          - burst_applications
-          - burst_registrations
-          - abnormal_ai_usage
-          - privilege_change
-          - other
-        severity:
-          type: string
-          enum:
-          - low
-          - medium
-          - high
-          - critical
-        userId:
-          $ref: '#/components/schemas/Id'
-        description:
-          type: string
-        evidence:
-          type: object
-          additionalProperties: true
-        status:
-          type: string
-          enum:
-          - open
-          - reviewed
-          - dismissed
-        reviewNote:
-          type: string
         detectedAt:
           type: string
           format: date-time
+        severity:
+          $ref: '#/components/schemas/AnomalySeverity'
+        type:
+          $ref: '#/components/schemas/AnomalyType'
+        service:
+          type: string
+          example: auth-service
+        sourceIp:
+          type: string
+        actorId:
+          type: string
+        path:
+          type: string
+        occurrenceCount:
+          type: integer
+          minimum: 0
+        windowSeconds:
+          type: integer
+          minimum: 0
+        summary:
+          type: string
+        correlationId:
+          type: string
+    AnomalySeverityCounts:
+      type: object
+      required:
+      - HIGH
+      - MEDIUM
+      - LOW
+      properties:
+        HIGH:
+          type: integer
+          minimum: 0
+        MEDIUM:
+          type: integer
+          minimum: 0
+        LOW:
+          type: integer
+          minimum: 0
+    AnomalyPageSummary:
+      type: object
+      required:
+      - total
+      - bySeverity
+      properties:
+        total:
+          type: integer
+          minimum: 0
+        bySeverity:
+          $ref: '#/components/schemas/AnomalySeverityCounts'
     AnomalyPage:
       type: object
       required:
       - items
       - meta
+      - summary
       properties:
         items:
           type: array
           items:
-            $ref: '#/components/schemas/Anomaly'
+            $ref: '#/components/schemas/AnomalyAlert'
         meta:
           $ref: '#/components/schemas/PageMeta'
-    AnomalyUpdateRequest:
+        summary:
+          $ref: '#/components/schemas/AnomalyPageSummary'
+    AnomalySummary:
       type: object
       required:
-      - status
+      - total
+      - bySeverity
+      - byType
       properties:
-        status:
-          type: string
-          enum:
-          - reviewed
-          - dismissed
-        note:
-          type: string
+        total:
+          type: integer
+          minimum: 0
+        bySeverity:
+          $ref: '#/components/schemas/AnomalySeverityCounts'
+        byType:
+          type: object
+          additionalProperties:
+            type: integer
+            minimum: 0
     HealthResponse:
       type: object
       required:

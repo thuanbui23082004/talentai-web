@@ -25,7 +25,7 @@ export function adminIntegration(): components['schemas']['AdminIntegration'] {
       { area: 'payments', state: state(admin), message: admin ? 'Đơn hàng, lịch sử giao dịch và hoàn tiền dùng API thật. Hủy đơn chờ thanh toán; hoàn toàn phần và xác nhận hoàn thủ công theo trạng thái backend.' : demo },
       { area: 'users', state: state(admin), message: admin ? 'Người dùng và lịch sử xử lý qua API thật. Đã hỗ trợ khóa/mở khóa và đổi vai trò; không dùng dữ liệu minh họa khi dịch vụ lỗi.' : demo },
       { area: 'jobs', state: state(admin), message: admin ? 'Tin và lịch sử kiểm duyệt qua API Admin thật. Khóa/ẩn dùng trạng thái HIDDEN; xóa mềm giữ bằng chứng. Mở ẩn đưa tin về Tạm dừng; không tự đăng lại công khai.' : demo },
-      { area: 'monitoring', state: state(admin), message: admin ? 'Health/readiness và metrics thật của Gateway; Redis theo readiness. Chưa có health từng microservice qua Gateway, log hệ thống hoặc cảnh báo bất thường.' : demo },
+      { area: 'monitoring', state: state(admin), message: admin ? 'Health/readiness Gateway, nhật ký hệ thống và cảnh báo hoạt động bất thường dùng dữ liệu thật từ API Gateway (Elasticsearch). Chưa có health từng microservice qua Gateway.' : demo },
       { area: 'statistics', state: state(company), message: company ? 'Snapshot tài khoản, doanh nghiệp, tin, tài chính và metrics Gateway dùng dữ liệu thật; biểu đồ doanh nghiệp theo thời gian có giới hạn dung lượng. Thống kê ứng tuyển/tuyển dụng toàn hệ thống vẫn đang chờ API Admin.' : demo },
     ],
     catalog: ['industries', 'positions', 'skills', 'locations'].map(type => ({
