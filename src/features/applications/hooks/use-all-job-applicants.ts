@@ -2,6 +2,7 @@ import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "@/features/auth";
 import { listRecruiterJobs, recruiterJobKeys } from "@/features/jobs";
 import { recruiterApplicationKeys } from "../query-keys";
+import { reconcileJobApplicant } from "../job-pipeline-view";
 import { listJobApplicants, type JobApplicantFilters } from "../services/recruiter-applications";
 
 type Cursor = { jobPage: number; offset: number; remaining: { id: string; page: number }[] };
@@ -33,7 +34,10 @@ export function useAllJobApplicants(enabled: boolean, status: JobApplicantFilter
             const next = more.length || nextOffset < jobs.items.length
                 ? { jobPage, offset: nextOffset, remaining: more }
                 : jobPage < jobs.meta.totalPages ? { jobPage: jobPage + 1, offset: 0, remaining: [] } : undefined;
-            return { items: pages.flatMap(page => page.items), next };
+            const items = pages.flatMap(page => page.items).map(row => reconcileJobApplicant(
+                client.getQueryData(recruiterApplicationKeys.jobApplicant(user?.id, row.id)), row,
+            )).filter(row => !status || row.status === status);
+            return { items, next };
         },
         getNextPageParam: page => page.next,
     });

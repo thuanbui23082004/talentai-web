@@ -7,6 +7,7 @@ import { toApiError } from '@/lib/api/errors';
 import type { components } from '@/lib/api/generated/schema';
 import { jobApplicantStatusUpdateSchema } from '@/lib/api/job-applicant-schemas';
 import { blobHasPdfHeader } from '@/lib/api/pdf-header';
+import { sessionFetch } from '@/lib/api/session-fetch';
 
 export async function listJobPipeline(jobId: string, signal?: AbortSignal) {
   const first = await listJobApplicants(jobId, { page: 1, pageSize: 100 }, signal);
@@ -17,9 +18,18 @@ export async function listJobPipeline(jobId: string, signal?: AbortSignal) {
   }
   return [...new Map(items.map(item => [item.id, item])).values()];
 }
-export async function updateJobApplicantStatus({ id, values }: { id: string; values: components['schemas']['JobApplicantStatusUpdate'] }) {
-  await ensureApiSession();
-  const result = await apiClient.PATCH('/recruiter/job-applications/{applicationId}/status', { params: { path: { applicationId: z.uuid().parse(id) } }, body: jobApplicantStatusUpdateSchema.parse(values) });
+type StatusInput = { id: string; values: components['schemas']['JobApplicantStatusUpdate'] };
+export async function updateJobApplicantStatus(input: StatusInput) {
+  return patchApplicant(input, await ensureApiSession());
+}
+
+export async function prepareStatusBatch() {
+  const token = await ensureApiSession();
+  return (input: StatusInput) => patchApplicant(input, token);
+}
+
+async function patchApplicant({ id, values }: StatusInput, token: string) {
+  const result = await apiClient.PATCH('/recruiter/job-applications/{applicationId}/status', { fetch: sessionFetch.withCsrf(token), params: { path: { applicationId: z.uuid().parse(id) } }, body: jobApplicantStatusUpdateSchema.parse(values) });
   if (!result.data || result.error) throw toApiError(result.response.status, result.error);
   return result.data;
 }

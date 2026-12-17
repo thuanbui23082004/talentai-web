@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, MessagesSquare, UsersRound } from "lucide-react";
+import { ArrowRightLeft, ChevronLeft, ChevronRight, MessagesSquare, UsersRound } from "lucide-react";
 import { CandidateAvatar } from "@/components/shared/candidate-avatar";
 import { Button, Checkbox, Select } from "@/components/ui";
 import { useSession } from "@/features/auth";
-import { BulkMessageDialog, type SelectedApplication } from "@/features/chat";
+import { BulkMessageDialog } from "@/features/chat";
+import { BulkStatusDialog } from "./bulk-status-dialog";
+import { canMoveInBulk } from "../../bulk-status";
 import { useRecruiterJobs } from "@/features/jobs";
 import { MAX_BULK_APPLICATIONS } from "@/lib/api/chat-schemas";
 import { cn } from "@/lib/utils";
@@ -32,22 +34,28 @@ const statusOptions = [
 
 export function ApplicantMessaging() {
     const { user } = useSession();
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useState<"message" | "status" | null>(null);
     if (user?.role !== "recruiter") return null;
     return <>
-        <Button className="max-sm:w-full" onClick={() => setOpen(true)}>
-            <MessagesSquare />Gửi tin nhắn hàng loạt
-        </Button>
-        {open && <RecipientPicker key={user.id} userId={user.id} onClose={() => setOpen(false)} />}
+        <div className="flex flex-wrap gap-2 max-sm:w-full">
+            <Button variant="outline" className="max-sm:w-full" onClick={() => setOpen("status")}>
+                <ArrowRightLeft />Chuyển trạng thái hàng loạt
+            </Button>
+            <Button className="max-sm:w-full" onClick={() => setOpen("message")}>
+                <MessagesSquare />Gửi tin nhắn hàng loạt
+            </Button>
+        </div>
+        {open && <RecipientPicker key={user.id} userId={user.id} moving={open === "status"} onClose={() => setOpen(null)} />}
     </>;
 }
 
-function RecipientPicker({ userId, onClose }: { userId: string; onClose: () => void }) {
+function RecipientPicker({ userId, moving, onClose }: { userId: string; moving: boolean; onClose: () => void }) {
     const [job, setJob] = useState({ id: "", title: "" });
     const [jobPage, setJobPage] = useState(1);
     const [status, setStatus] = useState<JobApplicant["status"]>();
     const [page, setPage] = useState(1);
-    const [selection, setSelection] = useState<SelectedApplication[]>([]);
+    const [selection, setSelection] = useState<JobApplicant[]>([]);
+    const [picking, setPicking] = useState(true);
     const jobs = useRecruiterJobs({ page: jobPage, pageSize: 100 });
     const options = [
         { value: "", label: "Tất cả tin tuyển dụng" },
@@ -55,14 +63,15 @@ function RecipientPicker({ userId, onClose }: { userId: string; onClose: () => v
     ];
     if (job.id && !options.some(option => option.value === job.id)) options.push({ value: job.id, label: job.title });
 
-    const across = useAllJobApplicants(!job.id, status);
-    const single = useJobApplicants(job.id, { status, page, pageSize: 9 }, !!job.id);
+    const across = useAllJobApplicants(picking && !job.id, status);
+    const single = useJobApplicants(job.id, { status, page, pageSize: 9 }, picking && !!job.id);
     const listing = job.id ? single : across;
     const items = job.id ? single.data?.items ?? [] : [...new Map(across.data?.pages.flatMap(batch =>
         batch.items.map(item => [item.id, item] as const))).values()];
-    const eligible = items.filter(item => item.status !== "withdrawn");
-    const withdrawn = new Set(items.filter(item => item.status === "withdrawn").map(item => item.id));
-    const selected = selection.filter(item => !withdrawn.has(item.id));
+    const selectable = (item: JobApplicant) => moving ? canMoveInBulk(item.status) : item.status !== "withdrawn";
+    const eligible = items.filter(selectable);
+    const excluded = new Set(items.filter(item => !selectable(item)).map(item => item.id));
+    const selected = moving ? selection : selection.filter(item => !excluded.has(item.id));
     const ids = new Set(selected.map(item => item.id));
     const remaining = MAX_BULK_APPLICATIONS - ids.size;
     const allChecked = eligible.length > 0 && eligible.every(item => ids.has(item.id));
@@ -76,12 +85,11 @@ function RecipientPicker({ userId, onClose }: { userId: string; onClose: () => v
             setSelection(selected.filter(item => !remove.has(item.id)));
             return;
         }
-        const additions = rows.filter(item => item.status !== "withdrawn" && !ids.has(item.id)).slice(0, remaining)
-            .map(({ id, applicantId, fullName, jobTitle, status }) => ({ id, applicantId, fullName, jobTitle, status }));
+        const additions = rows.filter(item => selectable(item) && !ids.has(item.id)).slice(0, remaining);
         setSelection([...selected, ...additions]);
     }
 
-    return <BulkMessageDialog userId={userId} applications={selected} onSelectionChange={setSelection} onClose={onClose}>
+    const picker = <>
         <div className="grid shrink-0 gap-3 sm:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] sm:gap-4">
             <div className="grid min-w-0 gap-1.5">
                 <span id="recipient-job" className="text-xs font-medium text-muted-foreground">Tin tuyển dụng</span>
@@ -123,7 +131,7 @@ function RecipientPicker({ userId, onClose }: { userId: string; onClose: () => v
                 </div> : <ul className="divide-y divide-border">
                     {items.map(item => {
                         const checked = ids.has(item.id);
-                        const disabled = item.status === "withdrawn" || (!checked && !remaining);
+                        const disabled = !checked && (!selectable(item) || !remaining);
                         const name = item.fullName || "Ứng viên #" + item.applicantId.slice(-6);
                         const position = item.jobTitle || job.title || "Chưa cập nhật vị trí";
                         return <li key={item.id}>
@@ -153,10 +161,16 @@ function RecipientPicker({ userId, onClose }: { userId: string; onClose: () => v
             </div>}
         </div>
         {job.id && pageCount > 1 && <PageControls label="Hồ sơ" page={page} total={pageCount} busy={single.isFetching} onChange={setPage} />}
-        {(withdrawn.size > 0 || !remaining) && <p className="text-xs text-muted-foreground" role="status">
-            {!remaining ? "Đã chọn tối đa 50 hồ sơ. Bỏ chọn một hồ sơ để thêm người khác." : "Không thể chọn hồ sơ đã rút."}
+        {(excluded.size > 0 || !remaining) && <p className="text-xs text-muted-foreground" role="status">
+            {!remaining ? "Đã chọn tối đa 50 hồ sơ. Bỏ chọn một hồ sơ để thêm người khác." : moving ? "Không thể chuyển hồ sơ đã rút, đã tuyển hoặc đã từ chối." : "Không thể chọn hồ sơ đã rút."}
         </p>}
-    </BulkMessageDialog>;
+    </>;
+    if (moving) return <BulkStatusDialog userId={userId} rows={selected} setRows={setSelection}
+        picking={picking} setPicking={setPicking} onClose={onClose}>{picker}</BulkStatusDialog>;
+    return <BulkMessageDialog userId={userId} applications={selected} onSelectionChange={next => {
+        const keep = new Set(next.map(item => item.id));
+        setSelection(selected.filter(item => keep.has(item.id)));
+    }} onClose={onClose}>{picker}</BulkMessageDialog>;
 }
 
 function PageControls({ label, page, total, busy, onChange }: {

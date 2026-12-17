@@ -11,6 +11,13 @@ export function jobApplicantStatusError(error: unknown) {
     return 'Chưa xác nhận được cập nhật. Hãy làm mới và kiểm tra trạng thái trước khi thử lại.';
 }
 
+export const statusMessages: Partial<Record<components["schemas"]["JobApplicantStatus"], string>> = {
+    reviewing: "Cảm ơn bạn đã ứng tuyển. Chúng tôi đang xem xét hồ sơ của bạn và sẽ liên hệ khi có kết quả.",
+    shortlisted: "Hồ sơ của bạn đã vượt qua vòng sơ tuyển. Chúng tôi sẽ liên hệ để trao đổi về bước tiếp theo.",
+    offered: "Chúng tôi rất vui được gửi đến bạn đề nghị làm việc. Vui lòng liên hệ với chúng tôi nếu bạn cần trao đổi thêm.",
+    hired: "Chúc mừng bạn đã trúng tuyển! Chúng tôi sẽ liên hệ với bạn để hướng dẫn các bước nhận việc.",
+};
+
 const REJECTION_REASONS = [
     [
         "Chưa phù hợp với vị trí này",

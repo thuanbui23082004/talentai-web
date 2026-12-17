@@ -8,7 +8,7 @@ test.beforeAll(async () => { closeAuth = await startSubscriptionAuthServer({ rol
 test.afterAll(async () => { await closeAuth?.(); });
 test.setTimeout(120_000);
 
-async function prepare(page: Page, withDraft = true) {
+async function prepare(page: Page, withDraft = true, secondCv = false) {
     const registered = await page.request.post("/api/bff/auth/register", { data: {
         email: `apply-draft-${crypto.randomUUID()}@example.test`, password: "TalentAI123!",
         fullName: "Ứng viên CV từ mẫu", role: "candidate", acceptedPrivacyPolicy: true,
@@ -30,6 +30,12 @@ async function prepare(page: Page, withDraft = true) {
     } });
     expect(uploaded.status()).toBe(201);
     const cv: components["schemas"]["UploadedCv"] = await uploaded.json();
+    if (secondCv) {
+        const extra = await page.request.post("/api/bff/cvs", { headers, multipart: {
+            file: { name: "CV-moi.pdf", mimeType: "application/pdf", buffer: pdfCv() },
+        } });
+        expect(extra.status()).toBe(201);
+    }
     const jobs = await (await page.request.get("/api/bff/jobs?pageSize=1")).json();
     const job = jobs.items[0];
     await page.goto(`/jobs/${job.id}`);
@@ -38,6 +44,21 @@ async function prepare(page: Page, withDraft = true) {
     const drafts = dialog.getByRole("region", { name: "CV đang chỉnh sửa từ mẫu", exact: true });
     return { dialog, drafts, draft, cv, job, headers };
 }
+
+test("previews another CV without changing the application", async ({ page }) => {
+    const { dialog } = await prepare(page, false, true);
+    const original = dialog.getByRole("radio", { name: /CV-cu/ });
+    await original.check();
+    const letter = dialog.getByLabel("Thư giới thiệu", { exact: true });
+    await letter.fill("Nội dung cần giữ lại");
+    await dialog.getByRole("button", { name: /Xem trước CV CV-moi/ }).click();
+    const preview = page.getByRole("dialog", { name: "Chi tiết CV", exact: true });
+    await expect(preview.locator('iframe[title*="CV-moi"]')).toBeVisible();
+    await preview.getByRole("button", { name: "Đóng hộp thoại" }).click();
+    await expect(preview).toHaveCount(0);
+    await expect(original).toBeChecked();
+    await expect(letter).toHaveValue("Nội dung cần giữ lại");
+});
 
 test("publishes a saved draft in the application dialog, selects its PDF, and submits that CV", async ({ page }, info) => {
     const { dialog, drafts, draft, cv, job } = await prepare(page);

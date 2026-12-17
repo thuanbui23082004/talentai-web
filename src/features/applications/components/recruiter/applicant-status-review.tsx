@@ -4,18 +4,11 @@ import { useRef, useState } from "react";
 import { ArrowRight, Eye, FileText, Send } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { Button, Modal, ModalContent } from "@/components/ui";
-import { getRejectionTemplates, JOB_APPLICANT_STATUS_LABELS as labels } from "../../job-applicant-messages";
+import { statusMessages, getRejectionTemplates, JOB_APPLICANT_STATUS_LABELS as labels } from "../../job-applicant-messages";
 import type { JobApplicant } from "../../types";
 
 type Status = JobApplicant["status"];
 export type StatusChange = { applicant: JobApplicant; status: Status };
-
-const messages: Partial<Record<Status, string>> = {
-    reviewing: "Cảm ơn bạn đã ứng tuyển. Chúng tôi đang xem xét hồ sơ của bạn và sẽ liên hệ khi có kết quả.",
-    shortlisted: "Hồ sơ của bạn đã vượt qua vòng sơ tuyển. Chúng tôi sẽ liên hệ để trao đổi về bước tiếp theo.",
-    offered: "Chúng tôi rất vui được gửi đến bạn đề nghị làm việc. Vui lòng liên hệ với chúng tôi nếu bạn cần trao đổi thêm.",
-    hired: "Chúc mừng bạn đã trúng tuyển! Chúng tôi sẽ liên hệ với bạn để hướng dẫn các bước nhận việc.",
-};
 
 export function ApplicantStatusReview({ change, current, disabled, onClose, onConfirm }: {
     change: StatusChange;
@@ -25,7 +18,7 @@ export function ApplicantStatusReview({ change, current, disabled, onClose, onCo
     onConfirm: (note: string) => void;
 }) {
     const { applicant, status } = change;
-    const [text, setText] = useState(messages[status] ?? "");
+    const [text, setText] = useState(statusMessages[status] ?? "");
     const [preview, setPreview] = useState(false);
     const confirmed = useRef(false);
     const note = text.trim();

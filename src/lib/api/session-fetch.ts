@@ -117,7 +117,7 @@ export function createSessionFetch({
         return network(retry); // Retry a read once; never recurse on a second 401.
     }
 
-    const authenticatedFetch: typeof globalThis.fetch = async (input, init) => {
+    const authenticatedFetch = async (input: RequestInfo | URL, init?: RequestInit, batchToken?: string) => {
         const request = new Request(input, init);
         const url = new URL(request.url);
         const base = new URL(
@@ -143,18 +143,19 @@ export function createSessionFetch({
         if (pendingRefresh) await pendingRefresh;
         // Prepare CSRF/refresh only. The BFF authenticates and authorizes the
         // actual write; a separate GET /me here repeated that same verification.
-        const csrf = await read(
-            new Request(`${base.href}/auth/csrf`, {
-                credentials: "same-origin",
-                cache: "no-store",
-                signal: request.signal,
-            }),
-            '/auth/csrf',
-        );
-        if (!csrf.ok) return csrf;
-        const token = z
-            .object({ csrfToken: z.string().min(1) })
-            .parse(await csrf.json()).csrfToken;
+        let token = batchToken;
+        if (!token) {
+            const csrf = await read(
+                new Request(`${base.href}/auth/csrf`, {
+                    credentials: "same-origin",
+                    cache: "no-store",
+                    signal: request.signal,
+                }),
+                '/auth/csrf',
+            );
+            if (!csrf.ok) return csrf;
+            token = z.object({ csrfToken: z.string().min(1) }).parse(await csrf.json()).csrfToken;
+        }
         request.headers.set("X-CSRF-Token", token);
         const response = await network(request); // Writes are sent exactly once.
         // Restore cookies for the next action if access was revoked/expired early.
@@ -163,7 +164,9 @@ export function createSessionFetch({
         return response;
     };
 
-    return { fetch: authenticatedFetch, refresh };
+    // Scope the token to the caller's batch. Each write still passes the BFF session and CSRF checks.
+    const withCsrf = (token: string) => (request: Request) => authenticatedFetch(request, undefined, token);
+    return { fetch: authenticatedFetch, refresh, withCsrf };
 }
 
 export const sessionFetch = createSessionFetch();

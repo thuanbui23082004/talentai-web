@@ -6,6 +6,7 @@
 }
 .candidates-page-heading {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
     gap: 20px;
@@ -483,6 +484,8 @@
         font-size: var(--recruiter-font-title);
     }
     .candidates-page-heading {
+        flex-direction: column;
+        align-items: stretch;
         gap: 12px;
     }
     .candidates-page-heading p {

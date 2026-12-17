@@ -1,5 +1,20 @@
 # Trạng thái triển khai
 
+## Chuyển trạng thái hồ sơ hàng loạt (2026-12-18)
+
+Tại `/recruiter/candidates`, nhà tuyển dụng chọn tối đa 50 đơn, lọc theo tin và trạng thái, soạn phản hồi rồi xem trước từng đơn. Mỗi đơn dùng phiên bản riêng khi gọi `PATCH /recruiter/job-applications/{applicationId}/status`. Tối đa ba yêu cầu chạy đồng thời. Tiến trình dựa trên kết quả trả về, không cần API theo dõi. Khi có lỗi, nhà tuyển dụng có thể kiểm tra lại các đơn chưa thành công và xác nhận lần nữa trước khi gửi.
+
+Đặt lịch phỏng vấn vẫn thực hiện riêng cho từng ứng viên. Khi gửi đề nghị làm việc, dịch vụ ứng tuyển kiểm tra kết quả phỏng vấn của từng đơn.
+
+Kiểm tra hai thao tác hàng loạt trong Chromium bằng PowerShell. Bản build riêng dùng thư mục `.next-e2e`. Các bài kiểm thử dùng dữ liệu cô lập và không gửi thông báo cho ứng viên thật.
+
+```powershell
+$env:PLAYWRIGHT_TEST = "1"
+npm.cmd run build
+npm.cmd run test:e2e -- --config playwright.bulk-check.config.ts
+Remove-Item Env:PLAYWRIGHT_TEST
+```
+
 ## Widget Người dùng đang hoạt động (CCU) trên Admin Dashboard (2026-12-18)
 
 - Bổ sung contract `GET /admin/active-users` (`ActiveUsersData`, `ActiveWindowCount`) trong [contracts/openapi.yaml](../contracts/openapi.yaml), ví dụ [contracts/examples/admin-active-users.json](../contracts/examples/admin-active-users.json) và sinh lại `src/lib/api/generated/schema.d.ts`.

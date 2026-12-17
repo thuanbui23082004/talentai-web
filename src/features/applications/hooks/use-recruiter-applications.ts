@@ -1,5 +1,5 @@
 'use client';
-import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { recruiterApplicationKeys } from '@/features/applications/query-keys';
 import { getApplicantCv, listRecruiterApplications, listJobApplicants, getJobApplicant, getJobApplicantResume, getJobApplicantCv, type JobApplicantFilters } from '@/features/applications/services/recruiter-applications';
 import { useSession } from '@/features/auth';
@@ -12,7 +12,18 @@ export function useRecruiterApplications(query: RecruiterApplicationQuery, enabl
 export function useApplicantCv() { return useMutation({ mutationFn: getApplicantCv, retry: false, gcTime: 0 }); }
 export function useJobApplicants(jobId: string, query: JobApplicantFilters, enabled: boolean) {
   const { user } = useSession();
-  return useQuery({ queryKey: recruiterApplicationKeys.jobApplicants(user?.id, jobId, query), queryFn: ({ signal }) => listJobApplicants(jobId, query, signal), enabled: enabled && !!jobId && user?.role === 'recruiter', retry: false });
+  const client = useQueryClient();
+  return useQuery({
+    queryKey: recruiterApplicationKeys.jobApplicants(user?.id, jobId, query),
+    queryFn: async ({ signal }) => {
+      const page = await listJobApplicants(jobId, query, signal);
+      const items = page.items.map(row => reconcileJobApplicant(
+        client.getQueryData(recruiterApplicationKeys.jobApplicant(user?.id, row.id)), row,
+      )).filter(row => !query.status || row.status === query.status);
+      return { ...page, items };
+    },
+    enabled: enabled && !!jobId && user?.role === 'recruiter', retry: false,
+  });
 }
 export function useJobApplicant(id: string) {
   const { user } = useSession();

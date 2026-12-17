@@ -10,7 +10,7 @@ import {
 } from "react";
 import Link from "next/link";
 import {
-    FileText,
+    Eye,
     FolderOpen,
     Info,
     MapPin,
@@ -31,6 +31,7 @@ import {
     useCvs,
     useCvActions,
     ApplicationCvDrafts,
+    CvDetailModal,
     validateCvSelection,
     type CvPreviewDraft,
 } from "@/features/cv";
@@ -269,6 +270,7 @@ function ApplicationForm({
         ),
     ];
     const [selection, setSelectedCv] = useState("");
+    const [previewId, setPreviewId] = useState<string>();
     const selectedCv =
         selection ||
         cvs.find((cv) => cv.isDefault)?.id ||
@@ -445,43 +447,55 @@ function ApplicationForm({
                     </p>
                 )}
                 {cvs.map((cv) => (
-                    <label
+                    <div
                         key={cv.id}
                         className={cn(
-                            "flex min-h-16 cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-3 transition-colors hover:border-primary/50",
+                            "flex min-h-16 items-center gap-2 rounded-xl border pr-3 transition-colors hover:border-primary/50",
                             selectedCv === cv.id
                                 ? "border-primary/50 bg-secondary/20"
                                 : "border-border bg-card",
                         )}
                     >
-                        <input
-                            type="radio"
-                            name={`${id}-cv`}
-                            value={cv.id}
-                            checked={selectedCv === cv.id}
-                            onChange={() => setSelectedCv(cv.id)}
-                            className="ui-choice shrink-0"
-                        />
-                        <span className="min-w-0">
-                            <span className="block break-all text-[13px] font-semibold">
-                                {cv.title}
-                                {cv.isDefault && (
-                                    <span className="ml-2 text-xs font-normal text-primary">
-                                        Mặc định
-                                    </span>
-                                )}
+                        <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 self-stretch py-3 pl-3.5">
+                            <input
+                                type="radio"
+                                name={`${id}-cv`}
+                                value={cv.id}
+                                checked={selectedCv === cv.id}
+                                onChange={() => setSelectedCv(cv.id)}
+                                className="ui-choice shrink-0"
+                            />
+                            <span className="min-w-0">
+                                <span className="block break-all text-[13px] font-semibold">
+                                    {cv.title}
+                                    {cv.isDefault && (
+                                        <span className="ml-2 text-xs font-normal text-primary">
+                                            Mặc định
+                                        </span>
+                                    )}
+                                </span>
+                                <span className="mt-1 block break-all text-[11px] text-muted-foreground">
+                                    {onUpload
+                                        ? `Tải lên ${formatDate(cv.updatedAt)}`
+                                        : `${cv.person} · Cập nhật ${formatDate(cv.updatedAt)}`}
+                                </span>
                             </span>
-                            <span className="mt-1 block break-all text-[11px] text-muted-foreground">
-                                {onUpload
-                                    ? `Tải lên ${formatDate(cv.updatedAt)}`
-                                    : `${cv.person} · Cập nhật ${formatDate(cv.updatedAt)}`}
-                            </span>
-                        </span>
-                        <FileText
-                            aria-hidden="true"
-                            className="ml-auto size-4 shrink-0 text-muted-foreground"
-                        />
-                    </label>
+                        </label>
+                        {userId && (
+                            <Button
+                                type="button"
+                                size="icon-sm"
+                                variant="ghost"
+                                className="shrink-0 text-primary hover:bg-secondary"
+                                aria-label={`Xem trước CV ${cv.title}`}
+                                aria-haspopup="dialog"
+                                title="Xem trước CV"
+                                onClick={() => setPreviewId(cv.id)}
+                            >
+                                <Eye aria-hidden="true" />
+                            </Button>
+                        )}
+                    </div>
                 ))}
                 <div
                     data-cv-dropzone
@@ -797,6 +811,9 @@ function ApplicationForm({
                           : "Nộp hồ sơ ứng tuyển"}
                 </Button>
             </div>
+            {userId && previewId && (
+                <CvDetailModal userId={userId} id={previewId} onClose={() => setPreviewId(undefined)} />
+            )}
             <Modal open={termsOpen} onOpenChange={setTermsOpen}>
                 <ModalContent
                     title="Thỏa thuận sử dụng dữ liệu cá nhân"
