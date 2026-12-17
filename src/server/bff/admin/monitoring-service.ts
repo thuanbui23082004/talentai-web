@@ -25,20 +25,20 @@ const route = /^\/api\/bff\/admin\/(system-logs|anomalies(?:\/summary)?)$/;
 const nonNegativeInt = z.number().int().nonnegative();
 
 const rawSystemLogSchema = z.object({
-  id: z.guid(),
+  id: z.string().min(1),
   timestamp: instant,
   level: z.enum(logLevels),
-  service: z.string(),
+  service: z.string().nullish().transform((value) => value?.trim() || 'unknown'),
   category: z.enum(logCategories),
-  method: z.string(),
-  path: z.string(),
+  method: z.string().nullish().transform((value) => value?.trim() || ''),
+  path: z.string().nullish().transform((value) => value ?? ''),
   statusCode: z.number().int().min(100).max(599),
-  durationMs: nonNegativeInt,
+  durationMs: z.number().nonnegative().nullish().transform((value) => Math.round(value ?? 0)),
   actorId: z.string().nullish(),
   actorRole: z.string().nullish(),
-  ipAddress: z.string(),
+  ipAddress: z.string().nullish().transform((value) => value?.trim() || 'unknown'),
   correlationId: z.string().nullish(),
-  message: z.string(),
+  message: z.string().nullish().transform((value) => value ?? ''),
 });
 
 const rawSystemLogPageSchema = z.object({
@@ -62,17 +62,17 @@ const rawSystemLogPageSchema = z.object({
 });
 
 const rawAnomalyAlertSchema = z.object({
-  id: z.guid(),
+  id: z.string().min(1),
   detectedAt: instant,
   severity: z.enum(anomalySeverities),
   type: z.enum(anomalyTypes),
-  service: z.string(),
-  sourceIp: z.string(),
+  service: z.string().nullish().transform((value) => value?.trim() || 'unknown'),
+  sourceIp: z.string().nullish().transform((value) => value?.trim() || 'unknown'),
   actorId: z.string().nullish(),
-  path: z.string(),
+  path: z.string().nullish().transform((value) => value ?? ''),
   occurrenceCount: nonNegativeInt,
   windowSeconds: nonNegativeInt,
-  summary: z.string(),
+  summary: z.string().nullish().transform((value) => value ?? ''),
   correlationId: z.string().nullish(),
 });
 
@@ -108,14 +108,21 @@ const rawAnomalySummarySchema = z.object({
   byType: z.record(z.string(), nonNegativeInt).optional(),
 });
 
+// Gateway runtime responses use { success: true, data }; keep ServiceEnvelope compatibility as well.
+const gatewayEnvelopeSchema = z.union([
+  z.object({
+    success: z.literal(true),
+    data: z.unknown(),
+  }),
+  z.object({
+    code: z.literal(200),
+    message: z.string(),
+    data: z.unknown(),
+  }),
+]);
+
 function serviceData<T extends z.ZodType>(schema: T, body: unknown): z.output<T> {
-  const envelope = z
-    .object({
-      code: z.literal(200),
-      message: z.string(),
-      data: z.unknown(),
-    })
-    .parse(body);
+  const envelope = gatewayEnvelopeSchema.parse(body);
   return schema.parse(envelope.data);
 }
 
@@ -277,6 +284,17 @@ export async function handleAdminMonitoringService(
       }),
     );
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      console.error('Admin monitoring payload validation failed', {
+        path: new URL(request.url).pathname,
+        issues: error.issues.map((issue) => ({ path: issue.path.join('.'), code: issue.code })),
+      });
+    } else if (!(error instanceof Response)) {
+      console.error('Admin monitoring upstream request failed', {
+        path: new URL(request.url).pathname,
+        errorName: error instanceof Error ? error.name : 'UnknownError',
+      });
+    }
     return finishError(error);
   }
 }
