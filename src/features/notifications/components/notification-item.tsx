@@ -4,7 +4,7 @@ import { formatDate, formatTime } from "@/lib/utils";
 import { getNotificationLabel } from "../labels";
 import { notificationContent } from "../notification-content";
 import type { Notification } from "../types";
-import { candidateNotificationDestination, chatDestination, interviewDestination } from '../destination';
+import { candidateNotificationDestination, chatDestination, interviewDestination, recruiterApplicationDestination } from '../destination';
 
 export function NotificationItem({ item, compact = false, selected = false, onOpen, onSelect, audience = "candidate" }: { item: Notification; compact?: boolean; selected?: boolean; onOpen?: () => void; onSelect?: () => void; audience?: "candidate" | "recruiter" }) {
     const Icon = item.type.startsWith("interview_") ? CalendarDays : item.type.startsWith("application_") ? FileCheck2 : item.type.startsWith("job_") ? BriefcaseBusiness : Bell;
@@ -33,6 +33,9 @@ export function NotificationItem({ item, compact = false, selected = false, onOp
         </div>
         {!compact && <ChevronRight className="mt-1 hidden size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1 sm:block" aria-hidden="true" />}
     </>;
+    const applicationHref = audience === "recruiter" && recruiterApplicationDestination(item);
+    if (applicationHref)
+        return <Link href={applicationHref} onClick={onOpen} className={className}>{content}</Link>;
     if (item.type === "chat_message" && !onSelect)
         return <Link href={chatDestination(item, audience)} onClick={onOpen} className={className}>{content}</Link>;
     if (audience === "recruiter" && item.type.startsWith("interview_"))

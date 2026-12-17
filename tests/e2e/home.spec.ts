@@ -56,11 +56,9 @@ test("home search sends supported filters to jobs and URL Back restores controls
     await expect(page.getByRole("combobox", { name: "Tất cả cấp bậc" })).toContainText("Chuyên viên cao cấp");
 });
 
-test("home dialogs explain unavailable actions and display article content", async ({ page }) => {
+test("home opens job applications and article content without an app banner", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "Tải app ngay", exact: true }).click();
-    await expect(page.getByRole("dialog", { name: "TalentAI trên điện thoại" })).toBeVisible();
-    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "Tải app ngay" })).toHaveCount(0);
     const featured = page.getByRole("region", { name: "Việc làm mới nhất", exact: true });
     await featured.locator("article").first().getByRole("heading").getByRole("link").click();
     await expect(page).toHaveURL(/\/jobs\/[0-9a-f-]{36}$/);

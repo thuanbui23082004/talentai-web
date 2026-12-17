@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Popover } from "@base-ui/react/popover";
 import { ArrowRight, BellRing, X } from "lucide-react";
 import { useNotifications, useUnreadCount } from "../hooks/use-notifications";
+import { recruiterApplicationDestination } from "../destination";
 import { NotificationList } from "./notification-list";
 import { Pagination } from "@/components/ui/pagination";
 import { useSession } from "@/features/auth";
@@ -41,7 +42,7 @@ export function NotificationPopover({ mobile = false, audience = "candidate" }: 
             <Popover.Popup className="flex max-h-[var(--available-height)] flex-col w-[min(25rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-border bg-card text-foreground shadow-float outline-none transition-[opacity,transform] data-starting:translate-y-2 data-starting:opacity-0 data-ending:opacity-0">
                 <div className="flex shrink-0 items-center justify-between border-b border-border px-5 py-4"><div><Popover.Title className="text-base font-semibold">Thông báo</Popover.Title><Popover.Description className="mt-1 text-xs text-muted-foreground">{unread > 0 ? `Bạn có ${unread} thông báo chưa đọc` : "Cập nhật mới nhất dành cho bạn"}</Popover.Description></div><Popover.Close aria-label="Đóng thông báo" className="flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-primary"><X className="size-4" /></Popover.Close></div>
                 <div key={page} className="notification-scroll min-h-0 max-h-[min(26rem,calc(100dvh-15rem))] overflow-y-auto overscroll-contain"><NotificationList compact audience={audience} filters={filters} enabled={open} onOpen={item => {
-                    if (audience === "candidate" || item.type === "chat_message" || item.type.startsWith("interview_")) {
+                    if (audience === "candidate" || item.type === "chat_message" || item.type.startsWith("interview_") || recruiterApplicationDestination(item)) {
                         setOpen(false);
                         setPage(1);
                     }

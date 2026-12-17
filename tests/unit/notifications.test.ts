@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { recruiterApplicationDestination } from "@/features/notifications/destination";
 import { csrfTokenFor } from "@/server/bff/auth/cookies";
 import { handleNotifications } from "@/server/bff/notifications/service";
 
@@ -35,6 +36,15 @@ afterEach(() => {
 });
 
 describe("real notification BFF", () => {
+    it("links only recruiter application events to a validated application ID", () => {
+        const applicationId = "50a1a30e-23ee-4aa9-a799-075693d7572b";
+        const item = { id: "event", title: "Application", isRead: false, createdAt: notification.createdAt,
+            data: { applicationId }, type: "recruiter_new_application" as const };
+        expect(recruiterApplicationDestination(item)).toBe(`/recruiter/candidates/${applicationId}`);
+        expect(recruiterApplicationDestination({ ...item, type: "application_withdrawn" })).toBe(`/recruiter/candidates/${applicationId}`);
+        expect(recruiterApplicationDestination({ ...item, type: "application_status_changed" })).toBeNull();
+        expect(recruiterApplicationDestination({ ...item, data: { applicationId: "../admin" } })).toBeNull();
+    });
     it("opens offline chat alerts from the service action URL without accepting arbitrary links", async () => {
         const items = ["/chat/chat-1", "https://example.test/chat/chat-1"].map(actionUrl => ({
             ...notification, type: "chat_message", metadata: null, actionUrl,
