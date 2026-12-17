@@ -23,5 +23,12 @@
     "senderId": "00000000-0000-4000-a000-000000000001",
     "preview": "Em đã nhận được lịch. Hẹn gặp anh chị vào thứ Hai ạ!",
     "createdAt": "2026-12-12T02:35:00Z"
-  }
+  },
+  "contexts": [
+    {
+      "applicationId": "00000000-0000-4000-9000-000000000001",
+      "jobId": "00000000-0000-4000-8000-000000000201",
+      "jobTitle": "Senior Software"
+    }
+  ]
 }

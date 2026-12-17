@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Flame } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { formatDeadline, formatSalaryRange } from "@/lib/utils";
 import type { Job } from "../types";
 import { WORK_TYPE_LABELS, WORK_MODE_LABELS, experienceLabel } from "../constants/labels";
@@ -30,8 +30,10 @@ export function JobCard({
     className?: string;
 }) {
     const highlightHot = variant === "default" && hot;
+    const logo = job.company.logoUrl;
+    const [failedLogo, setFailedLogo] = useState<string>();
     const wordmark =
-        variant === "recruiter"
+        variant === "recruiter" || highlightHot || !!logo
             ? job.company.name
                   .replace(/^Công ty(?: mẫu)?\s*/i, "")
                   .split(/\s+/)
@@ -64,7 +66,10 @@ export function JobCard({
                     data-slot="job-card-logo"
                     className="flex size-16 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-secondary/15 overflow-hidden text-center text-[13px] font-extrabold tracking-tight break-words text-primary sm:size-18"
                 >
-                    {job.company.logoUrl ? <Image src={job.company.logoUrl} alt="" width={72} height={72} unoptimized className="size-full object-contain" /> : wordmark}
+                    {logo && logo !== failedLogo ? (
+                        <Image src={logo} alt="" width={72} height={72} unoptimized
+                            onError={() => setFailedLogo(logo)} className="size-full object-contain" />
+                    ) : wordmark}
                 </span>
                 <div className="min-w-0 flex-1">
                     <h3 className="min-w-0 text-[15px] font-semibold leading-5">

@@ -2,14 +2,6 @@ import type { components } from "@/lib/api/generated/schema";
 
 export type ProfileSectionKey = "introduction" | "experience" | "education" | "skills" | "projects" | "certificates";
 
-export type FixedRecommendedJob = {
-    id: string;
-    title: string;
-    company: string;
-    location: string;
-    salary: string;
-    tags: string[];
-};
 export type ProfileExperience = components["schemas"]["ProfileExperience"];
 export type ProfileEducation = components["schemas"]["ProfileEducation"];
 export type ProfileCertificate = components["schemas"]["ProfileCertificate"];

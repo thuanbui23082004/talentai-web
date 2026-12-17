@@ -11,17 +11,22 @@ import {
     FileText,
     LayoutGrid,
     Kanban,
+    MessagesSquare,
     RotateCcw,
     SlidersHorizontal,
     Sparkles,
     Users,
 } from "lucide-react";
-import { Alert, Button, Select } from "@/components/ui";
+import { Alert, Button, Checkbox, Select } from "@/components/ui";
 import { CandidateAvatar } from '@/components/shared/candidate-avatar';
 import { useRecruiterJobs } from "@/features/jobs";
 import { ApiError } from "@/lib/api/errors";
 import { formatDate } from "@/lib/utils";
 import { jobApplicantQuerySchema } from "@/lib/api/job-applicant-schemas";
+import { useSession } from "@/features/auth";
+import { BulkMessageDialog, groupRecipients, type SelectedApplication } from "@/features/chat";
+import { MAX_BULK_APPLICATIONS } from "@/lib/api/chat-schemas";
+import { useAllJobApplicants } from "../../hooks/use-all-job-applicants";
 import { useJobApplicants } from "../../hooks/use-recruiter-applications";
 import {
     JOB_APPLICANT_STATUS_LABELS,
@@ -62,8 +67,9 @@ function ApplicantCard({
     match,
     matchLoading,
     matchError,
-    showMatch,
+    showMatch, selected, atLimit, onSelect,
 }: {
+    selected: boolean; atLimit: boolean; onSelect: (checked: boolean) => void;
     item: JobApplicant;
     jobTitle?: string;
     onViewCv: (item: JobApplicant) => void;
@@ -73,7 +79,12 @@ function ApplicantCard({
     showMatch: boolean;
 }) {
     return (
-        <article className="job-applicant-card">
+        <article className="job-applicant-card" data-selected={selected}>
+            <Checkbox className="absolute top-3 right-2 z-[2] p-2"
+                aria-label={`Chọn hồ sơ ${item.fullName || item.id} · ${item.jobTitle || jobTitle || item.id}`}
+                checked={selected} disabled={item.status === "withdrawn" || (!selected && atLimit)}
+                title={item.status === "withdrawn" ? "Không thể nhắn tin qua hồ sơ đã rút" : undefined}
+                onCheckedChange={onSelect} />
             <Link
                 href={`/recruiter/candidates/${item.id}?from=job`}
                 prefetch={false}
@@ -124,7 +135,11 @@ function ApplicantCard({
 export function RecruiterCandidates() {
     const router = useRouter();
     const params = useSearchParams();
-    const jobId = params.get("jobId") ?? "";
+    const { user } = useSession();
+    const allJobs = params.get("jobId") === "all";
+    const jobId = allJobs ? "" : params.get("jobId") ?? "";
+    const [selection, setSelected] = useState<SelectedApplication[]>([]);
+    const [draft, setDraft] = useState<SelectedApplication[] | null>(null);
     const status = params.get("status") ?? "";
     const parsed = jobApplicantQuerySchema.safeParse({
         status: status || undefined,
@@ -142,13 +157,32 @@ export function RecruiterCandidates() {
     const [accessError, setAccessError] = useState(false);
     const jobs = useRecruiterJobs({ page: jobPage, pageSize: 100 });
     useEffect(() => {
-        if (jobId || !jobs.isSuccess || !jobs.data.items.length) return;
+        if (allJobs || jobId || !jobs.isSuccess || !jobs.data.items.length) return;
         const next = new URLSearchParams(params);
         next.set("jobId", jobs.data.items[0].id);
         router.replace(`/recruiter/candidates?${next}`, { scroll: false });
-    }, [jobId, jobs.isSuccess, jobs.data, params, router]);
+    }, [allJobs, jobId, jobs.isSuccess, jobs.data, params, router]);
     const applications = useJobApplicants(jobId, query, valid);
+    const across = useAllJobApplicants(allJobs && valid, parsed.data?.status);
     const data = applications.data;
+    const listing = allJobs ? across : applications;
+    const rows = allJobs ? [...new Map(across.data?.pages.flatMap(page =>
+        page.items.map(app => [app.id, app] as const))).values()] : data?.items ?? [];
+    const eligible = rows.filter(item => item.status !== "withdrawn");
+    const withdrawn = new Set(rows.filter(item => item.status === "withdrawn").map(item => item.id));
+    const selected = selection.filter(item => !withdrawn.has(item.id));
+    const selectedIds = new Set(selected.map(item => item.id));
+    const checked = eligible.length > 0 && eligible.every(item => selectedIds.has(item.id));
+    const recipients = groupRecipients(selected);
+    const available = MAX_BULK_APPLICATIONS - selected.length;
+    function toggle(items: JobApplicant[], include: boolean) {
+        const changed = new Set(items.map(item => item.id));
+        if (!include) return setSelected(selected.filter(item => !changed.has(item.id)));
+        const additions = items.filter(item => item.status !== "withdrawn" && !selectedIds.has(item.id))
+            .slice(0, available).map(({ id, applicantId, fullName, jobTitle, status }) =>
+                ({ id, applicantId, fullName, jobTitle, status }));
+        setSelected([...selected, ...additions]);
+    }
     const matches = useApplicationMatches(jobId, data?.items.map(item => item.id) ?? [], aiAccess.allowed);
     const page = query.page;
     const total = data?.meta.totalItems ?? 0;
@@ -157,7 +191,7 @@ export function RecruiterCandidates() {
         items.find((job) => job.id === jobId)?.title ||
         data?.items[0]?.jobTitle;
     const jobOptions = [
-        { value: "", label: "Chọn tin tuyển dụng" },
+        { value: "all", label: "Tất cả tin tuyển dụng" },
         ...items.map((job) => ({ value: job.id, label: job.title })),
     ];
     if (jobId && !items.some((job) => job.id === jobId))
@@ -210,7 +244,7 @@ export function RecruiterCandidates() {
                             aria-invalid={requireJob && !jobId}
                             aria-describedby={requireJob && !jobId ? 'applicants-job-error' : undefined}
                             placeholder="Chọn tin tuyển dụng"
-                            value={jobId}
+                            value={allJobs ? "all" : jobId}
                             options={jobOptions}
                             disabled={jobs.isPending}
                             onValueChange={(value) =>
@@ -231,7 +265,7 @@ export function RecruiterCandidates() {
                                     JOB_APPLICANT_STATUS_LABELS,
                                 ).map(([value, label]) => ({ value, label })),
                             ]}
-                            disabled={!jobId}
+                            disabled={!jobId && !allJobs}
                             onValueChange={(value) =>
                                 update({ status: value ?? "", page: "" })
                             }
@@ -344,27 +378,47 @@ export function RecruiterCandidates() {
                 </div>
                 </div>
             </div>
+            {(rows.length > 0 || selected.length > 0) && <div className="applicant-bulk-bar">
+                <Checkbox label="Chọn tất cả đang hiển thị" checked={checked}
+                    ref={node => { if (node) node.indeterminate = !checked && eligible.some(item => selectedIds.has(item.id)); }}
+                    disabled={!eligible.length || (!checked && !available)} onCheckedChange={value => toggle(eligible, value)} />
+                <div className="flex-1 text-sm" aria-live="polite">
+                    <p>Đã chọn <strong>{selected.length}</strong> hồ sơ ứng tuyển · Người nhận thực tế <strong>{recipients.size}</strong> ứng viên</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                        {!available ? "Đã chọn tối đa 50 hồ sơ." : "Tối đa 50 hồ sơ. Giữ lựa chọn khi chuyển trang hoặc đổi tin."}
+                        {rows.length > eligible.length && " Không thể chọn hồ sơ đã rút."}
+                    </p>
+                </div>
+                {!!selected.length && <Button size="sm" variant="ghost" onClick={() => setSelected([])}>Bỏ chọn tất cả</Button>}
+                <Button size="sm" disabled={!recipients.size} onClick={() => setDraft(selected)}>
+                    <MessagesSquare size={16} />Gửi tin nhắn
+                </Button>
+            </div>}
+            {draft && user && <BulkMessageDialog userId={user.id} applications={draft} onClose={completed => {
+                setDraft(null);
+                if (completed) setSelected([]);
+            }} />}
             {!valid ? (
                 <Alert
                     variant="error"
                     title="Mã tin hoặc bộ lọc không hợp lệ"
                 />
-            ) : !jobId ? (
+            ) : !jobId && !allJobs ? (
                 <section className="candidate-empty">
                     <h2>Chọn tin tuyển dụng để xem ứng viên</h2>
                     <p>Chỉ hiển thị hồ sơ đã ứng tuyển vào tin bạn chọn.</p>
                 </section>
-            ) : applications.isError ? (
+            ) : listing.isError && !rows.length ? (
                 <section className="candidate-empty" role="alert">
                     <h2>{error}</h2>
                     <Button
                         variant="outline"
-                        onClick={() => void applications.refetch()}
+                        onClick={() => void listing.refetch()}
                     >
                         Thử lại
                     </Button>
                 </section>
-            ) : applications.isPending ? (
+            ) : listing.isPending ? (
                 <div
                     className="candidate-card-grid candidate-skeleton"
                     aria-label="Đang tải ứng viên"
@@ -374,13 +428,13 @@ export function RecruiterCandidates() {
                         <span key={index} />
                     ))}
                 </div>
-            ) : !data?.items.length ? (
+            ) : !rows.length ? (
                 <section className="candidate-empty">
-                    <h2>Chưa có ứng viên ứng tuyển</h2>
+                    <h2>{allJobs && across.hasNextPage ? "Chưa thấy hồ sơ trong các tin đã tải" : "Chưa có ứng viên ứng tuyển"}</h2>
                     <p>
                         {status
                             ? "Thử chọn trạng thái khác để xem thêm hồ sơ."
-                            : "Các hồ sơ gửi vào tin này sẽ xuất hiện tại đây."}
+                            : allJobs ? "Hồ sơ của các tin tuyển dụng sẽ xuất hiện tại đây." : "Các hồ sơ gửi vào tin này sẽ xuất hiện tại đây."}
                     </p>
                 </section>
             ) : (
@@ -389,13 +443,16 @@ export function RecruiterCandidates() {
                     className="job-applicants-results"
                 >
                     {aiAccess.allowed && matches.isError && <Alert variant="error" title="Không tải được điểm AI"><Button variant="outline" onClick={() => void matches.refetch()}>Thử lại</Button></Alert>}
-                    {data.items.map((item) => (
+                    {rows.map((item) => (
                         <ApplicantCard
                             item={item}
+                            selected={selectedIds.has(item.id)}
+                            atLimit={!available}
+                            onSelect={value => toggle([item], value)}
                             match={matches.data?.find(match => match.applicationId === item.id)}
                             matchLoading={matches.isPending}
                             matchError={matches.isError}
-                            showMatch={aiAccess.allowed}
+                            showMatch={!allJobs && aiAccess.allowed}
                             jobTitle={
                                 items.find((job) => job.id === jobId)?.title
                             }
@@ -405,6 +462,12 @@ export function RecruiterCandidates() {
                     ))}
                 </section>
             )}
+            {allJobs && across.hasNextPage && <div className="flex flex-wrap items-center justify-center gap-3">
+                {across.isFetchNextPageError && <p role="alert">Chưa tải được nhóm hồ sơ tiếp theo.</p>}
+                <Button variant="outline" loading={across.isFetchingNextPage} onClick={() => void across.fetchNextPage()}>
+                    {across.isFetchNextPageError ? "Thử lại" : "Tải thêm hồ sơ"}
+                </Button>
+            </div>}
             {activeCv && (
                 <JobApplicantCvDialog
                     item={activeCv}

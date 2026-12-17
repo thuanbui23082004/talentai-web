@@ -1,7 +1,7 @@
 import { apiClient } from "@/lib/api/client";
 import { toApiError } from "@/lib/api/errors";
 import type { components } from "@/lib/api/generated/schema";
-import type { MessagePage, Outgoing } from "../types";
+import type { BulkRequest, MessagePage, Outgoing } from "../types";
 
 function value<T>({ data, error, response }: { data?: T; error?: components["schemas"]["ApiError"]; response: Response }): T {
     if (!data) throw toApiError(response.status, error);
@@ -12,11 +12,15 @@ export async function listConversations(cursor?: string, signal?: AbortSignal) {
     return value(await apiClient.GET("/conversations", { params: { query: { cursor, limit: 50 } }, signal }));
 }
 
-export async function findConversation(applicationId: string) {
+export async function sendBulkMessages(body: BulkRequest) {
+    return value(await apiClient.POST("/conversations/bulk-messages", { body }));
+}
+
+export async function findConversation(candidateId: string, companyId?: string) {
     let cursor: string | undefined;
     do {
         const page = await listConversations(cursor);
-        const existing = page.items.find(c => c.applicationId === applicationId);
+        const existing = page.items.find(c => c.candidateId === candidateId && (!companyId || c.companyId === companyId));
         if (existing) return existing;
         if (!page.hasMore || !page.nextCursor || page.nextCursor === cursor) return;
         cursor = page.nextCursor;

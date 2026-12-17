@@ -19,7 +19,8 @@ export function CompanyModerationForm({ company, action, close, saved }: { compa
   const t = useTranslations('AdminCompanies'); const cache = useQueryClient(); const [reason, setReason] = useState<string | null>(!acceptsReason ? '' : null);
   const form = useForm<z.infer<typeof companyReasonSchema>>({ resolver: zodResolver(validation), mode: 'onChange', defaultValues: { reason: '' } });
   const mutation = useMutation({ mutationFn: (content: string) => moderateCompany(company.id, action, acceptsReason ? content : undefined, company.taxCode), onSuccess: result => {
-    cache.setQueryData(adminKeys.company(company.id), result);
+    // Suspend/restore return the public company fields, without the admin-only owner ID.
+    cache.setQueryData(adminKeys.company(company.id), { ...result, owner: result.owner ?? company.owner });
     saved();
     close();
     // Finish this action before refreshing other views. A later form may already be open.

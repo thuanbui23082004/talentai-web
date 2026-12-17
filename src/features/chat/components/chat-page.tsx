@@ -54,7 +54,7 @@ function ConversationList({ viewer, selected }: { viewer: Viewer; selected: stri
                             <strong className="truncate text-sm font-semibold">{person.name}</strong>
                             <time className="shrink-0 text-xs text-muted-foreground" dateTime={c.updatedAt}>{date === today ? formatTime(c.updatedAt) : date.slice(0, 5)}</time>
                         </div>
-                        <div className="truncate text-xs text-primary">{c.snapshot.jobTitle}</div>
+                        <div className="truncate text-xs text-primary">{c.contexts && c.contexts.length > 1 ? c.contexts.length + " đơn ứng tuyển" : c.snapshot.jobTitle}</div>
                         <div className="flex items-center gap-2 text-[13px]">
                             {c.status === "CLOSED" && <LockKeyhole className="size-3.5 shrink-0" aria-label="Đã đóng" />}
                             <span className={cn("flex-1 truncate", c.unreadCount ? "font-semibold" : "text-muted-foreground")}>

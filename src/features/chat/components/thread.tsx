@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { ArrowDown, ArrowLeft, ArrowUpRight, BriefcaseBusiness, CheckCheck, LockKeyhole } from "lucide-react";
 import { Avatar, Button } from "@/components/ui";
 import { useInterviewClock } from "@/features/interviews";
@@ -27,6 +28,8 @@ export function Thread({ viewer, id }: { viewer: Viewer; id: string }) {
     const viewport = useRef<HTMLDivElement>(null);
     const previousHeight = useRef(0);
     const [atBottom, setAtBottom] = useState(true);
+    const requested = useSearchParams().get("applicationId");
+    const [application, setApplication] = useState(requested);
     const [visible, setVisible] = useState(true);
     const { mutate, isPending, isError } = read;
 
@@ -76,7 +79,9 @@ export function Thread({ viewer, id }: { viewer: Viewer; id: string }) {
     const person = partner(c, viewer);
     const locked = lockedReason(c, viewer);
     const recruiter = viewer.role === "recruiter";
-    const target = recruiter ? `/recruiter/candidates/${c.applicationId}?from=job` : `/jobs/${c.jobId}`;
+    const selected = c.contexts?.find(job => job.applicationId === application) ?? c.contexts?.at(-1);
+    const target = recruiter ? `/recruiter/candidates/${selected?.applicationId ?? c.applicationId}?from=job`
+        : `/jobs/${selected?.jobId ?? c.jobId}`;
     const seen = c.partnerLastReadMessageId === last?.id;
 
     return <>
@@ -87,11 +92,17 @@ export function Thread({ viewer, id }: { viewer: Viewer; id: string }) {
             </span>
             <div className="min-w-0 flex-1">
                 <h2 className="truncate text-base font-semibold">{person.name}</h2>
-                <Link href={target} className="flex items-center gap-1 text-[13px] text-primary hover:underline">
-                    <BriefcaseBusiness className="size-3.5 shrink-0" /><span className="truncate">{c.snapshot.jobTitle}</span><ArrowUpRight className="size-3.5 shrink-0" />
-                </Link>
+                {c.contexts && c.contexts.length > 1 ?
+                    <select aria-label="Chọn hồ sơ ứng tuyển" className="max-w-full bg-card text-sm text-primary"
+                        value={selected?.applicationId} onChange={event => setApplication(event.target.value)}>
+                        {c.contexts.map((job, index) => <option key={job.applicationId} value={job.applicationId}>
+                            {index + 1}. {job.jobTitle || "Hồ sơ ứng tuyển"}
+                        </option>)}
+                    </select> : <Link href={target} className="flex items-center gap-1 text-[13px] text-primary hover:underline">
+                    <BriefcaseBusiness className="size-3.5 shrink-0" /><span className="truncate">{selected?.jobTitle || c.snapshot.jobTitle}</span><ArrowUpRight className="size-3.5 shrink-0" />
+                </Link>}
             </div>
-            <Link href={target} className="hidden rounded-xl border border-border px-4 py-2.5 text-sm font-medium hover:bg-secondary xl:block">{recruiter ? "Xem hồ sơ" : "Xem tin tuyển dụng"}</Link>
+            <Link href={target} className={cn("rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-secondary", !((c.contexts?.length ?? 0) > 1) && "hidden xl:block")}>{recruiter ? "Xem hồ sơ" : "Xem tin tuyển dụng"}</Link>
         </header>
         {(detail.isError || messages.isError) && <ChatError label="Chưa cập nhật được tin nhắn." retry={() => { void detail.refetch(); void messages.refetch(); }} />}
         <div className="relative min-h-0 flex-1">
@@ -106,7 +117,9 @@ export function Thread({ viewer, id }: { viewer: Viewer; id: string }) {
                 </div>}
                 {!items.length && <ChatEmpty title="Chưa có tin nhắn" hint="Nội dung trao đổi sẽ hiển thị tại đây." />}
                 {items.map((message, index) => {
-                    const own = message.senderId === viewer.id;
+                    const own = message.senderId === viewer.id ||
+                        (recruiter && message.type === "text" && message.senderId !== c.candidateId);
+                    const source = message.context;
                     const date = formatDate(message.createdAt);
                     const newDay = !index || date !== formatDate(items[index - 1].createdAt);
                     const system = message.type === "system";
@@ -117,13 +130,27 @@ export function Thread({ viewer, id }: { viewer: Viewer; id: string }) {
                             <div className="my-4 text-center text-xs text-muted-foreground [overflow-wrap:anywhere]">
                                 {message.interview ? interviewEventLabel(message.interview) : message.content}
                             </div>
-                            {card && <InterviewCard item={card} viewer={viewer} conversation={c} now={now} createdAt={message.createdAt} />}
+                            {card && <InterviewCard item={card} viewer={viewer} conversation={source ? {
+                                ...c, applicationId: source.applicationId, jobId: source.jobId,
+                                snapshot: { ...c.snapshot, jobTitle: source.jobTitle },
+                            } : c} now={now} createdAt={message.createdAt} />}
                         </> :
                             <div className={cn("flex items-start gap-2", own && "justify-end")}>
                                 {!own && <Avatar {...person} size="sm" className="hidden sm:inline-flex" />}
                                 <div className="max-w-[87%] sm:max-w-[76%]">
+                                    {source?.jobTitle && (c.contexts?.length ?? 0) > 1 &&
+                                        <p className="mb-1 text-xs text-muted-foreground">{source.jobTitle}</p>}
                                     <div className={cn("rounded-2xl px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]",
                                         own ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-tl-sm border border-border/60 bg-card text-foreground shadow-xs")}>{message.content}</div>
+                                    {message.attachedJob && <Link prefetch={false} href={`/jobs/${message.attachedJob.jobId}`}
+                                        className="mt-1 flex items-center gap-2 rounded-xl border border-border bg-card p-3 text-sm text-primary hover:bg-secondary">
+                                        <BriefcaseBusiness className="size-4 shrink-0" />
+                                        <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                                            <span className="block text-xs text-muted-foreground">Tin tuyển dụng đính kèm</span>
+                                            {message.attachedJob.title}
+                                        </span>
+                                        <ArrowUpRight className="size-4 shrink-0" />
+                                    </Link>}
                                     <div className={cn("mt-1 flex items-center gap-1.5 px-1 text-xs text-muted-foreground", own && "justify-end")}>
                                         <time dateTime={message.createdAt}>{formatTime(message.createdAt)}</time>
                                         {own && message.id === last?.id && (seen ? <><CheckCheck className="size-4 text-primary" />Đã xem</> : "Đã gửi")}

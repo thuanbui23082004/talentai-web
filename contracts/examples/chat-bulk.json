@@ -1,0 +1,43 @@
+{
+  "request": {
+    "clientRequestId": "00000000-0000-4000-9000-000000000800",
+    "applicationIds": [
+      "00000000-0000-4000-9000-000000000001",
+      "00000000-0000-4000-9000-000000000002",
+      "00000000-0000-4000-9000-000000000003",
+      "00000000-0000-4000-9000-000000000004"
+    ],
+    "content": "Chào {{candidateName}}, bạn có muốn tìm hiểu thêm về vị trí này không?",
+    "attachedJobId": "00000000-0000-4000-8000-000000000201"
+  },
+  "result": {
+    "clientRequestId": "00000000-0000-4000-9000-000000000800",
+    "totalApplications": 4,
+    "totalCandidates": 2,
+    "duplicatesRemoved": 1,
+    "successCount": 1,
+    "failedCount": 2,
+    "results": [
+      {
+        "applicationId": "00000000-0000-4000-9000-000000000003",
+        "status": "FAILED",
+        "candidateId": null,
+        "reason": "APPLICATION_NOT_FOUND"
+      },
+      {
+        "applicationId": "00000000-0000-4000-9000-000000000001",
+        "candidateId": "00000000-0000-4000-a000-000000000001",
+        "conversationId": "chat-1",
+        "messageId": "message-1",
+        "status": "SENT",
+        "reason": null
+      },
+      {
+        "applicationId": "00000000-0000-4000-9000-000000000004",
+        "candidateId": "00000000-0000-4000-a000-000000000003",
+        "status": "FAILED",
+        "reason": "CHAT_BLOCKED"
+      }
+    ]
+  }
+}

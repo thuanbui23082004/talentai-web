@@ -18,7 +18,8 @@ type Update = components["schemas"]["ChatInterviewUpdate"];
 
 export function publishMockInterview(item: Interview, eventType: Update["eventType"], actor: string) {
     if (item.invitationStatus === "draft") return;
-    const thread = store.threads.find(({ conversation: c }) => c.applicationId === item.applicationId &&
+    const thread = store.threads.find(({ conversation: c }) => (c.applicationId === item.applicationId ||
+        c.contexts?.some(job => job.applicationId === item.applicationId)) &&
         c.candidateId === item.candidate?.id && c.companyId === item.company?.id);
     if (!thread) return;
     const { conversation: c, messages, read } = thread;
@@ -37,6 +38,7 @@ export function publishMockInterview(item: Interview, eventType: Update["eventTy
     messages.push({
         id: randomUUID(), conversationId: c.id, clientMessageId, senderId: "system", type: "system", content,
         createdAt: new Date(Math.max(Date.parse(mockInterviewNow()), Date.parse(messages.at(-1)?.createdAt ?? c.createdAt) + 1)).toISOString(),
+        context: c.contexts?.find(job => job.applicationId === item.applicationId),
         interview: { interviewId: id, version, invitationRevision, eventType, status, startTime, endTime, timezone, mode, location, meetingUrl, round },
     });
     read.set(actor, (read.get(actor) ?? 0) + 1);
@@ -56,9 +58,9 @@ export function subscribeChat(id: string, callback: () => void) {
 function view({ conversation: c, messages, read }: Thread, userId: string): components["schemas"]["ConversationResponse"] {
     const partner = userId === c.candidateId ? c.recruiterId : c.candidateId;
     const last = messages.at(-1);
-    const status = mockApplicationStatus(c.applicationId);
+    const withdrawn = (c.contexts ?? [c]).every(job => mockApplicationStatus(job.applicationId) === "withdrawn");
     return {
-        ...c, status: status === "withdrawn" || status === "rejected" ? "CLOSED" : c.status,
+        ...c, viewerId: userId, status: withdrawn ? "CLOSED" : c.status,
         updatedAt: last?.createdAt ?? c.createdAt, partnerOnline: store.listeners.has(partner),
         lastMessage: last && { id: last.id, senderId: last.senderId, preview: last.content.slice(0, 120), createdAt: last.createdAt },
         unreadCount: messages.length - (read.get(userId) ?? 0),
@@ -79,14 +81,21 @@ async function start(user: User, applicationId: string) {
     const response = await mockJobApplicationDetail(user, applicationId, "detail");
     if (!response.ok) return response;
     const app: components["schemas"]["JobApplicant"] = await response.json();
-    if (["rejected", "withdrawn"].includes(app.status)) return apiError(400, "APPLICATION_CLOSED", "Hồ sơ đã đóng.");
+    if (app.status === "withdrawn") return apiError(400, "APPLICATION_CLOSED", "Hồ sơ đã đóng.");
     const job = getRecruiterMockStore().jobs.find(j => j.id === app.jobId)!;
-    const existing = store.threads.find(t => t.conversation.applicationId === applicationId);
-    if (existing) return existing;
+    const source = { applicationId, jobId: job.id, jobTitle: job.title };
+    const existing = store.threads.find(t => t.conversation.companyId === job.company.id &&
+        t.conversation.candidateId === app.applicantId && t.conversation.recruiterId === user.id);
+    if (existing) {
+        const c = existing.conversation;
+        c.contexts ??= [{ applicationId: c.applicationId, jobId: c.jobId, jobTitle: c.snapshot.jobTitle }];
+        if (!c.contexts.some(ctx => ctx.applicationId === applicationId)) c.contexts.push(source);
+        return existing;
+    }
     const now = new Date().toISOString();
     const thread: Thread = {
         conversation: {
-            id: randomUUID(), applicationId, candidateId: app.applicantId, recruiterId: user.id,
+            id: randomUUID(), applicationId, contexts: [source], candidateId: app.applicantId, recruiterId: user.id,
             companyId: job.company.id, jobId: job.id, status: "PENDING_REPLY", blockedByCandidate: false,
             snapshot: { companyName: job.company.name, jobTitle: job.title, candidateName: app.fullName || "Ứng viên" },
             pendingReplyRemaining: 3, partnerOnline: false, unreadCount: 0,
@@ -98,10 +107,70 @@ async function start(user: User, applicationId: string) {
     return thread;
 }
 
+type Batch = components["schemas"]["BulkMessageRequest"];
+type BatchResult = components["schemas"]["BulkMessageResult"];
+const batches = new Map<string, { payload: string; result: Promise<BatchResult> }>();
+
+async function submitBatch(user: User, body: Batch, attachedJob?: { jobId: string; title: string }): Promise<BatchResult> {
+    const results: BatchResult["results"] = [];
+    const groups = new Map<string, components["schemas"]["JobApplicant"][]>();
+    for (const applicationId of new Set(body.applicationIds)) {
+        const response = await mockJobApplicationDetail(user, applicationId, "detail");
+        if (!response.ok) {
+            results.push({ applicationId, status: "FAILED", reason: "APPLICATION_NOT_FOUND" });
+            continue;
+        }
+        const app: components["schemas"]["JobApplicant"] = await response.json();
+        groups.set(app.applicantId, [...groups.get(app.applicantId) ?? [], app]);
+    }
+    for (const [candidateId, apps] of groups) {
+        const eligible = apps.filter(app => app.status !== "withdrawn");
+        const applicationId = (eligible[0] ?? apps[0]).id;
+        const content = body.content.replaceAll("{{candidateName}}", () => eligible[0]?.fullName || "bạn");
+        const result = content.length > 2000 ? apiError(400, "MESSAGE_TOO_LONG", "Tin nhắn quá dài.") :
+            await resolveChat(user, { action: "start", body: { applicationId, content, clientMessageId: randomUUID() } }, null);
+        const data = await result.json();
+        if (!result.ok) {
+            results.push({ applicationId, candidateId, status: "FAILED", reason: data.error.code });
+            continue;
+        }
+        const conversationId = data.conversation.id;
+        const message = store.threads.find(t => t.conversation.id === conversationId)?.messages.find(m => m.id === data.message.id);
+        if (message && attachedJob) message.attachedJob = attachedJob;
+        for (const app of eligible.slice(1)) await start(user, app.id);
+        results.push({ applicationId, candidateId, status: "SENT", conversationId, messageId: data.message.id });
+    }
+    const totalApplications = body.applicationIds.length;
+    const successCount = results.filter(row => row.status === "SENT").length;
+    return { clientRequestId: body.clientRequestId, totalApplications, totalCandidates: groups.size,
+        duplicatesRemoved: totalApplications - results.length, successCount, failedCount: results.length - successCount, results };
+}
+
+async function mockBulk(user: User, body: Batch) {
+    const key = user.id + ":" + body.clientRequestId;
+    const payload = JSON.stringify(body);
+    const previous = batches.get(key);
+    if (previous) return previous.payload === payload ? ok(await previous.result)
+        : apiError(409, "BULK_REQUEST_CONFLICT", "Mã đợt gửi đã được sử dụng.");
+    const workspace = getRecruiterMockStore();
+    const companyId = workspace.workspaces.get(user.id)?.companyId ?? user.companyId;
+    const job = workspace.jobs.find(job => job.id === body.attachedJobId && job.company.id === companyId &&
+        job.status === "open" && (!job.applicationDeadline || Date.parse(job.applicationDeadline) > Date.now()));
+    if (body.attachedJobId && !job) return apiError(400, "INVALID_JOB_ATTACHMENT", "Tin không hợp lệ.");
+    const result = submitBatch(user, body, job && { jobId: job.id, title: job.title });
+    batches.set(key, { payload, result });
+    return ok(await result);
+}
+
 export async function mockChat(user: User, input: ChatRequest, scenario: string | null) {
     await new Promise(resolve => setTimeout(resolve, scenario === "slow" ? 1800 : 200));
     if (scenario === "error") return apiError(503, "SERVICE_UNAVAILABLE", "Dịch vụ tạm thời gián đoạn.");
     if (scenario === "forbidden") return apiError(403, "FORBIDDEN", "Không có quyền truy cập.");
+    if (input.action === "bulk") return mockBulk(user, input.body);
+    return resolveChat(user, input, scenario);
+}
+
+async function resolveChat(user: User, input: Exclude<ChatRequest, { action: "bulk" }>, scenario: string | null) {
     const mine = store.threads.filter(({ conversation: c }) =>
         user.id === (user.role === "candidate" ? c.candidateId : c.recruiterId));
     if (input.action === "list" || input.action === "unread") {
@@ -146,6 +215,7 @@ export async function mockChat(user: User, input: ChatRequest, scenario: string 
         c.pendingReplyRemaining = c.status === "ACTIVE" ? 3 : c.pendingReplyRemaining - 1;
         sent = { clientMessageId: input.body.clientMessageId, content: input.body.content, id: randomUUID(),
             conversationId: c.id, senderId: user.id, type: "text", createdAt: new Date().toISOString() };
+        if (input.action === "start") sent.context = c.contexts?.find(job => job.applicationId === input.body.applicationId);
         messages.push(sent);
         read.set(user.id, messages.length);
         notify();

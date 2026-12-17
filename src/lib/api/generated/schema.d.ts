@@ -3062,8 +3062,25 @@ export interface paths {
         /** List the authenticated user's chat inbox (cursor-paginated by updatedAt DESC) */
         get: operations["listConversations"];
         put?: never;
-        /** Recruiter opens (or retrieves idempotently) a conversation for an application and sends the initial message */
+        /** Send with application context in the shared company and candidate conversation */
         post: operations["startConversation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/bulk-messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send one private message per candidate from up to 50 applications */
+        post: operations["sendBulkMessages"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4860,7 +4877,51 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        BulkMessageRequest: {
+            /**
+             * Format: uuid
+             * @description Reuse with identical payload on retry for up to seven days.
+             */
+            clientRequestId: string;
+            applicationIds: string[];
+            /** @description {{candidateName}} is replaced for each recipient. */
+            content: string;
+            /** Format: uuid */
+            attachedJobId?: string;
+        };
+        BulkMessageResult: {
+            /** Format: uuid */
+            clientRequestId: string;
+            totalApplications: number;
+            /** @description Verified candidates only */
+            totalCandidates: number;
+            duplicatesRemoved: number;
+            successCount: number;
+            /** @description Includes unverified applications */
+            failedCount: number;
+            results: {
+                /** Format: uuid */
+                applicationId: string;
+                /** Format: uuid */
+                candidateId?: string | null;
+                conversationId?: string | null;
+                messageId?: string | null;
+                /** @enum {string} */
+                status: "SENT" | "FAILED";
+                reason?: string | null;
+            }[];
+        };
+        ChatJobContext: {
+            /** Format: uuid */
+            applicationId: string;
+            /** Format: uuid */
+            jobId: string;
+            jobTitle: string;
+        };
         ConversationResponse: {
+            /** Format: uuid */
+            viewerId?: string;
+            contexts?: components["schemas"]["ChatJobContext"][];
             id: string;
             /** Format: uuid */
             applicationId: string;
@@ -4919,6 +4980,12 @@ export interface components {
             round?: string | null;
         };
         ChatMessageResponse: {
+            attachedJob?: {
+                /** Format: uuid */
+                jobId: string;
+                title: string;
+            };
+            context?: components["schemas"]["ChatJobContext"];
             id: string;
             conversationId: string;
             senderId: string;
@@ -5377,7 +5444,7 @@ export interface components {
          *     | Danh mục | CATALOG_ITEM_IN_USE |
          * @enum {string}
          */
-        ErrorCode: "VALIDATION_FAILED" | "CHAT_AWAITING_CANDIDATE_REPLY" | "CHAT_BLOCKED" | "CHAT_RATE_LIMITED" | "CONVERSATION_CLOSED" | "APPLICATION_CLOSED" | "MESSAGE_TOO_LONG" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "RATE_LIMITED" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "CSRF_TOKEN_INVALID" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR" | "PAYMENT_GATEWAY_ERROR" | "EMAIL_ALREADY_EXISTS" | "INVALID_CREDENTIALS" | "AUTH_ROLE_MISMATCH" | "ACCOUNT_LOCKED" | "SELF_ACTION_FORBIDDEN" | "LAST_ADMIN_FORBIDDEN" | "ACCOUNT_ALREADY_DELETED" | "SESSION_EXPIRED" | "INVALID_RESET_TOKEN" | "CURRENT_PASSWORD_INCORRECT" | "CV_INVALID_FORMAT" | "CV_FILE_TOO_LARGE" | "CV_UNREADABLE" | "CV_IN_USE" | "CV_NOT_FOUND" | "CV_DOCUMENT_NOT_FOUND" | "CV_VERSION_CONFLICT" | "CV_REQUEST_KEY_REUSED" | "CV_SCHEMA_UNSUPPORTED" | "CV_TEMPLATE_UNSUPPORTED" | "CV_TEMPLATE_IMMUTABLE" | "CV_LOCALE_UNSUPPORTED" | "CV_ASSET_INVALID" | "CV_PDF_UNAVAILABLE" | "PROFILE_INCOMPLETE" | "JOB_NOT_FOUND" | "JD_INSUFFICIENT" | "AI_ANALYSIS_FAILED" | "AI_TASK_NOT_READY" | "JOB_CLOSED" | "JOB_NOT_OPEN" | "ALREADY_APPLIED" | "APPLICATION_NOT_WITHDRAWABLE" | "INVALID_STATUS_TRANSITION" | "COMPANY_REQUIRED" | "COMPANY_NOT_VERIFIED" | "INTERVIEW_TIME_CONFLICT" | "STALE_VERSION" | "STALE_INVITATION" | "INTERVIEW_RESPONSE_CLOSED" | "INVALID_INTERVIEW_STATE" | "INTERVIEW_NOT_FINISHED" | "CANDIDATE_EMAIL_MISSING" | "INVALID_APPLICATION_STATUS" | "IDEMPOTENCY_KEY_REUSED" | "INTERVIEW_ALREADY_RESPONDED" | "CATALOG_ITEM_IN_USE" | "CASSO_LOOKUP_FAILED" | "CASSO_INDUSTRY_LOOKUP_FAILED" | "CASSO_HOUSEHOLD_LOOKUP_FAILED";
+        ErrorCode: "VALIDATION_FAILED" | "CHAT_AWAITING_CANDIDATE_REPLY" | "CHAT_BLOCKED" | "CHAT_FORBIDDEN" | "BULK_REQUEST_CONFLICT" | "BULK_REQUEST_IN_PROGRESS" | "INVALID_JOB_ATTACHMENT" | "CHAT_RATE_LIMITED" | "CONVERSATION_CLOSED" | "APPLICATION_CLOSED" | "MESSAGE_TOO_LONG" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "RATE_LIMITED" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "CSRF_TOKEN_INVALID" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR" | "PAYMENT_GATEWAY_ERROR" | "EMAIL_ALREADY_EXISTS" | "INVALID_CREDENTIALS" | "AUTH_ROLE_MISMATCH" | "ACCOUNT_LOCKED" | "SELF_ACTION_FORBIDDEN" | "LAST_ADMIN_FORBIDDEN" | "ACCOUNT_ALREADY_DELETED" | "SESSION_EXPIRED" | "INVALID_RESET_TOKEN" | "CURRENT_PASSWORD_INCORRECT" | "CV_INVALID_FORMAT" | "CV_FILE_TOO_LARGE" | "CV_UNREADABLE" | "CV_IN_USE" | "CV_NOT_FOUND" | "CV_DOCUMENT_NOT_FOUND" | "CV_VERSION_CONFLICT" | "CV_REQUEST_KEY_REUSED" | "CV_SCHEMA_UNSUPPORTED" | "CV_TEMPLATE_UNSUPPORTED" | "CV_TEMPLATE_IMMUTABLE" | "CV_LOCALE_UNSUPPORTED" | "CV_ASSET_INVALID" | "CV_PDF_UNAVAILABLE" | "PROFILE_INCOMPLETE" | "JOB_NOT_FOUND" | "JD_INSUFFICIENT" | "AI_ANALYSIS_FAILED" | "AI_TASK_NOT_READY" | "JOB_CLOSED" | "JOB_NOT_OPEN" | "ALREADY_APPLIED" | "APPLICATION_NOT_WITHDRAWABLE" | "INVALID_STATUS_TRANSITION" | "COMPANY_REQUIRED" | "COMPANY_NOT_VERIFIED" | "INTERVIEW_TIME_CONFLICT" | "STALE_VERSION" | "STALE_INVITATION" | "INTERVIEW_RESPONSE_CLOSED" | "INVALID_INTERVIEW_STATE" | "INTERVIEW_NOT_FINISHED" | "CANDIDATE_EMAIL_MISSING" | "INVALID_APPLICATION_STATUS" | "IDEMPOTENCY_KEY_REUSED" | "INTERVIEW_ALREADY_RESPONDED" | "CATALOG_ITEM_IN_USE" | "CASSO_LOOKUP_FAILED" | "CASSO_INDUSTRY_LOOKUP_FAILED" | "CASSO_HOUSEHOLD_LOOKUP_FAILED";
         /** Format: uuid */
         Id: string;
         FieldError: {
@@ -14917,6 +14984,36 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    sendBulkMessages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description Per-candidate deliveries and individual application lookup failures */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkMessageResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
             429: components["responses"]["TooManyRequests"];
             503: components["responses"]["ServiceUnavailable"];
         };

@@ -9,7 +9,12 @@ import { readRequestIdentity } from '@/server/bff/auth/session';
 import { apiError } from '@/server/bff/responses';
 
 const id = z.uuid();
+const ownerResponse = z.object({
+  success: z.literal(true),
+  data: z.object({ id, displayName: z.string().nullish(), email: z.email().nullish() }),
+});
 const company = z.object({
+  ownerUserId: id.nullish(),
   id, name: z.string(), status: z.enum(['ACTIVE','SUSPENDED']).optional(), suspendedAt: z.string().nullish(), verificationStatus: z.enum(['UNVERIFIED', 'PENDING', 'VERIFIED', 'REJECTED']),
   createdAt: z.string(), updatedAt: z.string().nullish(), taxCode: z.string().nullish(),
   description: z.string().nullish(), address: z.string().nullish(), contactEmail: z.string().nullish(),
@@ -33,6 +38,7 @@ const error = (status: number) => apiError(status === 400 ? 422 : [401, 403, 404
 
 function mapCompany(raw: z.infer<typeof company>, files?: z.infer<typeof document>[]) {
   return {
+    owner: raw.ownerUserId ? { id: raw.ownerUserId } : undefined,
     id: raw.id, name: raw.name, verificationStatus: raw.status === 'SUSPENDED' ? 'suspended' : raw.verificationStatus.toLowerCase(), createdAt: raw.createdAt,
     updatedAt: raw.updatedAt ?? undefined, taxCode: raw.taxCode ?? undefined, description: raw.description ?? undefined,
     address: raw.address ?? undefined, city: raw.location?.name, contactEmail: raw.contactEmail ?? undefined,
@@ -117,7 +123,16 @@ export async function handleAdminCompanyVerification(request: Request, baseUrl: 
     async function details(target: string, confirmed?: z.infer<typeof company>) {
       const [record, files] = await Promise.all([confirmed ? Promise.resolve(confirmed) : findCompany(target), getDocuments(target)]);
       const optional = async <T,>(load: () => Promise<T>) => { try { return await load(); } catch (failure) { if (failure instanceof Response && [401,403].includes(failure.status)) throw failure; return undefined; } };
-      const [count, history] = await Promise.all([
+      // Resolve the admin-only identity on detail only, never once per table row.
+      const [owner, count, history] = await Promise.all([
+        optional(async () => {
+          if (!record.ownerUserId) return;
+          const response = await call(`admin/users/${record.ownerUserId}`);
+          if (!response.ok) throw error(response.status);
+          const { data } = ownerResponse.parse(await response.json());
+          if (data.id !== record.ownerUserId) return;
+          return { id: data.id, fullName: data.displayName?.trim() || undefined, email: data.email ?? undefined };
+        }),
         optional(async () => {
           const response = await call(`admin/jobs?companyId=${encodeURIComponent(target)}&page=0&size=1`);
           if (!response.ok) throw error(response.status);
@@ -136,7 +151,8 @@ export async function handleAdminCompanyVerification(request: Request, baseUrl: 
           throw error(503);
         }),
       ]);
-      return {...mapCompany(record,files), jobCount: count, jobCountAvailable: count !== undefined, history, historyAvailable: history !== undefined};
+      const mapped = mapCompany(record, files);
+      return {...mapped, owner: owner ?? mapped.owner, jobCount: count, jobCountAvailable: count !== undefined, history, historyAvailable: history !== undefined};
     }
     if (request.method === 'GET' && !action && !documentId) return reply(await details(companyId));
     if (request.method === 'GET' && action === 'tax-lookup') {
@@ -198,7 +214,7 @@ export async function handleAdminCompanyVerification(request: Request, baseUrl: 
       if (!upstream.ok) return error(upstream.status);
       const result = z.object({ data: company }).parse(await upstream.json()).data;
       if (result.id !== companyId || result.verificationStatus !== (action === 'verify' ? 'VERIFIED' : 'REJECTED')) return error(503);
-      return reply(await details(companyId, result));
+      return reply(await details(companyId, { ...result, ownerUserId: result.ownerUserId ?? found.ownerUserId }));
     }
     return apiError(405, 'BAD_REQUEST', 'Thao tác không được hỗ trợ.');
   } catch (failure) {

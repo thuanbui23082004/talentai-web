@@ -20,7 +20,7 @@ import { LoadingState } from "@/components/shared/loading-state";
 import { isCareerSection } from "../career-mapping";
 import type { AuthUser } from "@/features/auth";
 import type { ProfileEditorSection } from "../schemas/profile-editor";
-import { FixedRecommendedJobs } from "./fixed-recommended-jobs";
+import { HotJobsSidebar } from "@/features/jobs";
 import { ProfileAction } from "./profile-action";
 import {
     ProfileDraftProvider,
@@ -213,7 +213,7 @@ function CandidateProfileContent({ user }: { user: AuthUser }) {
                         icon={<BookOpen />}
                     />
                 </div>
-                <FixedRecommendedJobs />
+                <HotJobsSidebar />
             </div>
         </div>
     );

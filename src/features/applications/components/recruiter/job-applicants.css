@@ -151,6 +151,22 @@
     background: var(--recruiter-surface);
     box-shadow: 0 4px 16px var(--recruiter-shadow);
 }
+.applicant-bulk-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    padding: 14px 18px;
+    background: var(--recruiter-surface);
+    border: 1px solid var(--recruiter-border);
+    border-radius: 16px;
+}
+.applicant-bulk-bar > div { min-width: min(100%, 280px); }
+.applicant-bulk-bar strong { color: var(--recruiter-primary); }
+.job-applicant-card[data-selected="true"] {
+    border-color: var(--recruiter-primary);
+    box-shadow: inset 0 0 0 1px var(--recruiter-primary);
+}
 .job-applicant-card:hover {
     border-color: var(--recruiter-primary);
 }
@@ -165,7 +181,7 @@
     outline-offset: -3px;
 }
 .job-applicant-card-intro {
-    padding: 22px;
+    padding: 22px 48px 22px 22px;
     display: grid;
     gap: 20px;
 }
@@ -342,7 +358,7 @@
         flex-wrap: wrap;
     }
     .job-applicant-card-intro {
-        padding: 20px;
+        padding: 20px 48px 20px 20px;
     }
     .job-applicants-page .candidate-view-toggle > button {
         min-height: 40px;

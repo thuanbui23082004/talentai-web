@@ -5,7 +5,10 @@ import { connectSocket, socketUrl } from "@/server/bff/realtime/stomp-connection
 import { csrfTokenFor } from "@/server/bff/auth/cookies";
 import { chatFixtures } from "@/mocks/fixtures/chat";
 import { lockedReason, partner, sendError } from "@/features/chat/presentation";
-import { syncMessages } from "@/features/chat/services/chat";
+import bulk from "../../contracts/examples/chat-bulk.json";
+import { deliveryReason, groupRecipients, templates } from "@/features/chat/bulk-messaging";
+import { bulkBody, bulkResult } from "@/lib/api/chat-schemas";
+import { findConversation, syncMessages } from "@/features/chat/services/chat";
 import { apiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { chatDestination } from "@/features/notifications/destination";
@@ -194,4 +197,86 @@ it("identifies each partner, enforces read-only and pending states, validates te
     const item = { id: "test", title: "Tin nhắn", isRead: false, type: "chat_message" as const, createdAt: c.createdAt };
     expect(chatDestination({ ...item, data: { conversationId: c.id } }, "candidate")).toBe("/candidate/messages?id=chat-1");
     expect(chatDestination({ ...item, data: { conversationId: "../admin" } }, "recruiter")).toBe("/recruiter/messages");
+});
+
+it("accepts a second application in the same company conversation and preserves its source", async () => {
+    const context = { applicationId: crypto.randomUUID(), jobId: crypto.randomUUID(), jobTitle: "Java Backend" };
+    const body = { applicationId: context.applicationId, clientMessageId: "second", content: "Chào bạn" };
+    network({
+        conversation: { ...sample, contexts: [...sample.contexts, context], viewerId: recruiter.id },
+        message: { ...body, id: "second", conversationId: sample.id, type: "text", context,
+            senderId: recruiter.id, createdAt: sample.createdAt },
+    }, "RECRUITER", 201);
+    const response = await handleChat(request("", "POST", body), gateway);
+    expect(response.status).toBe(201);
+    expect((await response.json()).message.context).toEqual(context);
+    const mismatch = await handleChat(request("", "POST", { ...body, applicationId: sample.applicationId }), gateway);
+    expect(mismatch.ok).toBe(false);
+});
+
+it("groups ten applications into seven user accounts, including rejected applications and excluding withdrawn ones", () => {
+    const rows = Array.from({ length: 10 }, (_, i) => ({
+        id: String(i), applicantId: String(i % 7), fullName: "Cùng tên", jobTitle: "Vị trí " + i, status: "rejected" as const,
+    }));
+    const groups = groupRecipients([...rows, rows[0], { ...rows[1], id: "extra", applicantId: "extra", status: "withdrawn" }]);
+    expect(groups.size).toBe(7);
+    expect(groups.get("0")?.map(a => a.id)).toEqual(["0", "7"]);
+    expect(groupRecipients(rows.filter(row => row.applicantId !== "0")).size).toBe(6);
+    expect(templates.every(t => t.content.includes("{{candidateName}}") && messageContent.safeParse(t.content).success)).toBe(true);
+});
+
+it("finds the shared conversation by user and company even before a new application is linked", async () => {
+    const thread = chatFixtures()[0].conversation;
+    const page = { items: [thread], hasMore: false };
+    const get = vi.spyOn(apiClient, "GET").mockResolvedValueOnce({
+        data: { items: [{ ...thread, companyId: crypto.randomUUID() }], hasMore: true, nextCursor: "next" }, response: new Response(),
+    }).mockResolvedValueOnce({ data: page, response: new Response() });
+    expect(await findConversation(thread.candidateId, thread.companyId)).toEqual(thread);
+    expect(get).toHaveBeenCalledTimes(2);
+});
+
+it("forwards the complete selection once and keeps per-application lookup errors separate from verified deliveries", async () => {
+    const fetch = network(bulk.result);
+    const response = await handleChat(request("/bulk-messages", "POST", bulk.request), gateway);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(bulk.result);
+    const calls = fetch.mock.calls.filter(([url]) => String(url).endsWith("/conversations/bulk-messages"));
+    expect(calls).toHaveLength(1);
+    expect(JSON.parse(String(calls[0][1]?.body))).toEqual(bulk.request);
+    expect(deliveryReason("CHAT_BLOCKED")).toContain("chặn");
+    expect(deliveryReason("CHAT_AWAITING_CANDIDATE_REPLY")).toContain("giới hạn");
+    expect(deliveryReason("PRIVATE_BACKEND_DETAIL")).not.toContain("PRIVATE");
+});
+
+it("checks the limit, CSRF, role and membership of bulk results", async () => {
+    const fetch = network(null);
+    for (const bad of [{ applicationIds: [] }, { content: " " }, { attachedJobId: "../jobs" },
+        { applicationIds: Array(51).fill(sample.applicationId) }, { candidateId: sample.candidateId }]) {
+        expect((await handleChat(request("/bulk-messages", "POST", { ...bulk.request, ...bad }), gateway)).status).toBe(400);
+    }
+    expect((await handleChat(request("/bulk-messages", "POST", bulk.request, false), gateway)).status).toBe(403);
+    expect(fetch.mock.calls.every(([url]) => String(url).endsWith("/auth/me"))).toBe(true);
+    fetch.mockRestore();
+    network(null, "CANDIDATE");
+    expect((await handleChat(request("/bulk-messages", "POST", bulk.request), gateway)).status).toBe(403);
+    const schema = bulkResult(bulkBody.parse(bulk.request));
+    for (const invalid of [{ clientRequestId: crypto.randomUUID() }, { successCount: 2 }, { totalCandidates: 3 },
+        { results: bulk.result.results.map(row => ({ ...row, applicationId: crypto.randomUUID() })) }]) {
+        expect(schema.safeParse({ ...bulk.result, ...invalid }).success).toBe(false);
+    }
+});
+
+it.each([[409, "BULK_REQUEST_IN_PROGRESS"], [409, "BULK_REQUEST_CONFLICT"], [400, "INVALID_JOB_ATTACHMENT"],
+    [429, "CHAT_RATE_LIMITED"]] as const)("preserves bulk response %i %s", async (status, code) => {
+    network({ error: { code, message: "private" } }, "RECRUITER", status);
+    const response = await handleChat(request("/bulk-messages", "POST", bulk.request), gateway);
+    expect(response.status).toBe(status);
+    expect((await response.json()).error.code).toBe(code);
+});
+
+it("preserves a public job attachment independently of the application context", () => {
+    const attachedJob = { jobId: crypto.randomUUID(), title: "Vị trí mới" };
+    const row = message.parse({ ...invitation, context: sample.contexts[0], attachedJob });
+    expect(row.attachedJob).toEqual(attachedJob);
+    expect(row.context?.jobId).not.toEqual(attachedJob.jobId);
 });

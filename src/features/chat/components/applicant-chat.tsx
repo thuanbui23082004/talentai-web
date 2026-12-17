@@ -9,17 +9,22 @@ import { Button, Modal, ModalContent } from "@/components/ui";
 import { findConversation, startConversation } from "../services/chat";
 import { Composer } from "./composer";
 
-export function ApplicantChat({ applicationId, name, job, status }: {
-    applicationId: string; name: string; job: string; status: string;
+export function ApplicantChat({ applicationId, candidateId, name, job, status }: {
+    applicationId: string; candidateId: string; name: string; job: string; status: string;
 }) {
     const { user } = useSession();
     const router = useRouter();
     const [open, setOpen] = useState(false);
-    const closed = status === "withdrawn" || status === "rejected";
-    const navigate = (id: string) => router.push(`/recruiter/messages?id=${encodeURIComponent(id)}`);
+    const closed = status === "withdrawn";
+    const navigate = (id: string) => router.push(`/recruiter/messages?id=${encodeURIComponent(id)}&applicationId=${encodeURIComponent(applicationId)}`);
     const lookup = useMutation({
-        mutationFn: () => findConversation(applicationId),
-        onSuccess: existing => existing ? navigate(existing.id) : setOpen(true),
+        mutationFn: () => findConversation(candidateId, user?.companyId),
+        onSuccess: existing => {
+            const linked = existing?.applicationId === applicationId ||
+                existing?.contexts?.some(job => job.applicationId === applicationId);
+            if (existing && (linked || closed || existing.blockedByCandidate)) navigate(existing.id);
+            else setOpen(true);
+        },
     });
     if (user?.role !== "recruiter") return null;
     return <>
@@ -29,8 +34,12 @@ export function ApplicantChat({ applicationId, name, job, status }: {
         {lookup.isError && <p role="alert" className="mt-2 text-xs text-destructive">Chưa tải được hội thoại. Vui lòng thử lại.</p>}
         <Modal open={open} onOpenChange={setOpen}>
             <ModalContent title={`Tin nhắn với ${name}`} description={job}>
+                {lookup.data && <div className="mb-4 space-y-2 text-sm">
+                    <p>Tin nhắn về vị trí này sẽ được thêm vào hội thoại chung với ứng viên.</p>
+                    <Button variant="outline" size="sm" onClick={() => navigate(lookup.data!.id)}>Xem hội thoại chung</Button>
+                </div>}
                 {closed ? <p>Hồ sơ đã đóng và chưa có hội thoại.</p> :
-                    <Composer user={user.id} hint="Bạn có thể gửi tối đa 3 tin trước khi ứng viên trả lời."
+                    <Composer user={user.id} hint={lookup.data ? undefined : "Bạn có thể gửi tối đa 3 tin trước khi ứng viên trả lời."}
                         send={async message => {
                             const { conversation } = await startConversation(applicationId, message);
                             setOpen(false);

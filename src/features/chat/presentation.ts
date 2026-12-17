@@ -23,6 +23,7 @@ export function sendError(error: unknown) {
             case "CHAT_BLOCKED": return "Hội thoại đã bị chặn.";
             case "APPLICATION_CLOSED":
             case "CONVERSATION_CLOSED": return "Hồ sơ đã đóng, không thể gửi tin nhắn.";
+            case "CHAT_FORBIDDEN":
             case "FORBIDDEN": return "Bạn không có quyền gửi tin nhắn cho hồ sơ này.";
             case "NOT_FOUND": return "Không tìm thấy hồ sơ hoặc hội thoại.";
             case "VALIDATION_FAILED":

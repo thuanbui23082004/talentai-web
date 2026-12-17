@@ -17,12 +17,13 @@ const exchanges = [
 ];
 
 export function chatFixtures() {
-    return [0, 2, 3, 4].map(index => {
+    return [0, 2, 3, 4, 5].map(index => {
         const app = mockApplications[index];
         const job = mockJobs.find(job => job.id === app.jobId)!;
         const conversation: Conversation = {
             ...example, id: `chat-${index + 1}`, applicationId: app.id, candidateId: app.candidate.id, jobId: job.id,
-            status: app.status === "rejected" ? "CLOSED" : "ACTIVE",
+            status: "ACTIVE",
+            contexts: [{ applicationId: app.id, jobId: job.id, jobTitle: job.title }],
             snapshot: { candidateName: app.candidate.fullName, companyName: job.company.name, jobTitle: job.title },
         };
         const messages: Message[] = Array.from({ length: index === 0 ? 36 : index * 2 }, (_, i) => ({
@@ -32,7 +33,7 @@ export function chatFixtures() {
             content: exchanges[Math.floor(i / 2) % exchanges.length][i % 2],
             createdAt: new Date(Date.parse(example.createdAt) + i * 60_000).toISOString(),
         }));
-        messages[messages.length - 1].content = [example.lastMessage.preview, "", "Em có thể bắt đầu làm việc từ tháng tới ạ.", "Cảm ơn anh chị đã phản hồi.", "Em vừa gửi portfolio qua email ạ."][index];
+        messages[messages.length - 1].content = [example.lastMessage.preview, "", "Em có thể bắt đầu làm việc từ tháng tới ạ.", "Cảm ơn anh chị đã phản hồi.", "Em vừa gửi portfolio qua email ạ.", "Em xin rút hồ sơ."][index];
         if (conversation.id === invitation.conversationId) messages.push(message.parse(invitation));
         const read = new Map([[app.candidate.id, messages.length], [conversation.recruiterId, index === 0 || index === 2 ? messages.length - 1 : messages.length]]);
         return { conversation, messages, read };

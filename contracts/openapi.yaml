@@ -6824,7 +6824,7 @@ paths:
           $ref: '#/components/responses/ServiceUnavailable'
     post:
       operationId: startConversation
-      summary: Recruiter opens (or retrieves idempotently) a conversation for an application and sends the initial message
+      summary: Send with application context in the shared company and candidate conversation
       tags: [Chat]
       security: [{cookieAuth: []}]
       x-roles: [recruiter]
@@ -6849,6 +6849,38 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /conversations/bulk-messages:
+    post:
+      operationId: sendBulkMessages
+      summary: Send one private message per candidate from up to 50 applications
+      tags: [Chat]
+      security: [{cookieAuth: []}]
+      x-roles: [recruiter]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkMessageRequest'
+      responses:
+        '200':
+          description: Per-candidate deliveries and individual application lookup failures
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkMessageResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '503':
@@ -10646,6 +10678,54 @@ components:
         createdAt:
           type: string
           format: date-time
+    BulkMessageRequest:
+      type: object
+      required: [clientRequestId, applicationIds, content]
+      properties:
+        clientRequestId:
+          type: string
+          format: uuid
+          description: Reuse with identical payload on retry for up to seven days.
+        applicationIds:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items: { type: string, format: uuid }
+        content:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          description: '{{candidateName}} is replaced for each recipient.'
+        attachedJobId: { type: string, format: uuid }
+    BulkMessageResult:
+      type: object
+      required: [clientRequestId, totalApplications, totalCandidates, duplicatesRemoved, successCount, failedCount, results]
+      properties:
+        clientRequestId: { type: string, format: uuid }
+        totalApplications: { type: integer, minimum: 1, maximum: 50 }
+        totalCandidates: { type: integer, minimum: 0, description: Verified candidates only }
+        duplicatesRemoved: { type: integer, minimum: 0 }
+        successCount: { type: integer, minimum: 0 }
+        failedCount: { type: integer, minimum: 0, description: Includes unverified applications }
+        results:
+          type: array
+          items:
+            type: object
+            required: [applicationId, status]
+            properties:
+              applicationId: { type: string, format: uuid }
+              candidateId: { type: string, format: uuid, nullable: true }
+              conversationId: { type: string, nullable: true }
+              messageId: { type: string, nullable: true }
+              status: { type: string, enum: [SENT, FAILED] }
+              reason: { type: string, nullable: true }
+    ChatJobContext:
+      type: object
+      required: [applicationId, jobId, jobTitle]
+      properties:
+        applicationId: { type: string, format: uuid }
+        jobId: { type: string, format: uuid }
+        jobTitle: { type: string }
     ConversationResponse:
       type: object
       required:
@@ -10665,6 +10745,11 @@ components:
         - updatedAt
         - expireAt
       properties:
+        viewerId: { type: string, format: uuid }
+        contexts:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatJobContext'
         id:
           type: string
         applicationId:
@@ -10764,6 +10849,14 @@ components:
         - content
         - createdAt
       properties:
+        attachedJob:
+          type: object
+          required: [jobId, title]
+          properties:
+            jobId: { type: string, format: uuid }
+            title: { type: string }
+        context:
+          $ref: '#/components/schemas/ChatJobContext'
         id:
           type: string
         conversationId:
@@ -11395,6 +11488,10 @@ components:
       - VALIDATION_FAILED
       - CHAT_AWAITING_CANDIDATE_REPLY
       - CHAT_BLOCKED
+      - CHAT_FORBIDDEN
+      - BULK_REQUEST_CONFLICT
+      - BULK_REQUEST_IN_PROGRESS
+      - INVALID_JOB_ATTACHMENT
       - CHAT_RATE_LIMITED
       - CONVERSATION_CLOSED
       - APPLICATION_CLOSED
@@ -16786,7 +16883,8 @@ components:
         delivery:
           type: string
           enum:
-          - unverified    RecruiterInterview:
+          - unverified
+    RecruiterInterview:
       type: object
       properties:
         id:

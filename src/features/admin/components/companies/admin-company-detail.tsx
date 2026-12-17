@@ -33,7 +33,16 @@ export function AdminCompanyDetail({ companyId }: { companyId: string }) {
     {company && !query.error && <><div className="admin-users-heading"><div><h1>{t('detail')}</h1><p>{company.name}</p></div><CompanyBadge status={company.verificationStatus} /></div>{success && <ActionFeedback title={t('success')} />}
       <section className="admin-user-info"><h2>{t('information')}</h2><dl className="admin-user-fields">{[{ key: 'name', value: company.name }, { key: 'taxCode', value: company.taxCode }, { key: 'city', value: company.city }, { key: 'address', value: company.address }, { key: 'email', value: company.contactEmail }, { key: 'phone', value: company.contactPhone }, { key: 'size', value: company.size }, { key: 'website', value: company.website }, { key: 'industries', value: company.industries?.map(item => item.name).join(', ') }, { key: 'created', value: date(company.createdAt) }, { key: 'verifiedAt', value: date(company.verifiedAt) }, { key: 'jobCount', value: company.jobCount === undefined ? undefined : f.number(company.jobCount) }].map(({ key, value }) => <div key={key}><dt>{t(key)}</dt><dd>{value || t('noValue')}</dd></div>)}</dl>{company.rejectionReason && <div className="admin-company-rejection"><strong>{t('rejectionReason')}</strong><p>{company.rejectionReason}</p></div>}</section>
       {company.description && <section className="admin-user-info"><h2>{t('description')}</h2><p className="admin-company-description">{company.description}</p></section>}
-      {company.owner && <section className="admin-user-info"><h2>{t('owner')}</h2><dl className="admin-user-fields"><div><dt>{t('ownerName')}</dt><dd>{company.owner.fullName || t('noValue')}</dd></div><div><dt>{t('ownerEmail')}</dt><dd>{company.owner.email || t('noValue')}</dd></div></dl></section>}
+      <section className="admin-user-info">
+        <h2>{t('owner')}</h2>
+        {company.owner ? <dl className="admin-user-fields">
+          <div><dt>{t('ownerName')}</dt><dd>{company.owner.fullName || t('noValue')}</dd></div>
+          <div><dt>{t('ownerEmail')}</dt><dd>{company.owner.email || t('noValue')}</dd></div>
+          {company.owner.id && <div><dt>{t('ownerId')}</dt><dd>
+            <Link className="admin-text-link" prefetch={false} href={`/admin/users/${company.owner.id}`}>{company.owner.id}</Link>
+          </dd></div>}
+        </dl> : <p className="admin-muted">{t('noValue')}</p>}
+      </section>
       <CompanyTaxLookup company={company} tax={tax} />
       <CompanyBusinessLookups key={company.id + '-business-lookups'} company={company} />
       {company.jobCountAvailable === false && <p role="status" className="admin-content-muted">Chưa tải được số tin của doanh nghiệp. <Button variant="ghost" onClick={() => void query.refetch()}>Tải lại</Button></p>}

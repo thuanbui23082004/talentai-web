@@ -79,7 +79,8 @@ describe('recruiter job posting backend', () => {
 
   it('preserves an auth cooldown without starting any counts reads', async () => {
     const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ error: { code: 'TOO_MANY_REQUESTS' } }, { status: 429, headers: { 'Retry-After': '17' } }));
-    const response = await handle(request('GET', '/counts'));
+    // The auth adapter retains cooldowns per token across requests.
+    const response = await handle(request('GET', '/counts', input, { Cookie: 'access_token=posting-cooldown' }));
     expect(response.status).toBe(429);
     expect(response.headers.get('Retry-After')).toBe('17');
     expect(fetch.mock.calls).toHaveLength(1);

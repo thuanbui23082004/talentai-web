@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { startSubscriptionAuthServer } from "../support/subscription-auth-server";
+import example from "../../contracts/examples/job-applicants.json";
+import { mockJobs } from "../../src/mocks/fixtures/recruiter-jobs";
 import { mockApplications } from "../../src/mocks/fixtures/applications";
 import { mockRecruiterAccount } from "../../src/mocks/fixtures/recruiter-account";
 
@@ -67,7 +69,7 @@ test("recruiter starts from an application, candidate replies live on mobile and
     } finally { await mobile.close(); }
 });
 
-test("loads older messages, keeps retry id, prevents duplicate sends and locks closed conversations", async ({ page }, info) => {
+test("loads older messages, keeps retry id, prevents duplicate sends and only locks withdrawn applications", async ({ page }, info) => {
     await login(page, "recruiter");
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/recruiter/messages");
@@ -91,6 +93,10 @@ test("loads older messages, keeps retry id, prevents duplicate sends and locks c
     await expect(messages(page).getByText("Kiểm tra gửi lại", { exact: true })).toHaveCount(1);
     await page.screenshot({ path: info.outputPath("history.png") });
     await page.getByRole("link", { name: /Gia Huy/ }).click();
+    await expect(field(page)).toBeEnabled();
+    await send(page, "Bên mình có vị trí mới phù hợp với bạn.");
+    await expect(messages(page)).toContainText("Bên mình có vị trí mới phù hợp với bạn.");
+    await page.getByRole("link", { name: /Thanh Sơn/ }).click();
     await expect(page.getByText(/Hội thoại đã đóng/)).toBeVisible();
     await expect(field(page)).toHaveCount(0);
 });
@@ -210,4 +216,60 @@ test("mobile recruiter can retry history, write multiline text and reopen the ex
     await expect(messages(page)).toContainText("Chào bạn TalentAI");
     await expect(field(page)).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("bulk chat selects by application, removes whole recipients and retries without changing the request", async ({ page }) => {
+    await login(page, "recruiter");
+    const jobs = mockJobs.slice(0, 2).map(job => ({ ...job, status: "open", applicationDeadline: "2099-01-01" }));
+    const users = Array.from({ length: 7 }, () => crypto.randomUUID());
+    const rows = Array.from({ length: 11 }, (_, index) => ({
+        ...example.items[0], id: crypto.randomUUID(), jobId: jobs[index < 7 ? 0 : 1].id,
+        applicantId: users[index % 7], fullName: "Ứng viên " + (index % 7 + 1),
+        status: index === 10 ? "withdrawn" : index < 7 ? "rejected" : "reviewing",
+    }));
+    await page.route("**/api/bff/recruiter/jobs**", route => {
+        const path = new URL(route.request().url()).pathname;
+        if (!path.endsWith("/applications") && !path.endsWith("/jobs")) return route.continue();
+        const items = path.endsWith("/applications") ? rows.filter(app => path.includes(app.jobId)) : jobs;
+        return route.fulfill({ json: { items, meta: { page: 1, pageSize: 100, totalPages: 1, totalItems: items.length } } });
+    });
+    const attempts: unknown[] = [];
+    await page.route("**/api/bff/conversations/bulk-messages", route => {
+        const request = route.request().postDataJSON();
+        attempts.push(request);
+        if (attempts.length === 1) return route.fulfill({ status: 503, json: { error: { code: "SERVICE_UNAVAILABLE" } } });
+        return route.fulfill({ json: {
+            clientRequestId: request.clientRequestId, totalApplications: 8, totalCandidates: 6,
+            duplicatesRemoved: 2, successCount: 5, failedCount: 1,
+            results: rows.slice(1, 7).map((row, index) => ({ applicationId: row.id, candidateId: row.applicantId,
+                ...(index === 0 ? { status: "FAILED", reason: "CHAT_BLOCKED" } :
+                    { status: "SENT", conversationId: crypto.randomUUID(), messageId: crypto.randomUUID() }) })),
+        } });
+    });
+    await page.goto("/recruiter/candidates?jobId=all");
+    await expect(page.getByRole("checkbox", { name: /^Chọn hồ sơ/ })).toHaveCount(11);
+    await expect(page.getByRole("checkbox", { name: /^Chọn hồ sơ/ }).last()).toBeDisabled();
+    await page.getByRole("checkbox", { name: "Chọn tất cả đang hiển thị" }).check();
+    await expect(page.locator(".applicant-bulk-bar")).toContainText("10 hồ sơ ứng tuyển · Người nhận thực tế 7 ứng viên");
+    await page.getByRole("button", { name: "Gửi tin nhắn", exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Bỏ Ứng viên 1 khỏi danh sách nhận" }).click();
+    const submit = dialog.getByRole("button", { name: "Gửi cho 6 ứng viên" });
+    await expect(submit).toBeDisabled();
+    await dialog.getByRole("combobox", { name: "Mẫu tin nhắn" }).click();
+    await page.getByRole("option", { name: "Hẹn trao đổi" }).click();
+    await expect(field(page)).toHaveValue(/{{candidateName}}/);
+    await dialog.getByRole("combobox", { name: /Đính kèm tin tuyển dụng/ }).click();
+    await page.getByRole("option", { name: jobs[0].title, exact: true }).click();
+    await page.setViewportSize({ width: 375, height: 812 });
+    await expect(dialog).toBeInViewport();
+    await submit.click();
+    await dialog.getByRole("button", { name: "Kiểm tra lại kết quả" }).click();
+    await expect(dialog).toContainText("Ứng viên đã chặn doanh nghiệp");
+    expect(attempts).toHaveLength(2);
+    expect(attempts[1]).toEqual(attempts[0]);
+    expect(attempts[0]).toMatchObject({ attachedJobId: jobs[0].id,
+        applicationIds: rows.filter(row => row.status !== "withdrawn" && row.applicantId !== users[0]).map(row => row.id) });
+    await dialog.getByRole("button", { name: "Đóng", exact: true }).click();
+    await expect(page.locator(".applicant-bulk-bar")).toContainText("Đã chọn 0");
 });

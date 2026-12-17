@@ -5,6 +5,7 @@ import { handleAdminCompanyVerification } from '@/server/bff/admin/company-verif
 const baseUrl = 'http://company.test/api/v1';
 const companyId = '10000000-0000-4000-8000-000000000003';
 const documentId = '10000000-0000-4000-8000-000000000004';
+const ownerId = '10000000-0000-4000-8000-000000000005';
 const token = 'admin-verification-token';
 const record = { id: companyId, name: 'Công ty mẫu', verificationStatus: 'PENDING', createdAt: '2026-11-24T00:00:00Z', taxCode: '0101234567', address: 'Hà Nội', industry: { id: 12, name: 'Công nghệ' } };
 const file = { id: documentId, companyId, documentType: 'BUSINESS_REGISTRATION', fileName: 'license.pdf', fileUrl: 'https://res.cloudinary.com/demo/raw/upload/license.pdf', fileSize: 1024, mimeType: 'application/pdf', status: 'PENDING', uploadedAt: '2026-11-24T00:00:00Z' };
@@ -12,14 +13,16 @@ const profile = (role: string) => ({ success: true, data: { profile: { id: '1000
 function request(path = '', method = 'GET', body?: unknown, csrf = true) {
   return new Request(`http://localhost/api/bff/admin/companies${path}`, { method, headers: { cookie: `access_token=${token}`, ...(csrf ? { 'X-CSRF-Token': csrfTokenFor({ access: token }) } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
 }
-function network(role = 'ADMIN', tax: Record<string, unknown> = {}, taxCode = record.taxCode) {
+function network(role = 'ADMIN', tax: Record<string, unknown> = {}, taxCode = record.taxCode, owner?: () => Response) {
   let documentStatus = file.status, companyStatus = record.verificationStatus;
+  const company = owner ? { ...record, ownerUserId: ownerId, contactEmail: 'contact@example.test' } : record;
   const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
     const path = String(url);
     if (path.endsWith('/auth/me')) return Response.json(profile(role));
     expect(new Headers(init?.headers).get('Authorization')).toBe(`Bearer ${token}`);
-    if (path.endsWith('/admin/companies/' + companyId)) return Response.json({ data: { ...record, taxCode, verificationStatus: companyStatus } });
-    if (path.includes('/admin/companies?page=')) return Response.json({ data: { content: [{ ...record, verificationStatus: companyStatus }], page: 0, size: 100, totalElements: 1, totalPages: 1 } });
+    if (owner && path.endsWith('/admin/users/' + ownerId)) return owner();
+    if (path.endsWith('/admin/companies/' + companyId)) return Response.json({ data: { ...company, taxCode, verificationStatus: companyStatus } });
+    if (path.includes('/admin/companies?page=')) return Response.json({ data: { content: [{ ...company, verificationStatus: companyStatus }], page: 0, size: 100, totalElements: 1, totalPages: 1 } });
     if (path.endsWith(`/admin/companies/${companyId}/documents`)) return Response.json({ data: [{ ...file, status: documentStatus }] });
     if (path.endsWith(`/tax-lookup/${taxCode}`)) return Response.json({ data: { taxCode, name: record.name, address: record.address, representative: null, foundedDate: null, isActive: true, ...tax } });
     if (path.endsWith(`/admin/documents/${documentId}/verification`)) { documentStatus = JSON.parse(String(init?.body)).status; return Response.json({ data: { ...file, status: documentStatus } }); }
@@ -31,6 +34,30 @@ function network(role = 'ADMIN', tax: Record<string, unknown> = {}, taxCode = re
 afterEach(() => vi.restoreAllMocks());
 
 describe('real company verification BFF', () => {
+  it('links the owner without user requests on lists and resolves only account fields on detail', async () => {
+    const owner = vi.fn(() => Response.json({ success: true, data: {
+      id: ownerId, displayName: 'Owner', email: 'owner@example.test', address: 'private',
+    } }));
+    network('ADMIN', {}, record.taxCode, owner);
+    const list = await handleAdminCompanyVerification(request(), baseUrl);
+    expect((await list.json()).items[0].owner).toEqual({ id: ownerId });
+    expect(owner).not.toHaveBeenCalled();
+    const detail = await handleAdminCompanyVerification(request('/' + companyId), baseUrl);
+    const result = await detail.json();
+    expect(result.contactEmail).toBe('contact@example.test');
+    expect(result.owner).toEqual({ id: ownerId, fullName: 'Owner', email: 'owner@example.test' });
+    expect(owner).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['missing', 'wrong-id'])('keeps the owner ID when the account is %s', async scenario => {
+    network('ADMIN', {}, record.taxCode, () => scenario === 'missing'
+      ? new Response(null, { status: 404 })
+      : Response.json({ success: true, data: { id: documentId, displayName: 'Other' } }));
+    const detail = await handleAdminCompanyVerification(request('/' + companyId), baseUrl);
+    expect(detail.status).toBe(200);
+    expect((await detail.json()).owner).toEqual({ id: ownerId });
+  });
+
   it('maps company list, documents and tax lookup without inventing missing fields', async () => {
     network();
     const list = await handleAdminCompanyVerification(request('?page=1&pageSize=100'), baseUrl);

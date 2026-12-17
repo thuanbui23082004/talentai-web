@@ -200,7 +200,7 @@ function DetailContent({ application }: { application: CandidateDetail }) {
                                 {t("schedule")}
                             </Button>
                         </div>
-                        <ApplicantChat applicationId={application.id} name={name} job={application.jobTitle ?? ""} status={application.status} />
+                        <ApplicantChat candidateId={application.candidate.id} applicationId={application.id} name={name} job={application.jobTitle ?? ""} status={application.status} />
                         <ApplicantInterviewAccess applicationId={application.id} />
                     </div>
                     <DetailSection title={t("personal")}>

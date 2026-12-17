@@ -9,7 +9,25 @@ async function loginCandidate(page: Page) {
     return email;
 }
 
-test("candidate profile follows the reference layout and uses fixed recommendations", async ({ page }, testInfo) => {
+async function expectHotJobs(page: Page) {
+    const sidebar = page.getByRole("complementary", { name: "Việc làm hot", exact: true });
+    await expect(sidebar.getByRole("link", { name: "Xem thêm" })).toHaveAttribute("href", "/jobs?hotOnly=true");
+    const response = await page.request.get("/api/bff/jobs?hotOnly=true&pageSize=6");
+    expect(response.ok()).toBe(true);
+    const { items } = await response.json();
+    if (!items.length) {
+        await expect(sidebar.getByText("Chưa có việc làm hot", { exact: true })).toBeVisible();
+        await expect(sidebar.getByRole("article")).toHaveCount(0);
+        return;
+    }
+    const cards = sidebar.locator('article[data-job-hot="true"]');
+    await expect(cards).toHaveCount(items.length);
+    for (const [index, job] of items.entries()) {
+        await expect(cards.nth(index).getByRole("link", { name: job.title, exact: true })).toHaveAttribute("href", `/jobs/${job.id}`);
+    }
+}
+
+test("candidate profile follows the reference layout and shows hot jobs", async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     const email = await loginCandidate(page);
     const menu = page.getByRole("navigation", { name: "Menu ứng viên", exact: true });
@@ -18,8 +36,7 @@ test("candidate profile follows the reference layout and uses fixed recommendati
     await expect(page).toHaveURL(/\/candidate\/profile$/);
     await expect(page.getByRole("heading", { name: "Hồ sơ của tôi", exact: true })).toBeVisible();
     await expect(page.locator("#candidate-content").getByText(email, { exact: true })).toBeVisible();
-    await expect(page.getByRole("complementary", { name: "Việc làm gợi ý cho bạn", exact: true }).getByRole("article")).toHaveCount(6);
-    await expect(page.getByText("Danh sách gợi ý cố định", { exact: true })).toBeVisible();
+    await expectHotJobs(page);
     await page.locator('input[type="file"]').setInputFiles({ name: "cv-nguyen-minh-anh.pdf", mimeType: "application/pdf", buffer: Buffer.from("mock pdf") });
     await expect(page.getByText("Đã chọn cv-nguyen-minh-anh.pdf", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Chỉnh sửa thông tin cá nhân", exact: true }).click();
@@ -34,7 +51,7 @@ test("candidate profile stacks cleanly on mobile", async ({ page }, testInfo) =>
     await loginCandidate(page);
     await page.goto("/candidate/profile");
     await expect(page.getByRole("heading", { name: "Hồ sơ của tôi", exact: true })).toBeVisible();
-    await expect(page.getByRole("complementary", { name: "Việc làm gợi ý cho bạn", exact: true }).getByRole("article")).toHaveCount(6);
+    await expectHotJobs(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath("candidate-profile-mobile.png"), fullPage: true });
 });

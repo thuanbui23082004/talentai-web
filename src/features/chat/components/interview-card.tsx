@@ -1,6 +1,6 @@
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, MapPin, Users, Video } from "lucide-react";
+import { ArrowUpRight, BriefcaseBusiness, MapPin, Users, Video } from "lucide-react";
 import {
     InterviewActionDialog, interviewDuration, interviewStatusLabels, localDay, timeLabel, type InterviewAction,
 } from "@/features/interviews";
@@ -29,10 +29,21 @@ export function InterviewCard({ item, viewer, conversation, now, createdAt }: Pr
     const canRespond = writable && !recruiter && status === "pending" && item.invitationRevision > 0;
     const canReview = recruiter && ended && status === "accepted";
     const href = `/${viewer.role}/interviews/${item.interviewId}`;
+    const jobHref = recruiter ? `/recruiter/jobs/${conversation.jobId}` : `/jobs/${conversation.jobId}`;
+    const jobTitle = conversation.snapshot.jobTitle.trim();
     const countdown = started ? "Đang diễn ra" : days === 0 ? "Hôm nay" : `Còn ${days} ngày`;
 
     return <div className={cn("w-full max-w-[22rem]", recruiter && "ml-auto")}>
         <article aria-label="Lịch phỏng vấn" className="overflow-hidden rounded-2xl border border-border bg-card text-[13px] text-foreground shadow-sm">
+            <Link href={jobHref} prefetch={false}
+                className="flex items-start gap-2 border-b border-border px-3 py-2.5 font-semibold leading-5 text-primary hover:underline focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:px-4">
+                <BriefcaseBusiness size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                    <span className="sr-only">Vị trí ứng tuyển: </span>
+                    {jobTitle && jobTitle !== "Vị trí tuyển dụng" ? jobTitle : `Tin tuyển dụng #${conversation.jobId.slice(-8)}`}
+                </span>
+                <ArrowUpRight size={15} aria-hidden="true" className="mt-0.5 shrink-0" />
+            </Link>
             <div className="flex">
                 <div className="flex w-16 shrink-0 flex-col items-center justify-center gap-1 bg-primary/[0.07] py-3 text-xs font-medium text-primary sm:w-[4.75rem]">
                     <span>{weekday ? `Thứ ${weekday + 1}` : "CN"}</span>
