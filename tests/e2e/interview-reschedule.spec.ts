@@ -84,16 +84,22 @@ test('stale applicant status refreshes the detail and a confirmed shortlist surv
     await page.route(`**/api/bff/recruiter/job-applications/${item.id}/status`, route => {
         writes++;
         if (writes === 1) { item = { ...item, version: 2 }; return route.fulfill({ status: 409, json: { error: { code: 'STALE_VERSION' } } }); }
-        expect(route.request().postDataJSON()).toEqual({ status: 'shortlisted', version: 2 });
+        expect(route.request().postDataJSON()).toEqual({ status: 'shortlisted', version: 2, note: 'Bạn đã vượt qua vòng hồ sơ.' });
         const saved = { ...item, status: 'shortlisted', version: 3 };
         return route.fulfill({ json: saved });
     });
     await page.goto(`/recruiter/candidates/${item.id}?from=job`);
     const select = page.getByRole('combobox', { name: 'Chuyển trạng thái hồ sơ', exact: true });
     await select.click(); await page.getByRole('option', { name: 'Ứng viên phù hợp', exact: true }).click();
+    await page.getByLabel('Phản hồi cho ứng viên').fill('Bạn đã vượt qua vòng hồ sơ.');
+    await page.getByRole('button', { name: 'Xem trước', exact: true }).click();
+    await page.getByRole('button', { name: 'Xác nhận chuyển' }).click();
     await expect(page.getByRole('heading', { name: /^Hồ sơ đã có phiên bản mới/ })).toBeVisible();
     await expect.poll(() => reads).toBeGreaterThan(1);
     await select.click(); await page.getByRole('option', { name: 'Ứng viên phù hợp', exact: true }).click();
+    await page.getByLabel('Phản hồi cho ứng viên').fill('Bạn đã vượt qua vòng hồ sơ.');
+    await page.getByRole('button', { name: 'Xem trước', exact: true }).click();
+    await page.getByRole('button', { name: 'Xác nhận chuyển' }).click();
     await expect(page.locator('.candidate-current-round')).toContainText('Ứng viên phù hợp');
     await expect(page.locator('.candidate-status')).toContainText('Ứng viên phù hợp');
     expect(writes).toBe(2);

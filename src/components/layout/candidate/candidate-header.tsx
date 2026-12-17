@@ -90,12 +90,6 @@ export function CandidateHeader({ user }: { user: AuthUser }) {
                     >
                         Cẩm nang nghề nghiệp
                     </Link>
-                    <Link prefetch={false}
-                        href="/#companies"
-                        className="hidden min-h-11 items-center hover:text-white/80 xl:flex"
-                    >
-                        HR Nexus
-                    </Link>
                 </nav>
                 <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
                     <div className="hidden items-center gap-1.5 rounded-full border border-white/15 bg-white/10 p-1 shadow-[inset_0_1px_0_rgb(255_255_255/0.12)] backdrop-blur-sm sm:flex">

@@ -2,44 +2,31 @@ import { expect, test, type Page } from './recruiter-fixture';
 import { z } from 'zod';
 import { settingsPngBase64, settingsPdf } from '@/mocks/fixtures/settings-files';
 import { mockRecruiterPassword } from '@/mocks/fixtures/recruiter-account';
-import { accountSchema } from '@/features/account/schemas/account';
 import { companySchema, companyToInput } from '@/features/company/schemas/company';
 
 async function headers(page: Page) {
   const response = await page.request.get('/api/bff/auth/csrf');
   return { 'X-CSRF-Token': z.object({ csrfToken: z.string() }).parse(await response.json()).csrfToken };
 }
-test('account save, cancel, API failure, header identity and avatar upload/delete', async ({ page }, info) => {
+test('recruiter account shows login and subscription with company branding', async ({ page }, info) => {
+  const company = { id: '00000000-0000-4000-8000-000000000100', name: 'Anx Technology', logoUrl: '/company-test-logo.png', verificationStatus: 'verified', createdAt: '2026-01-01T00:00:00Z' };
+  await page.route('**/api/bff/recruiter/company', route => route.fulfill({ json: company }));
+  await page.route('**/company-test-logo.png', route => route.fulfill({ contentType: 'image/png', body: Buffer.from(settingsPngBase64, 'base64') }));
   await page.goto('/recruiter/account');
-  await expect(page.getByLabel('Họ và tên', { exact: true })).toBeVisible({ timeout: 30000 });
-  const original = accountSchema.parse(await (await page.request.get('/api/bff/me')).json());
-  try {
-    await page.getByLabel('Họ và tên', { exact: true }).fill('Minh An Cập Nhật');
-    await page.getByLabel('Địa chỉ liên hệ', { exact: true }).fill('Đà Nẵng');
-    await page.getByRole('button', { name: 'Cập nhật thông tin', exact: true }).click();
-    await expect(page.locator('.recruiter-user strong')).toHaveText('Minh An Cập Nhật');
-    await page.getByLabel('Họ và tên', { exact: true }).fill('Chưa lưu');
-    await page.getByRole('button', { name: 'Hủy thay đổi', exact: true }).click();
-    await expect(page.getByLabel('Họ và tên', { exact: true })).toHaveValue('Minh An Cập Nhật');
-    await page.getByLabel('Họ và tên', { exact: true }).fill('Giữ lại khi lỗi');
-    await page.route('**/api/bff/me', route => route.request().method() === 'PATCH' ? route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: { code: 'INTERNAL_ERROR' } }) }) : route.continue());
-    await page.getByRole('button', { name: 'Cập nhật thông tin', exact: true }).click();
-    await expect(page.locator('.ui-toast').filter({ hasText: 'Không thể thực hiện' }).last()).toBeVisible();
-    await expect(page.locator('.settings-contact [role="alert"]')).toHaveCount(0);
-    await expect(page.getByLabel('Họ và tên', { exact: true })).toHaveValue('Giữ lại khi lỗi');
-    await page.unroute('**/api/bff/me');
-    await page.getByRole('button', { name: 'Hủy thay đổi', exact: true }).click();
-    await page.locator('.settings-image-section input[type="file"]').setInputFiles({ name: 'avatar.png', mimeType: 'image/png', buffer: Buffer.from(settingsPngBase64, 'base64') });
-    await expect(page.locator('.settings-image-preview img')).toBeVisible();
-    await expect(page.locator('.recruiter-user img')).toBeVisible();
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await page.screenshot({ path: info.outputPath('account-desktop.png'), fullPage: true });
-    await page.getByRole('button', { name: 'Xóa ảnh', exact: true }).click();
-    await expect(page.locator('.settings-image-preview img')).toHaveCount(0);
-  } finally {
-    await page.unroute('**/api/bff/me');
-    await page.request.patch('/api/bff/me', { headers: await headers(page), data: { fullName: original.fullName, phone: original.phone, address: original.address } });
-  }
+  await expect(page.locator('#account-email')).toBeVisible();
+  await expect(page.locator('.account-subscription')).toBeVisible();
+  await expect(page.locator('.settings-contact, .settings-image-section')).toHaveCount(0);
+  await expect(page.locator('.recruiter-user strong')).toHaveText(company.name);
+  await expect(page.locator('.recruiter-user img')).toHaveAttribute('src', /company-test-logo\.png$/);
+  await page.screenshot({ path: info.outputPath('account-desktop.png'), fullPage: true });
+  company.logoUrl = '/missing-company-logo.png';
+  await page.route('**/missing-company-logo.png', route => route.fulfill({ status: 404 }));
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.reload();
+  await expect(page.locator('.recruiter-user .user-avatar')).toHaveText('AT');
+  await expect(page.locator('#account-password')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: info.outputPath('account-mobile.png'), fullPage: true });
 });
 
 test('password form validates and changes the mock password without displaying it', async ({ page }) => {
@@ -106,7 +93,7 @@ test('company failures keep form edits, empty company and both tabs fit mobile',
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: info.outputPath('company-mobile.png'), fullPage: true });
   await page.locator('.settings-tabs').getByRole('link', { name: 'Thông tin tài khoản', exact: true }).click();
-  await expect(page.getByLabel('Họ và tên', { exact: true })).toBeVisible();
+  await expect(page.locator('#account-email')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: info.outputPath('account-mobile.png'), fullPage: true });
   await page.unroute('**/api/bff/recruiter/company');
@@ -123,5 +110,5 @@ test('loading errors offer a working retry', async ({ page }) => {
   await expect(page.locator('.settings-load-error')).toBeVisible();
   fail = false;
   await page.getByRole('button', { name: 'Thử lại', exact: true }).click();
-  await expect(page.getByLabel('Họ và tên', { exact: true })).toBeVisible();
+  await expect(page.locator('#account-email')).toBeVisible();
 });

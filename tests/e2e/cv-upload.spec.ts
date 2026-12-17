@@ -86,7 +86,10 @@ test("uploads PDF/DOCX, reads details, changes default and deletes with account 
     await detail.getByRole("button", { name: "Thử lại", exact: true }).click();
     await expect(detail.getByText("resume-first.pdf", { exact: false })).toBeVisible();
     await expect(detail.getByRole("link", { name: "Tải CV", exact: true })).toHaveAttribute("download", "resume-first.pdf");
-    await detail.getByRole("button", { name: "Đóng", exact: true }).click();
+    const preview = detail.locator("iframe");
+    await expect(preview).toBeVisible();
+    await expect.poll(() => preview.evaluate(frame => frame.clientHeight / window.innerHeight)).toBeGreaterThan(0.7);
+    await detail.getByRole("button", { name: "Đóng hộp thoại", exact: true }).click();
     await secondCard.getByRole("button", { name: "Đặt mặc định", exact: true }).click();
     await expect(page.locator(".ui-toast").getByText("Đã đặt CV mặc định.", { exact: true })).toBeVisible();
     await page.reload();
@@ -114,7 +117,7 @@ test("uploads PDF/DOCX, reads details, changes default and deletes with account 
         await secondCard.getByRole("button", { name: "Chi tiết", exact: true }).click();
         await expect(detail.getByText("resume-second.docx", { exact: false })).toBeVisible();
         await page.screenshot({ path: testInfo.outputPath(`cv-detail-${width}.png`) });
-        await detail.getByRole("button", { name: "Đóng", exact: true }).click();
+        await detail.getByRole("button", { name: "Đóng hộp thoại", exact: true }).click();
     }
     if (process.env.PROFILE_REAL_E2E === "1") {
         const token = (await page.context().cookies()).find(cookie => cookie.name === "access_token")!.value;

@@ -54,7 +54,7 @@ export function ScheduleFormDialog({ item, day, startHour = 9, applicationId, jo
         start: item ? toLocalInput(item.startTime, item.timezone) : `${initialDay}T${String(startHour).padStart(2, '0')}:00`,
         end: item ? toLocalInput(item.endTime, item.timezone) : startHour === 23 ? `${addDays(initialDay, 1)}T00:00` : `${initialDay}T${String(startHour + 1).padStart(2, '0')}:00`,
         timezone: item?.timezone ?? INTERVIEW_TIMEZONE, mode: item?.mode ?? 'online', meetingUrl: item?.meetingUrl ?? '',
-        location: item?.location ?? '', message: item?.message ?? '', interviewers: item?.interviewers ?? [],
+        location: item?.location ?? '', message: item ? item.message ?? '' : 'Chúng tôi trân trọng mời bạn tham gia phỏng vấn. Vui lòng xác nhận thời gian tham dự hoặc đề xuất thời gian khác nếu cần.', interviewers: item?.interviewers ?? [],
     } });
     const selectedJob = useWatch({ control: form.control, name: 'jobId' });
     const selectedApplication = useWatch({ control: form.control, name: 'applicationId' });
@@ -119,10 +119,21 @@ export function ScheduleFormDialog({ item, day, startHour = 9, applicationId, jo
                 returnToForm(picker);
             }} /> : confirm ? <div className="iw-confirm"><div className="iw-confirm-person"><ScheduleAvatar name={selectedApplicant?.fullName ?? item?.candidate?.fullName} src={selectedApplicant?.avatarUrl ?? editingApplicant.data?.avatarUrl} /><div><strong>{selectedApplicant?.fullName ?? item?.candidate?.fullName ?? 'Ứng viên đã chọn'}</strong><p>{jobs.data?.find(job => job.id === confirm.jobId)?.title ?? item?.jobTitle ?? lockedApplicant?.jobTitle}</p></div></div>
             <dl className="iw-confirm-summary"><div><dt>Vòng phỏng vấn</dt><dd>{confirm.round}</dd></div><div><dt>Thời gian</dt><dd>{dateLabel(localInputToISO(confirm.start, confirm.timezone), undefined, confirm.timezone)} · {timeLabel(localInputToISO(confirm.start, confirm.timezone), confirm.timezone)} – {timeLabel(localInputToISO(confirm.end, confirm.timezone), confirm.timezone)}</dd></div><div><dt>Múi giờ</dt><dd>{confirm.timezone}</dd></div><div><dt>Hình thức</dt><dd>{confirm.mode === 'online' ? 'Trực tuyến' : 'Trực tiếp'}</dd></div></dl>
+            <div className="rounded-xl border border-border p-3 text-sm">
+                <strong>Lời nhắn cho ứng viên</strong>
+                <p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere]">{confirm.message}</p>
+            </div>
             <p className="iw-info-note">Ứng viên sẽ nhận thông báo trên hệ thống. Email được xử lý theo cấu hình gửi thư của doanh nghiệp.</p>
             {error && <ScheduleError error={error} retry={item ? () => reload.mutate() : undefined} />}
             {lockedApplicant && editingApplicant.isError && <ScheduleError error={editingApplicant.error} retry={() => void editingApplicant.refetch()} />}
-        </div> : <form id={formId} className="iw-form" noValidate onSubmit={event => void form.handleSubmit(values => item ? void save(values, false) : setConfirm(values))(event)}>
+        </div> : <form id={formId} className="iw-form" noValidate onSubmit={event => void form.handleSubmit(values => {
+            if (item) return void save(values, false);
+            if (!values.message.trim()) {
+                form.setError('message', { message: 'Nhập lời nhắn cho ứng viên trước khi gửi.' }, { shouldFocus: true });
+                return;
+            }
+            setConfirm(values);
+        })(event)}>
             <fieldset disabled={busy}>
                 <div className="iw-form-section"><h3>Thông tin lịch hẹn</h3>
                     {item ? <div className="iw-selected-person"><ScheduleAvatar name={item.candidate?.fullName} src={editingApplicant.data?.avatarUrl} /><div><strong>{item.candidate?.fullName ?? 'Ứng viên'}</strong><p>{item.jobTitle ?? 'Vị trí tuyển dụng'}</p></div></div> : lockedApplicant ? <>
@@ -158,7 +169,7 @@ export function ScheduleFormDialog({ item, day, startHour = 9, applicationId, jo
                     {item && item.invitationStatus !== 'draft' && <p className="iw-info-note">Đổi thời gian, vòng hoặc địa điểm sẽ yêu cầu ứng viên xác nhận lại lời mời.</p>}
                 </div>
                 <div className="iw-form-section">
-                    <label htmlFor="iw-message">Lời nhắn cho ứng viên <small>Không bắt buộc</small><Textarea id="iw-message" placeholder="Hướng dẫn tham gia, nội dung cần chuẩn bị…" rows={3} maxLength={3000} {...form.register('message')} {...accessibility('message')} />{fieldError('message')}</label>
+                    <label htmlFor="iw-message">Lời nhắn cho ứng viên {item && item.invitationStatus !== 'draft' ? <small>Không bắt buộc</small> : <small>Bắt buộc khi gửi</small>}<Textarea id="iw-message" placeholder="Hướng dẫn tham gia, nội dung cần chuẩn bị…" rows={3} maxLength={3000} {...form.register('message')} {...accessibility('message')} />{fieldError('message')}</label>
                 </div>
             </fieldset>
             {error && <ScheduleError error={error} />}

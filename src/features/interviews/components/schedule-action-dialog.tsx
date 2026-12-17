@@ -23,6 +23,7 @@ export function ScheduleActionDialog({ item, action, reload, close }: {
     const conflict = mutation.error instanceof ApiError && mutation.error.status === 409;
     const changed = item.version > observed.version;
     const needsReview = conflict || changed || !!latest;
+    const missingMessage = action === 'send' && item.invitationStatus === 'draft' && !item.message?.trim();
     const allowed = action === 'send' ? canSendInvitation(item) && Date.parse(item.startTime) > now : item.status === 'scheduled';
     const busy = mutation.isPending || refreshing;
 
@@ -33,7 +34,7 @@ export function ScheduleActionDialog({ item, action, reload, close }: {
         finally { setRefreshing(false); }
     }
     async function submit() {
-        if (needsReview || !allowed || busy) return;
+        if (needsReview || !allowed || busy || missingMessage) return;
         try {
             if (action === 'send') await mutations.send.mutateAsync({ id: item.id, version: observed.version });
             else await mutations.cancel.mutateAsync({ id: item.id, version: observed.version, reason: reason.trim() });
@@ -42,8 +43,12 @@ export function ScheduleActionDialog({ item, action, reload, close }: {
     }
     return <Modal open onOpenChange={open => { if (!open && !busy) close(); }}><ModalContent className="iw-dialog iw-confirm-dialog"
         title={action === 'send' ? 'Xác nhận gửi lời mời' : 'Hủy buổi phỏng vấn'} description={`${item.candidate?.fullName || 'Ứng viên'} · ${item.round || 'Buổi phỏng vấn'}`}
-        footer={<><Button variant="outline" disabled={busy} onClick={close}>Quay lại</Button><Button disabled={busy || needsReview || !allowed || (action === 'cancel' && !reason.trim())} onClick={() => void submit()}>{busy ? 'Đang xử lý…' : action === 'send' ? 'Xác nhận gửi lời mời' : 'Xác nhận hủy lịch'}</Button></>}>
+        footer={<><Button variant="outline" disabled={busy} onClick={close}>Quay lại</Button><Button disabled={busy || needsReview || !allowed || missingMessage || (action === 'cancel' && !reason.trim())} onClick={() => void submit()}>{busy ? 'Đang xử lý…' : action === 'send' ? 'Xác nhận gửi lời mời' : 'Xác nhận hủy lịch'}</Button></>}>
         <dl className="iw-confirm-summary"><div><dt>Ngày phỏng vấn</dt><dd>{dateLabel(item.startTime)}</dd></div><div><dt>Giờ Việt Nam</dt><dd>{timeLabel(item.startTime)} – {timeLabel(item.endTime)}</dd></div><div><dt>Hình thức</dt><dd>{item.mode === 'online' ? 'Trực tuyến' : 'Trực tiếp'}</dd></div></dl>
+        {action === 'send' && <div className="rounded-xl border border-border p-3 text-sm">
+            <strong>Lời nhắn cho ứng viên</strong>
+            <p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere]">{missingMessage ? 'Hãy chọn Đổi lịch để bổ sung lời nhắn trước khi gửi.' : item.message || 'Không có lời nhắn.'}</p>
+        </div>}
         {action === 'cancel' ? <label className="iw-cancel-label" htmlFor="iw-cancel-reason">Lý do hủy <span>*</span><Textarea id="iw-cancel-reason" value={reason} onChange={event => setReason(event.target.value)} disabled={busy} maxLength={500} rows={3} placeholder="Thông tin này sẽ được lưu cùng lịch phỏng vấn." /></label> : <p className="iw-info-note">Ứng viên sẽ nhận thông báo trên hệ thống và email theo cấu hình gửi thư.</p>}
         {mutation.error && <ScheduleError error={mutation.error} />}
         {!!reloadError && <ScheduleError error={reloadError} />}

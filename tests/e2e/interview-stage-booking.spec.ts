@@ -59,17 +59,19 @@ test('detail opens a fixed booking and changes stage only after a successful inv
     await expect(page.locator('.candidate-current-round')).toContainText('Ứng viên phù hợp');
     expect(state.statusWrites).toHaveLength(0); expect(state.writes).toHaveLength(0);
     await fillBooking(form);
+    await form.locator('#iw-message').fill('Vui lòng chuẩn bị CV.');
     await mkdir(resolve('artifacts/interview-workspace'), { recursive: true });
     await page.screenshot({ path: resolve('artifacts/interview-workspace/book-from-applicant.png'), animations: 'disabled' });
     await form.getByRole('button', { name: 'Gửi lời mời', exact: true }).click();
     expect(state.writes).toHaveLength(0);
+    await expect(form.getByText('Vui lòng chuẩn bị CV.', { exact: true })).toBeVisible();
     await form.getByRole('button', { name: 'Xác nhận gửi lời mời', exact: true }).click();
     await expect.poll(() => state.writes.length).toBe(1);
     await expect(page.locator('.candidate-current-round')).toContainText('Ứng viên phù hợp');
     state.release(); await expect(form).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Xem lịch phỏng vấn', exact: true })).toHaveAttribute('href', /99000000-0000-4000-8000-000000000001$/);
     await expect(page.locator('.candidate-current-round')).toContainText('Đã lên lịch phỏng vấn');
-    expect(state.writes[0]).toMatchObject({ applicationId: state.original.id, sendInvitation: true, startTime: '2027-02-25T03:00:00.000Z' });
+    expect(state.writes[0]).toMatchObject({ message: 'Vui lòng chuẩn bị CV.', applicationId: state.original.id, sendInvitation: true, startTime: '2027-02-25T03:00:00.000Z' });
     expect(state.statusWrites).toHaveLength(0);
 });
 

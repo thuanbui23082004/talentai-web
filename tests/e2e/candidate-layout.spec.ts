@@ -12,13 +12,10 @@ test("candidate layout shares its header/sidebar and tracks the active page", as
     await page.setViewportSize({ width: 1280, height: 900 });
     await loginCandidate(page);
     await expect(page.getByRole("heading", { name: "Chào buổi sáng, Nguyễn Minh Anh!", exact: true })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Việc làm phù hợp với bạn", exact: true })).toBeVisible();
-    await expect(page.getByRole("article")).toHaveCount(2);
-    await page.getByText("Gợi ý từ AI · Vì sao phù hợp?", { exact: true }).first().click();
-    await expect(page.getByRole("article").first().getByText(/Phù hợp với kinh nghiệm Digital Marketing/)).toBeVisible();
-    await page.getByRole("button", { name: "Ứng tuyển nhanh", exact: true }).first().click();
-    await expect(page.getByRole("dialog", { name: "Ứng tuyển", exact: true })).toBeVisible();
-    await page.keyboard.press("Escape");
+    await expect(page.getByRole("heading", { name: "Việc làm ứng tuyển gần đây", exact: true })).toBeVisible();
+    const recent = page.getByRole("region", { name: "Việc làm ứng tuyển gần đây" });
+    await expect(recent.getByRole("link", { name: "Xem tất cả" })).toHaveAttribute("href", "/candidate/applications");
+    await expect(recent.getByRole("link", { name: /Xem tiến trình/ }).first().or(recent.getByText("Bạn chưa ứng tuyển việc làm nào."))).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("candidate-dashboard-desktop.png"), fullPage: true });
     await expect(page.getByRole("banner")).toHaveCount(1);
     await expect(page.getByRole("banner").getByText("Nguyễn Minh Anh", { exact: true }).first()).toBeVisible();
@@ -67,7 +64,7 @@ test("desktop sidebar collapses, preserves navigation and expands CV submenu", a
 test("mobile sidebar opens, navigates and closes with Escape", async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 375, height: 900 });
     await loginCandidate(page);
-    await expect(page.getByRole("heading", { name: "Việc làm phù hợp với bạn", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Việc làm ứng tuyển gần đây", exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath("candidate-dashboard-mobile.png"), fullPage: true });
     for (const width of [375, 768]) {

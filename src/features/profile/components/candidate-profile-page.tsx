@@ -20,7 +20,6 @@ import { LoadingState } from "@/components/shared/loading-state";
 import { isCareerSection } from "../career-mapping";
 import type { AuthUser } from "@/features/auth";
 import type { ProfileEditorSection } from "../schemas/profile-editor";
-import { HotJobsSidebar } from "@/features/jobs";
 import { ProfileAction } from "./profile-action";
 import {
     ProfileDraftProvider,
@@ -135,85 +134,82 @@ function CandidateProfileContent({ user }: { user: AuthUser }) {
                 chứng chỉ được lưu vào hồ sơ. Dự án và CV đang ở chế độ xem
                 trước.
             </PageDescription></header>
-            <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
-                <div className="min-w-0 space-y-4">
-                    <ProfilePersonalInfo user={user} />
-                    <ProfileCvUpload />
+            <div className="min-w-0 space-y-4">
+                <ProfilePersonalInfo user={user} />
+                <ProfileCvUpload />
 
-                    <SectionCard
+                <SectionCard
+                    section="introduction"
+                    title="Giới thiệu bản thân"
+                    description="Thêm giới thiệu để nhà tuyển dụng nhanh chóng thấy được điểm mạnh của bạn."
+                    icon={<UserRound />}
+                >
+                    <ProfileAction
                         section="introduction"
-                        title="Giới thiệu bản thân"
-                        description="Thêm giới thiệu để nhà tuyển dụng nhanh chóng thấy được điểm mạnh của bạn."
-                        icon={<UserRound />}
+                        className="inline-flex min-h-9 items-center gap-1.5 text-xs text-primary hover:underline"
                     >
-                        <ProfileAction
-                            section="introduction"
-                            className="inline-flex min-h-9 items-center gap-1.5 text-xs text-primary hover:underline"
-                        >
-                            <Sparkles className="size-3.5" />
-                            Gợi ý viết giới thiệu
-                        </ProfileAction>
-                    </SectionCard>
-                    <SectionCard
-                        section="experience"
-                        title="Kinh nghiệm làm việc"
-                        description="Hãy thêm kinh nghiệm làm việc để được nhà tuyển dụng ưu tiên liên hệ hơn."
-                        icon={<BriefcaseBusiness />}
-                        badge="Đề xuất"
-                    >
-                        <div className="flex flex-col gap-3 text-xs sm:flex-row sm:items-center sm:justify-between">
-                            <span>
-                                {noExperience
-                                    ? "Bạn đang bắt đầu hành trình nghề nghiệp."
-                                    : "Bạn đã có kinh nghiệm làm việc chưa?"}
-                            </span>
-                            <div className="grid grid-cols-2 gap-2 sm:w-64">
-                                <button
-                                    type="button"
-                                    aria-pressed={noExperience}
-                                    onClick={() =>
-                                        setNoExperience(!noExperience)
-                                    }
-                                    className={`min-h-10 rounded-lg border ${noExperience ? "border-primary bg-secondary text-primary" : "border-border hover:text-primary"}`}
-                                >
-                                    Chưa có
-                                </button>
-                                <ProfileAction
-                                    section="experience"
-                                    className="flex min-h-10 items-center justify-center rounded-lg border border-border hover:border-primary hover:text-primary"
-                                >
-                                    Đã có
-                                </ProfileAction>
-                            </div>
+                        <Sparkles className="size-3.5" />
+                        Gợi ý viết giới thiệu
+                    </ProfileAction>
+                </SectionCard>
+                <SectionCard
+                    section="experience"
+                    title="Kinh nghiệm làm việc"
+                    description="Hãy thêm kinh nghiệm làm việc để được nhà tuyển dụng ưu tiên liên hệ hơn."
+                    icon={<BriefcaseBusiness />}
+                    badge="Đề xuất"
+                >
+                    <div className="flex flex-col gap-3 text-xs sm:flex-row sm:items-center sm:justify-between">
+                        <span>
+                            {noExperience
+                                ? "Bạn đang bắt đầu hành trình nghề nghiệp."
+                                : "Bạn đã có kinh nghiệm làm việc chưa?"}
+                        </span>
+                        <div className="grid grid-cols-2 gap-2 sm:w-64">
+                            <button
+                                type="button"
+                                aria-pressed={noExperience}
+                                onClick={() =>
+                                    setNoExperience(!noExperience)
+                                }
+                                className={`min-h-10 rounded-lg border ${noExperience ? "border-primary bg-secondary text-primary" : "border-border hover:text-primary"}`}
+                            >
+                                Chưa có
+                            </button>
+                            <ProfileAction
+                                section="experience"
+                                className="flex min-h-10 items-center justify-center rounded-lg border border-border hover:border-primary hover:text-primary"
+                            >
+                                Đã có
+                            </ProfileAction>
                         </div>
-                    </SectionCard>
-                    <SectionCard
-                        section="education"
-                        title="Học vấn"
-                        description="Thêm học vấn ngay để không bỏ lỡ cơ hội với nhà tuyển dụng."
-                        icon={<GraduationCap />}
-                        badge="Đề xuất"
-                    />
-                    <SectionCard
-                        section="skills"
-                        title="Kỹ năng"
-                        description="Thêm các kỹ năng quan trọng để nổi bật hơn trong mắt nhà tuyển dụng."
-                        icon={<BadgeCheck />}
-                    />
-                    <SectionCard
-                        section="projects"
-                        title="Dự án/thành tựu"
-                        description="Chia sẻ các dự án hoặc thành tựu nổi bật để chứng minh năng lực thực tế của bạn."
-                        icon={<Rocket />}
-                    />
-                    <SectionCard
-                        section="certificates"
-                        title="Chứng chỉ/bằng cấp"
-                        description="Các chứng chỉ và bằng cấp giúp tăng độ tin cậy và tạo lợi thế cạnh tranh so với các ứng viên khác."
-                        icon={<BookOpen />}
-                    />
-                </div>
-                <HotJobsSidebar />
+                    </div>
+                </SectionCard>
+                <SectionCard
+                    section="education"
+                    title="Học vấn"
+                    description="Thêm học vấn ngay để không bỏ lỡ cơ hội với nhà tuyển dụng."
+                    icon={<GraduationCap />}
+                    badge="Đề xuất"
+                />
+                <SectionCard
+                    section="skills"
+                    title="Kỹ năng"
+                    description="Thêm các kỹ năng quan trọng để nổi bật hơn trong mắt nhà tuyển dụng."
+                    icon={<BadgeCheck />}
+                />
+                <SectionCard
+                    section="projects"
+                    title="Dự án/thành tựu"
+                    description="Chia sẻ các dự án hoặc thành tựu nổi bật để chứng minh năng lực thực tế của bạn."
+                    icon={<Rocket />}
+                />
+                <SectionCard
+                    section="certificates"
+                    title="Chứng chỉ/bằng cấp"
+                    description="Các chứng chỉ và bằng cấp giúp tăng độ tin cậy và tạo lợi thế cạnh tranh so với các ứng viên khác."
+                    icon={<BookOpen />}
+                />
             </div>
         </div>
     );

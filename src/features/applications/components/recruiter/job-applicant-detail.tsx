@@ -1,4 +1,5 @@
 "use client";
+import { ApplicantStatusReview, type StatusChange } from "./applicant-status-review";
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
@@ -56,6 +57,7 @@ function ApplicantContent({ id }: { id: string }) {
     const download = useJobApplicantResume(id, false);
     const { toast } = useToast();
     const [viewCv, setViewCv] = useState(false);
+    const [change, setChange] = useState<StatusChange | null>(null);
     const [booking, setBooking] = useState(false);
     async function copy(value: string, label: string) {
         try { await navigator.clipboard.writeText(value); toast({ title: `Đã sao chép ${label}.` }); }
@@ -85,7 +87,7 @@ function ApplicantContent({ id }: { id: string }) {
     const hasStepAction = stageStatuses.some((statuses, index) => index !== stageIndex && targets.some(status => statuses.includes(status)));
     const update = (status: JobApplicant["status"]) => {
         if (status === 'interview_scheduled' && targets.includes(status)) { setBooking(true); return; }
-        if (!move.isPending && targets.includes(status)) move.mutate({ id: item.id, values: { status, version: item.version } });
+        if (!move.isPending && targets.includes(status)) setChange({ applicant: item, status });
     };
     const pdf = item.resumeContentType === "application/pdf" || /\.pdf$/i.test(item.resumeFileName ?? "");
     return <div className="candidate-detail-page job-applicant-detail">
@@ -144,6 +146,11 @@ function ApplicantContent({ id }: { id: string }) {
             </aside>
         </div>
         {viewCv && <JobApplicantCvDialog item={item} onClose={() => setViewCv(false)} />}
+        {change && <ApplicantStatusReview change={change} current={item} disabled={move.isPending}
+            onClose={() => setChange(null)} onConfirm={note => {
+                setChange(null);
+                move.mutate({ id: item.id, values: { status: change.status, version: change.applicant.version, note } });
+            }} />}
         {booking && <ApplicantInterviewDialog applicant={item} close={() => setBooking(false)} />}
     </div>;
 }

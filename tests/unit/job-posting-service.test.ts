@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { handleRecruiterJobPostings } from '@/server/bff/recruiter/job-posting-service';
+import { publishIssues } from '@/lib/api/job-posting-validation';
 import { csrfTokenFor } from '@/server/bff/auth/cookies';
 import { jobPostingDefaults, toJobPostingInput, jobPostingFormSchema } from '@/features/jobs/schemas/job-posting-form';
 import { mapRecruiterPosting } from '@/server/bff/recruiter/job-posting-mapper';
@@ -242,6 +243,27 @@ describe('recruiter job posting backend', () => {
     expect(body.error.message).toContain('ngành nghề');
     expect(jobRequestError(body).validationHint).toContain('kỹ năng');
     expect(fetch.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
+  });
+
+  it('identifies all incomplete publish fields without using display defaults', () => {
+    const now = Date.parse('2026-12-01T00:00:00Z');
+    expect(publishIssues(record, now)).toEqual([]);
+    const draft = { ...record, requirements: ' ', deadline: undefined, headCount: undefined, salaryMax: undefined };
+    const problems = publishIssues(draft, now);
+    expect(problems.map(p => p.field)).toEqual(['requirements', 'headCount', 'deadline', 'salaryMax']);
+    expect(problems.find(p => p.field === 'deadline')?.message).toContain('Chưa chọn');
+    expect(publishIssues({ ...record, salaryMin: undefined, salaryMax: undefined, isSalaryNegotiable: true }, now)).toEqual([]);
+    expect(publishIssues(record, Date.parse(record.deadline!))[0]).toMatchObject({ label: 'Hạn nộp hồ sơ', message: expect.stringContaining('đã qua') });
+  });
+
+  it('keeps known publish fields alongside malformed or private errors', async () => {
+    network(url => url.endsWith('/publish') ? Response.json({ fieldErrors: [
+      null, { field: 'locations[0].wardId' }, { field: 'internal' }, { field: 'deadline' },
+    ] }, { status: 422 }) : undefined);
+    const response = await handle(request('POST', `/${id}/publish`, {}, { 'If-Match': '0' }));
+    const error = jobRequestError(await response.json(), response.status);
+    expect(publishIssues(undefined, 0, error.fieldErrors.map(e => e.field)).map(p => p.label))
+      .toEqual(['Địa điểm làm việc', 'Hạn nộp hồ sơ']);
   });
 
   it('explains publish validation without exposing upstream internals', async () => {

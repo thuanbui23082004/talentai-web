@@ -1417,6 +1417,7 @@ Số hồ sơ đã ứng tuyển lấy từ `GET /candidate/application-tracking
 
 ## Báo cáo vi phạm
 
+- Trên /candidate/reports, nút “Tạo báo cáo” cho phép chọn tin tuyển dụng hoặc công ty. Tìm kiếm khi nhấn Tìm hoặc Enter, 6 kết quả mỗi trang, dùng lại kết quả trong 5 phút.
 - Ứng viên có thể báo cáo tin tuyển dụng hoặc công ty từ trang chi tiết qua popup với lý do, mô tả và liên kết bằng chứng tùy chọn. Trang /candidate/reports trong mục Hỗ trợ hiển thị báo cáo của tài khoản, trạng thái, phân trang và số liệu tổng cùng số liệu theo trang.
 - BFF xử lý GET /reports/my, POST /reports/jobs và POST /reports/companies; khi company service ở real, BFF chuyển sang /api/v1/reports/* với bearer token sau khi xác thực session và kiểm tra CSRF cho POST. Mock lưu riêng theo tài khoản trong bộ nhớ. Số đếm trạng thái trên trang chỉ áp dụng cho trang hiện tại vì API chỉ trả tổng số báo cáo, không trả tổng theo trạng thái.
 

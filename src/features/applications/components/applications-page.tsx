@@ -65,7 +65,7 @@ const statusVariants = {
     withdrawn: "neutral",
 } as const satisfies Record<CandidateTrackingStatus, string>;
 
-function ApplicationCard({ application }: { application: CandidateTracking }) {
+export function ApplicationCard({ application }: { application: CandidateTracking }) {
     const [logoFailed, setLogoFailed] = useState(false);
     return (
         <article className="relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card transition-[border-color,box-shadow] before:absolute before:inset-y-5 before:left-0 before:w-1 before:rounded-r-full before:bg-primary/50 hover:border-primary/30 hover:shadow-float motion-reduce:transition-none">

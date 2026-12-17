@@ -1,6 +1,6 @@
 export const settingsMessages = { Settings: {
   account: 'Thông tin tài khoản', company: 'Thông tin công ty', tabs: 'Cài đặt nhà tuyển dụng',
-  accountSubtitle: 'Quản lý thông tin cá nhân và bảo mật tài khoản của bạn.', phonePlaceholder: 'Nhập số điện thoại', addressPlaceholder: 'Nhập địa chỉ liên hệ',
+  accountSubtitle: 'Quản lý thông tin đăng nhập, mật khẩu và gói dịch vụ của bạn.', phonePlaceholder: 'Nhập số điện thoại', addressPlaceholder: 'Nhập địa chỉ liên hệ',
   companySubtitle: 'Cập nhật thông tin doanh nghiệp để tăng độ tin cậy và thu hút ứng viên.', basicInfo: 'Thông tin cơ bản', companyIntroduction: 'Giới thiệu công ty', companyProfile: 'Hồ sơ công ty', coverImage: 'Ảnh bìa công ty', changeCover: 'Thay đổi ảnh bìa',
   roles: { recruiter: 'Nhà tuyển dụng', candidate: 'Ứng viên', admin: 'Quản trị viên' },
   login: 'Thông tin đăng nhập', contact: 'Thông tin liên hệ', email: 'Địa chỉ email', password: 'Mật khẩu', fullName: 'Họ và tên', phone: 'Số điện thoại', address: 'Địa chỉ liên hệ',

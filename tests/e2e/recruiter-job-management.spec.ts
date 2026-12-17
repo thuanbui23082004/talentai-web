@@ -127,3 +127,41 @@ test('locked and missing jobs do not expose an editable form', async ({ page }) 
     await expect(page.locator('main [role="alert"]')).toContainText('Không tìm thấy tin tuyển dụng');
   } finally { await remove(page, job.id); }
 });
+
+test('publish identifies missing draft fields and keeps server field errors in the dialog', async ({ page }) => {
+  const id = mockEditableJob.id;
+  const path = `/api/bff/recruiter/jobs/${id}`;
+  const posting = {
+    jobPostId: id, companyId: mockEditableJob.company.id, status: 'DRAFT', version: 1,
+    title: 'Backend Developer', categoryId: 1, description: 'Backend', requirements: 'Java',
+    location: 'Hà Nội', jobType: 'FULL_TIME', workMode: 'ONSITE', experienceLevel: 'JUNIOR',
+    headCount: 2, salaryMin: 15000000, isSalaryNegotiable: false,
+  };
+  let complete = false;
+  let attempts = 0;
+  await page.route('**' + path, route => route.fulfill({ json: {
+    ...mockEditableJob, status: 'draft', posting: complete ? { ...posting, salaryMax: 25000000, deadline: '2099-01-01T00:00:00Z' } : posting,
+  } }));
+  await page.route('**' + path + '/publish', route => {
+    attempts++;
+    return route.fulfill({ status: 422, json: { error: { code: 'VALIDATION_FAILED', fieldErrors: [
+      { field: 'categoryId', code: 'VALIDATION_FAILED', message: 'private' },
+    ] } } });
+  });
+  await page.goto(`/recruiter/jobs/${id}`);
+  const publish = page.getByRole('button', { name: 'Đăng tin', exact: true });
+  const dialog = page.getByRole('dialog');
+  await publish.click();
+  await expect(dialog).toContainText('Hạn nộp hồ sơ');
+  await expect(dialog).toContainText('Lương tối đa');
+  await expect(dialog.getByRole('link', { name: 'Chỉnh sửa tin' })).toHaveAttribute('href', `/recruiter/jobs/${id}/edit`);
+  await expect(dialog.getByText('Xác nhận đăng tin', { exact: true })).toHaveCount(0);
+  expect(attempts).toBe(0);
+  complete = true;
+  await page.reload();
+  await publish.click();
+  await dialog.getByRole('button', { name: 'Xác nhận đăng tin', exact: true }).click();
+  await expect(dialog).toContainText('Ngành nghề của tin');
+  await expect(dialog).not.toContainText('private');
+  expect(attempts).toBe(1);
+});

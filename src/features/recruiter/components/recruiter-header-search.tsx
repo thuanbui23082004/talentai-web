@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Search, X } from "lucide-react";
+import { BriefcaseBusiness, ChevronRight, Search, UserRound, UsersRound, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useApplicantSearch } from "@/features/applications";
@@ -44,7 +44,7 @@ function SearchResults({
                     <X size={15} />
                 </Button>
             </div>
-            <h2>{t("candidates")}</h2>
+            <h2><UsersRound size={16} aria-hidden="true" />{t("candidates")}</h2>
             {!jobs.isError && applications.isPending && !applications.data.length ? (
                 <div
                     className="header-search-skeleton"
@@ -73,10 +73,16 @@ function SearchResults({
                                 href={`/recruiter/candidates/${application.id}`}
                                 onClick={onClose}
                             >
-                                <strong>
-                                    {application.fullName || application.email || application.id}
-                                </strong>
-                                <small>{application.jobTitle}</small>
+                                <span className="search-candidate-initials" aria-hidden="true">
+                                    {application.fullName?.trim().split(/\s+/).slice(-2)
+                                        .map(word => word[0]).join("").toLocaleUpperCase("vi") ||
+                                        <UserRound size={16} />}
+                                </span>
+                                <span className="search-result-label">
+                                    <strong>{application.fullName || application.email || application.id}</strong>
+                                    <small>{application.jobTitle}</small>
+                                </span>
+                                <ChevronRight size={16} aria-hidden="true" />
                             </Link>
                         </li>
                     ))}
@@ -84,7 +90,7 @@ function SearchResults({
             ) : (
                 !jobs.isError && !applications.isPending && !applications.isError && <p>{t("noCandidateResults")}</p>
             )}
-            <h2>{t("jobs")}</h2>
+            <h2><BriefcaseBusiness size={16} aria-hidden="true" />{t("jobs")}</h2>
             {jobs.isPending ? (
                 <div
                     className="header-search-skeleton"
@@ -111,7 +117,8 @@ function SearchResults({
                                 href={`/recruiter/jobs/${job.id}`}
                                 onClick={onClose}
                             >
-                                {job.title}
+                                <strong className="search-result-label">{job.title}</strong>
+                                <ChevronRight size={16} aria-hidden="true" />
                             </Link>
                         </li>
                     ))}

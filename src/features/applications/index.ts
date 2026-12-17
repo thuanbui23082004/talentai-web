@@ -1,5 +1,5 @@
 // Public API của feature
-export { ApplicationsPage } from "./components/applications-page";
+export { ApplicationsPage, ApplicationCard } from "./components/applications-page";
 export { useCandidateTracking, useHasApplied } from "./hooks/use-candidate-tracking";
 export { useInterviews } from "./hooks/use-applications";
 export { CandidateApplicationDetail } from "./components/candidate-application-detail";

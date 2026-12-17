@@ -59,7 +59,6 @@ body:has(.recruiter-app)
         .recruiter-account-menu nav > button,
         .recruiter-account-menu section > a,
         .recruiter-account-menu section > button,
-        .header-search-results li > a,
         a[class*="hover:bg-secondary"]:not(:has(h2, h3, p)),
         button[class*="hover:bg-secondary"]:not(:has(h2, h3, p))
     ):not(:disabled, [aria-disabled="true"], .text-destructive, .settings-delete-image, .job-delete-button, .company-remove-logo):is(:hover, :focus-visible) {
@@ -105,10 +104,6 @@ body:has(.recruiter-app) .recruiter-app.recruiter-mobile-navigation .sidebar-lin
 
 .recruiter-app .recruiter-header-nav > a:is(:hover, :focus-visible) {
     color: var(--primary-hover);
-}
-
-.recruiter-app .header-search-results li > a:is(:hover, :focus-visible) small {
-    color: var(--recruiter-on-interaction);
 }
 
 .recruiter-app .company-industry-picker .settings-industries > label:is(:hover, :focus-within) {

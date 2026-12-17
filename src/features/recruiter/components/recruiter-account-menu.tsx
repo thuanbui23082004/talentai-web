@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useId } from "react";
+import { useId, useState } from "react";
 import {
     ArrowRight,
+    Building2,
     ChevronDown,
     ContactRound,
     Gem,
@@ -24,15 +25,16 @@ export function RecruiterAccountMenu() {
     const t = useTranslations("Recruiter");
     const settings = useTranslations("Settings");
     const account = useAccount();
-    const name = account.data?.fullName ?? t("account");
+    const company = useCompany();
+    const companyName = company.data?.name.trim();
+    const name = companyName || t("account");
     const initials =
-        account.data?.fullName
-            .trim()
-            .split(/\s+/)
-            .slice(-2)
+        companyName?.split(/\s+/)
+            .slice(0, 2)
             .map((word) => word[0])
-            .join("") ?? "";
-    const avatar = account.data?.avatarUrl;
+            .join("").toUpperCase() ?? "";
+    const avatar = company.data?.logoUrl;
+    const [failedLogo, setFailedLogo] = useState<string>();
     const current = useCurrentSubscription();
     const subscription = current.data;
     const activePlan =
@@ -53,7 +55,6 @@ export function RecruiterAccountMenu() {
     const showPlanName = Boolean(
         activePlan && (planCode === "PRO" || planCode === "PREMIUM"),
     );
-    const company = useCompany(isStarterPlan && !current.isError);
     let headerLabel: string | undefined = planLabel;
     if (!current.isPending && !current.isError) {
         if (isStarterPlan) {
@@ -78,7 +79,7 @@ export function RecruiterAccountMenu() {
                 aria-describedby={summaryId}
             >
                 <span className="user-avatar" aria-hidden="true">
-                    {avatar &&
+                    {avatar && avatar !== failedLogo &&
                     (/^https?:\/\//i.test(avatar) ||
                         /^\/(?!\/)/.test(avatar)) ? (
                         <Image
@@ -86,14 +87,15 @@ export function RecruiterAccountMenu() {
                             width={36}
                             height={36}
                             alt=""
+                            onError={() => setFailedLogo(avatar)}
                             unoptimized
                         />
                     ) : (
-                        initials
+                        initials || <Building2 size={18} />
                     )}
                 </span>
                 <span id={summaryId} className="account-summary">
-                    <strong>{name}</strong>
+                    <strong title={name}>{name}</strong>
                     {headerLabel && (
                         <small
                             className="account-plan"

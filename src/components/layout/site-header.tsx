@@ -84,12 +84,6 @@ export function SiteHeader() {
                             >
                                 Cẩm nang nghề nghiệp
                             </Link>
-                            <Link
-                                href="/#companies"
-                                className="py-3 hover:text-white/80"
-                            >
-                                HR Nexus
-                            </Link>
                         </nav>
                         <div className="ml-auto hidden items-center gap-4 lg:flex xl:gap-6">
                             <SiteHeaderActions />

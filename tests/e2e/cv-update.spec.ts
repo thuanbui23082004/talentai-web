@@ -62,7 +62,7 @@ for (const width of [1280, 375]) test(`renames and replaces the same CV, refresh
     const download = page.getByRole("dialog", { name: "Chi tiết CV", exact: true }).getByRole("link", { name: "Tải CV", exact: true });
     await expect(download).toHaveAttribute("href", /^blob:/);
     expect(await download.evaluate(async link => Array.from(new Uint8Array(await (await fetch((link as HTMLAnchorElement).href)).arrayBuffer())))).toEqual(Array.from(pdfCv()));
-    await page.getByRole("dialog", { name: "Chi tiết CV", exact: true }).getByRole("button", { name: "Đóng", exact: true }).click();
+    await page.getByRole("dialog", { name: "Chi tiết CV", exact: true }).getByRole("button", { name: "Đóng hộp thoại", exact: true }).click();
     await original.getByRole("button", { name: "Thay file", exact: true }).click();
     const replace = page.getByRole("dialog", { name: "Thay file", exact: true });
     const file = replace.getByLabel("Chọn file CV mới", { exact: true });
@@ -96,7 +96,7 @@ for (const width of [1280, 375]) test(`renames and replaces the same CV, refresh
     await updated.getByRole("button", { name: "Chi tiết", exact: true }).click();
     await expect(download).toHaveAttribute("href", /^blob:/);
     expect(await download.evaluate(async link => Array.from(new Uint8Array(await (await fetch((link as HTMLAnchorElement).href)).arrayBuffer())))).toEqual(Array.from(newBytes));
-    await page.getByRole("dialog", { name: "Chi tiết CV", exact: true }).getByRole("button", { name: "Đóng", exact: true }).click();
+    await page.getByRole("dialog", { name: "Chi tiết CV", exact: true }).getByRole("button", { name: "Đóng hộp thoại", exact: true }).click();
     await page.reload(); await expect(updated.getByRole("heading")).toHaveText(newTitle);
     await list.screenshot({ path: info.outputPath(`updated-card-${width}.png`) });
 });

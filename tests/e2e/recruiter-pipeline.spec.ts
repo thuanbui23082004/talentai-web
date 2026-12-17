@@ -17,6 +17,15 @@ test('job-scoped board loads all pages, saves drag status/version, handles confl
     const { csrfToken } = await registered.json();
     const catalogs = await (await page.request.get('/api/bff/recruiter/company/catalogs')).json();
     expect((await page.request.post('/api/bff/recruiter/company', { headers: { 'X-CSRF-Token': csrfToken }, data: { name: 'Pipeline UI Test', taxCode: String(Date.now()).slice(-10), description: 'Isolated pipeline UI test company.', industryIds: [catalogs.industries[0].id], city: catalogs.locations[0].name } })).status()).toBe(201);
+    const note = 'Cảm ơn bạn đã ứng tuyển vị trí React Developer.';
+    async function confirmMove() {
+        const dialog = page.getByRole('dialog', { name: 'Chuyển trạng thái hồ sơ' });
+        await dialog.getByLabel('Phản hồi cho ứng viên').fill(note);
+        await dialog.getByRole('button', { name: 'Xem trước' }).click();
+        const preview = page.getByRole('dialog', { name: 'Xem trước phản hồi' });
+        await expect(preview.getByText(note)).toBeVisible();
+        await preview.getByRole('button', { name: 'Xác nhận chuyển' }).click();
+    }
     const first: components['schemas']['JobApplicant'] = { ...example.items[0], status: 'submitted', version: 0 };
     // Writes commit before CDC refreshes the search projection used by list GETs.
     let projectedFirst = structuredClone(first);
@@ -75,8 +84,12 @@ test('job-scoped board loads all pages, saves drag status/version, handles confl
     await page.mouse.move(source!.x + source!.width / 2 + 10, source!.y + 10, { steps: 3 });
     await page.mouse.move(target!.x + target!.width / 2, target!.y + 20, { steps: 20 });
     await page.mouse.up();
+    await expect(page.getByRole('dialog', { name: 'Chuyển trạng thái hồ sơ' })).toBeVisible();
+    await expect(page.locator('[data-stage="submitted"]').locator(card)).toBeVisible();
+    expect(writes).toHaveLength(0);
+    await confirmMove();
     await expect(page.locator('[data-stage="reviewing"]').locator(card)).toBeVisible();
-    await expect.poll(() => writes).toEqual([{ status: 'reviewing', version: 0 }]);
+    await expect.poll(() => writes).toEqual([{ status: 'reviewing', version: 0, note }]);
     const refresh = page.getByRole('button', { name: 'Làm mới', exact: true });
     // The server is still blocked: the card/counts must already have moved.
     await expect(refresh).toBeDisabled();
@@ -96,13 +109,14 @@ test('job-scoped board loads all pages, saves drag status/version, handles confl
     holdWrite();
     await move.click();
     await page.getByRole('option', { name: 'Ứng viên phù hợp', exact: true }).click();
+    await confirmMove();
     await expect(page.locator('[data-stage="shortlisted"]').locator(card)).toBeVisible();
     await expect(refresh).toBeDisabled();
     expect(first.status).toBe('reviewing');
     releaseWrite();
     await expect(refresh).toBeEnabled();
     await expect(page.locator('[data-stage="shortlisted"]').locator(card)).toBeVisible();
-    expect(writes.at(-1)).toEqual({ status: 'shortlisted', version: 1 });
+    expect(writes.at(-1)).toEqual({ status: 'shortlisted', version: 1, note });
     // The projection catches up; a full reload must retain the persisted move.
     projectedFirst = structuredClone(first);
     await page.reload();
@@ -130,10 +144,11 @@ test('job-scoped board loads all pages, saves drag status/version, handles confl
     await expect(move).toBeEnabled();
     await move.click();
     await page.getByRole('option', { name: 'Đã từ chối', exact: true }).click();
+    await confirmMove();
     await expect(page.locator('[data-stage="rejected"]').locator(card)).toBeVisible();
     releaseWrite();
     await expect(page.getByRole('heading', { name: /^Trạng thái hiện tại không cho phép/ })).toBeVisible();
-    expect(writes.at(-1)).toEqual({ status: 'rejected', version: 2 });
+    expect(writes.at(-1)).toEqual({ status: 'rejected', version: 2, note });
     await expect(page.locator('[data-stage="shortlisted"]').locator(card)).toBeVisible();
     conflict = false;
     writeUnavailable = true;
@@ -141,6 +156,7 @@ test('job-scoped board loads all pages, saves drag status/version, handles confl
     await expect(move).toBeEnabled();
     await move.click();
     await page.getByRole('option', { name: 'Đã từ chối', exact: true }).click();
+    await confirmMove();
     await expect(page.locator('[data-stage="rejected"]').locator(card)).toBeVisible();
     releaseWrite();
     await expect(page.getByRole('alert').filter({ hasText: 'Chưa xác nhận được cập nhật' })).toBeVisible();

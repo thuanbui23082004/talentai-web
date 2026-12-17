@@ -85,6 +85,21 @@ body:has(.recruiter-app .iw-schedule-workspace) {
   scrollbar-gutter: stable;
 }
 
+.ci-workspace.iw-schedule-workspace :is(.iw-sidebar, .iw-agenda, .iw-month-scroll, .iw-time-scroll) {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+
+  @supports selector(::-webkit-scrollbar) {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+
+    &::-webkit-scrollbar { width: 3px; height: 3px; }
+    &::-webkit-scrollbar-track { background: transparent; }
+    &::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+    &::-webkit-scrollbar-thumb:hover { background: var(--muted-foreground); }
+  }
+}
+
 .iw-schedule-workspace .iw-agenda {
   padding: 12px 16px 20px;
 }

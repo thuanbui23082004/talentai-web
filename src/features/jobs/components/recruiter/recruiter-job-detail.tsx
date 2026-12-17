@@ -61,7 +61,6 @@ export function RecruiterJobDetail({ job }: { job: RecruiterJobView }) {
     { label: t('detailExperience'), value: job.hasExperience ? job.experienceLabel ?? t('detailYears', { count: job.experience }) : '', Icon: GraduationCap },
     { label: t('type'), value: t(job.type), Icon: Layers3 },
     { label: t('locationLabel'), value: job.location, Icon: MapPin },
-    { label: t('detailCompany'), value: job.company, Icon: Building2 },
   ].filter(fact => fact.value);
   const statusLabel = job.postingStatus ? postingStatusLabels[job.postingStatus] : t(status);
   const statusNote = (['open', 'draft', 'paused', 'closed'] as const).find(value => value === status);

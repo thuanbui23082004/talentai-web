@@ -1,4 +1,5 @@
 "use client";
+import { ApplicantStatusReview, type StatusChange } from "./applicant-status-review";
 import { PageTitle } from "@/components/shared/page-heading";
 import { useToast } from '@/components/ui/toast';
 
@@ -121,6 +122,7 @@ function JobPipelineBoard({
     const [dragging, setDragging] = useState<JobApplicant | null>(null);
     const [activeCv, setActiveCv] = useState<JobApplicant | null>(null);
     const [booking, setBooking] = useState<JobApplicant | null>(null);
+    const [change, setChange] = useState<StatusChange | null>(null);
     const [optimisticMove, setOptimisticMove] = useState<{ id: string; status: Status } | null>(null);
     const { toast } = useToast();
     const sensors = useSensors(
@@ -151,6 +153,10 @@ function JobPipelineBoard({
         )
             return;
         if (status === 'interview_scheduled') { setBooking(item); return; }
+        setChange({ applicant: item, status });
+    }
+    function commit({ applicant: item, status }: StatusChange, note: string) {
+        setChange(null);
         setOptimisticMove({ id: item.id, status });
         mutation.mutate(
             {
@@ -158,6 +164,7 @@ function JobPipelineBoard({
                 values: {
                     status,
                     version: item.version,
+                    note,
                 },
             },
             {
@@ -287,6 +294,9 @@ function JobPipelineBoard({
                     onClose={() => setActiveCv(null)}
                 />
             )}
+            {change && <ApplicantStatusReview change={change} disabled={disabled}
+                current={items.find(item => item.id === change.applicant.id)}
+                onClose={() => setChange(null)} onConfirm={note => commit(change, note)} />}
             {booking && <ApplicantInterviewDialog applicant={booking} close={() => setBooking(null)} />}
         </>
     );

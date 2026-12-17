@@ -130,7 +130,7 @@
   .detail-highlights > h2, .detail-content-section > h2, .detail-statistics > h2 { font-size: 16px; gap: 9px; }
   .recruiter-job-detail-page .detail-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 20px; }
   .recruiter-job-detail-page .detail-facts > div { padding: 0 10px 0 50px; min-height: 38px; }
-  .recruiter-job-detail-page .detail-facts > div:nth-child(3) { border-left: 0; }
+  .recruiter-job-detail-page .detail-facts > div:last-child:nth-child(odd) { grid-column: 1 / -1; border-left: 0; }
   .detail-fact-icon { left: 9px; width: 33px; height: 33px; border-radius: 10px; }
   .detail-fact-icon > svg { width: 21px; height: 21px; }
   .recruiter-job-detail-page .detail-facts dd { font-size: 12px; }

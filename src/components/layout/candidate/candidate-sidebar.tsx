@@ -64,7 +64,7 @@ export function CandidateSidebar({
                 {collapsed ? <ChevronRight className="size-4" aria-hidden="true" /> : <ChevronLeft className="size-4" aria-hidden="true" />}
             </button>
         )}
-        <nav aria-label="Menu ứng viên" className={`min-h-0 flex-1 overflow-y-auto overscroll-contain ${collapsed ? "space-y-2 p-2" : "space-y-2 p-3"}`}>
+        <nav aria-label="Menu ứng viên" className={`ui-scrollbar-subtle min-h-0 flex-1 overflow-y-auto overscroll-contain ${collapsed ? "space-y-2 p-2" : "space-y-2 p-3"}`}>
             {!collapsed && <span className="mb-4 block px-2 text-[11px] text-muted-foreground">Không gian làm việc</span>}
             {link(candidateNavigation[0])}
             {heading("Hồ sơ ứng viên")}

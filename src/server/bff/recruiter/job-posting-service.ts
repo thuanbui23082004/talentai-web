@@ -39,9 +39,10 @@ async function upstreamError(response: Response) {
     401: 'SESSION_EXPIRED', 403: 'FORBIDDEN', 404: 'NOT_FOUND', 409: 'CONFLICT', 429: 'RATE_LIMITED',
   };
   if ([400, 422].includes(response.status)) {
-    const body = z.object({ error: z.object({ fieldErrors: z.array(z.object({ field: z.string() })) }) })
-      .safeParse(await response.json().catch(() => null));
-    return invalidPosting(body.success ? body.data.error.fieldErrors.map(item => item.field) : []);
+    const body = await response.json().catch(() => null);
+    const fields = z.array(z.object({ field: z.string() }).nullable().catch(null))
+      .safeParse(body?.error?.fieldErrors ?? body?.fieldErrors);
+    return invalidPosting(fields.success ? fields.data.flatMap(item => item ? [item.field] : []) : []);
   }
   const code = codes[response.status];
   return code ? apiError(response.status, code, 'Không thể thực hiện thao tác tin tuyển dụng.') : unavailable();
@@ -170,7 +171,7 @@ export async function handleRecruiterJobPostings(request: Request, baseUrl: stri
     // Use the version shown to the user, so stale confirmation cannot overwrite a concurrent change.
     if (!match) return apiError(404, 'NOT_FOUND', 'Không tìm thấy tin tuyển dụng.');
     const version = z.coerce.number().int().nonnegative().safeParse(request.headers.get('If-Match'));
-    if (!/^\d+$/.test(request.headers.get('If-Match') ?? '') || !version.success) return apiError(422, 'VALIDATION_FAILED', 'Vui lòng tải lại phiên bản tin mới nhất.');
+    if (!/^\d+$/.test(request.headers.get('If-Match') ?? '') || !version.success) return invalidPosting(['version']);
     const action = match[2] === 'reopen' ? 'resume' : match[2];
     const target = request.method === 'DELETE' ? `recruiter/jobs/${match[1]}?version=${version.data}` : `recruiter/jobs/${match[1]}/${action}`;
     const response = await call(target, request.method, request.method === 'POST' ? { version: version.data } : undefined);

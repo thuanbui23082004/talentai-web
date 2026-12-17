@@ -6,46 +6,16 @@ import { PageDescription } from "@/components/shared/page-heading";
 import Link from "next/link";
 import {
     ArrowRight,
-    Bookmark,
     BookmarkCheck,
     Send,
-    Sparkles,
     Users,
-    Zap,
 } from "lucide-react";
-import { AvailabilityButton } from "@/components/shared/availability-button";
-import { ApplicationButton } from "@/features/applications";
-import { useCandidateTracking } from "@/features/applications";
+import { ApplicationCard, useCandidateTracking } from "@/features/applications";
 import { CandidateUpcomingInterviews, useCandidateInterviews, useInterviewClock } from '@/features/interviews';
 import { useSavedJobCount } from "@/features/jobs";
 import { Button, Card } from "@/components/ui";
 import type { AuthUser } from "@/features/auth";
-import { formatSalaryRange } from "@/lib/utils";
 import { candidateDashboardMessages as copy } from "../messages";
-
-// Các thẻ gợi ý bên dưới vẫn là dữ liệu minh họa cho đến khi API matching sẵn sàng.
-const PREVIEW_JOBS = [
-    {
-        title: "Senior Performance Marketing Specialist",
-        company: "VNG Corporation",
-        monogram: "VNG",
-        location: "Quận 7, TP.HCM (Hybrid)",
-        score: 96,
-        salary: { min: 25_000_000, max: 35_000_000 },
-        skills: ["Facebook Ads", "Google Ads", "GA4", "ROAS Optimization"],
-        reason: "Phù hợp với kinh nghiệm Digital Marketing và các kỹ năng quảng cáo, phân tích hiệu quả chiến dịch trong CV minh họa.",
-    },
-    {
-        title: "Growth Marketing Lead",
-        company: "MoMo (M_Service)",
-        monogram: "MoMo",
-        location: "Quận 1, TP.HCM",
-        score: 93,
-        salary: { min: 30_000_000, max: 45_000_000 },
-        skills: ["Growth Hacking", "SQL", "User Retention", "Fintech"],
-        reason: "Phù hợp với định hướng tăng trưởng và kinh nghiệm giữ chân người dùng trong CV minh họa; cần bổ sung kinh nghiệm chuyên sâu về Fintech.",
-    },
-];
 
 function MiniChart({ line = false }: { line?: boolean }) {
     if (line)
@@ -89,7 +59,7 @@ function MiniChart({ line = false }: { line?: boolean }) {
 }
 
 export function CandidateDashboard({ user }: { user: AuthUser }) {
-    const applications = useCandidateTracking(1, undefined, 1);
+    const applications = useCandidateTracking(1, undefined, 2);
     const interviews = useCandidateInterviews();
     const now = useInterviewClock();
     const savedJobs = useSavedJobCount();
@@ -218,155 +188,50 @@ export function CandidateDashboard({ user }: { user: AuthUser }) {
             )}
 
             <section
-                aria-labelledby="recommended-jobs"
-                className="rounded-2xl border border-border/60 bg-card px-4 pt-5 pb-7 sm:px-6 sm:pb-12"
+                aria-labelledby="recent-applications"
+                className="rounded-2xl border border-border/60 bg-card p-4 sm:p-6"
             >
                 <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                     <h2
-                        id="recommended-jobs"
+                        id="recent-applications"
                         className="flex items-center gap-2 text-base font-semibold"
                     >
-                        <Sparkles
+                        <Send
                             className="size-5 text-primary"
                             aria-hidden="true"
                         />
-                        Việc làm phù hợp với bạn
+                        Việc làm ứng tuyển gần đây
                     </h2>
                     <Link
-                        href="/candidate/matching"
+                        href="/candidate/applications"
                         className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary hover:underline"
                     >
-                        Xem thêm{" "}
+                        Xem tất cả{" "}
                         <ArrowRight className="size-4" aria-hidden="true" />
                     </Link>
                 </div>
-                <div className="space-y-4">
-                    {PREVIEW_JOBS.map((job, index) => (
-                        <article
-                            key={job.title}
-                            className="rounded-xl bg-secondary/30 p-4 transition-colors hover:bg-secondary/50"
-                        >
-                            <div className="flex flex-col justify-between gap-3 sm:flex-row">
-                                <div className="flex min-w-0 flex-1 items-start gap-3">
-                                    <span
-                                        className={`flex size-12 shrink-0 items-center justify-center rounded-xl text-xs font-bold ${index === 0 ? "bg-brand-deep text-white" : "bg-secondary-hover text-primary"}`}
-                                        aria-hidden="true"
-                                    >
-                                        {job.monogram}
-                                    </span>
-                                    <div className="min-w-0">
-                                        <h3 className="text-sm font-semibold leading-6 sm:text-base">
-                                            {job.title}
-                                        </h3>
-                                        {index === 0 && (
-                                            <span className="mt-1 inline-block rounded-md bg-secondary-hover px-2 py-0.5 text-xs font-medium text-brand-deep">
-                                                Match lý tưởng
-                                            </span>
-                                        )}
-                                        <p className="mt-1 text-xs leading-5 sm:text-sm">
-                                            {job.company}
-                                            <span
-                                                className="mx-2 text-muted-foreground"
-                                                aria-hidden="true"
-                                            >
-                                                •
-                                            </span>
-                                            <span className="text-muted-foreground">
-                                                {job.location}
-                                            </span>
-                                        </p>
-                                    </div>
-                                </div>
-                                <div className="flex shrink-0 items-center gap-3 pl-15 sm:block sm:pl-0 sm:text-right">
-                                    <span className="inline-flex items-center gap-1 rounded-full bg-card px-3 py-1 text-base font-semibold text-primary">
-                                        <Zap
-                                            className="size-3.5"
-                                            aria-hidden="true"
-                                        />
-                                        {new Intl.NumberFormat("vi-VN", {
-                                            style: "percent",
-                                        }).format(job.score / 100)}
-                                    </span>
-                                    <p className="mt-1 text-sm font-semibold text-primary">
-                                        {formatSalaryRange(job.salary, true)}
-                                    </p>
-                                </div>
-                            </div>
-                            <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-                                <ul
-                                    className="flex flex-wrap gap-1.5"
-                                    aria-label="Kỹ năng phù hợp"
-                                >
-                                    {job.skills.map((skill) => (
-                                        <li
-                                            key={skill}
-                                            className="rounded-md bg-secondary px-2.5 py-1 text-xs"
-                                        >
-                                            {skill}
-                                        </li>
-                                    ))}
-                                </ul>
-                                <div className="flex items-center gap-2 max-sm:w-full max-sm:justify-end">
-                                    <AvailabilityButton
-                                        title="Lưu việc làm"
-                                        description="Việc làm này là dữ liệu minh họa. Chức năng lưu việc sẽ được kết nối khi có API hỗ trợ."
-                                        className="flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-primary"
-                                    >
-                                        <Bookmark className="size-4" />
-                                        <span className="sr-only">
-                                            Lưu {job.title}
-                                        </span>
-                                    </AvailabilityButton>
-                                    <ApplicationButton
-                                        job={{
-                                            title: job.title,
-                                            company: { name: job.company },
-                                            location: {
-                                                city: "TP.HCM",
-                                                address: job.location.replace(
-                                                    ", TP.HCM",
-                                                    "",
-                                                ),
-                                            },
-                                            status: "open",
-                                        }}
-                                        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-xs font-medium text-white transition-colors hover:bg-primary-hover sm:min-h-9"
-                                    >
-                                        <Send
-                                            className="size-3.5"
-                                            aria-hidden="true"
-                                        />
-                                        Ứng tuyển nhanh
-                                    </ApplicationButton>
-                                </div>
-                            </div>
-                            <details className="mt-2 text-xs text-muted-foreground">
-                                <summary className="w-fit cursor-pointer py-2 text-primary">
-                                    Gợi ý từ AI · Vì sao phù hợp?
-                                </summary>
-                                <p className="max-w-2xl pb-2 leading-5">
-                                    {job.reason} Điểm số chỉ mang tính minh họa,
-                                    hỗ trợ bạn tham khảo.
-                                </p>
-                            </details>
-                        </article>
-                    ))}
-                </div>
-                <Link
-                    href="/candidate/matching"
-                    className="mt-4 flex min-h-11 items-center justify-center gap-1 rounded-xl bg-secondary px-4 py-3 text-center text-sm font-medium text-primary transition-colors hover:bg-secondary-hover"
-                >
-                    Xem gợi ý việc làm{" "}
-                    <ArrowRight
-                        className="size-4 shrink-0"
-                        aria-hidden="true"
-                    />
-                </Link>
-                <p className="mt-4 text-xs text-muted-foreground">
-                    Các việc làm và điểm phù hợp trong mục này là dữ liệu minh
-                    họa; phần thống kê phía trên lấy từ dữ liệu ứng tuyển, việc
-                    làm đã lưu và phỏng vấn của bạn.
-                </p>
+                {applications.isPending ? (
+                    <p role="status" className="py-6 text-center text-sm text-muted-foreground">
+                        Đang tải hồ sơ ứng tuyển…
+                    </p>
+                ) : applications.data?.items.length ? (
+                    <div className="grid gap-4 md:grid-cols-2">
+                        {applications.data.items.map(application => (
+                            <ApplicationCard key={application.id} application={application} />
+                        ))}
+                    </div>
+                ) : applications.isError ? (
+                    <p className="py-4 text-center text-sm text-muted-foreground">
+                        Chưa tải được hồ sơ ứng tuyển.
+                    </p>
+                ) : (
+                    <div className="rounded-xl bg-secondary/30 p-6 text-center text-sm">
+                        <p>Bạn chưa ứng tuyển việc làm nào.</p>
+                        <Link href="/jobs" className="mt-2 inline-flex min-h-11 items-center gap-2 font-medium text-primary hover:underline">
+                            Khám phá việc làm <ArrowRight className="size-4" aria-hidden="true" />
+                        </Link>
+                    </div>
+                )}
             </section>
         </div>
     );
