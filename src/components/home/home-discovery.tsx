@@ -111,13 +111,10 @@ export function HomeIndustries({
                             className="group border border-border bg-card p-5 transition hover:border-primary hover:bg-primary hover:text-white sm:p-6"
                         >
                             <IndustryIllustration category={category.icon} />
-                            <h3 className="mt-7 text-base font-semibold sm:text-lg">
+                            <h3 className="mt-7 flex items-center justify-between gap-2 text-base font-semibold sm:text-lg">
                                 {category.name}
+                                <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground group-hover:text-white/85" />
                             </h3>
-                            <p className="mt-2 flex flex-wrap items-center justify-between gap-1 text-xs text-muted-foreground group-hover:text-white/85 sm:text-sm">
-                                {category.count} cơ hội mẫu
-                                <ArrowRight className="size-4" />
-                            </p>
                         </Link>
                     );
                 })}
