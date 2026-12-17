@@ -1,0 +1,351 @@
+.admin-ccu-widget {
+  padding: 20px;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.admin-ccu-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+}
+
+.admin-ccu-heading {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.admin-ccu-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+}
+
+.admin-ccu-tooltip-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.admin-ccu-info-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--admin-muted);
+  cursor: pointer;
+}
+
+.admin-ccu-info-btn:hover {
+  color: var(--admin-primary);
+  background: var(--admin-soft);
+}
+
+.admin-ccu-tooltip-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 20;
+  width: min(320px, calc(100vw - 48px));
+  padding: 10px 12px;
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+  background: var(--admin-surface);
+  box-shadow: 0 8px 24px var(--admin-shadow);
+  color: var(--admin-text);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.admin-ccu-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.admin-ccu-badge.live {
+  background: var(--success-soft);
+  color: var(--success-foreground);
+}
+
+.admin-ccu-badge.disabled {
+  background: var(--warning-soft);
+  color: var(--warning-foreground);
+}
+
+.admin-ccu-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--success-foreground);
+  box-shadow: 0 0 0 3px var(--success-soft);
+  flex-shrink: 0;
+  animation: admin-ccu-pulse 2.2s ease-in-out infinite;
+}
+
+.admin-ccu-dot.muted {
+  background: var(--admin-muted);
+  box-shadow: none;
+  animation: none;
+}
+
+.admin-ccu-updated {
+  font-size: 12px;
+  color: var(--admin-muted);
+}
+
+.admin-ccu-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.admin-ccu-windows {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border: 1px solid var(--admin-border);
+  border-radius: 9px;
+  background: var(--admin-bg);
+}
+
+.admin-ccu-window-btn {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--admin-muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.admin-ccu-window-btn:hover {
+  color: var(--admin-primary);
+}
+
+.admin-ccu-window-btn.active {
+  background: var(--admin-surface);
+  color: var(--admin-primary);
+  box-shadow: 0 1px 3px var(--admin-shadow);
+}
+
+.admin-app .admin-ccu-refresh-btn {
+  min-height: 42px;
+}
+
+.admin-ccu-spin {
+  animation: admin-ccu-spin 1s linear infinite;
+}
+
+.admin-ccu-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.admin-ccu-notice.warning {
+  background: var(--warning-soft);
+  color: var(--warning-foreground);
+}
+
+.admin-ccu-notice > svg {
+  flex-shrink: 0;
+}
+
+.admin-ccu-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.admin-ccu-grid[data-enabled='false'] {
+  opacity: 0.72;
+}
+
+.admin-ccu-kpi {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+  background: var(--admin-bg);
+}
+
+.admin-ccu-kpi.primary {
+  background: var(--admin-surface);
+  border-color: var(--admin-accent);
+}
+
+.admin-ccu-kpi-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.admin-ccu-kpi-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--admin-muted);
+}
+
+.admin-ccu-kpi.primary .admin-ccu-kpi-label {
+  color: var(--admin-primary);
+}
+
+.admin-ccu-kpi-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--admin-soft);
+  color: var(--admin-accent);
+  flex-shrink: 0;
+}
+
+.admin-ccu-kpi-value {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--admin-text);
+}
+
+.admin-ccu-kpi.primary .admin-ccu-kpi-value {
+  font-size: 32px;
+  color: var(--admin-primary);
+}
+
+.admin-ccu-kpi-hint {
+  font-size: 12px;
+  color: var(--admin-muted);
+}
+
+.admin-ccu-skeleton {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.admin-ccu-skeleton span {
+  height: 112px;
+  border-radius: 10px;
+  background: var(--admin-soft);
+  animation: admin-pulse 1.5s ease-in-out infinite;
+}
+
+.admin-ccu-unavailable {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  padding: 16px;
+  border: 1px dashed var(--admin-border);
+  border-radius: 10px;
+  background: var(--admin-bg);
+  color: var(--admin-muted);
+}
+
+.admin-ccu-unavailable > svg {
+  color: var(--warning-foreground);
+  flex-shrink: 0;
+}
+
+.admin-ccu-unavailable > div {
+  flex: 1 1 220px;
+  display: grid;
+  gap: 2px;
+}
+
+.admin-ccu-unavailable strong {
+  color: var(--admin-text);
+  font-size: 14px;
+}
+
+.admin-ccu-unavailable p {
+  font-size: 13px;
+}
+
+@keyframes admin-ccu-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.65;
+    transform: scale(0.92);
+  }
+}
+
+@keyframes admin-ccu-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-ccu-dot,
+  .admin-ccu-spin {
+    animation: none;
+  }
+}
+
+@media (max-width: 960px) {
+  .admin-ccu-grid,
+  .admin-ccu-skeleton {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .admin-ccu-widget {
+    padding: 16px;
+  }
+  .admin-ccu-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .admin-ccu-windows {
+    flex: 1 1 auto;
+    justify-content: space-between;
+  }
+  .admin-ccu-window-btn {
+    flex: 1 1 0;
+    padding: 0 8px;
+  }
+  .admin-ccu-kpi {
+    padding: 12px;
+  }
+  .admin-ccu-kpi-value {
+    font-size: 22px;
+  }
+  .admin-ccu-kpi.primary .admin-ccu-kpi-value {
+    font-size: 26px;
+  }
+}

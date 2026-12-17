@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { mockAnomalies, mockSystemLogs } from '@/mocks/fixtures/admin-monitoring';
+import { mockActiveUsers, mockAnomalies, mockSystemLogs } from '@/mocks/fixtures/admin-monitoring';
 import {
   anomalyQuerySchema,
   anomalySummaryQuerySchema,
@@ -18,6 +18,23 @@ function hasDuplicateParams(searchParams: URLSearchParams) {
 
 // Called after the shared admin authorization guard.
 export async function handleAdminMonitoring(request: NextRequest, path: string) {
+  if (path === 'admin/active-users') {
+    if (request.method !== 'GET') return problem(405, 'METHOD_NOT_ALLOWED');
+    if (request.nextUrl.search) return problem(422, 'VALIDATION_FAILED');
+    if (request.headers.get('x-mock-scenario') === 'empty') {
+      return ok({
+        enabled: false,
+        timestamp: mockActiveUsers.timestamp,
+        inFlightRequests: 0,
+        windows: {
+          '1m': { authenticated: 0, guests: 0, total: 0 },
+          '5m': { authenticated: 0, guests: 0, total: 0 },
+          '15m': { authenticated: 0, guests: 0, total: 0 },
+        },
+      });
+    }
+    return ok(mockActiveUsers);
+  }
   const match = /^admin\/(system-logs|anomalies(?:\/summary)?)$/.exec(path);
   if (!match) return;
   if (request.method !== 'GET') return problem(405, 'METHOD_NOT_ALLOWED');

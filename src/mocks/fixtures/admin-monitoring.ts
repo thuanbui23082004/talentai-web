@@ -183,3 +183,15 @@ export const mockAnomalies: components['schemas']['AnomalyAlert'][] = Array.from
     };
   },
 );
+
+export const mockActiveUsers: components['schemas']['ActiveUsersData'] = {
+  enabled: true,
+  timestamp: '2026-12-18T00:45:00Z',
+  inFlightRequests: 6,
+  windows: {
+    '1m': { authenticated: 18, guests: 9, total: 27 },
+    '5m': { authenticated: 42, guests: 21, total: 63 },
+    '15m': { authenticated: 89, guests: 47, total: 136 },
+  },
+};
+
