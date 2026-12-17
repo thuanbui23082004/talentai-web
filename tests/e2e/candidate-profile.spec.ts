@@ -31,7 +31,6 @@ test("candidate profile follows the reference layout and shows hot jobs", async 
     await page.setViewportSize({ width: 1280, height: 900 });
     const email = await loginCandidate(page);
     const menu = page.getByRole("navigation", { name: "Menu ứng viên", exact: true });
-    await menu.locator("summary").filter({ hasText: "Hồ sơ việc làm" }).click();
     await menu.getByRole("link", { name: "Hồ sơ của tôi", exact: true }).click();
     await expect(page).toHaveURL(/\/candidate\/profile$/);
     await expect(page.getByRole("heading", { name: "Hồ sơ của tôi", exact: true })).toBeVisible();

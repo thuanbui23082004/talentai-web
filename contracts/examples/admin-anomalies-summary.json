@@ -1,0 +1,16 @@
+{
+  "total": 6,
+  "bySeverity": {
+    "HIGH": 4,
+    "MEDIUM": 1,
+    "LOW": 1
+  },
+  "byType": {
+    "AUTH_BRUTE_FORCE": 1,
+    "UNAUTHORIZED_ADMIN_ACCESS": 1,
+    "SERVER_ERROR_SPIKE": 1,
+    "WEBHOOK_ANOMALY": 1,
+    "RATE_LIMIT_ABUSE": 1,
+    "SUSPICIOUS_4XX_BURST": 1
+  }
+}

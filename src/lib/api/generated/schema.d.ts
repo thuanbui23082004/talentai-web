@@ -4402,8 +4402,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Nhật ký hoạt động hệ thống
-         * @description **Quyền:** Quản trị viên.
+         * Tra cứu nhật ký hệ thống (API Gateway)
+         * @description **Quyền:** Quản trị viên. Hỗ trợ lọc server-side và trả thống kê theo mức độ (`ERROR`, `WARN`, `INFO`).
          */
         get: operations["adminListSystemLogs"];
         put?: never;
@@ -4422,8 +4422,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Hoạt động bất thường
-         * @description **Quyền:** Quản trị viên.
+         * Tra cứu hoạt động bất thường
+         * @description **Quyền:** Quản trị viên. Danh sách cảnh báo bất thường theo luật cửa sổ trượt kèm thống kê mức độ.
          */
         get: operations["adminListAnomalies"];
         put?: never;
@@ -4434,24 +4434,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/admin/anomalies/{anomalyId}": {
+    "/admin/anomalies/summary": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Thống kê hoạt động bất thường theo mức độ và loại
+         * @description **Quyền:** Quản trị viên.
+         */
+        get: operations["adminGetAnomaliesSummary"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        /**
-         * Đánh dấu đã xem xét hoặc bỏ qua
-         * @description **Quyền:** Quản trị viên.
-         */
-        patch: operations["adminUpdateAnomaly"];
+        patch?: never;
         trace?: never;
     };
     "/admin/monitoring/health": {
@@ -7790,49 +7790,84 @@ export interface components {
             items: components["schemas"]["ActivityLog"][];
             meta: components["schemas"]["PageMeta"];
         };
+        /** @enum {string} */
+        SystemLogLevel: "ERROR" | "WARN" | "INFO";
+        /** @enum {string} */
+        SystemLogCategory: "AUTH" | "ADMIN" | "SECURITY" | "PAYMENT" | "SYSTEM";
         SystemLog: {
             id: components["schemas"]["Id"];
             /** Format: date-time */
-            occurredAt: string;
-            /** @enum {string} */
-            level: "debug" | "info" | "warn" | "error" | "fatal";
-            /** @example ai-service */
-            source?: string;
+            timestamp: string;
+            level: components["schemas"]["SystemLogLevel"];
+            /** @example auth-service */
+            service: string;
+            category: components["schemas"]["SystemLogCategory"];
+            /** @example POST */
+            method: string;
+            /** @example /api/v1/auth/login */
+            path: string;
+            statusCode: number;
+            durationMs: number;
+            actorId?: string;
+            actorRole?: string;
+            ipAddress: string;
+            correlationId?: string;
             message: string;
-            requestId?: string;
-            metadata?: {
-                [key: string]: unknown;
-            };
+        };
+        SystemLogLevelCounts: {
+            ERROR: number;
+            WARN: number;
+            INFO: number;
+        };
+        SystemLogSummary: {
+            total: number;
+            byLevel: components["schemas"]["SystemLogLevelCounts"];
         };
         SystemLogPage: {
             items: components["schemas"]["SystemLog"][];
             meta: components["schemas"]["PageMeta"];
+            summary: components["schemas"]["SystemLogSummary"];
         };
-        Anomaly: {
+        /** @enum {string} */
+        AnomalySeverity: "HIGH" | "MEDIUM" | "LOW";
+        /** @enum {string} */
+        AnomalyType: "AUTH_BRUTE_FORCE" | "UNAUTHORIZED_ADMIN_ACCESS" | "SERVER_ERROR_SPIKE" | "WEBHOOK_ANOMALY" | "RATE_LIMIT_ABUSE" | "SUSPICIOUS_4XX_BURST";
+        AnomalyAlert: {
             id: components["schemas"]["Id"];
-            /** @enum {string} */
-            type: "repeated_login_failures" | "suspicious_ip" | "burst_applications" | "burst_registrations" | "abnormal_ai_usage" | "privilege_change" | "other";
-            /** @enum {string} */
-            severity: "low" | "medium" | "high" | "critical";
-            userId?: components["schemas"]["Id"];
-            description?: string;
-            evidence?: {
-                [key: string]: unknown;
-            };
-            /** @enum {string} */
-            status: "open" | "reviewed" | "dismissed";
-            reviewNote?: string;
             /** Format: date-time */
             detectedAt: string;
+            severity: components["schemas"]["AnomalySeverity"];
+            type: components["schemas"]["AnomalyType"];
+            /** @example auth-service */
+            service: string;
+            sourceIp: string;
+            actorId?: string;
+            path: string;
+            occurrenceCount: number;
+            windowSeconds: number;
+            summary: string;
+            correlationId?: string;
+        };
+        AnomalySeverityCounts: {
+            HIGH: number;
+            MEDIUM: number;
+            LOW: number;
+        };
+        AnomalyPageSummary: {
+            total: number;
+            bySeverity: components["schemas"]["AnomalySeverityCounts"];
         };
         AnomalyPage: {
-            items: components["schemas"]["Anomaly"][];
+            items: components["schemas"]["AnomalyAlert"][];
             meta: components["schemas"]["PageMeta"];
+            summary: components["schemas"]["AnomalyPageSummary"];
         };
-        AnomalyUpdateRequest: {
-            /** @enum {string} */
-            status: "reviewed" | "dismissed";
-            note?: string;
+        AnomalySummary: {
+            total: number;
+            bySeverity: components["schemas"]["AnomalySeverityCounts"];
+            byType: {
+                [key: string]: number;
+            };
         };
         HealthResponse: {
             /** @enum {string} */
@@ -17193,9 +17228,11 @@ export interface operations {
     adminListSystemLogs: {
         parameters: {
             query?: {
-                level?: "debug" | "info" | "warn" | "error" | "fatal";
-                source?: string;
-                requestId?: string;
+                level?: components["schemas"]["SystemLogLevel"];
+                service?: string;
+                category?: components["schemas"]["SystemLogCategory"];
+                statusCode?: number;
+                keyword?: string;
                 from?: string;
                 to?: string;
                 /** @description Trang (từ 1). */
@@ -17228,9 +17265,12 @@ export interface operations {
     adminListAnomalies: {
         parameters: {
             query?: {
-                status?: "open" | "reviewed" | "dismissed";
-                severity?: "low" | "medium" | "high" | "critical";
-                type?: "repeated_login_failures" | "suspicious_ip" | "burst_applications" | "burst_registrations" | "abnormal_ai_usage" | "privilege_change" | "other";
+                severity?: components["schemas"]["AnomalySeverity"];
+                type?: components["schemas"]["AnomalyType"];
+                service?: string;
+                keyword?: string;
+                from?: string;
+                to?: string;
                 /** @description Trang (từ 1). */
                 page?: components["parameters"]["Page"];
                 /** @description Số phần tử mỗi trang. */
@@ -17258,20 +17298,18 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
-    adminUpdateAnomaly: {
+    adminGetAnomaliesSummary: {
         parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                anomalyId: components["schemas"]["Id"];
+            query?: {
+                service?: string;
+                from?: string;
+                to?: string;
             };
+            header?: never;
+            path?: never;
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AnomalyUpdateRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Thành công */
             200: {
@@ -17279,12 +17317,11 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Anomaly"];
+                    "application/json": components["schemas"]["AnomalySummary"];
                 };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];

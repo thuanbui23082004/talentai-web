@@ -25,7 +25,7 @@ test('reports real users/jobs adapters while keeping unsupported controls explic
 });
 test('real admin configuration never falls through to mock users/jobs or unknown mutations', async () => {
   real(); const fetch = network();
-  for (const path of ['users', 'users/10000000-0000-4000-8000-000000000001', 'jobs', 'system-logs', 'anomalies', 'stats/applications']) {
+  for (const path of ['users', 'users/10000000-0000-4000-8000-000000000001', 'jobs', 'system-logs', 'anomalies', 'anomalies/summary', 'stats/applications']) {
     const result = await handleBffRequest(request(path));
     expect(result.status).toBe(503);
     expect((await result.json()).error.code).toBe('SERVICE_UNAVAILABLE');
@@ -33,6 +33,9 @@ test('real admin configuration never falls through to mock users/jobs or unknown
   expect((await handleBffRequest(request('jobs/10000000-0000-4000-8000-000000000001/approve', 'POST'))).status).toBe(422);
   expect(fetch.mock.calls.some(([url]) => String(url).includes('/admin/users'))).toBe(true);
   expect(fetch.mock.calls.some(([url]) => String(url).includes('/admin/jobs'))).toBe(true);
+  expect(fetch.mock.calls.some(([url]) => String(url).includes('/admin/system-logs'))).toBe(true);
+  expect(fetch.mock.calls.some(([url]) => String(url).includes('/admin/anomalies'))).toBe(true);
+  expect(fetch.mock.calls.some(([url]) => String(url).includes('/admin/anomalies/summary'))).toBe(true);
 });
 test('integration and unavailable routes verify real identity, role and CSRF', async () => {
   real(); network('CANDIDATE');

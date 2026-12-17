@@ -1,5 +1,12 @@
 # Trạng thái triển khai
 
+## Đồng bộ Giám sát hệ thống Admin theo API Gateway mới (2026-12-17)
+
+- Cập nhật contract [contracts/openapi.yaml](../contracts/openapi.yaml), ví dụ (`admin-system-logs.json`, `admin-anomalies.json`, `admin-anomalies-summary.json`) và sinh lại types (`gen:api`) khớp hoàn toàn 3 endpoint mới của API Gateway (`GET /api/v1/admin/system-logs`, `GET /api/v1/admin/anomalies`, `GET /api/v1/admin/anomalies/summary`), đồng thời loại bỏ luồng `PATCH /admin/anomalies/{id}` đã cũ.
+- Thêm adapter real [src/server/bff/admin/monitoring-service.ts](../src/server/bff/admin/monitoring-service.ts) nối vào [src/server/bff/handler.ts](../src/server/bff/handler.ts) (xác thực `ADMIN` qua `moderationContext`, chuyển phân trang `1`-based sang `0`-based `page/size`, unwrap `ServiceEnvelope`, chuẩn hóa trường `null`, map lỗi `400 -> 422`, `404/503 -> 503` không lộ thông điệp thô) và đồng bộ mock adapter [src/server/bff/admin/admin-monitoring-handler.ts](../src/server/bff/admin/admin-monitoring-handler.ts), fixture và trạng thái tích hợp trong [src/server/bff/admin/integration-service.ts](../src/server/bff/admin/integration-service.ts).
+- Chuyển màn hình [src/features/admin/components/system/admin-monitoring.tsx](../src/features/admin/components/system/admin-monitoring.tsx) sang lọc & phân trang **server-side** (debounce 250ms cho ô nhập văn bản, giữ dữ liệu cũ khi đổi trang bằng `keepPreviousData`), hiển thị thống kê `summary.byLevel` (`ERROR`/`WARN`/`INFO`), `summary.bySeverity` (`HIGH`/`MEDIUM`/`LOW`), dải chip phân bố `byType` bấm lọc nhanh cho 6 luật bất thường, bảng chi tiết HTTP (`method`, `path`, `statusCode`, `durationMs`, `category`) và hộp thoại chi tiết chỉ đọc (gắn link tới `/admin/users/{actorId}` khi `actorId` là UUID).
+- Kiểm thử: `contract:lint` (0 lỗi, 4 cảnh báo sẵn có), `gen:api`, `typecheck`, `lint` (0 lỗi, 4 cảnh báo sẵn có ở `.github/modernize`), toàn bộ **117 file / 981 unit test** (bao gồm `tests/unit/admin-monitoring.test.ts` phủ cả mock và real adapter, `tests/unit/admin-integration-service.test.ts`, `tests/unit/architecture.test.ts`) và production build pass; đã cập nhật E2E `tests/e2e/admin-monitoring.spec.ts`. Chi tiết tại [admin-monitoring-integration-report.md](admin-monitoring-integration-report.md).
+
 ## Ứng tuyển và tuyển dụng trên backend thật (2026-12-16)
 
 - Ứng viên có thể rút hồ sơ từ trang chi tiết. BFF chuyển tiếp `POST /applications/{applicationId}/withdraw` kèm phiên bản khi xác nhận, sau đó làm mới trạng thái và lịch sử. Nút ứng tuyển đối chiếu lịch sử theo tài khoản khi API tin công khai không có `hasApplied`.
@@ -158,6 +165,13 @@
 - Đồng bộ 8 thao tác quản lý lịch và danh sách phỏng vấn theo hồ sơ với Swagger application-service 3005. BFF dùng Gateway, session/role/CSRF/Origin, không retry ghi, không fallback real sang mock. Cache có phạm vi tài khoản, giữ dữ liệu ghi đã xác nhận khi CDC chậm; mock có trạng thái theo công ty và kiểm tra idempotency/phiên bản.
 - Chi tiết endpoint, phạm vi tìm kiếm, cách chạy kiểm thử và giới hạn nghiệm thu thật: `docs/recruiter-interviews-integration.md`. Không gửi lời mời/email đến ứng viên thật trong lượt này.
 - Nghiệm thu: typecheck, lint, production build, 123 file / 1.020 unit test và 6 E2E pass; contract lint giữ 4 cảnh báo có sẵn. Đã kiểm tra các kích thước 375/768/1280/1600px, luồng nháp → sửa → gửi → hủy, kết quả/lịch sử và xung đột phiên bản. Frontend 5173 đã chạy build mới; Gateway có route recruiter tới application-service. Nghiệp vụ có xác thực được kiểm thử bằng auth stub/mock, chưa nghiệm thu gửi email thật.
+
+## Chuyển luồng thanh toán mặc định sang VNPay và đồng bộ returnUrl (2026-12-11)
+
+- Chuyển phương thức mặc định trên hộp thoại đăng ký gói từ VietQR (`BANK`) sang **VNPay** (`VNPAY`, logo cục bộ `public/payment-logos/vnpay.svg`); đồng bộ nhãn `VNPAY: 'VNPay'` ở lịch sử thanh toán, bộ lọc `provider=VNPAY` cho Admin và chuẩn hóa dữ liệu `sessionStorage` cũ từ `BANK` sang `VNPAY`.
+- Điều chỉnh `useCheckout` và `PaymentInstructions` dùng `shouldDisplayInlineQr` dựa vào `qrCodeUrl` thực tế thay vì chỉ tên provider: khi backend trả `paymentProvider: "VNPAY"` (hoặc alias `VIETQR`), `paymentUrl` hợp lệ và `qrCodeUrl: ""`, FE redirect thẳng sang cổng VNPay và hiển thị nút `"Tiếp tục thanh toán qua VNPay"` nếu quay lại khi đơn còn `PENDING`/`CREATED`. Vẫn giữ luồng QR nội bộ khi backend trả ảnh `qrCodeUrl` hợp lệ cho đơn cũ.
+- Bổ sung contract `GET /webhooks/vnpay/return`, BFF `/api/bff/webhooks/vnpay/return` (validate phiên `recruiter`, kiểm tra chặt các tham số `vnp_*`, forward nguyên bản không kèm `Cookie`/`Authorization` tới backend) và hook `useVnpayReturnConfirmation` trên `/recruiter/billing/result` để xác thực HMAC-SHA512 trước khi dọn URL và polling trạng thái đơn.
+- Kiểm thử sau chỉnh sửa cuối: `contract:lint` (4 warning sẵn có), `gen:api`, `typecheck`, `lint` (4 warning sẵn có ở `.github/modernize`), toàn bộ **117 file / 979 unit test** và **17/17 E2E Playwright** (`tests/e2e/subscription-checkout.spec.ts` trên bản build Turbopack mock + `SUBSCRIPTION_E2E_AUTH_STUB=1`) đều pass. Chi tiết tại [vnpay-payment-integration-report.md](vnpay-payment-integration-report.md).
 
 ## Chọn tin HOT trong form tạo tin (2026-12-11)
 
