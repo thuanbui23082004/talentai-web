@@ -341,7 +341,7 @@ export function CreateJobForm({ job }: { job?: RecruiterJob }) {
             if (job) { toast({ title: t('changesSaved') }); router.push(`/recruiter/jobs/${saved.id}`); }
             else setCreatedJob(saved);
         } catch (error) {
-            toast({ title: t(`errors.${error instanceof JobRequestError ? error.messageKey : 'requestFailed'}`), variant: 'error' });
+            toast({ title: error instanceof JobRequestError ? error.validationHint || t(`errors.${error.messageKey}`) : t('errors.requestFailed'), variant: 'error' });
         } finally {
             saving.current = false;
         }

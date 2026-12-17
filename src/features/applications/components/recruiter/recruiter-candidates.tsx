@@ -11,21 +11,18 @@ import {
     FileText,
     LayoutGrid,
     Kanban,
-    MessagesSquare,
     RotateCcw,
     SlidersHorizontal,
     Sparkles,
     Users,
 } from "lucide-react";
-import { Alert, Button, Checkbox, Select } from "@/components/ui";
+import { Alert, Button, Select } from "@/components/ui";
 import { CandidateAvatar } from '@/components/shared/candidate-avatar';
 import { useRecruiterJobs } from "@/features/jobs";
 import { ApiError } from "@/lib/api/errors";
 import { formatDate } from "@/lib/utils";
 import { jobApplicantQuerySchema } from "@/lib/api/job-applicant-schemas";
-import { useSession } from "@/features/auth";
-import { BulkMessageDialog, groupRecipients, type SelectedApplication } from "@/features/chat";
-import { MAX_BULK_APPLICATIONS } from "@/lib/api/chat-schemas";
+import { ApplicantMessaging } from "./applicant-messaging";
 import { useAllJobApplicants } from "../../hooks/use-all-job-applicants";
 import { useJobApplicants } from "../../hooks/use-recruiter-applications";
 import {
@@ -67,9 +64,8 @@ function ApplicantCard({
     match,
     matchLoading,
     matchError,
-    showMatch, selected, atLimit, onSelect,
+    showMatch,
 }: {
-    selected: boolean; atLimit: boolean; onSelect: (checked: boolean) => void;
     item: JobApplicant;
     jobTitle?: string;
     onViewCv: (item: JobApplicant) => void;
@@ -79,12 +75,7 @@ function ApplicantCard({
     showMatch: boolean;
 }) {
     return (
-        <article className="job-applicant-card" data-selected={selected}>
-            <Checkbox className="absolute top-3 right-2 z-[2] p-2"
-                aria-label={`Chọn hồ sơ ${item.fullName || item.id} · ${item.jobTitle || jobTitle || item.id}`}
-                checked={selected} disabled={item.status === "withdrawn" || (!selected && atLimit)}
-                title={item.status === "withdrawn" ? "Không thể nhắn tin qua hồ sơ đã rút" : undefined}
-                onCheckedChange={onSelect} />
+        <article className="job-applicant-card">
             <Link
                 href={`/recruiter/candidates/${item.id}?from=job`}
                 prefetch={false}
@@ -135,11 +126,8 @@ function ApplicantCard({
 export function RecruiterCandidates() {
     const router = useRouter();
     const params = useSearchParams();
-    const { user } = useSession();
     const allJobs = params.get("jobId") === "all";
     const jobId = allJobs ? "" : params.get("jobId") ?? "";
-    const [selection, setSelected] = useState<SelectedApplication[]>([]);
-    const [draft, setDraft] = useState<SelectedApplication[] | null>(null);
     const status = params.get("status") ?? "";
     const parsed = jobApplicantQuerySchema.safeParse({
         status: status || undefined,
@@ -168,21 +156,6 @@ export function RecruiterCandidates() {
     const listing = allJobs ? across : applications;
     const rows = allJobs ? [...new Map(across.data?.pages.flatMap(page =>
         page.items.map(app => [app.id, app] as const))).values()] : data?.items ?? [];
-    const eligible = rows.filter(item => item.status !== "withdrawn");
-    const withdrawn = new Set(rows.filter(item => item.status === "withdrawn").map(item => item.id));
-    const selected = selection.filter(item => !withdrawn.has(item.id));
-    const selectedIds = new Set(selected.map(item => item.id));
-    const checked = eligible.length > 0 && eligible.every(item => selectedIds.has(item.id));
-    const recipients = groupRecipients(selected);
-    const available = MAX_BULK_APPLICATIONS - selected.length;
-    function toggle(items: JobApplicant[], include: boolean) {
-        const changed = new Set(items.map(item => item.id));
-        if (!include) return setSelected(selected.filter(item => !changed.has(item.id)));
-        const additions = items.filter(item => item.status !== "withdrawn" && !selectedIds.has(item.id))
-            .slice(0, available).map(({ id, applicantId, fullName, jobTitle, status }) =>
-                ({ id, applicantId, fullName, jobTitle, status }));
-        setSelected([...selected, ...additions]);
-    }
     const matches = useApplicationMatches(jobId, data?.items.map(item => item.id) ?? [], aiAccess.allowed);
     const page = query.page;
     const total = data?.meta.totalItems ?? 0;
@@ -227,6 +200,7 @@ export function RecruiterCandidates() {
                         Theo dõi hồ sơ và tìm ứng viên phù hợp cho từng vị trí.
                     </PageDescription>
                 </div>
+                <ApplicantMessaging />
             </header>
             <section
                 className="job-applicants-filter"
@@ -378,26 +352,6 @@ export function RecruiterCandidates() {
                 </div>
                 </div>
             </div>
-            {(rows.length > 0 || selected.length > 0) && <div className="applicant-bulk-bar">
-                <Checkbox label="Chọn tất cả đang hiển thị" checked={checked}
-                    ref={node => { if (node) node.indeterminate = !checked && eligible.some(item => selectedIds.has(item.id)); }}
-                    disabled={!eligible.length || (!checked && !available)} onCheckedChange={value => toggle(eligible, value)} />
-                <div className="flex-1 text-sm" aria-live="polite">
-                    <p>Đã chọn <strong>{selected.length}</strong> hồ sơ ứng tuyển · Người nhận thực tế <strong>{recipients.size}</strong> ứng viên</p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                        {!available ? "Đã chọn tối đa 50 hồ sơ." : "Tối đa 50 hồ sơ. Giữ lựa chọn khi chuyển trang hoặc đổi tin."}
-                        {rows.length > eligible.length && " Không thể chọn hồ sơ đã rút."}
-                    </p>
-                </div>
-                {!!selected.length && <Button size="sm" variant="ghost" onClick={() => setSelected([])}>Bỏ chọn tất cả</Button>}
-                <Button size="sm" disabled={!recipients.size} onClick={() => setDraft(selected)}>
-                    <MessagesSquare size={16} />Gửi tin nhắn
-                </Button>
-            </div>}
-            {draft && user && <BulkMessageDialog userId={user.id} applications={draft} onClose={completed => {
-                setDraft(null);
-                if (completed) setSelected([]);
-            }} />}
             {!valid ? (
                 <Alert
                     variant="error"
@@ -446,9 +400,6 @@ export function RecruiterCandidates() {
                     {rows.map((item) => (
                         <ApplicantCard
                             item={item}
-                            selected={selectedIds.has(item.id)}
-                            atLimit={!available}
-                            onSelect={value => toggle([item], value)}
                             match={matches.data?.find(match => match.applicationId === item.id)}
                             matchLoading={matches.isPending}
                             matchError={matches.isError}

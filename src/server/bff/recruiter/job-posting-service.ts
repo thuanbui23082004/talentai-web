@@ -1,3 +1,4 @@
+import { postingFieldErrors } from '@/lib/api/job-posting-validation';
 import { getBackendTimeoutMs } from '@/lib/env';
 import { z } from 'zod';
 import { recruiterJobFiltersSchema, postingStatuses } from '@/lib/jobs/recruiter-filters';
@@ -21,6 +22,12 @@ export function isRecruiterJobPostingRequest(request: Request) {
   return path === root || path.startsWith(`${root}/`);
 }
 
+function invalidPosting(fields: string[]) {
+  const fieldErrors = postingFieldErrors(fields);
+  const message = fieldErrors.map(item => item.message).join(' ') || 'Thông tin tin tuyển dụng chưa hợp lệ.';
+  return reply({ error: { code: 'VALIDATION_FAILED', message, fieldErrors } }, 422);
+}
+
 async function upstreamError(response: Response) {
   if (response.status === 403) {
     const body = z.object({ error: z.object({ code: z.string() }) }).safeParse(await response.json().catch(() => null));
@@ -31,7 +38,11 @@ async function upstreamError(response: Response) {
   const codes: Record<number, 'SESSION_EXPIRED' | 'FORBIDDEN' | 'NOT_FOUND' | 'CONFLICT' | 'RATE_LIMITED'> = {
     401: 'SESSION_EXPIRED', 403: 'FORBIDDEN', 404: 'NOT_FOUND', 409: 'CONFLICT', 429: 'RATE_LIMITED',
   };
-  if ([400, 422].includes(response.status)) return apiError(422, 'VALIDATION_FAILED', 'Thông tin tin tuyển dụng chưa hợp lệ.');
+  if ([400, 422].includes(response.status)) {
+    const body = z.object({ error: z.object({ fieldErrors: z.array(z.object({ field: z.string() })) }) })
+      .safeParse(await response.json().catch(() => null));
+    return invalidPosting(body.success ? body.data.error.fieldErrors.map(item => item.field) : []);
+  }
   const code = codes[response.status];
   return code ? apiError(response.status, code, 'Không thể thực hiện thao tác tin tuyển dụng.') : unavailable();
 }
@@ -107,7 +118,8 @@ export async function handleRecruiterJobPostings(request: Request, baseUrl: stri
       let body: unknown;
       try { body = JSON.parse(text); } catch { return apiError(422, 'VALIDATION_FAILED', 'JSON không hợp lệ.'); }
       const parsed = jobPostingInputSchema.safeParse(body);
-      if (!parsed.success || (request.method === 'PUT' && parsed.data.version === undefined)) return apiError(422, 'VALIDATION_FAILED', 'Thông tin tin tuyển dụng chưa hợp lệ.');
+      if (!parsed.success) return invalidPosting(parsed.error.issues.map(issue => String(issue.path[0] ?? '')));
+      if (request.method === 'PUT' && parsed.data.version === undefined) return invalidPosting(['version']);
       input = parsed.data;
     }
 

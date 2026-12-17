@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { postingFieldErrors } from "@/lib/api/job-posting-validation";
 const problemSchema = z.object({
     error: z.object({
         code: z.string(),
@@ -37,6 +38,11 @@ export class JobRequestError extends Error {
         }[] = [],
     ) {
         super(messageKey);
+    }
+
+    get validationHint() {
+        if (this.messageKey !== "invalid") return "";
+        return postingFieldErrors(this.fieldErrors.map(error => error.field)).map(error => error.message).join(" ");
     }
 }
 export function jobRequestError(error: unknown, status?: number) {

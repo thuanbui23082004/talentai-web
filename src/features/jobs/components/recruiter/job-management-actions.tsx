@@ -33,7 +33,7 @@ export function JobManagementActions({ job, created = false, onPublished, childr
         setConfirmation(null);
         onPublished?.(result);
       }
-    } catch (error) { toast({ title: t(`errors.${error instanceof JobRequestError ? error.messageKey : 'requestFailed'}`), variant: 'error' }); } finally { guard.current = false; }
+    } catch (error) { toast({ title: error instanceof JobRequestError ? error.validationHint || t(`errors.${error.messageKey}`) : t('errors.requestFailed'), variant: 'error' }); } finally { guard.current = false; }
   }
   return <section className={`job-management ${created ? 'job-created-management' : ''}`} aria-label={t('manageJob')}>
     <div className="job-management-buttons">
@@ -62,7 +62,8 @@ export function JobManagementActions({ job, created = false, onPublished, childr
     {confirmation === 'publish' && <Modal open onOpenChange={value => { if (!value && !busy) setConfirmation(null); }}>
       <ModalContent
         title={t('publishTitle')}
-        description={t('publishDescription', { title: job.title })}
+        description={actions.publish.error instanceof JobRequestError && actions.publish.error.validationHint
+          ? actions.publish.error.validationHint : t('publishDescription', { title: job.title })}
         className="max-w-md"
         footer={<>
           <Button variant="outline" disabled={busy} onClick={() => setConfirmation(null)}>{t('cancel')}</Button>

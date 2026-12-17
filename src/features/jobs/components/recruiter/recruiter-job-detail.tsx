@@ -17,7 +17,6 @@ import type { RecruiterJobView } from '../../utils/job-view';
 import { JobManagementActions } from './job-management-actions';
 import { TextList } from '../job-text-list';
 import { postingStatusLabels } from '@/lib/jobs/recruiter-filters';
-import { RecruiterScreening } from '@/features/matching';
 import { useJobStatus } from '../../hooks/use-create-job';
 import { JobRequestError } from '../../services/errors';
 import { getPublicJobSharePath, JobShareUnavailableError } from '../../services/job-sharing';
@@ -150,7 +149,6 @@ export function RecruiterJobDetail({ job }: { job: RecruiterJobView }) {
               <TextList text={job[key].join('\n\n')} heading={title} />
             </section>
           ))}
-          <div className="detail-screening"><RecruiterScreening jobId={job.id} /></div>
         </article>
 
         <aside className="detail-sidebar">

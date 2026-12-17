@@ -80,10 +80,6 @@
 .recruiter-job-detail-page .detail-applicant-info dd { display: flex; align-items: center; justify-content: space-between; max-width: none; padding-left: 24px; margin-top: 4px; text-align: left; }
 .detail-applicant-info strong { color: var(--brand-deep); font-size: 20px; }
 .detail-applicant-info dd a { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; color: var(--brand-deep); font-size: 12px; }
-.detail-screening { margin-top: 16px; border-top: 1px solid var(--secondary-hover); padding-top: 14px; }
-.detail-screening .ai-screening-section { margin: 0; padding: 12px; border: 1px solid var(--secondary-hover); border-radius: 12px; background: color-mix(in srgb, var(--secondary) 30%, var(--card)); }
-.detail-screening .ai-section-header { margin: 0; }
-.detail-screening .ai-section-header h2 { font-size: 14px; }
 
 @media (min-width: 1101px) {
   .recruiter-job-detail-page .detail-sidebar {
@@ -141,5 +137,4 @@
   .detail-content-section > ul { padding-left: 17px; }
   .detail-content-section > ul > li { font-size: 14px; }
   .detail-sidebar { grid-template-columns: minmax(0, 1fr); }
-  .detail-screening .ai-section-header { flex-wrap: wrap; gap: 10px; }
 }

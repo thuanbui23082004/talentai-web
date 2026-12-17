@@ -234,6 +234,28 @@ describe('recruiter job posting backend', () => {
     expect(JSON.parse(String(calls[0][1]?.body))).toEqual({ version: 0 });
   });
 
+  it('reports invalid fields before saving without submitting malformed input', async () => {
+    const fetch = network();
+    const response = await handle(request('POST', '', { ...input, categoryId: -1, skillIds: [1, 1] }));
+    expect(response.status).toBe(422);
+    const body = await response.json();
+    expect(body.error.message).toContain('ngành nghề');
+    expect(jobRequestError(body).validationHint).toContain('kỹ năng');
+    expect(fetch.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
+  });
+
+  it('explains publish validation without exposing upstream internals', async () => {
+    network(url => url.endsWith('/publish') ? Response.json({ error: { fieldErrors: [
+      { field: 'deadline', message: 'internal' }, { field: 'salaryMin' }, { field: 'unknown_private' },
+    ] } }, { status: 400 }) : undefined);
+    const response = await handle(request('POST', `/${id}/publish`, {}, { 'If-Match': '0' }));
+    expect(response.status).toBe(422);
+    const body = await response.json();
+    expect(jobRequestError(body).validationHint).toContain('hạn nộp hồ sơ');
+    expect(body.error.message).toContain('thỏa thuận');
+    expect(JSON.stringify(body)).not.toMatch(/internal|unknown_private/);
+  });
+
   it('shows the specific company verification message when publishing is denied', async () => {
     const fetch = network((url, init) => url.endsWith('/publish') && init?.method === 'POST'
       ? Response.json({ error: { code: 'COMPANY_NOT_VERIFIED', message: 'internal backend details' } }, { status: 403 }) : undefined);

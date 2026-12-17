@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { LockKeyhole, Send, X } from "lucide-react";
+import { ArrowLeft, Check, LockKeyhole, MessageSquareText, Send, X } from "lucide-react";
 import { Button, Modal, ModalContent, Select } from "@/components/ui";
 import { listRecruiterJobs } from "@/features/jobs";
+import { cn } from "@/lib/utils";
+import { MAX_BULK_APPLICATIONS } from "@/lib/api/chat-schemas";
 import { ApiError } from "@/lib/api/errors";
 import { bulkError, deliveryReason, groupRecipients, templates, type SelectedApplication } from "../bulk-messaging";
 import { chatKeys } from "../query-keys";
@@ -53,20 +55,23 @@ function JobAttachment({ userId, value, onChange, disabled }: {
             return items.filter(job => job.status === "open" && (!job.applicationDeadline || Date.parse(job.applicationDeadline) > Date.now())).map(job => ({ value: job.id, label: job.title }));
         },
     });
+    const placeholder = jobs.isPending ? "Đang tải tin…" : jobs.isSuccess && !jobs.data.length ?
+        "Chưa có tin đang tuyển" : "Không đính kèm";
     return <div className="space-y-2">
         <p className="font-medium" id="bulk-job">Đính kèm tin tuyển dụng (không bắt buộc)</p>
-        <Select aria-labelledby="bulk-job" value={value} onValueChange={next => onChange(next ?? "")}
+        <Select aria-labelledby="bulk-job" placeholder={placeholder} className="[&>span:first-child]:truncate" value={value} onValueChange={next => onChange(next ?? "")}
             disabled={disabled || (!value && !jobs.data?.length)}
-            options={[{ value: "", label: jobs.isPending ? "Đang tải tin…" : jobs.isSuccess && !jobs.data.length ?
-                "Chưa có tin đang tuyển" : "Không đính kèm" }, ...jobs.data ?? []]} />
+            options={[{ value: "", label: placeholder }, ...jobs.data ?? []]} />
         {jobs.isError && <p role="alert">Chưa tải được tin đang tuyển. <button className="text-primary underline"
             type="button" onClick={() => void jobs.refetch()}>Thử lại</button></p>}
     </div>;
 }
 
-export function BulkMessageDialog({ userId, applications, onClose }: {
-    userId: string; applications: SelectedApplication[]; onClose: (completed: boolean) => void;
+export function BulkMessageDialog({ userId, applications, children, onSelectionChange, onClose }: {
+    userId: string; applications: SelectedApplication[]; children: ReactNode;
+    onSelectionChange: (applications: SelectedApplication[]) => void; onClose: () => void;
 }) {
+    const [draft, setDraft] = useState<SelectedApplication[] | null>(null);
     const [removed, setRemoved] = useState<string[]>([]);
     const [content, setContent] = useState("");
     const [job, setJob] = useState("");
@@ -76,7 +81,7 @@ export function BulkMessageDialog({ userId, applications, onClose }: {
         mutationFn: sendBulkMessages, retry: false, networkMode: "always",
         onSettled: () => { void client.invalidateQueries({ queryKey: chatKeys.all(userId) }); },
     });
-    const selected = applications.filter(app => !removed.includes(app.applicantId) && app.status !== "withdrawn");
+    const selected = (draft ?? applications).filter(app => !removed.includes(app.applicantId) && app.status !== "withdrawn");
     const recipients = groupRecipients(selected);
     const retry = send.isError && (!(send.error instanceof ApiError) || send.error.status >= 500 ||
         send.error.code === "BULK_REQUEST_IN_PROGRESS");
@@ -89,19 +94,57 @@ export function BulkMessageDialog({ userId, applications, onClose }: {
         });
     }
     function close() {
-        if (!send.isPending) onClose(send.isSuccess);
+        if (!send.isPending) onClose();
     }
 
+    function back() {
+        onSelectionChange(selected);
+        setRemoved([]);
+        setDraft(null);
+        send.reset();
+    }
+    const picking = !draft;
     return <Modal open onOpenChange={open => { if (!open) close(); }}>
         <ModalContent title={send.data ? "Kết quả gửi tin nhắn" : "Gửi tin nhắn hàng loạt"}
-            className="max-w-xl p-5 sm:p-6" bodyClassName="space-y-4 text-sm"
-            footer={send.data ? <Button onClick={close}>Đóng</Button> : <>
-                <Button variant="outline" disabled={send.isPending} onClick={close}>{retry ? "Đóng" : "Hủy"}</Button>
-                <Button loading={send.isPending} disabled={!content.trim() || !recipients.size} onClick={submit}>
+            className={cn("flex flex-col overflow-hidden p-0", picking ? "max-w-3xl" : "max-w-xl")}
+            headerClassName="shrink-0 px-4 pt-5 pr-12 sm:px-6 sm:pt-6 sm:pr-14"
+            headerActions={!send.data && <ol aria-label="Các bước gửi tin" className="mt-3 flex items-center gap-2 text-xs font-medium sm:text-sm">
+                {["Chọn người nhận", "Soạn tin"].map((step, index) => {
+                    const active = index === (picking ? 0 : 1);
+                    return <li key={step} aria-current={active ? "step" : undefined}
+                        className={cn("flex items-center gap-2", active ? "text-primary" : "text-muted-foreground")}>
+                        {index === 1 && <span className="h-px w-5 bg-border sm:w-9" />}
+                        <span className={cn("grid size-5 place-items-center rounded-full text-xs font-semibold",
+                            active ? "bg-primary text-primary-foreground" : "bg-secondary text-primary")}>
+                            {!picking && !index ? <Check size={13} /> : index + 1}
+                        </span>{step}
+                    </li>;
+                })}
+            </ol>}
+            bodyClassName={cn("mt-5 min-h-0 overflow-y-auto overscroll-contain px-4 pb-5 text-sm sm:px-6 [scrollbar-width:thin]",
+                picking ? "flex flex-col gap-4" : "space-y-4")}
+            footerClassName="mt-0 shrink-0 items-center gap-2 px-4 py-4 sm:px-6"
+            footer={send.data ? <Button onClick={close}>Đóng</Button> : picking ? <>
+                <div className="mr-auto flex w-full flex-wrap items-center gap-x-3 gap-y-1 text-sm sm:w-auto">
+                    <div aria-live="polite">
+                        <p className="font-semibold text-primary">{recipients.size} người nhận</p>
+                        <p className="text-xs text-muted-foreground">Đã chọn {selected.length}/{MAX_BULK_APPLICATIONS} hồ sơ</p>
+                    </div>
+                    {!!selected.length && <Button size="sm" variant="ghost" className="ml-auto" onClick={() => onSelectionChange([])}>Bỏ chọn tất cả</Button>}
+                </div>
+                <Button variant="outline" onClick={close}>Hủy</Button>
+                <Button className="max-sm:flex-1" disabled={!recipients.size} onClick={() => setDraft(selected)}>
+                    <MessageSquareText />Soạn tin nhắn
+                </Button>
+            </> : <>
+                <Button className="max-sm:px-3" variant="outline" disabled={send.isPending} onClick={retry ? close : back}>
+                    {!retry && <ArrowLeft />}{retry ? "Đóng" : "Quay lại"}
+                </Button>
+                <Button className="max-sm:flex-1 max-sm:px-3" loading={send.isPending} disabled={!content.trim() || !recipients.size} onClick={submit}>
                     <Send size={16} />{retry ? "Kiểm tra lại kết quả" : `Gửi cho ${recipients.size} ứng viên`}
                 </Button>
             </>}>
-            {send.data ? <DeliverySummary applications={applications} result={send.data} /> : <>
+            {picking ? children : send.data ? <DeliverySummary applications={draft} result={send.data} /> : <>
                 <div>
                     <p className="mb-2 font-medium" aria-live="polite">Người nhận ({recipients.size}) · {selected.length} hồ sơ ứng tuyển</p>
                     <div className="flex max-h-32 flex-wrap gap-2 overflow-y-auto">
@@ -120,7 +163,7 @@ export function BulkMessageDialog({ userId, applications, onClose }: {
                 </div>
                 <div className="space-y-2">
                     <p className="font-medium" id="bulk-template">Mẫu tin nhắn</p>
-                    <Select aria-labelledby="bulk-template" value={template} disabled={locked}
+                    <Select aria-labelledby="bulk-template" placeholder="Tự soạn" value={template} disabled={locked}
                         options={[{ value: "", label: "Tự soạn" }, ...templates.map(t => ({ value: t.label, label: t.label }))]}
                         onValueChange={value => {
                             setTemplate(value ?? "");
