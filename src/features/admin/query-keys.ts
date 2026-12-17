@@ -25,6 +25,7 @@ export const adminKeys = {
   anomalies: (query: object) => ['admin', 'anomalies', query] as const,
   anomaliesSummaryRoot: ['admin', 'anomalies-summary'] as const,
   anomaliesSummary: (query: object) => ['admin', 'anomalies-summary', query] as const,
+  activeUsers: ['admin', 'active-users'] as const,
   activityLogs: ['admin', 'activity-logs'] as const,
   activityLog: (id: string) => ['admin', 'activity-log', id] as const,
   payments: ['admin', 'payments'] as const,

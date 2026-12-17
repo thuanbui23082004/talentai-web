@@ -9757,6 +9757,39 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /admin/active-users:
+    get:
+      tags:
+      - Admin Monitoring
+      operationId: adminGetActiveUsers
+      summary: Số người dùng đang hoạt động (CCU) theo cửa sổ 1m/5m/15m
+      description: '**Quyền:** Quản trị viên. Trả số người dùng đăng nhập, khách vãng lai và request đang xử lý từ API Gateway (Redis), luôn đặt `Cache-Control: private, no-store`.'
+      security:
+      - cookieAuth: []
+      x-roles:
+      - admin
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActiveUsersData'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          description: Quá giới hạn tần suất (RATE_LIMITED); kèm header Retry-After.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /admin/monitoring/health:
     {
       "get": {
@@ -16791,6 +16824,51 @@ components:
           additionalProperties:
             type: integer
             minimum: 0
+    ActiveWindowCount:
+      type: object
+      required:
+      - authenticated
+      - guests
+      - total
+      properties:
+        authenticated:
+          type: integer
+          minimum: 0
+        guests:
+          type: integer
+          minimum: 0
+        total:
+          type: integer
+          minimum: 0
+    ActiveUsersData:
+      type: object
+      required:
+      - enabled
+      - timestamp
+      - inFlightRequests
+      - windows
+      properties:
+        enabled:
+          type: boolean
+        timestamp:
+          type: string
+          format: date-time
+        inFlightRequests:
+          type: integer
+          minimum: 0
+        windows:
+          type: object
+          required:
+          - 1m
+          - 5m
+          - 15m
+          properties:
+            1m:
+              $ref: '#/components/schemas/ActiveWindowCount'
+            5m:
+              $ref: '#/components/schemas/ActiveWindowCount'
+            15m:
+              $ref: '#/components/schemas/ActiveWindowCount'
     HealthResponse:
       type: object
       required:
@@ -16896,7 +16974,8 @@ components:
         delivery:
           type: string
           enum:
-          - unverified    RecruiterInterview:
+          - unverified
+    RecruiterInterview:
       type: object
       properties:
         id:
