@@ -4454,6 +4454,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/active-users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Số người dùng đang hoạt động (CCU) theo cửa sổ 1m/5m/15m
+         * @description **Quyền:** Quản trị viên. Trả số người dùng đăng nhập, khách vãng lai và request đang xử lý từ API Gateway (Redis), luôn đặt `Cache-Control: private, no-store`.
+         */
+        get: operations["adminGetActiveUsers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/monitoring/health": {
         parameters: {
             query?: never;
@@ -7867,6 +7887,22 @@ export interface components {
             bySeverity: components["schemas"]["AnomalySeverityCounts"];
             byType: {
                 [key: string]: number;
+            };
+        };
+        ActiveWindowCount: {
+            authenticated: number;
+            guests: number;
+            total: number;
+        };
+        ActiveUsersData: {
+            enabled: boolean;
+            /** Format: date-time */
+            timestamp: string;
+            inFlightRequests: number;
+            windows: {
+                "1m": components["schemas"]["ActiveWindowCount"];
+                "5m": components["schemas"]["ActiveWindowCount"];
+                "15m": components["schemas"]["ActiveWindowCount"];
             };
         };
         HealthResponse: {
@@ -17323,6 +17359,40 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    adminGetActiveUsers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActiveUsersData"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+            /** @description Quá giới hạn tần suất (RATE_LIMITED); kèm header Retry-After. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };

@@ -1,5 +1,11 @@
 # Trạng thái triển khai
 
+## Widget Người dùng đang hoạt động (CCU) trên Admin Dashboard (2026-12-18)
+
+- Bổ sung contract `GET /admin/active-users` (`ActiveUsersData`, `ActiveWindowCount`) trong [contracts/openapi.yaml](../contracts/openapi.yaml), ví dụ [contracts/examples/admin-active-users.json](../contracts/examples/admin-active-users.json) và sinh lại `src/lib/api/generated/schema.d.ts`.
+- Thêm `export const dynamic = "force-dynamic"` tại [src/app/api/bff/[...path]/route.ts](../src/app/api/bff/[...path]/route.ts) và adapter BFF real [src/server/bff/admin/active-users-service.ts](../src/server/bff/admin/active-users-service.ts) forward `Authorization: Bearer <token>` tới `GET /api/v1/admin/active-users` với `cache: 'no-store'`, `Cache-Control: private, no-store`, bảo toàn header `Retry-After` khi gặp `429` và trả `503` an toàn khi Redis gián đoạn; bổ sung mock tương ứng trong `admin-monitoring-handler.ts`.
+- Xây dựng [ActiveUsersWidget](../src/features/admin/components/system/active-users-widget.tsx) trên `/admin/dashboard`: 4 KPI (`Đang hoạt động` kèm chấm xanh, `Đã đăng nhập`, `Khách`, `Request đang xử lý`), chuyển cửa sổ `1 phút | 5 phút | 15 phút`, tooltip giải thích, giờ cập nhật VN (`HH:mm:ss`), polling 20 giây (`refetchIntervalInBackground: false`), tạm dừng theo `Retry-After` khi gặp `429`, giữ số liệu cũ + cảnh báo nhẹ khi gặp `503`, badge khi `enabled=false` và nút làm mới thủ công khóa 3 giây chống spam.
+
 ## Đồng bộ Giám sát hệ thống Admin theo API Gateway mới (2026-12-17)
 
 - Cập nhật contract [contracts/openapi.yaml](../contracts/openapi.yaml), ví dụ (`admin-system-logs.json`, `admin-anomalies.json`, `admin-anomalies-summary.json`) và sinh lại types (`gen:api`) khớp hoàn toàn 3 endpoint mới của API Gateway (`GET /api/v1/admin/system-logs`, `GET /api/v1/admin/anomalies`, `GET /api/v1/admin/anomalies/summary`), đồng thời loại bỏ luồng `PATCH /admin/anomalies/{id}` đã cũ.
