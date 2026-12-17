@@ -1,6 +1,7 @@
 import { getBackendTimeoutMs } from '@/lib/env';
 import { z } from "zod";
 import { createHash } from 'node:crypto';
+import { authRetryAfter } from './service-error';
 import { snapshotResponse, restoreResponse, type ResponseSnapshot } from '../response-snapshot';
 import type { components } from "@/lib/api/generated/schema";
 
@@ -57,15 +58,17 @@ export function mapUser(
     };
 }
 
-// Share only work that is still running, scoped to the backend and access token.
-// Settled responses are never cached, so revocations and role changes stay fresh.
+// Never retain a profile after verification. Only remember the gateway's
+// retry deadline so background reads cannot keep hitting a throttled session.
 const pendingProfiles = new Map<string, Promise<ResponseSnapshot>>();
+const profileRetryAt = new Map<string, number>();
 
 export async function callAuth(
     backend: string,
     path: string,
     body?: unknown,
     access?: string,
+    options?: { batchProfileRead: boolean },
 ) {
     const send = () => fetch(`${backend.replace(/\/$/, "")}/auth/${path}`, {
         method: body === undefined ? "GET" : "POST",
@@ -84,10 +87,27 @@ export async function callAuth(
     });
     if (path !== 'me' || body !== undefined || !access) return send();
     const key = createHash('sha256').update(`${backend}\0${access}`).digest('hex');
+    const retryAt = profileRetryAt.get(key);
+    if (retryAt !== undefined) {
+        const remaining = retryAt - Date.now();
+        if (remaining > 0) return new Response(null, {
+            status: 429,
+            headers: { 'Retry-After': String(Math.ceil(remaining / 1000)), 'Cache-Control': 'no-store' },
+        });
+        profileRetryAt.delete(key);
+    }
     let pending = pendingProfiles.get(key);
     if (!pending) {
         pending = (async () => {
+            // Let sibling GETs issued by the same render join before verification.
+            // Later callers can only join while verification is still in flight.
+            if (options?.batchProfileRead) await new Promise(resolve => setTimeout(resolve, 15));
             const response = await send();
+            if (response.status === 429) {
+                const seconds = authRetryAfter(response.headers.get('Retry-After'), 60);
+                if (profileRetryAt.size >= 1000) profileRetryAt.delete(profileRetryAt.keys().next().value!);
+                profileRetryAt.set(key, Date.now() + seconds * 1000);
+            }
             return snapshotResponse(response);
         })().finally(() => pendingProfiles.delete(key));
         pendingProfiles.set(key, pending);

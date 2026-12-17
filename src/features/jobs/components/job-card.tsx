@@ -74,6 +74,7 @@ export function JobCard({
                             </span>
                         ) : (
                             <Link
+                                prefetch={false}
                                 href={
                                     variant === "recruiter"
                                         ? `/recruiter/jobs/${job.id}`

@@ -35,7 +35,11 @@ export function ChatConnection({ children }: { children: ReactNode }) {
             // A normal stream renewal lasts about a second. Avoid flashing an offline notice.
             if (online) setConnected(true);
             else offline = setTimeout(() => setConnected(false), 1800);
-            polling = setInterval(() => { if (!document.hidden) refresh(); }, online ? 45000 : 8000);
+            // Normal stream renewal sends a change every minute. Keep a slower
+            // watchdog for stalled connections and the fast fallback when offline.
+            polling = setInterval(() => {
+                if (!document.hidden && navigator.onLine) refresh();
+            }, online ? 75000 : 8000);
         }
         const lost = () => status(false);
         window.addEventListener("offline", lost);

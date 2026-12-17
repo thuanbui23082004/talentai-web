@@ -3,7 +3,7 @@ import type { components } from "@/lib/api/generated/schema";
 import { parseJobSearchParams } from "@/lib/jobs/validation";
 import { toJobLocationIds } from "../recruiter/job-location-ids";
 import { apiError } from "../responses";
-import { handleCompanyService } from "./company-service";
+import { loadPublicCompanies } from "./company-lookup";
 import { readPublicResource } from './public-read';
 import { authRetryAfter } from '../auth/service-error';
 
@@ -69,10 +69,6 @@ const SORT = {
     salary_asc: "salaryMin,asc",
     deadline: "deadline,asc",
 } as const;
-const companyCache = new Map<
-    string,
-    { value: components["schemas"]["CompanyPublic"]; expiresAt: number }
->();
 
 export function summary(
     job: z.infer<typeof jobSchema>,
@@ -253,49 +249,7 @@ export async function handleJobService(
                 const page = pageSchema.parse(body.data);
                 const items = page.items.map(summary);
                 if (companyBaseUrl) {
-                    const companyIds = [
-                        ...new Set(items.map((item) => item.company.id)),
-                    ];
-                    const companies = new Map<
-                        string,
-                        components["schemas"]["CompanyPublic"]
-                    >();
-                    for (let index = 0; index < companyIds.length; index += 4) {
-                        await Promise.all(
-                            companyIds
-                                .slice(index, index + 4)
-                                .map(async (id) => {
-                                    const cached = companyCache.get(id);
-                                    if (
-                                        cached &&
-                                        cached.expiresAt > Date.now()
-                                    ) {
-                                        companies.set(id, cached.value);
-                                        return;
-                                    }
-                                    const response = await handleCompanyService(
-                                        new Request(
-                                            `http://talentai.internal/api/bff/companies/${id}`,
-                                        ),
-                                        companyBaseUrl,
-                                    );
-                                    if (response.ok) {
-                                        const company =
-                                            (await response.json()) as components["schemas"]["CompanyPublic"];
-                                        companies.set(id, company);
-                                        if (companyCache.size >= 500)
-                                            companyCache.delete(
-                                                companyCache.keys().next()
-                                                    .value!,
-                                            );
-                                        companyCache.set(id, {
-                                            value: company,
-                                            expiresAt: Date.now() + 5 * 60_000,
-                                        });
-                                    }
-                                }),
-                        );
-                    }
+                    const companies = await loadPublicCompanies(items.map(item => item.company.id), companyBaseUrl);
                     for (const item of items) {
                         const company = companies.get(item.company.id);
                         if (company)

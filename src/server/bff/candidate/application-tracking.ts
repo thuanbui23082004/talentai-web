@@ -63,14 +63,14 @@ function mapApplication(item: z.infer<typeof upstreamApplication>): Tracking {
     };
 }
 
-async function mapApplicationsWithCompanies(items: z.infer<typeof upstreamApplication>[], companyBaseUrl?: string): Promise<Tracking[]> {
+async function mapApplicationsWithCompanies(items: z.infer<typeof upstreamApplication>[], companyBaseUrl?: string, mode: 'list' | 'detail' = 'list'): Promise<Tracking[]> {
     const mapped = items.map(mapApplication);
     if (!companyBaseUrl) return mapped;
     const companyIdFor = (item: z.infer<typeof upstreamApplication>) => item.companyId ?? item.jobSnapshot?.companyId;
     const companies = await loadPublicCompanies(items.flatMap(item => {
         const companyId = companyIdFor(item);
         return companyId ? [companyId] : [];
-    }), companyBaseUrl);
+    }), companyBaseUrl, mode);
     return mapped.map((item, index) => {
         const companyId = companyIdFor(items[index]);
         const company = companyId ? companies.get(companyId) : undefined;
@@ -218,7 +218,7 @@ export async function handleCandidateApplicationTracking(request: Request, baseU
         if (kind === "detail") {
             const item = upstreamDetail.parse(body).data;
             if (item.id !== match?.[1]) return errorResponse(503);
-            const [tracking] = await mapApplicationsWithCompanies([item], companyBaseUrl);
+            const [tracking] = await mapApplicationsWithCompanies([item], companyBaseUrl, 'detail');
             return Response.json(tracking, { headers });
         }
         if (kind === "history") {

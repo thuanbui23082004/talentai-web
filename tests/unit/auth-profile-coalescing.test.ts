@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { callAuth } from '@/server/bff/auth/backend';
-import { readServerSession } from '@/server/bff/auth/session';
+import { readRequestIdentity, readServerSession } from '@/server/bff/auth/session';
 import { AuthServiceError, authRetryAfter } from '@/server/bff/auth/service-error';
 import { sessionReturnPath } from '@/lib/auth/recovery';
 import { handleAuthRequest } from '@/server/bff/auth/handler';
@@ -11,6 +11,37 @@ vi.mock('@/lib/env', async importOriginal => ({
     getAuthApiUrl: () => 'https://auth.test/api/v1',
 }));
 afterEach(() => vi.restoreAllMocks());
+
+it('groups sibling BFF reads before dispatch and verifies again after the group resolves', async () => {
+    const network = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(null, { status: 401 }));
+    const read = (path: string) => readRequestIdentity(new Request('https://web.test/' + path, {
+        headers: { cookie: 'access_token=burst-test' },
+    }));
+    const first = read('notifications');
+    await Promise.resolve();
+    expect(network).not.toHaveBeenCalled();
+    expect(await Promise.all([first, read('conversations')])).toEqual([null, null]);
+    expect(network).toHaveBeenCalledTimes(1);
+    await read('notifications');
+    expect(network).toHaveBeenCalledTimes(2);
+});
+
+it('respects the retry deadline per token and retries verification when it expires', async () => {
+    const now = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now);
+    const network = vi.spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(new Response(null, { status: 429, headers: { 'Retry-After': '30' } }))
+        .mockImplementation(async () => new Response(null, { status: 401 }));
+    const read = (token: string) => callAuth('https://auth.test', 'me', undefined, token);
+    expect((await read('limited')).status).toBe(429);
+    clock.mockReturnValue(now + 12000);
+    expect((await read('limited')).headers.get('Retry-After')).toBe('18');
+    expect(network).toHaveBeenCalledTimes(1);
+    expect((await read('independent')).status).toBe(401);
+    clock.mockReturnValue(now + 30000);
+    expect((await read('limited')).status).toBe(401);
+    expect(network).toHaveBeenCalledTimes(3);
+});
 
 it.each([
     ['', 'UNAUTHENTICATED'],

@@ -34,6 +34,7 @@ export function JobCompanyCard({ job }: { job: JobDetail }) {
                         {job.company.name}
                     </h3>
                     <Link
+                        prefetch={false}
                         href={`/companies/${job.company.id}`}
                         className="mt-1 inline-block text-xs font-medium text-primary hover:underline"
                     >

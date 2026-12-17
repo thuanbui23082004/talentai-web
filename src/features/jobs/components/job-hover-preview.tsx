@@ -140,7 +140,7 @@ export function JobHoverPreview({
                                 <Button
                                     nativeButton={false}
                                     role="link"
-                                    render={<Link href={`/jobs/${job.id}`} />}
+                                    render={<Link prefetch={false} href={`/jobs/${job.id}`} />}
                                 >
                                     Xem chi tiết
                                 </Button>

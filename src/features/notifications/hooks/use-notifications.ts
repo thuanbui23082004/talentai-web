@@ -21,7 +21,8 @@ export function useUnreadCount() {
         queryFn: ({ signal }) => getNotifications(latestFilters, signal),
         select: page => page.unreadCount,
         enabled: !!user,
-        refetchOnMount: "always", refetchOnWindowFocus: "always",
+        // The realtime provider already reconciles on visibility changes.
+        refetchOnWindowFocus: false,
     });
 }
 

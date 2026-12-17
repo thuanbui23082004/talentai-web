@@ -17,7 +17,7 @@ import { AvailabilityButton } from "@/components/shared/availability-button";
 import { ApplicationButton } from "@/features/applications";
 import { useCandidateTracking } from "@/features/applications";
 import { CandidateUpcomingInterviews, useCandidateInterviews, useInterviewClock } from '@/features/interviews';
-import { useSavedJobs } from "@/features/jobs";
+import { useSavedJobCount } from "@/features/jobs";
 import { Button, Card } from "@/components/ui";
 import type { AuthUser } from "@/features/auth";
 import { formatSalaryRange } from "@/lib/utils";
@@ -89,10 +89,10 @@ function MiniChart({ line = false }: { line?: boolean }) {
 }
 
 export function CandidateDashboard({ user }: { user: AuthUser }) {
-    const applications = useCandidateTracking(1);
+    const applications = useCandidateTracking(1, undefined, 1);
     const interviews = useCandidateInterviews();
     const now = useInterviewClock();
-    const savedJobs = useSavedJobs();
+    const savedJobs = useSavedJobCount();
     const pendingInvitations = interviews.data?.filter(
         (item) =>
             item.status === "scheduled" && item.invitationStatus === "pending" && Date.parse(item.endTime) > now,
@@ -165,7 +165,7 @@ export function CandidateDashboard({ user }: { user: AuthUser }) {
                             {copy.savedJobs}
                         </p>
                         <p className="mt-1 text-3xl font-semibold tracking-tight text-brand-deep" aria-busy={savedJobs.isPending}>
-                            {savedJobs.isPending ? "…" : savedJobs.isError ? "—" : (savedJobs.data?.length ?? "—")}
+                            {savedJobs.isPending ? "…" : savedJobs.isError ? "—" : (savedJobs.data ?? "—")}
                         </p>
                         <Link href="/candidate/saved-jobs" aria-label={copy.viewSavedJobsLabel} className="inline-flex min-h-11 items-center gap-1 text-xs font-medium text-primary hover:underline sm:min-h-6">
                             {copy.viewSavedJobs}

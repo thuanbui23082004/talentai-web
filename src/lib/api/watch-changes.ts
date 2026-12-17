@@ -1,5 +1,6 @@
 import { apiClient } from "@/lib/api/client";
 import { readEventStream } from "@/lib/api/event-stream";
+import { retryAfterSeconds } from "./retry-after";
 import type { components } from "@/lib/api/generated/schema";
 
 type ChangeEvent = components["schemas"]["NotificationChangeEvent" | "ChatChangeEvent"];
@@ -42,8 +43,12 @@ export async function watchChanges(channel: "notifications" | "chat", options: {
             }
             if (!result.response.ok || !result.data || !result.response.headers.get("Content-Type")?.startsWith("text/event-stream")) {
                 await result.response.body?.cancel().catch(() => {});
-                options.onConnectionChange(false);
-                if (result.response.status === 401 || result.response.status === 403) return;
+                if (result.response.status === 401 || result.response.status === 403) {
+                    options.onConnectionChange(false);
+                    return;
+                }
+                if (result.response.status === 429)
+                    retryDelay = retryAfterSeconds(result.response.headers.get("Retry-After"), 60) * 1000;
                 throw new Error("Event stream unavailable");
             }
             options.onConnectionChange(true);

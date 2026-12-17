@@ -68,18 +68,26 @@ export function useNotificationRealtime() {
                     void queryClient.invalidateQueries({ queryKey: notificationKeys.all(userId) });
             }, 150);
         }
-        // A live socket may miss an event (e.g. another backend instance created it first).
-        // Reconcile while visible even when connected, rather than keeping an old badge indefinitely.
+        // The BFF sends a change on each stream opening (including the 60s renewal).
+        // Poll only while disconnected, with a watchdog for stalled streams.
+        let connected = false;
+        let lastSync = 0;
         const stopListening = listenForReads(userId, refresh);
         function catchUp() {
-            if (!document.hidden && navigator.onLine) refresh();
+            if (!document.hidden && navigator.onLine) {
+                lastSync = Date.now();
+                refresh();
+            }
         }
-        const interval = setInterval(catchUp, 15_000);
+        const interval = setInterval(() => {
+            if (!connected || Date.now() - lastSync >= 75_000) catchUp();
+        }, 15_000);
         document.addEventListener("visibilitychange", catchUp);
         window.addEventListener("online", catchUp);
         void watchChanges("notifications", {
-            signal: abort.signal, onChange: refresh,
-            onConnectionChange: connected => { if (connected) refresh(); },
+            signal: abort.signal,
+            onChange: () => { lastSync = Date.now(); refresh(); },
+            onConnectionChange: online => { connected = online; },
         });
 
         return () => {

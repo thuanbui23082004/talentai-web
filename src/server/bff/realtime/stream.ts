@@ -1,6 +1,7 @@
 import type { components } from "@/lib/api/generated/schema";
 import { isTrustedOrigin, readAuthCookies } from "../auth/cookies";
 import { readRequestIdentity } from "../auth/session";
+import { AuthServiceError } from "../auth/service-error";
 import { apiError } from "../responses";
 import { connectSocket, type Channel } from "./stomp-connection";
 
@@ -85,7 +86,12 @@ export async function handleChangeStream(request: Request, channel: Channel, api
                 "X-Content-Type-Options": "nosniff",
             },
         });
-    } catch {
+    } catch (error) {
+        if (error instanceof AuthServiceError && error.status === 429) {
+            const response = apiError(429, "RATE_LIMITED", "Vui lòng thử lại sau.");
+            response.headers.set("Retry-After", String(error.retryAfter));
+            return response;
+        }
         return apiError(503, "SERVICE_UNAVAILABLE", "Chưa kết nối được luồng cập nhật.");
     }
 }

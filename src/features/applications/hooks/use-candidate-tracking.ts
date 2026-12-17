@@ -43,11 +43,11 @@ export function useWithdrawApplication() {
     });
 }
 
-export function useCandidateTracking(page: number, status?: CandidateTrackingStatus) {
+export function useCandidateTracking(page: number, status?: CandidateTrackingStatus, pageSize = 6) {
     const { user } = useSession();
     return useQuery({
-        queryKey: [...applicationKeys.tracking, user?.id, page, status],
-        queryFn: ({ signal }) => listCandidateApplications(page, status, signal),
+        queryKey: [...applicationKeys.tracking, user?.id, page, status, pageSize],
+        queryFn: ({ signal }) => listCandidateApplications(page, status, signal, pageSize),
         enabled: Boolean(user), placeholderData: keepPreviousData, retry: false,
     });
 }
